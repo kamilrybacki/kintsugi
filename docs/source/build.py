@@ -1,7 +1,10 @@
-"""Builds docs/index.html from content.md, template.html and the code in example/.
+"""Builds the website from content.md, template.html and the code in example/.
 
-    pip install markdown pygments
+    pip install -r docs/source/requirements.txt
     python3 docs/source/build.py
+
+Writes docs/index.html for people. For agents it writes the same pages as Markdown to docs/md/, their
+index to docs/llms.txt, all of them to docs/llms-full.txt, and some to the `kintsugi` skill.
 
 Code on the page comes from example/, which is a real project, so it can be compiled and run.
 `{{src/lib.rs#law}}` in content.md inserts what stands between `// docs:law` and `// docs:end`,
@@ -23,7 +26,20 @@ from pygments.token import Comment, Keyword, String
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parent / "index.html"
-LEXERS = {"js": "javascript", "lean": "lean4", "sh": "bash", "toml": "toml", "rust": "rust", "text": "text"}
+MARKDOWN = HERE.parent / "md"
+SITE = "https://kamilrybacki.github.io/kintsugi"
+# Pages that the `kintsugi` skill brings along, so that agents can read them offline.
+SKILL_REFERENCES = HERE.parents[1] / "plugins/kintsugi/skills/kintsugi/references"
+SKILL_PAGES = ["advanced", "examples", "laws", "reference"]
+LEXERS = {
+    "js": "javascript",
+    "lean": "lean4",
+    "md": "markdown",
+    "rust": "rust",
+    "sh": "bash",
+    "text": "text",
+    "toml": "toml",
+}
 
 
 def snippet(reference):
@@ -133,14 +149,55 @@ def dot_chart(kept=172, broke=19, total=200):
     return f'<svg class="dots" viewBox="0 0 744 234" role="img" aria-label="{label}">{dots}</svg>'
 
 
+def localize(text, page_names, available):
+    """Turns links between pages into links between Markdown files."""
+
+    def link(match):
+        target = match[1]
+        if not target.startswith("#"):
+            return f"]({SITE}/{target})"
+        page = max((p for p in page_names if target[1:].startswith(p)), key=len, default=None)
+        if page is None:
+            return f"]({SITE}/{target})"
+        heading = target[1 + len(page) :].lstrip("-")
+        base = "" if page in available else f"{SITE}/md/"
+        return f"]({base}{page}.md{'#' + heading if heading else ''})"
+
+    # Code may contain anything, so only text outside of it is touched.
+    parts = re.split(r"(```.*?```)", text, flags=re.S)
+    parts[::2] = [re.sub(r"\]\((#[\w-]+|llms[\w.-]*)\)", link, part) for part in parts[::2]]
+    return "".join(parts).strip() + "\n"
+
+
+def write_markdown(pages):
+    names = [page for page, *_ in pages]
+    MARKDOWN.mkdir(exist_ok=True)
+    SKILL_REFERENCES.mkdir(exist_ok=True)
+    for page, _, _, text in pages:
+        (MARKDOWN / f"{page}.md").write_text(localize(text, names, names), encoding="utf-8")
+        if page in SKILL_PAGES:
+            note = f"<!-- Generated from docs/source/content.md, see {SITE}/#{page} -->\n\n"
+            reference = note + localize(text, names, SKILL_PAGES)
+            (SKILL_REFERENCES / f"{page}.md").write_text(reference, encoding="utf-8")
+
+    summary = (HERE / "llms.md").read_text(encoding="utf-8")
+    index = "".join(
+        f"- [{title}]({SITE}/md/{page}.md): {topic}\n" for page, title, topic, _ in pages
+    )
+    (HERE.parent / "llms.txt").write_text(f"{summary}\n## Pages\n\n{index}", encoding="utf-8")
+    everything = "\n".join(localize(text, names, []) for *_, text in pages)
+    (HERE.parent / "llms-full.txt").write_text(f"{summary}\n{everything}", encoding="utf-8")
+
+
 def main():
     content = (HERE / "content.md").read_text(encoding="utf-8")
     content = re.sub(r"\{\{(.+?)\}\}", lambda m: snippet(m[1]), content)
-    parts = re.split(r"<!-- page: (\S+) \| (.+?) -->\n", content)[1:]
-    pages = list(zip(parts[::3], parts[1::3], parts[2::3]))
+    parts = re.split(r"<!-- page: (\S+) \| (.+?) \| (.+?) -->\n", content)[1:]
+    # Name, title, what it is about, and text.
+    pages = list(zip(parts[::4], parts[1::4], parts[2::4], parts[3::4]))
 
     articles = ""
-    for i, (page, _, text) in enumerate(pages):
+    for i, (page, _, _, text) in enumerate(pages):
         previous = pages[i - 1] if i else ("home", "Start")
         following = pages[i + 1] if i + 1 < len(pages) else None
         articles += article(page, text, previous, following)
@@ -151,7 +208,7 @@ def main():
         "LANDING_CODE": code_block(declaration + "\n\n" + snippet("src/lib.rs#law"), "rust"),
         "ORDINARY": code_block(snippet("src/bin/ordinary.rs#ordinary"), "rust"),
         "DOTS": dot_chart(),
-        "SIDE": "".join(f'<a href="#{page}">{title}</a>' for page, title, _ in pages),
+        "SIDE": "".join(f'<a href="#{page}">{title}</a>' for page, title, *_ in pages),
         "PAGES": articles,
         "DATA": (HERE / "training.json").read_text(encoding="utf-8"),
     }
@@ -159,6 +216,7 @@ def main():
     for name, value in values.items():
         output = output.replace("{{" + name + "}}", value)
     OUTPUT.write_text(output, encoding="utf-8")
+    write_markdown(pages)
     print(f"{OUTPUT.name}: {len(pages)} pages, {len(output) // 1024} KB")
 
 

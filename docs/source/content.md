@@ -1,4 +1,4 @@
-<!-- page: quickstart | Quickstart -->
+<!-- page: quickstart | Quickstart | From an empty project to a frozen function, with a small program that does the training -->
 
 # Quickstart
 
@@ -93,7 +93,91 @@ If you add cases to a suite later, nothing forces you to retrain. This unit test
 {{src/lib.rs#test}}
 ```
 
-<!-- page: how-it-works | How it works -->
+<!-- page: cli | Command line | Set up `cargo kintsugi`, label, freeze and check. All commands, exit codes and JSON output -->
+
+# Command line
+
+`cargo kintsugi` labels, trains, checks and proves your functions. It needs no code of its own per function, and everything it does is stored in files you can review.
+
+## Set it up
+
+Your functions live in your crate, so the command does too. Merge this into `Cargo.toml`:
+
+```toml
+{{../../../plugins/kintsugi/skills/kintsugi/assets/Cargo.toml}}
+```
+
+List your functions in `src/bin/kintsugi.rs`:
+
+```rust
+{{../../../plugins/kintsugi/skills/kintsugi/assets/kintsugi.rs}}
+```
+
+Add the `build.rs` from the [quickstart](#quickstart), and this to `.cargo/config.toml`:
+
+```toml
+{{../../../plugins/kintsugi/skills/kintsugi/assets/config.toml}}
+```
+
+The functions have to be in a library target (`src/lib.rs`), because a binary can't import from `main.rs`.
+
+## From declaration to weights
+
+```sh
+cargo kintsugi sample needs_attention -n 150 > sample.csv
+# fill in the last column
+cargo kintsugi label needs_attention sample.csv
+cargo kintsugi freeze needs_attention
+```
+
+`sample` prints inputs without an answer. Rows that a [law](#laws) decides are filled in already. Who answers the rest is up to you: a person, a script that reads old decisions, or a language model with `cargo kintsugi ask`.
+
+If the labels aren't enough, `freeze` stores nothing and tells you what to do next:
+
+```text
+my_package::health::needs_attention: not frozen
+  150 labels
+  problem: 1 of 7 eval cases fail
+  problem: cpu=97 errors_per_minute=50 in_maintenance=false should give value=true, gives value=0.022
+  next: cargo kintsugi sample needs_attention --near-failures
+```
+
+Here, 60 more labels close to the failing case were enough:
+
+```text
+my_package::health::needs_attention: frozen
+  372 bytes, 210 labels, 7 of 7 eval cases pass, 1 of 1 law proven
+  next: commit `.seams/` and `kintsugi.lock`
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `status` | shows the state of every function and the next step |
+| `sample <function>` | prints inputs to label, `--near-failures` picks them close to failing cases |
+| `label <function> <csv>` | records labels, newer ones replace older ones |
+| `ask <function>` | has a [language model](#teachers) label inputs, needs the feature `compiler/openai` |
+| `freeze [function]` | trains, proves the laws and stores the weights |
+| `check [function]` | fails unless labels, cases, laws and weights fit together, changes nothing |
+| `prove [function]` | has [Lean](#lean) confirm the laws |
+| `call <function> <values>` | tries one input: `call needs_attention 50 400 false` |
+
+Without a function name, a command goes through all of them.
+
+## In CI
+
+```sh
+cargo kintsugi check
+```
+
+It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if an eval case or a law no longer holds.
+
+## In scripts
+
+With `--json`, stdout is a single object. The exit code is 0 if everything is fine, 1 if a function isn't, and 2 if the command was wrong.
+
+<!-- page: how-it-works | How it works | The two builds, how training and freezing work, and why weights are reproducible -->
 
 # How it works
 
@@ -160,7 +244,7 @@ The declaration is hashed: name, types, description, names of the eval suites an
 
 It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. The forward pass is plain Rust without `unsafe`, and it doesn't allocate in a frozen build.
 
-<!-- page: laws | Laws -->
+<!-- page: laws | Laws | State what must hold for every input, and what laws can and cannot express -->
 
 # Laws
 
@@ -217,7 +301,7 @@ The law wins. If a teacher calls a billing ticket urgent, the label is corrected
 - A `Feature::real` has no declared range, so a law has to give both `at_least` and `at_most` for it.
 - Proofs get harder with every feature. If one can't be finished, `freeze()` tells you which law it was.
 
-<!-- page: lean | Lean proofs -->
+<!-- page: lean | Lean proofs | Have the laws proven a second time by Lean, and what that covers -->
 
 # Lean proofs
 
@@ -227,7 +311,7 @@ Kintsugi proves laws with its own code, and that code could have a bug. [Lean](h
 {{src/bin/lean.rs#lean}}
 ```
 
-This needs [Lean](https://lean-lang.org/install/) on your `PATH`. Nothing changes for the code that calls `is_urgent`.
+With the [command line](#cli) set up, `cargo kintsugi prove` does the same. Both need [Lean](https://lean-lang.org/install/) on your `PATH`. Nothing changes for the code that calls `is_urgent`.
 
 ## What gets proven
 
@@ -278,7 +362,7 @@ lean .seams/proofs/*.lean
 - **The copy.** Kintsugi writes the weights into the file. It copies them exactly, but you have to take its word for it.
 - **NaN.** It isn't a number, so the theorem says nothing about it.
 
-<!-- page: shadow-mode | Shadow mode -->
+<!-- page: shadow-mode | Shadow mode | Learn from live traffic while the program runs -->
 
 # Shadow mode
 
@@ -327,7 +411,7 @@ This writes live inputs to `.seams/labels/` when you freeze. It's off by default
 - Live inputs go to the teacher. If that's a hosted model, check what's in them first.
 - Cargo unifies features. If anything in a build enables `kintsugi/online-tuning`, it's on for the whole build. `cargo tree -e features` shows who asked for it.
 
-<!-- page: teachers | Teachers -->
+<!-- page: teachers | Teachers | Where labels come from: language models, rules, your own service -->
 
 # Teachers
 
@@ -375,7 +459,7 @@ Anything that knows the answer can teach: a slow rule engine, an old service, a 
 
 `InputSampler` draws the inputs, so you only add the label. If a teacher returns something that doesn't fit the declared features, it's rejected before training.
 
-<!-- page: examples | Examples -->
+<!-- page: examples | Examples | Functions that return a number or pick one of several options, and compiling ahead of time -->
 
 # Examples
 
@@ -419,7 +503,7 @@ The [advanced examples](#advanced) are a bit longer.
 - [production.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/production.rs): the frozen build, with timing
 - [llm_teacher.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/llm_teacher.rs): a language model as teacher, listing the cases it disagrees on
 
-<!-- page: advanced | Advanced examples -->
+<!-- page: advanced | Advanced examples | Answers with an "unsure", short texts, existing decisions as labels, a web service, CI, WebAssembly -->
 
 # Advanced examples
 
@@ -495,13 +579,13 @@ Freeze too early and you get a `409`. After a single ticket it said `not ready: 
 
 ## Catch stale weights in CI
 
-The same labels always give the same weights. A test can rebuild them and compare.
+The same labels always give the same weights, so CI can train again and compare:
 
-```rust
-{{src/cascade.rs#reproduce}}
+```sh
+cargo kintsugi check
 ```
 
-Run it with `cargo test --features tune`. It fails if someone edits a label without building again, or adds a law or an eval case that the committed labels can't satisfy. The labels have to be recorded for this, which `CompilationService` does by default.
+It fails if someone edits a label without freezing again, or adds a law or an eval case that the weights don't satisfy. The labels have to be recorded for this. The [command line](#cli) and `CompilationService` do that by default.
 
 ## Run it in a browser
 
@@ -532,7 +616,65 @@ const { urgent } = instance.exports;
 
 The file is 1.7 KB, weights included. The [playground](#playground) brings the trainer and the prover along and takes 175 KB.
 
-<!-- page: reference | Reference -->
+<!-- page: agents | Coding agents | Skills for coding agents and how to install them -->
+
+# Coding agents
+
+Kintsugi suits coding agents, because every step is a command that says what went wrong and what to do next. The repository comes with skills that teach an agent the rest.
+
+## Install the skills
+
+In Claude Code:
+
+```text
+/plugin install kintsugi --marketplace kamilrybacki/kintsugi
+```
+
+In Codex, Cursor and other agents that read `SKILL.md` files:
+
+```sh
+npx skills add kamilrybacki/kintsugi
+```
+
+| Skill | What it does |
+|---|---|
+| `kintsugi` | adds or changes a neural function, from the declaration to the commit |
+| `kintsugi-candidates` | looks for decisions in your code that a network could take over, and says so if there are none |
+| `kintsugi-review` | reviews changes to functions, labels and weights |
+
+## Ask for it
+
+- "decisions.csv has what our operators decided. Replace the model call in alerting.rs with a neural function."
+- "Where in this repository would Kintsugi save us model calls?"
+- "Review the Kintsugi changes on this branch."
+
+## What the skills insist on
+
+- Eval cases and laws stay as they are, even if a function doesn't pass. The agent reports the failing case instead.
+- Labels come from real decisions if there are any. If the agent labels inputs itself, it has to tell you.
+- A rule that fits into a few lines stays code.
+- Networks don't decide about people's money, health, access or jobs.
+
+CI runs the steps of the `kintsugi` skill in an empty project. How well a particular agent follows it hasn't been measured. The repository has [test cases](https://github.com/kamilrybacki/kintsugi/tree/main/plugins/kintsugi/evals) for that, which you can run with `claude plugin eval`.
+
+## Read the documentation as Markdown
+
+[llms.txt](llms.txt) lists every page of this website as a Markdown file, and [llms-full.txt](llms-full.txt) has all of them in one.
+
+## Tell agents about your functions
+
+If your repository has an `AGENTS.md` or `CLAUDE.md`, add this:
+
+```md
+Functions with `#[neural_fn]` are small neural networks.
+
+- Run `cargo kintsugi status` before you change one.
+- Run `cargo kintsugi check` afterwards.
+- Don't edit `.seams/artifacts/` or `kintsugi.lock` by hand.
+- Don't remove eval cases or laws to make a function pass.
+```
+
+<!-- page: reference | Reference | The attribute, feature types, generated functions, errors, Cargo features and files -->
 
 # Reference
 
@@ -588,6 +730,7 @@ These exist only with `online-tuning`.
 |---|---|---|
 | `kintsugi` | `online-tuning` | `unfreeze` and `freeze` |
 | `compiler` | `online-tuning` | `compiler::install` |
+| `compiler` | `cli` | `compiler::cli::run`, the [command line](#cli) |
 | `compiler` | `openai` | `OpenAiTeacher` |
 
 ## Files
@@ -601,7 +744,7 @@ These exist only with `online-tuning`.
 
 Commit all of them. They live next to the `Cargo.toml` of the crate that declares the function.
 
-<!-- page: limits | Limits -->
+<!-- page: limits | Limits | What Kintsugi is not good at -->
 
 # Limits
 

@@ -250,7 +250,7 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
-<nav class="side" aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#how-it-works">How it works</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
+<nav class="side" aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
 <div>
 <article id="page-quickstart" data-page="quickstart" hidden>
 <h1>Quickstart</h1>
@@ -445,7 +445,104 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
         }
     }
 }</code></pre></div>
-<div class="turn"><a href="#home">Back: Start</a><a href="#how-it-works">Next: How it works</a></div>
+<div class="turn"><a href="#home">Back: Start</a><a href="#cli">Next: Command line</a></div>
+</article>
+<article id="page-cli" data-page="cli" hidden>
+<h1>Command line</h1>
+<p><code>cargo kintsugi</code> labels, trains, checks and proves your functions. It needs no code of its own per function, and everything it does is stored in files you can review.</p>
+<h2 id="cli-set-it-up">Set it up</h2>
+<p>Your functions live in your crate, so the command does too. Merge this into <code>Cargo.toml</code>:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c"># Merge into the package's Cargo.toml. `kintsugi` on crates.io is an unrelated project.</span>
+
+[<span class="k">features</span>]
+tune = [<span class="s">"</span><span class="s">dep:compiler</span><span class="s">"</span>]
+
+[<span class="k">dependencies</span>]
+kintsugi = { git = <span class="s">"</span><span class="s">https://github.com/kamilrybacki/kintsugi</span><span class="s">"</span> }
+compiler = { git = <span class="s">"</span><span class="s">https://github.com/kamilrybacki/kintsugi</span><span class="s">"</span>, features = [<span class="s">"</span><span class="s">cli</span><span class="s">"</span>], optional = <span class="k">true</span> }
+
+[[<span class="k">bin</span>]]
+name = <span class="s">"</span><span class="s">kintsugi</span><span class="s">"</span>
+required-features = [<span class="s">"</span><span class="s">tune</span><span class="s">"</span>]</code></pre></div>
+<p>List your functions in <code>src/bin/kintsugi.rs</code>:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c">//! `cargo kintsugi`: labels, trains, checks and proves the neural functions listed here.
+</span>
+<span class="k">use</span> my_package::health::needs_attention;
+
+<span class="k">fn</span> main() -&gt; std::process::ExitCode {
+    compiler::cli::run([needs_attention::unfreeze().task()])
+}</code></pre></div>
+<p>Add the <code>build.rs</code> from the <a href="#quickstart">quickstart</a>, and this to <code>.cargo/config.toml</code>:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c"># .cargo/config.toml, so that `cargo kintsugi status` works. In a workspace, add `--package &lt;name&gt;`.</span>
+[<span class="k">alias</span>]
+kintsugi = <span class="s">"</span><span class="s">run --quiet --release --features tune --bin kintsugi --</span><span class="s">"</span></code></pre></div>
+<p>The functions have to be in a library target (<code>src/lib.rs</code>), because a binary can't import from <code>main.rs</code>.</p>
+<h2 id="cli-from-declaration-to-weights">From declaration to weights</h2>
+<div class="code"><button type="button">Copy</button><pre><code>cargo kintsugi sample needs_attention -n 150 &gt; sample.csv
+<span class="c"># fill in the last column
+</span>cargo kintsugi label needs_attention sample.csv
+cargo kintsugi freeze needs_attention</code></pre></div>
+<p><code>sample</code> prints inputs without an answer. Rows that a <a href="#laws">law</a> decides are filled in already. Who answers the rest is up to you: a person, a script that reads old decisions, or a language model with <code>cargo kintsugi ask</code>.</p>
+<p>If the labels aren't enough, <code>freeze</code> stores nothing and tells you what to do next:</p>
+<div class="code"><button type="button">Copy</button><pre><code>my_package::health::needs_attention: not frozen
+  150 labels
+  problem: 1 of 7 eval cases fail
+  problem: cpu=97 errors_per_minute=50 in_maintenance=false should give value=true, gives value=0.022
+  next: cargo kintsugi sample needs_attention --near-failures</code></pre></div>
+<p>Here, 60 more labels close to the failing case were enough:</p>
+<div class="code"><button type="button">Copy</button><pre><code>my_package::health::needs_attention: frozen
+  372 bytes, 210 labels, 7 of 7 eval cases pass, 1 of 1 law proven
+  next: commit `.seams/` and `kintsugi.lock`</code></pre></div>
+<h2 id="cli-commands">Commands</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status</code></td>
+<td data-l="What it does">shows the state of every function and the next step</td>
+</tr>
+<tr>
+<td><code>sample &lt;function&gt;</code></td>
+<td data-l="What it does">prints inputs to label, <code>--near-failures</code> picks them close to failing cases</td>
+</tr>
+<tr>
+<td><code>label &lt;function&gt; &lt;csv&gt;</code></td>
+<td data-l="What it does">records labels, newer ones replace older ones</td>
+</tr>
+<tr>
+<td><code>ask &lt;function&gt;</code></td>
+<td data-l="What it does">has a <a href="#teachers">language model</a> label inputs, needs the feature <code>compiler/openai</code></td>
+</tr>
+<tr>
+<td><code>freeze [function]</code></td>
+<td data-l="What it does">trains, proves the laws and stores the weights</td>
+</tr>
+<tr>
+<td><code>check [function]</code></td>
+<td data-l="What it does">fails unless labels, cases, laws and weights fit together, changes nothing</td>
+</tr>
+<tr>
+<td><code>prove [function]</code></td>
+<td data-l="What it does">has <a href="#lean">Lean</a> confirm the laws</td>
+</tr>
+<tr>
+<td><code>call &lt;function&gt; &lt;values&gt;</code></td>
+<td data-l="What it does">tries one input: <code>call needs_attention 50 400 false</code></td>
+</tr>
+</tbody>
+</table>
+<p>Without a function name, a command goes through all of them.</p>
+<h2 id="cli-in-ci">In CI</h2>
+<div class="code"><button type="button">Copy</button><pre><code>cargo kintsugi check</code></pre></div>
+<p>It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if an eval case or a law no longer holds.</p>
+<h2 id="cli-in-scripts">In scripts</h2>
+<p>With <code>--json</code>, stdout is a single object. The exit code is 0 if everything is fine, 1 if a function isn't, and 2 if the command was wrong.</p>
+<div class="turn"><a href="#quickstart">Back: Quickstart</a><a href="#how-it-works">Next: How it works</a></div>
 </article>
 <article id="page-how-it-works" data-page="how-it-works" hidden>
 <h1>How it works</h1>
@@ -518,7 +615,7 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
 <p>The declaration is hashed: name, types, description, names of the eval suites and laws, and network size. Change any of them and you need new weights. You can move the function to another module without retraining.</p>
 <h2 id="how-it-works-the-network">The network</h2>
 <p>It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. The forward pass is plain Rust without <code>unsafe</code>, and it doesn't allocate in a frozen build.</p>
-<div class="turn"><a href="#quickstart">Back: Quickstart</a><a href="#laws">Next: Laws</a></div>
+<div class="turn"><a href="#cli">Back: Command line</a><a href="#laws">Next: Laws</a></div>
 </article>
 <article id="page-laws" data-page="laws" hidden>
 <h1>Laws</h1>
@@ -598,7 +695,7 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
     println!(<span class="s">"</span><span class="s">{}</span><span class="s">"</span>, store.save_proof(&amp;task.spec, &amp;proof)?.display());
     Ok(())
 }</code></pre></div>
-<p>This needs <a href="https://lean-lang.org/install/">Lean</a> on your <code>PATH</code>. Nothing changes for the code that calls <code>is_urgent</code>.</p>
+<p>With the <a href="#cli">command line</a> set up, <code>cargo kintsugi prove</code> does the same. Both need <a href="https://lean-lang.org/install/">Lean</a> on your <code>PATH</code>. Nothing changes for the code that calls <code>is_urgent</code>.</p>
 <h2 id="lean-what-gets-proven">What gets proven</h2>
 <p>For the ticket function, the file contains this theorem:</p>
 <div class="code"><button type="button">Copy</button><pre><code><span class="k">theorem</span> law_1 (error_rate affected_users mentions_outage is_billing : Rat)
@@ -1145,29 +1242,9 @@ FsArtifactStore::new().save(&amp;task.spec, &amp;weights, provenance)?;</code></
 <p>Freeze too early and you get a <code>409</code>. After a single ticket it said <code>not ready: 1 of 6 eval cases fail</code>.</p>
 <p><code>Ticket</code> also needs <code>#[derive(serde::Deserialize)]</code>. Keep <code>/freeze</code> away from the public internet, since anyone who reaches it can change the weights.</p>
 <h2 id="advanced-catch-stale-weights-in-ci">Catch stale weights in CI</h2>
-<p>The same labels always give the same weights. A test can rebuild them and compare.</p>
-<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::{adapters::*, domain::Task, ports::*, services::*};
-
-#[test]
-<span class="k">fn</span> weights_match_their_labels() {
-    <span class="k">let</span> declared = <span class="k">super</span>::first_look::unfreeze().task();
-    <span class="k">let</span> task =
-        Task::new(declared.spec, declared.eval_suite, declared.laws)
-            .unwrap();
-    <span class="k">let</span> store = FsArtifactStore::new();
-
-    <span class="k">let</span> labels = store.load_labels(&amp;task.spec).unwrap();
-    <span class="k">let</span> builder = Builder {
-        trainer: &amp;SimpleMlpTrainer::default(),
-        evaluator: &amp;LocalEvalRunner::default(),
-        prover: &amp;BoundProver::default(),
-        config: BuildConfig::default(),
-    };
-    <span class="k">let</span> rebuilt = builder.build(&amp;task, &amp;labels).unwrap();
-
-    assert_eq!(Some(rebuilt), store.load(&amp;task.spec).unwrap());
-}</code></pre></div>
-<p>Run it with <code>cargo test --features tune</code>. It fails if someone edits a label without building again, or adds a law or an eval case that the committed labels can't satisfy. The labels have to be recorded for this, which <code>CompilationService</code> does by default.</p>
+<p>The same labels always give the same weights, so CI can train again and compare:</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo kintsugi check</code></pre></div>
+<p>It fails if someone edits a label without freezing again, or adds a law or an eval case that the weights don't satisfy. The labels have to be recorded for this. The <a href="#cli">command line</a> and <code>CompilationService</code> do that by default.</p>
 <h2 id="advanced-run-it-in-a-browser">Run it in a browser</h2>
 <div class="code"><button type="button">Copy</button><pre><code>urgent(60, 500, <span class="k">false</span>, <span class="k">false</span>); <span class="c">// 1, so it's urgent</span></code></pre></div>
 <p>A frozen function needs no threads, files or clock, so it compiles to WebAssembly without changes. Put it behind a small library:</p>
@@ -1208,7 +1285,63 @@ cargo build --release --target wasm32-unknown-unknown</code></pre></div>
 <span class="k">const</span> { instance } = <span class="k">await</span> WebAssembly.instantiate(<span class="k">await</span> file.arrayBuffer());
 <span class="k">const</span> { urgent } = instance.exports;</code></pre></div>
 <p>The file is 1.7 KB, weights included. The <a href="#playground">playground</a> brings the trainer and the prover along and takes 175 KB.</p>
-<div class="turn"><a href="#examples">Back: Examples</a><a href="#reference">Next: Reference</a></div>
+<div class="turn"><a href="#examples">Back: Examples</a><a href="#agents">Next: Coding agents</a></div>
+</article>
+<article id="page-agents" data-page="agents" hidden>
+<h1>Coding agents</h1>
+<p>Kintsugi suits coding agents, because every step is a command that says what went wrong and what to do next. The repository comes with skills that teach an agent the rest.</p>
+<h2 id="agents-install-the-skills">Install the skills</h2>
+<p>In Claude Code:</p>
+<div class="code"><button type="button">Copy</button><pre><code>/plugin install kintsugi --marketplace kamilrybacki/kintsugi</code></pre></div>
+<p>In Codex, Cursor and other agents that read <code>SKILL.md</code> files:</p>
+<div class="code"><button type="button">Copy</button><pre><code>npx skills add kamilrybacki/kintsugi</code></pre></div>
+<table class="stack">
+<thead>
+<tr>
+<th>Skill</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kintsugi</code></td>
+<td data-l="What it does">adds or changes a neural function, from the declaration to the commit</td>
+</tr>
+<tr>
+<td><code>kintsugi-candidates</code></td>
+<td data-l="What it does">looks for decisions in your code that a network could take over, and says so if there are none</td>
+</tr>
+<tr>
+<td><code>kintsugi-review</code></td>
+<td data-l="What it does">reviews changes to functions, labels and weights</td>
+</tr>
+</tbody>
+</table>
+<h2 id="agents-ask-for-it">Ask for it</h2>
+<ul>
+<li>"decisions.csv has what our operators decided. Replace the model call in alerting.rs with a neural function."</li>
+<li>"Where in this repository would Kintsugi save us model calls?"</li>
+<li>"Review the Kintsugi changes on this branch."</li>
+</ul>
+<h2 id="agents-what-the-skills-insist-on">What the skills insist on</h2>
+<ul>
+<li>Eval cases and laws stay as they are, even if a function doesn't pass. The agent reports the failing case instead.</li>
+<li>Labels come from real decisions if there are any. If the agent labels inputs itself, it has to tell you.</li>
+<li>A rule that fits into a few lines stays code.</li>
+<li>Networks don't decide about people's money, health, access or jobs.</li>
+</ul>
+<p>CI runs the steps of the <code>kintsugi</code> skill in an empty project. How well a particular agent follows it hasn't been measured. The repository has <a href="https://github.com/kamilrybacki/kintsugi/tree/main/plugins/kintsugi/evals">test cases</a> for that, which you can run with <code>claude plugin eval</code>.</p>
+<h2 id="agents-read-the-documentation-as-markdown">Read the documentation as Markdown</h2>
+<p><a href="llms.txt">llms.txt</a> lists every page of this website as a Markdown file, and <a href="llms-full.txt">llms-full.txt</a> has all of them in one.</p>
+<h2 id="agents-tell-agents-about-your-functions">Tell agents about your functions</h2>
+<p>If your repository has an <code>AGENTS.md</code> or <code>CLAUDE.md</code>, add this:</p>
+<div class="code"><button type="button">Copy</button><pre><code>Functions with <span class="s">`#[neural_fn]`</span> are small neural networks.
+
+- Run <span class="s">`cargo kintsugi status`</span> before you change one.
+- Run <span class="s">`cargo kintsugi check`</span> afterwards.
+- Don't edit <span class="s">`.seams/artifacts/`</span> or <span class="s">`kintsugi.lock`</span> by hand.
+- Don't remove eval cases or laws to make a function pass.</code></pre></div>
+<div class="turn"><a href="#advanced">Back: Advanced examples</a><a href="#reference">Next: Reference</a></div>
 </article>
 <article id="page-reference" data-page="reference" hidden>
 <h1>Reference</h1>
@@ -1361,6 +1494,11 @@ cargo build --release --target wasm32-unknown-unknown</code></pre></div>
 </tr>
 <tr>
 <td><code>compiler</code></td>
+<td data-l="Feature"><code>cli</code></td>
+<td data-l="Adds"><code>compiler::cli::run</code>, the <a href="#cli">command line</a></td>
+</tr>
+<tr>
+<td><code>compiler</code></td>
 <td data-l="Feature"><code>openai</code></td>
 <td data-l="Adds"><code>OpenAiTeacher</code></td>
 </tr>
@@ -1394,7 +1532,7 @@ cargo build --release --target wasm32-unknown-unknown</code></pre></div>
 </tbody>
 </table>
 <p>Commit all of them. They live next to the <code>Cargo.toml</code> of the crate that declares the function.</p>
-<div class="turn"><a href="#advanced">Back: Advanced examples</a><a href="#limits">Next: Limits</a></div>
+<div class="turn"><a href="#agents">Back: Coding agents</a><a href="#limits">Next: Limits</a></div>
 </article>
 <article id="page-limits" data-page="limits" hidden>
 <h1>Limits</h1>

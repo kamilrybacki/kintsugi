@@ -1,0 +1,25 @@
+# Kintsugi
+
+> A Rust library that turns a description, eval cases and laws into a neural network of a few hundred
+> bytes and compiles it into the binary. To the rest of the code it is an ordinary function.
+
+- `kintsugi` on crates.io is an unrelated project. Depend on `https://github.com/kamilrybacki/kintsugi`.
+- It works on a few numbers and flags, not on long texts or images.
+- Training only exists in builds with the `tune` feature. `cargo kintsugi` does it from the command line.
+- Skills for coding agents: `/plugin install kintsugi --marketplace kamilrybacki/kintsugi` in Claude Code,
+  `npx skills add kamilrybacki/kintsugi` elsewhere.
+
+## Pages
+
+- [Quickstart](https://kamilrybacki.github.io/kintsugi/md/quickstart.md): From an empty project to a frozen function, with a small program that does the training
+- [Command line](https://kamilrybacki.github.io/kintsugi/md/cli.md): Set up `cargo kintsugi`, label, freeze and check. All commands, exit codes and JSON output
+- [How it works](https://kamilrybacki.github.io/kintsugi/md/how-it-works.md): The two builds, how training and freezing work, and why weights are reproducible
+- [Laws](https://kamilrybacki.github.io/kintsugi/md/laws.md): State what must hold for every input, and what laws can and cannot express
+- [Lean proofs](https://kamilrybacki.github.io/kintsugi/md/lean.md): Have the laws proven a second time by Lean, and what that covers
+- [Shadow mode](https://kamilrybacki.github.io/kintsugi/md/shadow-mode.md): Learn from live traffic while the program runs
+- [Teachers](https://kamilrybacki.github.io/kintsugi/md/teachers.md): Where labels come from: language models, rules, your own service
+- [Examples](https://kamilrybacki.github.io/kintsugi/md/examples.md): Functions that return a number or pick one of several options, and compiling ahead of time
+- [Advanced examples](https://kamilrybacki.github.io/kintsugi/md/advanced.md): Answers with an "unsure", short texts, existing decisions as labels, a web service, CI, WebAssembly
+- [Coding agents](https://kamilrybacki.github.io/kintsugi/md/agents.md): Skills for coding agents and how to install them
+- [Reference](https://kamilrybacki.github.io/kintsugi/md/reference.md): The attribute, feature types, generated functions, errors, Cargo features and files
+- [Limits](https://kamilrybacki.github.io/kintsugi/md/limits.md): What Kintsugi is not good at

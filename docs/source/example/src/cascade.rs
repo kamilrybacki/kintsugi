@@ -75,30 +75,3 @@ pub fn by_the_book(ticket: Ticket) -> bool {
         && (ticket.error_rate > 40.0
             || ticket.mentions_outage && ticket.affected_users > 2_500.0)
 }
-
-#[cfg(all(test, feature = "tune"))]
-mod tests {
-    // docs:reproduce
-    use compiler::{adapters::*, domain::Task, ports::*, services::*};
-
-    #[test]
-    fn weights_match_their_labels() {
-        let declared = super::first_look::unfreeze().task();
-        let task =
-            Task::new(declared.spec, declared.eval_suite, declared.laws)
-                .unwrap();
-        let store = FsArtifactStore::new();
-
-        let labels = store.load_labels(&task.spec).unwrap();
-        let builder = Builder {
-            trainer: &SimpleMlpTrainer::default(),
-            evaluator: &LocalEvalRunner::default(),
-            prover: &BoundProver::default(),
-            config: BuildConfig::default(),
-        };
-        let rebuilt = builder.build(&task, &labels).unwrap();
-
-        assert_eq!(Some(rebuilt), store.load(&task.spec).unwrap());
-    }
-    // docs:end
-}

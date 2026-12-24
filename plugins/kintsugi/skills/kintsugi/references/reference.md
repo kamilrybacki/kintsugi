@@ -1,0 +1,69 @@
+<!-- Generated from docs/source/content.md, see https://kamilrybacki.github.io/kintsugi/#reference -->
+
+# Reference
+
+## The attribute
+
+| Argument | Required | Example |
+|---|---|---|
+| `behavior` | yes | `"Is this ticket urgent?"` |
+| `eval_suite` | yes | `[outages, billing]` |
+| `always` | no | `[never_for_billing]` |
+| `hidden` | no, default 16 | `32` |
+
+The function takes exactly one argument by value, returns something, has no body and sits at module level.
+
+## Features
+
+| Constructor | Use it for | What the network sees |
+|---|---|---|
+| `Feature::flag(name)` | yes or no | 0 or 1 |
+| `Feature::range(name, min, max)` | numbers with known limits | scaled to -1..1, clamped |
+| `Feature::real(name)` | numbers you scale yourself | the value as it is |
+
+`bool`, `f32` and `[f32; N]` work as inputs without any code. `bool` and `f32` also work as outputs.
+
+## Generated functions
+
+These exist only with `online-tuning`.
+
+| Function | Returns |
+|---|---|
+| `f::unfreeze()` | `&'static Tuned<Input, Output>` |
+| `f::freeze()` | `Result<(), FreezeError>` |
+
+## FreezeError
+
+| Variant | When |
+|---|---|
+| `NotStarted` | there are no labels yet |
+| `NotReady` | eval cases fail or a law can't be proven |
+| `Failed` | something else went wrong, such as writing the file |
+
+## Dispatch
+
+| Variant | What happened to the input |
+|---|---|
+| `Queued` | it will be learned from |
+| `QueueFull` | the worker is behind, so it was dropped |
+| `WorkerGone` | the worker thread has died and nothing is learned anymore |
+
+## Cargo features
+
+| Crate | Feature | Adds |
+|---|---|---|
+| `kintsugi` | `online-tuning` | `unfreeze` and `freeze` |
+| `compiler` | `online-tuning` | `compiler::install` |
+| `compiler` | `cli` | `compiler::cli::run`, the [command line](https://kamilrybacki.github.io/kintsugi/md/cli.md) |
+| `compiler` | `openai` | `OpenAiTeacher` |
+
+## Files
+
+| Path | Contents |
+|---|---|
+| `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
+| `.seams/labels/<hash>.csv` | labels, if you record them |
+| `.seams/proofs/<hash>.lean` | [Lean proofs](https://kamilrybacki.github.io/kintsugi/md/lean.md), if you save them |
+| `kintsugi.lock` | which weights each function uses |
+
+Commit all of them. They live next to the `Cargo.toml` of the crate that declares the function.
