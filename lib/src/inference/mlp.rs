@@ -1,0 +1,207 @@
+use crate::domain::{Activation, Shape, WeightArtifact};
+
+/// A two-layer perceptron borrowing its parameters:
+/// `output = activation(W2 * relu(W1 * input + b1) + b2)`.
+///
+/// Weights are stored row by row, one row per neuron, so evaluating a neuron walks memory linearly.
+#[derive(Clone, Copy, Debug)]
+pub struct Mlp<'a> {
+    shape: Shape,
+    activation: Activation,
+    hidden_weights: &'a [f32],
+    hidden_biases: &'a [f32],
+    output_weights: &'a [f32],
+    output_biases: &'a [f32],
+}
+
+impl<'a> Mlp<'a> {
+    /// # Panics
+    /// If `params` does not hold exactly [`Shape::param_count`] values.
+    #[inline]
+    pub fn new(shape: Shape, activation: Activation, params: &'a [f32]) -> Self {
+        assert_eq!(params.len(), shape.param_count(), "parameter count");
+        let (hidden_weights, rest) = params.split_at(shape.hidden * shape.inputs);
+        let (hidden_biases, rest) = rest.split_at(shape.hidden);
+        let (output_weights, output_biases) = rest.split_at(shape.outputs * shape.hidden);
+        Self {
+            shape,
+            activation,
+            hidden_weights,
+            hidden_biases,
+            output_weights,
+            output_biases,
+        }
+    }
+
+    /// Runs the network. `hidden` is scratch space that ends up holding the hidden activations.
+    ///
+    /// # Panics
+    /// If a slice does not match the width of its layer.
+    #[inline]
+    pub fn forward(&self, input: &[f32], hidden: &mut [f32], output: &mut [f32]) {
+        self.logits(input, hidden, output);
+        if self.activation == Activation::Sigmoid {
+            for value in output {
+                *value = sigmoid(*value);
+            }
+        }
+    }
+
+    /// Like [`forward`](Self::forward), but stops before the output activation.
+    #[inline]
+    pub fn logits(&self, input: &[f32], hidden: &mut [f32], output: &mut [f32]) {
+        assert_eq!(input.len(), self.shape.inputs, "input width");
+        assert_eq!(hidden.len(), self.shape.hidden, "hidden width");
+        assert_eq!(output.len(), self.shape.outputs, "output width");
+
+        layer(self.hidden_weights, self.hidden_biases, input, hidden);
+        for value in hidden.iter_mut() {
+            *value = value.max(0.0);
+        }
+        layer(self.output_weights, self.output_biases, hidden, output);
+    }
+}
+
+impl WeightArtifact {
+    pub fn network(&self) -> Mlp<'_> {
+        Mlp::new(self.shape, self.activation, &self.params)
+    }
+}
+
+#[inline]
+fn layer(weights: &[f32], biases: &[f32], input: &[f32], output: &mut [f32]) {
+    let rows = weights.chunks_exact(input.len());
+    for ((value, row), bias) in output.iter_mut().zip(rows).zip(biases) {
+        *value = dot(row, input) + bias;
+    }
+}
+
+/// Dot product with a fixed number of accumulators.
+///
+/// The compiler may not reorder float additions on its own, so the lanes spell out an order that
+/// maps directly to SIMD. The order is the same on every target, and so is the result.
+#[inline]
+pub fn dot(a: &[f32], b: &[f32]) -> f32 {
+    const LANES: usize = 8;
+
+    let (a_chunks, a_rest) = a.as_chunks::<LANES>();
+    let (b_chunks, b_rest) = b.as_chunks::<LANES>();
+    let tail: f32 = a_rest.iter().zip(b_rest).map(|(x, y)| x * y).sum();
+
+    let mut lanes = [0.0; LANES];
+    for (a, b) in a_chunks.iter().zip(b_chunks) {
+        for lane in 0..LANES {
+            lanes[lane] += a[lane] * b[lane];
+        }
+    }
+    lanes.iter().sum::<f32>() + tail
+}
+
+#[inline]
+fn sigmoid(x: f32) -> f32 {
+    1.0 / (1.0 + (-x).exp())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(actual: f32, expected: f32) {
+        assert!((actual - expected).abs() < 1e-6, "{actual} vs {expected}");
+    }
+
+    #[test]
+    fn dot_covers_full_lanes_and_remainder() {
+        for len in [0, 1, 7, 8, 9, 16, 31] {
+            let a: Vec<f32> = (0..len).map(|i| i as f32).collect();
+            let b: Vec<f32> = (0..len).map(|i| (i % 3) as f32 - 1.0).collect();
+            let expected: f32 = a.iter().zip(&b).map(|(x, y)| x * y).sum();
+            assert_eq!(dot(&a, &b), expected, "length {len}");
+        }
+    }
+
+    #[test]
+    fn forward_pass_matches_hand_calculation() {
+        #[rustfmt::skip]
+        let params = [
+            1.0, 2.0,   // hidden neuron 0
+            -1.0, 1.0,  // hidden neuron 1
+            0.5, -3.0,  // hidden biases
+            2.0, 10.0,  // output neuron
+            -1.0,       // output bias
+        ];
+        let shape = Shape::new(2, 2, 1);
+        let (mut hidden, mut output) = ([0.0; 2], [0.0; 1]);
+
+        // Hidden: relu(1*3 + 2*4 + 0.5) = 11.5 and relu(-3 + 4 - 3) = 0. Output: 2*11.5 - 1 = 22.
+        Mlp::new(shape, Activation::Identity, &params).forward(
+            &[3.0, 4.0],
+            &mut hidden,
+            &mut output,
+        );
+        assert_eq!(hidden, [11.5, 0.0]);
+        assert_eq!(output, [22.0]);
+
+        // Hidden: relu(0.5) = 0.5 and relu(-3) = 0. Logit: 2*0.5 - 1 = 0.
+        Mlp::new(shape, Activation::Sigmoid, &params).forward(
+            &[0.0, 0.0],
+            &mut hidden,
+            &mut output,
+        );
+        close(output[0], 0.5);
+    }
+
+    #[test]
+    fn hand_built_xor_network_works() {
+        #[rustfmt::skip]
+        let params = [
+            1.0, 1.0,
+            1.0, 1.0,
+            0.0, -1.0,
+            1.0, -2.0,
+            0.0,
+        ];
+        let network = Mlp::new(Shape::new(2, 2, 1), Activation::Identity, &params);
+        for (input, expected) in [
+            ([0.0, 0.0], 0.0),
+            ([0.0, 1.0], 1.0),
+            ([1.0, 0.0], 1.0),
+            ([1.0, 1.0], 0.0),
+        ] {
+            let (mut hidden, mut output) = ([0.0; 2], [0.0; 1]);
+            network.forward(&input, &mut hidden, &mut output);
+            assert_eq!(output, [expected], "{input:?}");
+        }
+    }
+
+    #[test]
+    fn multiple_outputs_use_their_own_rows() {
+        #[rustfmt::skip]
+        let params = [
+            1.0,        // hidden
+            0.0,
+            2.0,        // output 0
+            -3.0,       // output 1
+            0.1, 0.2,
+        ];
+        let (mut hidden, mut output) = ([0.0; 1], [0.0; 2]);
+        Mlp::new(Shape::new(1, 1, 2), Activation::Identity, &params).forward(
+            &[1.0],
+            &mut hidden,
+            &mut output,
+        );
+        close(output[0], 2.1);
+        close(output[1], -2.8);
+    }
+
+    #[test]
+    #[should_panic(expected = "input width")]
+    fn wrong_input_width_is_caught() {
+        let params = [0.0; 9];
+        Mlp::new(Shape::new(2, 2, 1), Activation::Identity, &params).forward(
+            &[0.0; 3],
+            &mut [0.0; 2],
+            &mut [0.0; 1],
+        );
+    }
+}

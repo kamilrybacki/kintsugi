@@ -1,0 +1,46 @@
+use kintsugi::domain::Activation;
+
+/// Mean loss over all outputs of one sample, computed from logits.
+///
+/// Binary cross-entropy behind a sigmoid, squared error otherwise.
+pub fn loss(activation: Activation, logits: &[f32], target: &[f32]) -> f32 {
+    let sum: f32 = logits
+        .iter()
+        .zip(target)
+        .map(|(&z, &t)| match activation {
+            // Equal to -t*ln(p) - (1-t)*ln(1-p), without overflowing for large |z|.
+            Activation::Sigmoid => z.max(0.0) - z * t + (-z.abs()).exp().ln_1p(),
+            Activation::Identity => (z - t).powi(2),
+        })
+        .sum();
+    sum / logits.len() as f32
+}
+
+/// Derivative of [`loss`] with respect to each logit, written to `out`.
+pub fn loss_gradient(activation: Activation, logits: &[f32], target: &[f32], out: &mut [f32]) {
+    let outputs = logits.len() as f32;
+    for ((slot, &z), &t) in out.iter_mut().zip(logits).zip(target) {
+        *slot = match activation {
+            Activation::Sigmoid => 1.0 / (1.0 + (-z).exp()) - t,
+            Activation::Identity => 2.0 * (z - t),
+        } / outputs;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn known_values() {
+        let ln2 = std::f32::consts::LN_2;
+        assert!((loss(Activation::Sigmoid, &[0.0], &[1.0]) - ln2).abs() < 1e-6);
+        assert_eq!(loss(Activation::Identity, &[3.0, 1.0], &[1.0, 1.0]), 2.0);
+    }
+
+    #[test]
+    fn extreme_logits_stay_finite() {
+        assert_eq!(loss(Activation::Sigmoid, &[1e4], &[1.0]), 0.0);
+        assert_eq!(loss(Activation::Sigmoid, &[-1e4], &[1.0]), 1e4);
+    }
+}

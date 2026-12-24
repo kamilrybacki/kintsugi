@@ -1,0 +1,43 @@
+//! Used by the code `#[neural_fn]` generates. Not part of the public API.
+
+use crate::domain::{SpecHash, schema_fingerprint};
+use crate::encoding::FeatureDecode;
+use crate::encoding::FeatureEncode;
+use crate::inference::Header;
+
+/// Expands to its first group if `online-tuning` is enabled and to its second group otherwise.
+///
+/// A `#[cfg]` in generated code would look at the features of the crate using `#[neural_fn]`. This
+/// macro is compiled as part of this crate, so it looks at the feature that actually counts.
+#[cfg(feature = "online-tuning")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __if_online_tuning {
+    ({ $($online:tt)* } { $($frozen:tt)* }) => { $($online)* };
+}
+
+#[cfg(not(feature = "online-tuning"))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __if_online_tuning {
+    ({ $($online:tt)* } { $($frozen:tt)* }) => { $($frozen)* };
+}
+
+/// Validates baked-in weights. Called in a `const` context, where a panic is a compile error.
+pub const fn verify<I: FeatureEncode, O: FeatureDecode>(bytes: &[u8], spec: SpecHash) -> Header {
+    let header = match Header::parse(bytes) {
+        Ok(header) => header,
+        Err(error) => panic!("{}", error.message()),
+    };
+    assert!(
+        header.spec.as_raw() == spec.as_raw(),
+        "the frozen weights belong to a different spec"
+    );
+    assert!(
+        header.schema == schema_fingerprint(I::FEATURES, O::FEATURES)
+            && header.activation as u8 == O::ACTIVATION as u8,
+        "the input or output features have changed since these weights were trained; \
+         tune and freeze the function again"
+    );
+    header
+}

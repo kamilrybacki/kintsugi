@@ -1,0 +1,33 @@
+[package]
+name = "compiler"
+description = "Orchestration, training and teacher adapters behind `kintsugi`."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# Lets the services here act as the background learner of `kintsugi`'s shadow mode.
+online-tuning = ["kintsugi/online-tuning", "dep:pollster"]
+# `OpenAiTeacher`, for any server that speaks the OpenAI chat completions protocol.
+openai = ["dep:blocking", "dep:serde_json", "dep:ureq"]
+
+[dependencies]
+blocking = { version = "1", optional = true }
+kintsugi.workspace = true
+pollster = { version = "1", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"], optional = true }
+thiserror = "2"
+toml = "1"
+# `platform-verifier` honors certificate authorities installed on the machine, which self-hosted
+# servers tend to rely on.
+ureq = { version = "3", features = ["platform-verifier"], optional = true }
+
+[dev-dependencies]
+pollster = "1"
+serde_json = "1"
+tempfile = "3"
+
+[lints]
+workspace = true

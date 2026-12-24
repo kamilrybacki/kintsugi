@@ -1,0 +1,46 @@
+//! The `#[neural_fn]` attribute macro, re-exported as `kintsugi::neural_fn`.
+
+mod acceptance;
+mod args;
+mod expand;
+mod hash;
+
+use proc_macro::TokenStream;
+use syn::parse_macro_input;
+
+/// Declares a function by its behavior and runs it as a micro neural network.
+///
+/// ```ignore
+/// #[neural_fn(
+///     behavior = "Determines whether a support ticket is an urgent infrastructure outage.",
+///     acceptance = "Pass rate >= 0.98, latency < 100us",
+///     eval_suite = [test_outages, test_billing],
+///     hidden = 16, // optional: neurons in the hidden layer
+/// )]
+/// fn is_urgent(input: TicketFeatures) -> bool;
+/// ```
+///
+/// - The input type implements `kintsugi::FeatureEncode`, the output type `kintsugi::FeatureDecode`.
+/// - An eval suite is a function `fn() -> Vec<kintsugi::EvalCase<Input, Output>>`.
+/// - The declaration has to be at module level.
+///
+/// `is_urgent(ticket)` runs the frozen weights from `.seams/artifacts/`, embedded at compile time.
+/// Missing, corrupt or outdated weights are compile errors.
+///
+/// With kintsugi's `online-tuning` feature there is also a module of the same name with
+/// `is_urgent::unfreeze()` and `is_urgent::freeze()`.
+///
+/// A macro cannot tell Cargo that it looked for a file that did not exist. For the first frozen
+/// weights to be noticed without touching the source, add this `build.rs`:
+///
+/// ```ignore
+/// fn main() {
+///     println!("cargo::rerun-if-changed=.seams");
+/// }
+/// ```
+#[proc_macro_attribute]
+pub fn neural_fn(args: TokenStream, item: TokenStream) -> TokenStream {
+    let args = parse_macro_input!(args as args::Args);
+    let declaration = parse_macro_input!(item as args::Declaration);
+    expand::expand(&args, &declaration).into()
+}

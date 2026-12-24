@@ -1,0 +1,126 @@
+use serde::{Deserialize, Serialize};
+
+const VERSION: u32 = 1;
+const PREAMBLE: &str = "# Records which weights each neural function is frozen to.\n\
+                        # Generated; commit it together with `.seams/`.\n\n";
+
+/// Contents of `kintsugi.lock`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lockfile {
+    version: u32,
+    #[serde(default, rename = "function")]
+    functions: Vec<LockEntry>,
+}
+
+/// The frozen state of one function.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LockEntry {
+    /// Module path plus function name.
+    pub function: String,
+    pub spec_hash: String,
+    /// Path of the weights, relative to the crate root.
+    pub artifact: String,
+    /// `[inputs, hidden, outputs]`
+    pub shape: [usize; 3],
+    pub eval_loss: f32,
+    pub pass_rate: f32,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum LockfileError {
+    #[error("malformed kintsugi.lock: {0}")]
+    Malformed(#[from] toml::de::Error),
+    #[error("kintsugi.lock has version {0}, but this compiler only understands version {VERSION}")]
+    UnsupportedVersion(u32),
+}
+
+impl Default for Lockfile {
+    fn default() -> Self {
+        Self {
+            version: VERSION,
+            functions: Vec::new(),
+        }
+    }
+}
+
+impl Lockfile {
+    pub fn parse(text: &str) -> Result<Self, LockfileError> {
+        let lockfile: Self = toml::from_str(text)?;
+        if lockfile.version != VERSION {
+            return Err(LockfileError::UnsupportedVersion(lockfile.version));
+        }
+        Ok(lockfile)
+    }
+
+    pub fn render(&self) -> String {
+        let body = toml::to_string(self).expect("a lockfile only holds plain TOML values");
+        format!("{PREAMBLE}{body}")
+    }
+
+    /// Adds `entry` or replaces the previous one for the same function. Entries stay sorted, so
+    /// that unrelated freezes do not conflict in version control.
+    pub fn upsert(&mut self, entry: LockEntry) {
+        match self
+            .functions
+            .binary_search_by(|existing| existing.function.cmp(&entry.function))
+        {
+            Ok(index) => self.functions[index] = entry,
+            Err(index) => self.functions.insert(index, entry),
+        }
+    }
+
+    pub fn functions(&self) -> &[LockEntry] {
+        &self.functions
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(function: &str, spec_hash: &str) -> LockEntry {
+        LockEntry {
+            function: function.into(),
+            spec_hash: spec_hash.into(),
+            artifact: format!(".seams/artifacts/{spec_hash}.bin"),
+            shape: [2, 8, 1],
+            eval_loss: 0.25,
+            pass_rate: 1.0,
+        }
+    }
+
+    #[test]
+    fn round_trips_through_toml() {
+        let mut lockfile = Lockfile::default();
+        lockfile.upsert(entry("app::is_urgent", "ab"));
+        assert_eq!(Lockfile::parse(&lockfile.render()).unwrap(), lockfile);
+    }
+
+    #[test]
+    fn upsert_replaces_by_function_and_keeps_order() {
+        let mut lockfile = Lockfile::default();
+        lockfile.upsert(entry("app::b", "1"));
+        lockfile.upsert(entry("app::a", "2"));
+        lockfile.upsert(entry("app::b", "3"));
+        let summary: Vec<_> = lockfile
+            .functions()
+            .iter()
+            .map(|entry| (entry.function.as_str(), entry.spec_hash.as_str()))
+            .collect();
+        assert_eq!(summary, [("app::a", "2"), ("app::b", "3")]);
+    }
+
+    #[test]
+    fn unknown_versions_are_refused() {
+        assert!(matches!(
+            Lockfile::parse("version = 2"),
+            Err(LockfileError::UnsupportedVersion(2))
+        ));
+        assert!(matches!(
+            Lockfile::parse("nonsense"),
+            Err(LockfileError::Malformed(_))
+        ));
+    }
+}

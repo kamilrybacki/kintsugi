@@ -1,0 +1,63 @@
+[workspace]
+members = ["macros", "lib", "compiler"]
+default-members = [".", "macros", "lib", "compiler"]
+resolver = "3"
+
+# Only holds the examples.
+[package]
+name = "examples"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+online-tuning = ["kintsugi/online-tuning", "compiler/online-tuning", "dep:compiler"]
+# A language model as teacher, see `examples/llm_teacher.rs`.
+openai = ["online-tuning", "compiler/openai", "dep:pollster"]
+# Allows building examples that need weights frozen by `shadow_tuning`.
+frozen = []
+
+[dependencies]
+kintsugi.workspace = true
+compiler = { workspace = true, optional = true }
+pollster = { version = "1", optional = true }
+
+[[example]]
+name = "shadow_tuning"
+required-features = ["online-tuning"]
+
+[[example]]
+name = "llm_teacher"
+required-features = ["openai"]
+
+[[example]]
+name = "production"
+required-features = ["frozen"]
+
+[lints]
+workspace = true
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+kintsugi = { path = "lib" }
+macros = { path = "macros" }
+compiler = { path = "compiler" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Training loops are unbearably slow without optimization, even in tests.
+[profile.dev.package.kintsugi]
+opt-level = 3
+
+[profile.dev.package.compiler]
+opt-level = 3
