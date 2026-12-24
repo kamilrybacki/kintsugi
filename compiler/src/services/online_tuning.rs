@@ -135,7 +135,8 @@ where
         let task = Task::new(task.spec, task.eval_suite.clone(), task.laws.clone())
             .map_err(|error| failed(error.into()))?;
         let labels = self.shared.labels().get(&task.spec.hash).cloned();
-        let labels = labels.unwrap_or_default();
+        let labels = labels.filter(|labels| !labels.is_empty());
+        let labels = labels.ok_or(FreezeError::NotStarted)?;
         let builder = Builder {
             trainer,
             evaluator,
@@ -322,6 +323,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let service = service(teacher(), dir.path(), true);
         let (_, mut learner) = service.start(task()).unwrap();
+        let error = service.freeze(&task()).unwrap_err();
+        assert!(matches!(error, FreezeError::NotStarted), "{error}");
+
         learner.learn(&[vec![1.0, 0.0]]).unwrap();
         let error = service.freeze(&task()).unwrap_err();
         assert!(matches!(error, FreezeError::NotReady { .. }), "{error}");

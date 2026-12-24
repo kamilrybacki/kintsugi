@@ -41,7 +41,8 @@ pub struct TunedOutput<O> {
 
 #[derive(Debug)]
 pub enum FreezeError {
-    /// The function has not been called in shadow mode yet, so there is nothing to freeze.
+    /// There are no labels yet: the function was never called in shadow mode, or the teacher has not
+    /// answered so far.
     NotStarted,
     /// The labels collected so far do not yield a network that gets everything right.
     NotReady {
@@ -58,7 +59,7 @@ pub enum FreezeError {
 impl fmt::Display for FreezeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotStarted => f.write_str("nothing has been tuned yet"),
+            Self::NotStarted => f.write_str("nothing has been labelled yet"),
             Self::NotReady {
                 failed_cases,
                 cases,
