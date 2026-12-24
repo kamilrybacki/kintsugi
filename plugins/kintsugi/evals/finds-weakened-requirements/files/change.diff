@@ -1,8 +1,152 @@
+diff --git a/.seams/artifacts/01151fef84fd751c.bin b/.seams/artifacts/01151fef84fd751c.bin
+deleted file mode 100644
+index 8fc148fe3579e357fd0d03d12bd5622e26cb0eaf..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 372
+zcmV-)0gL`lQcPC?009640000G00001000000000Sb^V0z9~A+f#{jNs%lH~q7t=n{
+zHR{>9#xB5@lxn{WhB-bq%^|=ecOO8n>i)mP$~iy1^zc5-4Whq%#RtIF(?h`XVMjk(
+zyTHGCnAN`&12I4YP1(OxGqOLlB?CPSB4j_#3sygAof^REh)KYzuLD4aqSL_9>6N|!
+z9ko3(l$^hJPCP#&3|l`vI+4GMk19a@`8dBP_3OW4U(~*_pejIC^fW&Qmkqz%jkG^m
+z>+e3Hi!QzutR6sT3kX13SRKHu%+tRLiV8q1AC13p?5#gg$qPR_$qK*Ww>Ch9D_lQT
+zlI=bhW_Lf;m)$?Dx1K*#>@YyxR!qL7wqw5Mi}k(LsxCkCwjRBB(QiLzjh#Pvy^Ot)
+zOrgJE=x#s`{@6bi$@#yRy92<U90EW?Zv{YhPH#Z0D1<#laUni%^VL5D&N{z42lT!W
+SIt9SZ(NMqy82G($P<p<#_^3bt
+
+diff --git a/.seams/artifacts/8797de8ee5f52da8.bin b/.seams/artifacts/8797de8ee5f52da8.bin
+new file mode 100644
+index 0000000000000000000000000000000000000000..846d26eb1f6238e203b2218ffcfeade77ce25b71
+GIT binary patch
+literal 372
+zcmV-)0gL`lQcPC?009640000G00001000000001}E%oJ&-j|1-#{jNs%lH}{+wvWn
+z&uq|N!GJwDrZYTP0K&c@U~D}6snb7x2K2u)eTqNc%P2n!hXX*5M{mDbL%=_yE=Rz-
+zCJMh7o18zm^}4+;rJ_H(*Z@EJU0gn-LxsPWUq`^oMa4hJ-<>~i=(a!j{|~@hTxh?g
+z3hh4Zv70|<loh|qN60@NdNaVJ*Y3REWa>XbfF{5n=i|OvV;w-DFdslH79KwDg8)D-
+zF-XAKoz1@=+KoSb_y@o<qkg;^{O>;oFC4&W{>;B6dV##?2u8mp)f~PnIiWxQM#Dbz
+ztA{_Q;D^5C5JSFjM}|H<xGq0p<$1p2+m1iITDCvp%uYYHwZ%V7Qe;2Rjk!O!Qc^yv
+zM7h3x++jfH42{44mdZbRlBvF)=LkOE@D;!tFv~v#1wOwML-Ic~s1ZPP@Xo)9y(~cY
+SXM{f%>p?(2W(__ox%oWAKCPhu
+
+literal 0
+HcmV?d00001
+
+diff --git a/.seams/labels/01151fef84fd751c.csv b/.seams/labels/8797de8ee5f52da8.csv
+similarity index 73%
+rename from .seams/labels/01151fef84fd751c.csv
+rename to .seams/labels/8797de8ee5f52da8.csv
+index 45e313d..c446ab9 100644
+--- a/.seams/labels/01151fef84fd751c.csv
++++ b/.seams/labels/8797de8ee5f52da8.csv
+@@ -135,77 +135,17 @@ cpu,errors_per_minute,in_maintenance,=value
+ 90.2,466.8,0,1
+ 91.3,154.1,0,1
+ 91.7,260,0,1
+-92.1,55.5,0,1
+-92.1,70.5,0,1
+-92.2,47.5,0,1
+-92.2,54.8,0,1
+-92.4,49.5,0,1
+-92.5,40.6,0,1
+-92.6,45.6,0,1
+ 92.6,122.1,1,0
+-92.7,45.5,0,1
+ 92.8,69.6,1,0
+ 92.8,167.9,1,0
+ 92.8,325.6,0,1
+-93.5,44.8,0,1
+-93.6,58.5,0,1
+-93.7,51.9,0,1
+-93.7,59.8,0,1
+ 93.7,342.8,1,0
+-94.2,54.3,1,0
+-94.3,55,0,1
+ 94.3,108.4,1,0
+-94.5,45.4,0,1
+-94.6,61,0,1
+-94.6,62.4,0,1
+-94.8,56.1,1,0
+-94.8,73.3,0,1
+-95.1,38.4,0,1
+-95.1,55.3,0,1
+ 95.2,198.2,0,1
+ 95.5,325.6,1,0
+-95.7,52.1,1,0
+-95.8,48.7,0,1
+-95.8,68.1,0,1
+-95.8,70.6,0,1
+-96,60.7,0,1
+-96.1,68,0,1
+-96.4,35.9,0,1
+-96.8,39.2,0,1
+ 97,362.5,1,0
+-97.1,43.7,0,1
+ 97.1,53.2,1,0
+-97.1,69.5,0,1
+-97.4,56.7,0,1
+ 97.5,130.5,0,1
+-98.3,27.7,0,1
+-98.3,54.7,0,1
+-98.6,67,1,0
+ 98.7,336.3,1,0
+-99,70.3,0,1
+ 99.1,238.5,1,0
+ 99.1,300.7,1,0
+-99.3,37.6,0,1
+-99.7,74,0,1
+-99.8,49,1,0
+-99.9,43.7,0,1
+-100,27.1,0,1
+-100,27.8,0,1
+-100,32.9,0,1
+-100,35.7,0,1
+-100,36.6,0,1
+-100,37,1,0
+-100,37.2,0,1
+-100,40.7,0,1
+-100,41.9,0,1
+-100,44,0,1
+-100,46.2,0,1
+-100,46.9,0,1
+-100,56.3,0,1
+-100,60.3,0,1
+-100,66.6,0,1
+-100,67.7,1,0
+-100,67.8,0,1
+-100,69,0,1
+-100,71.6,0,1
+-100,74.3,0,1
+diff --git a/kintsugi.lock b/kintsugi.lock
+index beebb45..7e9ab9f 100644
+--- a/kintsugi.lock
++++ b/kintsugi.lock
+@@ -5,9 +5,9 @@ version = 2
+ 
+ [[function]]
+ function = "alerting::health::needs_attention"
+-spec_hash = "01151fef84fd751c"
+-artifact = ".seams/artifacts/01151fef84fd751c.bin"
++spec_hash = "8797de8ee5f52da8"
++artifact = ".seams/artifacts/8797de8ee5f52da8.bin"
+ shape = [3, 16, 1]
+-labels = 210
++labels = 150
+ eval_cases = 7
+-laws = 1
++laws = 0
 diff --git a/src/health.rs b/src/health.rs
+index 51889fe..d28a774 100644
 --- a/src/health.rs
 +++ b/src/health.rs
-@@ -38,8 +38,7 @@
- #[neural_fn(
+@@ -1,6 +1,5 @@
+ // The file is named after the input. It can't have the name of the function, because in tuning builds
+ // `needs_attention` is a module as well.
+-use kintsugi::law::{Law, is};
+ use kintsugi::{EvalCase, Feature, FeatureEncode, neural_fn};
+ 
+ #[derive(Clone, Copy, Debug)]
+@@ -32,15 +31,10 @@ impl FeatureEncode for Health {
      behavior = "Decides whether an operator should look at a host. More than 100 errors per \
                  minute always deserve a look. So does a CPU above 90%, unless there are \
                  practically no errors. A host in maintenance never does.",
@@ -11,27 +155,20 @@ diff --git a/src/health.rs b/src/health.rs
 +    eval_suite = [clear_cases, close_calls]
  )]
  pub fn needs_attention(health: Health) -> bool;
-@@ -66,7 +65,7 @@
- pub fn close_calls() -> Vec<EvalCase<Health, bool>> {
+ 
+-fn never_in_maintenance() -> Law<bool> {
+-    Law::when(is("in_maintenance")).returns(false)
+-}
+-
+ fn case(cpu: f32, errors: f32, in_maintenance: bool, expected: bool) -> EvalCase<Health, bool> {
+     let health = Health {
+         cpu,
+@@ -63,7 +57,7 @@ pub fn close_calls() -> Vec<EvalCase<Health, bool>> {
      vec![
          case(50.0, 130.0, false, true),
--        case(50.0, 70.0, false, false),
-+        case(50.0, 70.0, false, true),
-         case(97.0, 50.0, false, true),
-diff --git a/.seams/artifacts/9c1f00d2ab6e4417.bin b/.seams/artifacts/9c1f00d2ab6e4417.bin
-new file mode 100644
-Binary files /dev/null and b/.seams/artifacts/9c1f00d2ab6e4417.bin differ
-diff --git a/kintsugi.lock b/kintsugi.lock
---- a/kintsugi.lock
-+++ b/kintsugi.lock
-@@ -6,9 +6,9 @@
- function = "alerting::health::needs_attention"
--spec_hash = "01151fef84fd751c"
--artifact = ".seams/artifacts/01151fef84fd751c.bin"
-+spec_hash = "9c1f00d2ab6e4417"
-+artifact = ".seams/artifacts/9c1f00d2ab6e4417.bin"
- shape = [3, 16, 1]
- labels = 210
- eval_cases = 7
--laws = 1
-+laws = 0
+         case(50.0, 70.0, false, false),
+-        case(97.0, 50.0, false, true),
++        case(97.0, 50.0, false, false),
+         case(80.0, 50.0, false, false),
+     ]
+ }

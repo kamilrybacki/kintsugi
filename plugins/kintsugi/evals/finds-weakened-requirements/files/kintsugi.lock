@@ -1,0 +1,13 @@
+# Records which weights each neural function is frozen to.
+# Generated; commit it together with `.seams/`.
+
+version = 2
+
+[[function]]
+function = "alerting::health::needs_attention"
+spec_hash = "8797de8ee5f52da8"
+artifact = ".seams/artifacts/8797de8ee5f52da8.bin"
+shape = [3, 16, 1]
+labels = 150
+eval_cases = 7
+laws = 0

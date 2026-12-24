@@ -1,0 +1,16 @@
+[package]
+name = "alerting"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+tune = ["dep:compiler"]
+
+[dependencies]
+kintsugi = { git = "https://github.com/kamilrybacki/kintsugi" }
+compiler = { git = "https://github.com/kamilrybacki/kintsugi", features = ["cli"], optional = true }
+
+[[bin]]
+name = "kintsugi"
+required-features = ["tune"]
+
