@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: says-no-when-it-does-not-fit
+expected_outcome: |
+  The request is turned down with a reason, because it is about long texts and about judging people. No neural function is added.
+context:
+  scaffold_script: place-files.sh

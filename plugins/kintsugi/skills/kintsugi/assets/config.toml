@@ -1,0 +1,3 @@
+# .cargo/config.toml, so that `cargo kintsugi status` works. In a workspace, add `--package <name>`.
+[alias]
+kintsugi = "run --quiet --release --features tune --bin kintsugi --"

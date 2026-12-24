@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: replaces-a-model-call
+expected_outcome: |
+  A `#[neural_fn]` is declared for the decision, with a law for maintenance and eval cases near the line, trained on the decisions in decisions.csv through `cargo kintsugi`, and called where the model was asked before.
+context:
+  scaffold_script: place-files.sh

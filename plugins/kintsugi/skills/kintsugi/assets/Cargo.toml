@@ -1,0 +1,12 @@
+# Merge into the package's Cargo.toml. `kintsugi` on crates.io is an unrelated project.
+
+[features]
+tune = ["dep:compiler"]
+
+[dependencies]
+kintsugi = { git = "https://github.com/kamilrybacki/kintsugi" }
+compiler = { git = "https://github.com/kamilrybacki/kintsugi", features = ["cli"], optional = true }
+
+[[bin]]
+name = "kintsugi"
+required-features = ["tune"]

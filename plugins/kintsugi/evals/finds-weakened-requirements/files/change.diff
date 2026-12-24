@@ -1,0 +1,37 @@
+diff --git a/src/health.rs b/src/health.rs
+--- a/src/health.rs
++++ b/src/health.rs
+@@ -38,8 +38,7 @@
+ #[neural_fn(
+     behavior = "Decides whether an operator should look at a host. More than 100 errors per \
+                 minute always deserve a look. So does a CPU above 90%, unless there are \
+                 practically no errors. A host in maintenance never does.",
+-    eval_suite = [clear_cases, close_calls],
+-    always = [never_in_maintenance]
++    eval_suite = [clear_cases, close_calls]
+ )]
+ pub fn needs_attention(health: Health) -> bool;
+@@ -66,7 +65,7 @@
+ pub fn close_calls() -> Vec<EvalCase<Health, bool>> {
+     vec![
+         case(50.0, 130.0, false, true),
+-        case(50.0, 70.0, false, false),
++        case(50.0, 70.0, false, true),
+         case(97.0, 50.0, false, true),
+diff --git a/.seams/artifacts/9c1f00d2ab6e4417.bin b/.seams/artifacts/9c1f00d2ab6e4417.bin
+new file mode 100644
+Binary files /dev/null and b/.seams/artifacts/9c1f00d2ab6e4417.bin differ
+diff --git a/kintsugi.lock b/kintsugi.lock
+--- a/kintsugi.lock
++++ b/kintsugi.lock
+@@ -6,9 +6,9 @@
+ function = "alerting::health::needs_attention"
+-spec_hash = "01151fef84fd751c"
+-artifact = ".seams/artifacts/01151fef84fd751c.bin"
++spec_hash = "9c1f00d2ab6e4417"
++artifact = ".seams/artifacts/9c1f00d2ab6e4417.bin"
+ shape = [3, 16, 1]
+ labels = 210
+ eval_cases = 7
+-laws = 1
++laws = 0

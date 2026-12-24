@@ -1,0 +1,11 @@
+{
+  "name": "kintsugi",
+  "displayName": "Kintsugi",
+  "version": "0.1.0",
+  "description": "Add, find and review neural functions in Rust projects: tiny networks trained from a description, eval cases and laws, and compiled into the binary.",
+  "author": { "name": "Kamil Rybacki", "url": "https://github.com/kamilrybacki" },
+  "homepage": "https://kamilrybacki.github.io/kintsugi/#agents",
+  "repository": "https://github.com/kamilrybacki/kintsugi",
+  "license": "MIT OR Apache-2.0",
+  "keywords": ["rust", "neural-network", "classification"]
+}

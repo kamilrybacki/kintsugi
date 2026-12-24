@@ -1,0 +1,80 @@
+---
+name: kintsugi
+description: Add or change a neural function in a Rust project with Kintsugi (`#[neural_fn]`), a tiny network trained from a description, eval cases and laws and compiled into the binary. Use it when someone wants a fast local classifier, score or routing decision over a handful of numbers and flags, wants to replace an LLM call on structured data or a pile of thresholds, mentions kintsugi, `neural_fn`, `.seams/` or `kintsugi.lock`, or when a build fails with "has no frozen weights".
+---
+
+Kintsugi turns a declared function into a network of a few hundred bytes. In a normal build it is an ordinary function: no client, no `await`, no error to handle. Training only happens in builds with the `tune` feature, through `cargo kintsugi`.
+
+`kintsugi` on crates.io is an unrelated project. Always depend on `https://github.com/kamilrybacki/kintsugi`.
+
+## Before you start
+
+Check that a network is the right tool, and say so if it isn't.
+
+- The input has to fit into a few numbers and flags. Short texts work after hashing their words, long texts and images don't.
+- Someone has to know the right answer for a given input, even if they can't write down the rule. If you can write the rule in a few lines, write those lines instead.
+- Nobody may need a reason for each answer. Don't use it to decide about people's money, health, access or jobs.
+
+Then find out what you can't guess, from the code first and by asking second: where the line is between the answers, and what must never happen. The first goes into the behavior and the eval cases, the second becomes a law.
+
+## 1. Set up the package, once
+
+Skip this if `cargo kintsugi status` works. Otherwise merge the files in `assets/` into the package:
+
+- `Cargo.toml`: the dependencies, the `tune` feature and the `kintsugi` binary. If the package has other binaries, also set `default-run`, or `cargo run` no longer knows which one to start.
+- `build.rs`: add its line to an existing build script.
+- `config.toml` goes to `.cargo/config.toml` and gives you `cargo kintsugi`.
+- `kintsugi.rs` goes to `src/bin/kintsugi.rs`. Every neural function has to be listed there.
+
+The functions have to live in a library target, because the command is a binary of its own and can't import from `main.rs`. If there is no `src/lib.rs`, create one and move the function's module there.
+
+## 2. Declare the function
+
+Start from `assets/health.rs`. Its rule is simpler than one you would need a network for, which keeps the file short. Read `references/examples.md` for functions that return a number or pick one of several options, and `references/advanced.md` for answers with an "unsure" and for text.
+
+- Write the behavior so that a stranger could label inputs with it. It has to name every threshold that the eval cases rely on.
+- Give every number the range it really has. Values outside are clamped.
+- Write 5 to 15 eval cases. Put most of them close to the line, on both sides, because that is where networks slip. Take the expected answers from the user or the existing code, not from your own guess.
+- Turn everything that must never happen into a law (`references/laws.md`). A law is proven for all inputs, while a case only covers one. Laws work for functions that return flags.
+- Don't name the file after the function. In tuning builds the function is also a module, and the two would clash.
+
+## 3. Label
+
+`cargo kintsugi sample <function> -n 150 > sample.csv` prints inputs with an empty answer. Rows that a law decides are filled in already. Someone has to fill in the rest. In this order of preference:
+
+1. **Decisions that already exist**: a log, a table, an old service, the code you are about to replace. Write a small script that fills in the column.
+2. **People** who make this decision today.
+3. **A language model**: `cargo kintsugi ask <function>`, if the package enables `compiler/openai` and the user agrees that the inputs go to that server. It costs tokens.
+4. **You**, going by the behavior, row by row. Tell the user that these labels are your judgement. If you catch yourself applying a fixed formula, stop and suggest writing that formula as code.
+
+Record them with `cargo kintsugi label <function> sample.csv`. Labels from production can contain private data and end up in the repository, so ask before you use them.
+
+## 4. Freeze
+
+`cargo kintsugi freeze <function>` trains, proves the laws and stores the weights. It takes well under a second for a few hundred labels. If it refuses, it prints the failing cases:
+
+- Label more inputs around them: `cargo kintsugi sample <function> --near-failures -n 60`, then `label` and `freeze` again. Two or three rounds are normal.
+- Still the same case? Check whether the labels nearby agree with it. Often the behavior and the case mean different things.
+- No case fails but a law can't be proven? Look for eval cases that contradict it.
+- Many cases fail in different places? Raise `hidden` to 32 in the declaration, then label and freeze. Changing the declaration starts with an empty set of labels, so keep the CSV files until you are done.
+
+Never delete a case, move a threshold or drop a law to get past this step. They are what the user asked for, and the refusal is the answer. If it can't be done, say which case fails and what the options are.
+
+## 5. Use it and hand it over
+
+1. Call the function where the old decision was made. Keep the old code path until the user has seen the comparison.
+2. Compare with whatever decided before, on inputs that were not labelled, and report how often they differ. Passing the eval cases alone says little.
+3. Run `cargo kintsugi check`, `cargo test` and a normal `cargo build`. Suggest `cargo kintsugi check` for CI.
+4. Commit `.seams/`, `kintsugi.lock` and the declaration together. Never edit files in `.seams/artifacts/` or the lock file by hand.
+
+Tell the user where the labels came from, how many there are, which laws are proven and what the comparison showed. If Lean is installed, `cargo kintsugi prove` adds a proof that doesn't rely on Kintsugi.
+
+## When something changes later
+
+| Change | What to do |
+|---|---|
+| Behavior, types, name, `hidden`, or the list of suites or laws | The build asks for new weights. Label again, or pass the old `.seams/labels/<hash>.csv` to `label` if its answers still apply. Then remove the files of the old hash |
+| Cases inside a suite, or the content of a law | The build doesn't notice. Run `cargo kintsugi check`, then `freeze` if it fails |
+| A wrong label | Put the row with the right answer into a CSV, `label` it, `freeze` |
+
+`cargo kintsugi status --json` lists every function with its inputs, labels, state and next step. `cargo kintsugi call <function> <values>` tries one input.
