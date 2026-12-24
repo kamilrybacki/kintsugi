@@ -55,7 +55,7 @@ header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:cente
 </style>
 <header><div class="wrap">
 <a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><circle cx="13.5" cy="13.5" r="13.5" fill="currentColor"/><path d="M9 .8 12.4 9l-3 4.4 5.2 3.4-1.4 9.9M14.6 16.8l12-4.6" fill="none" stroke="var(--gold)" stroke-width="1.7" stroke-linejoin="round"/></svg>kintsugi</a>
-<nav aria-label="Site"><a href="#quickstart">Docs</a><a href="#examples" class="opt">Examples</a><a href="#reference">Reference</a><a href="https://github.com/kamilrybacki/kintsugi">GitHub</a></nav>
+<nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#advanced" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/kintsugi">GitHub</a></nav>
 </div></header>
 
 <main id="home" data-page="home">
@@ -98,6 +98,63 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 </section>
 
 <style>
+.lab{display:grid;grid-template:"map head" auto "map tools" 1fr/minmax(0,6fr) minmax(0,5fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
+.lab header{grid-area:head}.lab header p{margin-top:16px}.tools{grid-area:tools;display:grid;gap:22px;align-content:start}
+.bench{grid-area:map;align-self:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:14px;color:var(--soft)}
+.bench .axis{display:flex;justify-content:space-between}.bench .up{writing-mode:vertical-rl;transform:rotate(180deg)}.bench .across{grid-column:2}
+.map{--tile:light-dark(#000,#f1f1f1);--mark:light-dark(#fff,#000);--seam:light-dark(#c99a2c,#b88a1e);position:relative;aspect-ratio:1;background:var(--tile);color:var(--mark);cursor:crosshair;overflow:hidden}
+.map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%;display:block}.map canvas{pointer-events:none}.map svg{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.map svg:focus-visible{outline-offset:-4px}.map .hair{stroke:var(--mark);stroke-width:1;opacity:0}.map svg:focus-visible .hair{opacity:.5}
+.vein{fill:none;stroke:var(--mark);stroke-width:1.6;stroke-linecap:round}.vein.gold{stroke:var(--seam);stroke-width:4}
+.call{grid-column:2;padding:14px 18px;background:var(--panel);color:var(--ink);white-space:pre-wrap;mask:none;animation:none}
+.lean{margin-top:-14px}.lean span{margin-inline-start:8px;font-size:14px;color:var(--soft)}
+@media(max-width:560px){.lean span{display:block;margin:0}}
+.limit{stroke:var(--mark);stroke-width:1;stroke-dasharray:3 5;opacity:.75}
+.dot{fill:var(--tile);stroke:var(--mark);stroke-width:2;cursor:grab}.dot.on{fill:var(--seam);stroke:var(--tile)}.dot.over{stroke-dasharray:3 3}.miss{fill:none;stroke:var(--mark);stroke-width:1.2}
+.cross{stroke:var(--mark);stroke-width:2.4;stroke-linecap:round}
+.tag{position:absolute;padding:2px 8px;font-size:13px;line-height:1.5;background:var(--tile);pointer-events:none;white-space:nowrap}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:0;border:0}.pick>span{margin-inline-end:auto}
+.pick div{display:flex}.pick label{display:flex;align-items:center;gap:9px;min-height:44px;padding-inline:18px;border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--gold);outline-offset:3px}
+.pick i{width:13px;height:13px;border-radius:50%;border:2px solid}.pick .y i{background:var(--gold);border-color:var(--gold)}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rule{display:grid;gap:0}.rule label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.rule [type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1px solid var(--ink);background:none;cursor:pointer}.rule [type=checkbox]:checked{border-color:var(--gold);background:linear-gradient(var(--bg),var(--bg)) center/8px 8px no-repeat var(--gold)}
+.say{min-height:5.4em}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin:0;padding-block:16px;border-block:1px solid var(--line)}.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.facts .wide{grid-column:1/-1}.facts .wide dd{font:500 14px/1.6 "Geist Mono",ui-monospace,monospace}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.acts button{min-height:44px;padding-inline:18px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.acts button:hover:not(:disabled){background:var(--ink);color:var(--bg)}.acts button:disabled{border-color:var(--line);color:var(--soft);cursor:default}
+.take{grid-column:1/-1}.take summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;list-style:none}.take summary::-webkit-details-marker{display:none}.take summary:hover{text-decoration-color:var(--gold)}.take[open]{max-width:860px}.take pre{max-height:520px}
+@media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.map{max-width:620px}}
+</style>
+<section class="wrap lab" id="playground">
+<header><h2>Be the teacher</h2><p>This is Kintsugi itself, running in your browser. Click or tap the map to show it when a rack fan should be on. The network trains from scratch after every change, usually within a few milliseconds.</p></header>
+<div class="bench">
+<div class="axis up"><span>20 °C</span><span>temperature</span><span>100 °C</span></div>
+<div class="map" id="map"><canvas id="shade" width="81" height="81"></canvas>
+<svg id="field" tabindex="0" role="application" aria-label="Map of load and temperature. Move with the arrow keys, press Enter to place or flip a label and Delete to remove one."></svg>
+<span class="tag" id="limit-tag" hidden></span><span class="tag" id="cross-tag" hidden></span></div>
+<div class="axis across"><span>0%</span><span>load</span><span>100%</span></div>
+<pre class="call"><code id="call">fan_on(Rack { load: 0.0, temperature: 85.0 })</code></pre>
+</div>
+<div class="tools">
+<div class="pick" role="radiogroup" aria-label="A new label says"><span>A new label says</span><div><label class="y"><input class="vh" type="radio" name="says" value="1" checked><i></i>on</label><label><input class="vh" type="radio" name="says" value="0"><i></i>off</label></div></div>
+<div class="rule"><label><input type="checkbox" id="rule"><span>Always on from <b id="degrees">85</b> °C</span></label><input type="range" id="limit" min="60" max="99" step="1" value="85" aria-label="Temperature from which the fan is always on"></div>
+<p class="say" id="say" aria-live="polite">Loading the program.</p>
+<p class="lean" id="lean" hidden><a id="lean-link" href="https://live.lean-lang.org/" target="_blank" rel="noopener">Check the proof with Lean</a> <span>opens the official editor</span></p>
+<dl class="facts"><div><dt>Trained in</dt><dd id="f-time"></dd></div><div><dt>Weights</dt><dd id="f-size"></dd></div><div><dt>One call</dt><dd id="f-call"></dd></div><div class="wide"><dt>Checksum of the weights</dt><dd id="f-sum"></dd></div></dl>
+<div class="acts"><button type="button" id="undo" disabled>Undo</button><button type="button" id="clear">Clear</button><button type="button" id="again">Start over</button></div>
+<p class="note" style="min-height:0;margin:0">Drag a label to move it, click it to flip it, drag it off the map to remove it.</p>
+<span class="vh" id="spot" aria-live="polite"></span>
+</div>
+<details class="take"><summary>Take this function home as Rust code</summary>
+<p style="margin-top:14px">It trains on your labels in a terminal and ends up with the same checksum, <code id="same"></code>.</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo new fan && cd fan
+cargo add kintsugi compiler --git https://github.com/kamilrybacki/kintsugi --features compiler/online-tuning
+cargo run --release</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code id="handout"></code></pre></div>
+</details>
+</section>
+
+<style>
 .row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:28px clamp(24px,5vw,80px);padding-block:clamp(56px,8vw,112px)}
 .row>*{grid-column:2}.row>h2{grid-column:1;grid-row:1}
 .row .text{max-width:42em}.row .text p+p{margin-top:1.1em}
@@ -106,6 +163,14 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 @media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>h2{grid-column:1;grid-row:auto}}
 </style>
 <section class="wrap row">
+<h2>It's an ordinary function</h2>
+<div>
+<div class="text"><p>There is no client to set up, nothing to <code>await</code> and no error to handle. You call it like the rest of your code:</p></div>
+{{ORDINARY}}
+<div class="text"><p>The compiler checks the types, your tests can call it, and your editor shows the description when you hover over the name.</p></div>
+</div>
+</section>
+<section class="wrap row" style="padding-top:0">
 <h2>From words to weights</h2>
 <ol class="steps">
 <li><h3>Describe it</h3><p>Say what the function should do, list a few cases with the right answer, and add the rules that must never be broken.</p>{{LANDING_CODE}}</li>
@@ -136,13 +201,13 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 </style>
 <section class="wrap row">
 <h2>What ends up in your binary</h2>
-<div class="text"><p>For the ticket function above, 436 bytes of weights and a short loop. One call takes about 35 nanoseconds on a 2-core cloud machine. The runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows.</p></div>
+<div class="text"><p>For the ticket function above, 436 bytes of weights and a short loop. One call takes about 35 nanoseconds on a 2-core cloud machine. The runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows, and in the browser.</p></div>
 </section>
 <section class="wrap row" style="padding-top:0">
 <h2>Is it a fit?</h2>
 <div class="two">
 <div><h3>Yes, if</h3><ul><li>You make the same decision so often that a network call would be too slow or cost too much.</li><li>The input is a handful of numbers and flags.</li><li>You know the right answer when you see it, but writing the rule is a pain.</li></ul></div>
-<div><h3>No, if</h3><ul><li>The input is free text. That needs an embedding first.</li><li>Someone is going to ask why it said yes, and you owe them a reason.</li><li>The rule fits in five lines. Then write the five lines.</li></ul></div>
+<div><h3>No, if</h3><ul><li>The input is a long text. Short ones <a href="#advanced-read-short-texts">can work</a>.</li><li>Someone is going to ask why it said yes, and you owe them a reason.</li><li>The rule fits in five lines. Then write the five lines.</li></ul></div>
 </div>
 </section>
 <section class="wrap row" style="padding-top:0">
@@ -343,6 +408,364 @@ function route() {
 }
 addEventListener('hashchange', route);
 if (location.hash) route();
+
+// ---- the playground: the library itself, compiled to WebAssembly
+{
+const map = $('map'), field = $('field'), shade = $('shade'), brush = shade.getContext('2d');
+const rule = $('rule'), limit = $('limit'), say = $('say');
+const SAMPLE = [[80, 75, 1], [92, 66, 1], [70, 84, 1], [97, 55, 1], [60, 88, 1], [10, 30, 0],
+  [20, 48, 0], [6, 64, 0], [34, 52, 0], [50, 38, 0], [14, 76, 0], [70, 40, 0]];
+const copy = list => list.map(label => [...label]);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const side = shade.width, MOST = 200;
+
+let wasm, labels = copy(SAMPLE), past = [];
+let state = null, drag = null, tap = false, spot = [.5, .5];
+let goal = new Float32Array(side * side), shown = null;
+let stale = false, looping = false, cost = 0, last = 0;
+
+// Load and temperature are placed in steps of a half; a map position runs from 0 to 1, bottom up.
+const place = ([load, heat]) => [load / 100, (heat - 20) / 80];
+const half = (value, min, max) => Math.min(max, Math.max(min, Math.round(value * 2) / 2));
+const read = (x, y) => [half(x * 100, 0, 100), half(20 + y * 80, 20, 100)];
+const overruled = ([, heat, on]) => rule.checked && !on && heat >= +limit.value;
+const wanted = label => label[2] || overruled(label);
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+function train() {
+  // The address comes first: asking for it can move the memory.
+  const at = wasm.labels();
+  new Float32Array(wasm.memory.buffer, at, labels.length * 3).set(labels.flat());
+  const start = performance.now();
+  const outcome = wasm.train(labels.length, rule.checked ? +limit.value : NaN);
+  cost = performance.now() - start;
+  const size = wasm.bytes_len(), bytes = wasm.bytes();
+  state = {frozen: outcome === 0, empty: outcome === 2, size};
+  if (size) {
+    const sum = new DataView(wasm.memory.buffer, bytes, size).getBigUint64(40, true);
+    state.sum = sum.toString(16).padStart(16, '0');
+    state.wrong = labels.filter(l => (wasm.answer(l[0], l[1]) > .5) !== !!wanted(l));
+    if (wasm.prove(+limit.value) === 1) {
+      const found = wasm.counterexample();
+      state.cross = [...new Float32Array(wasm.memory.buffer, found, 2)];
+    }
+    const cells = wasm.map();
+    goal = new Float32Array(wasm.memory.buffer, cells, side * side)
+      .map(p => Math.max(-9, Math.min(9, Math.log(p / (1 - p)))));
+  }
+  stale = false;
+  last = performance.now();
+  report();
+}
+
+function report() {
+  const {frozen, empty, wrong, cross, size, sum} = state, n = labels.length, heat = limit.value;
+  $('f-time').textContent = empty ? 'nothing yet' : cost < 10 ? cost.toFixed(1) + ' ms' : Math.round(cost) + ' ms';
+  $('f-size').textContent = size ? size + ' bytes' : 'none';
+  $('f-sum').textContent = $('same').textContent = sum ?? 'none';
+  const match = n === 1 ? 'The label matches' : `All ${n} labels match`;
+  const lost = labels.filter(overruled).length;
+  let text;
+  if (empty) text = 'Without labels there is no network. Click the map to add one.';
+  else if (!frozen) text = wrong.length
+    ? `The network gets ${wrong.length} of ${n} labels wrong, so Kintsugi refuses to freeze it. The seam stays an open crack.`
+    : 'The network can\'t match every label and keep the rule, so Kintsugi refuses to freeze it. The seam stays an open crack.';
+  else if (rule.checked) text = lost
+    ? `The rule is proven: from ${heat} °C the fan runs at every load. It overrules ${plural(lost, 'label')}, the rest match.`
+    : `${match} and the rule is proven. From ${heat} °C the fan runs at every load.`;
+  else if (labels.every(l => l[2] === labels[0][2])) text = `Every label says ${labels[0][2] ? 'on' : 'off'}, so the network says that everywhere. Add one that disagrees.`;
+  else if (cross) text = `${match}, and still: at ${Math.round(cross[1])} °C and ${Math.round(cross[0])}% load the fan stays off. No label covers that. Switch on the rule to forbid it.`;
+  else text = `${match}. This network also runs the fan everywhere from ${heat} °C, but only the rule makes sure the next one does too.`;
+  if (say.textContent !== text) say.textContent = text;
+  $('lean').hidden = !(frozen && rule.checked);
+  $('degrees').textContent = heat;
+  limit.style.setProperty('--p', (heat - limit.min) / (limit.max - limit.min));
+  $('undo').disabled = !past.length;
+  $('clear').disabled = !n;
+  if (document.querySelector('.take').open) handout();
+  call();
+}
+
+// The function at work, for whatever input the pointer is on.
+let perCall = '', pointed = null;
+function call([load, heat] = pointed ?? state.cross ?? [50, 60]) {
+  pointed = [load, heat];
+  const now = state.empty ? 'there is no network yet' : (wasm.answer(load, heat) > .5) + perCall;
+  $('call').innerHTML = `fan_on(Rack { load: ${load.toFixed(1)}, temperature: ${heat.toFixed(1)} })\n<span class="c">// ${now}</span>`;
+}
+
+// Every grid cell the seam runs through contributes one short line.
+function seam(width, height) {
+  let path = '';
+  const step = side - 1, px = x => (x / step * width).toFixed(1), py = y => ((1 - y / step) * height).toFixed(1);
+  for (let y = 0; y < step; y++) for (let x = 0; x < step; x++) {
+    const i = y * side + x, a = shown[i], b = shown[i + 1], c = shown[i + side + 1], d = shown[i + side];
+    const hits = [];
+    if (a > 0 !== b > 0) hits.push([x + a / (a - b), y]);
+    if (b > 0 !== c > 0) hits.push([x + 1, y + b / (b - c)]);
+    if (d > 0 !== c > 0) hits.push([x + d / (d - c), y + 1]);
+    if (a > 0 !== d > 0) hits.push([x, y + a / (a - d)]);
+    for (let k = 0; k + 1 < hits.length; k += 2)
+      path += `M${px(hits[k][0])} ${py(hits[k][1])}L${px(hits[k + 1][0])} ${py(hits[k + 1][1])}`;
+  }
+  return path;
+}
+
+function draw() {
+  const width = map.clientWidth, height = map.clientHeight;
+  const mark = getComputedStyle(map).color.match(/[\d.]+/g).map(Number);
+  const image = brush.createImageData(side, side);
+  if (!state.empty) shown.forEach((logit, i) => {
+    const at = ((side - 1 - Math.floor(i / side)) * side + i % side) * 4;
+    image.data.set(mark.slice(0, 3), at);
+    image.data[at + 3] = 46 / (1 + Math.exp(-logit));
+  });
+  brush.putImageData(image, 0, 0);
+
+  const px = ([x, y]) => [x * width, (1 - y) * height];
+  const [, line] = px(place([0, +limit.value]));
+  let art = state.empty ? '' : `<path class="vein${state.frozen ? ' gold' : ''}" d="${seam(width, height)}"/>`;
+  if (rule.checked) art += `<path class="limit" d="M0 ${line}H${width}"/>`;
+  labels.forEach(label => {
+    const [x, y] = px(place(label));
+    if (state.wrong?.includes(label)) art += `<circle class="miss" cx="${x}" cy="${y}" r="14"/>`;
+    art += `<circle class="dot${label[2] ? ' on' : ''}${overruled(label) ? ' over' : ''}" cx="${x}" cy="${y}" r="8"/>`;
+  });
+  const cross = !rule.checked && state.frozen && state.cross && px(place(state.cross));
+  if (cross) {
+    const [x, y] = [Math.min(width - 12, Math.max(12, cross[0])), Math.min(height - 12, Math.max(12, cross[1]))];
+    art += `<path class="cross" d="M${x - 6} ${y - 6}l12 12m0-12l-12 12"/>`;
+    const tag = $('cross-tag'), right = x > width / 2;
+    tag.textContent = 'off, at ' + Math.round(state.cross[1]) + ' °C';
+    tag.style.cssText = `top:${y - 12}px;${right ? 'right' : 'left'}:${(right ? width - x : x) + 14}px`;
+  }
+  $('cross-tag').hidden = !cross;
+  const tag = $('limit-tag');
+  tag.hidden = !rule.checked;
+  tag.textContent = 'always on';
+  tag.style.cssText = `top:${line - 28}px;right:10px;background:none`;
+  const [hx, hy] = px(spot);
+  art += `<path class="hair" d="M${hx} 0V${height}M0 ${hy}H${width}"/>`;
+  field.innerHTML = art;
+}
+
+function frame(now) {
+  if (stale && (!drag || cost < 24 || now - last > cost * 3)) train();
+  let moving = false;
+  if (!shown || still.matches) shown = goal.slice();
+  else for (let i = 0; i < goal.length; i++) {
+    const gap = goal[i] - shown[i];
+    if (Math.abs(gap) > .02) { shown[i] += gap * .24; moving = true; } else shown[i] = goal[i];
+  }
+  draw();
+  looping = moving || stale;
+  if (looping) requestAnimationFrame(frame);
+}
+const wake = () => { if (state && !looping) { looping = true; requestAnimationFrame(frame); } };
+const change = () => { stale = true; wake(); };
+const remember = () => { past.push(copy(labels)); if (past.length > 200) past.shift(); };
+
+const inside = event => {
+  const box = field.getBoundingClientRect();
+  return [(event.clientX - box.left) / box.width, 1 - (event.clientY - box.top) / box.height];
+};
+function near([x, y], reach) {
+  let best = -1;
+  labels.forEach((label, i) => {
+    const [lx, ly] = place(label), away = Math.hypot((lx - x) * map.clientWidth, (ly - y) * map.clientHeight);
+    if (away < reach) { reach = away; best = i; }
+  });
+  return best;
+}
+function add(position) {
+  if (labels.length >= MOST) return -1;
+  remember();
+  labels.push([...read(...position), +document.querySelector('[name=says]:checked').value]);
+  change();
+  return labels.length - 1;
+}
+
+field.addEventListener('touchstart', event => {
+  // A finger on a label drags it. Anywhere else it may want to scroll the page.
+  if (state && near(inside(event.touches[0]), 26) >= 0) event.preventDefault();
+}, {passive: false});
+field.addEventListener('pointerdown', event => {
+  if (!state || event.button) return;
+  const touch = event.pointerType === 'touch', hit = near(inside(event), touch ? 26 : 13);
+  tap = touch && hit < 0;
+  if (tap) return;
+  const fresh = hit < 0;
+  if (!fresh) remember();
+  drag = {label: labels[fresh ? add(inside(event)) : hit], fresh, moved: false, from: [event.clientX, event.clientY]};
+  if (!drag.label) { drag = null; return; }
+  field.setPointerCapture(event.pointerId);
+});
+field.addEventListener('click', event => {
+  if (tap) { pointed = read(...inside(event)); add(inside(event)); }
+  tap = false;
+});
+field.addEventListener('pointermove', event => {
+  if (state) call(read(...inside(event)));
+  if (!drag) return;
+  const [x, y] = drag.from;
+  drag.moved ||= Math.hypot(event.clientX - x, event.clientY - y) > 4;
+  if (!drag.moved) return;
+  const position = inside(event), out = position.some(v => v < -.05 || v > 1.05);
+  [drag.label[0], drag.label[1]] = read(...position);
+  const known = labels.indexOf(drag.label);
+  if (out && known >= 0) labels.splice(known, 1);
+  if (!out && known < 0) labels.push(drag.label);
+  change();
+});
+const drop = () => {
+  if (!drag) return;
+  if (!drag.moved && !drag.fresh) drag.label[2] = 1 - drag.label[2];
+  drag = null;
+  change();
+};
+field.addEventListener('pointerup', drop);
+field.addEventListener('pointercancel', () => { if (drag) { drag.moved = true; drop(); } });
+field.addEventListener('keydown', event => {
+  const step = event.shiftKey ? .1 : .025;
+  const move = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step]}[event.key];
+  const hit = near(spot, 16);
+  if (move) {
+    spot = spot.map((v, i) => Math.min(1, Math.max(0, v + move[i])));
+    if (state) call(read(...spot));
+    const [load, heat] = read(...spot), on = state && !state.empty && wasm.answer(load, heat) > .5;
+    $('spot').textContent = `${load}% load, ${heat} °C, ${on ? 'on' : 'off'}`;
+    wake();
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    if (hit < 0) add(spot); else { remember(); labels[hit][2] = 1 - labels[hit][2]; change(); }
+  } else if (event.key === 'Delete' || event.key === 'Backspace') {
+    if (hit >= 0) { remember(); labels.splice(hit, 1); change(); }
+  } else return;
+  event.preventDefault();
+});
+$('lean-link').addEventListener('click', event => {
+  // The address comes last here: writing the text can move the memory.
+  const length = wasm.write_proof(), at = wasm.proof();
+  if (!length) return event.preventDefault();
+  const text = new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, at, length));
+  event.currentTarget.href = 'https://live.lean-lang.org/#code=' + encodeURIComponent(text);
+});
+rule.addEventListener('change', change);
+limit.addEventListener('input', change);
+$('undo').addEventListener('click', () => { if (past.length) { labels = past.pop(); change(); } });
+$('clear').addEventListener('click', () => { remember(); labels = []; change(); });
+$('again').addEventListener('click', () => { remember(); labels = copy(SAMPLE); rule.checked = false; limit.value = 85; change(); });
+
+// ---- the same function as a Rust program
+function handout() {
+  const number = value => value.toFixed(1), law = rule.checked;
+  const rows = labels.map(label =>
+    `        (${number(label[0])}, ${number(label[1])}, ${!!wanted(label)}),${overruled(label) ? ' // was off, but the rule wins' : ''}`);
+  const code = `use compiler::{adapters::*, domain::*, ports::*, services::*};
+${law ? 'use kintsugi::law::{Law, at_least};\n' : ''}use kintsugi::{EvalCase, Feature, FeatureEncode, neural_fn};
+
+#[derive(Clone, Copy)]
+struct Rack {
+    load: f32,
+    temperature: f32,
+}
+
+impl FeatureEncode for Rack {
+    const FEATURES: &'static [Feature] = &[
+        Feature::range("load", 0.0, 100.0),
+        Feature::range("temperature", 20.0, 100.0),
+    ];
+
+    fn write(&self, out: &mut [f32]) {
+        out.copy_from_slice(&[self.load, self.temperature]);
+    }
+}
+
+#[neural_fn(
+    behavior = "Decides whether the rack fan should run.",
+    eval_suite = [my_labels]${law ? ',\n    always = [on_when_too_hot]' : ''}
+)]
+fn fan_on(rack: Rack) -> bool;
+${law ? `
+fn on_when_too_hot() -> Law<bool> {
+    Law::when(at_least("temperature", ${number(+limit.value)})).returns(true)
+}
+` : ''}
+fn my_labels() -> Vec<EvalCase<Rack, bool>> {
+    [
+${rows.join('\n')}
+    ]
+    .map(|(load, temperature, on)| EvalCase::new(Rack { load, temperature }, on))
+    .into()
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let declared = fan_on::unfreeze().task();
+    let task = Task::new(declared.spec, declared.eval_suite.clone(), declared.laws)?;
+    let mut labels = LabelSet::default();
+    for case in declared.eval_suite {
+        labels.insert(case.into());
+    }
+
+    let builder = Builder {
+        trainer: &SimpleMlpTrainer::default(),
+        evaluator: &LocalEvalRunner::default(),
+        prover: &BoundProver::default(),
+        config: BuildConfig::default(),
+    };
+    let weights = builder.build(&task, &labels)?;
+
+    let bytes = weights.to_bytes();
+    let checksum = u64::from_le_bytes(bytes[40..48].try_into()?);
+    println!("{} bytes, checksum {checksum:016x}", bytes.len());
+
+    // The next build without \`online-tuning\` embeds them.
+    let provenance = Provenance {
+        labels: labels.len(),
+        eval_cases: labels.len(),
+        laws: task.laws().len(),
+    };
+    FsArtifactStore::new().save(&task.spec, &weights, provenance)?;
+    Ok(())
+}
+`;
+  const html = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  $('handout').innerHTML = labels.length ? html.replace(
+    /("[^"\n]*")|(\/\/.*)|\b(use|struct|impl|for|const|fn|let|mut|in|true|false)\b/g,
+    (_, text, note, word) => text ? `<span class="s">${text}</span>` : note ? `<span class="c">${note}</span>` : `<span class="k">${word}</span>`,
+  ) : '// Add a label first.';
+}
+document.querySelector('.take').addEventListener('toggle', () => { if (state) handout(); });
+
+async function start() {
+  try {
+    const reply = await fetch('playground.wasm');
+    if (!reply.ok) throw new Error(reply.status);
+    wasm = (await WebAssembly.instantiate(await reply.arrayBuffer())).instance.exports;
+    train();
+    wake();
+  } catch (problem) {
+    console.error(problem);
+    say.textContent = 'The program didn\'t load. It needs a browser with WebAssembly; reloading the page may help too.';
+    return;
+  }
+  setTimeout(() => {
+    wasm.call_repeatedly(2e5);
+    const start = performance.now();
+    wasm.call_repeatedly(2e5);
+    const each = Math.max(1, Math.round((performance.now() - start) * 5)) + ' ns';
+    $('f-call').textContent = each;
+    perCall = ', after ' + each;
+    call();
+  }, 600);
+  new ResizeObserver(wake).observe(map);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', wake);
+  new MutationObserver(wake).observe(document.documentElement, {attributeFilter: ['data-theme']});
+}
+const sight = new IntersectionObserver(seen => {
+  if (seen.some(entry => entry.isIntersecting)) { sight.disconnect(); start(); }
+}, {rootMargin: '600px'});
+sight.observe(map);
+}
 
 document.querySelectorAll('.code button').forEach(b => b.addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent); b.textContent = 'Copied'; }

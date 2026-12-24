@@ -129,7 +129,7 @@ If that doesn't work out after three fresh starts, `freeze()` returns an error a
 
 ## Same labels, same bytes
 
-Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes.
+Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes. The WebAssembly build behind the [playground](#playground) gets the same check.
 
 ## Labels you can read
 
@@ -192,6 +192,8 @@ With the law in place, 196 of the 200 could be frozen, each with a proof. The ot
 
 The network is small enough to reason about as a whole. Kintsugi computes the highest score it could give to any billing ticket. If that's still below the threshold, the law holds. If it can't tell, it cuts the range of inputs in half and looks at both parts again.
 
+If you'd rather not rely on Kintsugi alone, let [Lean](#lean) check the proof as well.
+
 The calculation includes the rounding errors of the code that ships. The slowest proof in the experiment above took 0.05 ms.
 
 ## Conditions
@@ -214,6 +216,67 @@ The law wins. If a teacher calls a billing ticket urgent, the label is corrected
 - They only work for functions that return flags: `bool`, or an enum with one flag per option.
 - A `Feature::real` has no declared range, so a law has to give both `at_least` and `at_most` for it.
 - Proofs get harder with every feature. If one can't be finished, `freeze()` tells you which law it was.
+
+<!-- page: lean | Lean proofs -->
+
+# Lean proofs
+
+Kintsugi proves laws with its own code, and that code could have a bug. [Lean](https://lean-lang.org) is a proof assistant with a small kernel that has to accept every single step. Kintsugi can write a network down for Lean and have its laws proven a second time.
+
+```rust
+{{src/bin/lean.rs#lean}}
+```
+
+This needs [Lean](https://lean-lang.org/install/) on your `PATH`. Nothing changes for the code that calls `is_urgent`.
+
+## What gets proven
+
+For the ticket function, the file contains this theorem:
+
+```lean
+{{.seams/proofs/644e7519765e0631.lean#theorem}}
+```
+
+If the billing flag is set, the answer is no, whatever the other three inputs are. You can [open the whole file in the Lean editor](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/kamilrybacki/kintsugi/main/docs/source/example/.seams/proofs/644e7519765e0631.lean) and watch it being checked. `Rat` stands for all fractions, so that covers every finite number an `f32` can hold.
+
+## How it works
+
+Kintsugi looks for the proof, and Lean only has to check it. The file brings everything along: the weights as exact fractions, a checker written in Lean, and a proof that the checker is right. It doesn't need Mathlib.
+
+For the ticket function that makes 25 KB, and Lean is done in 3 seconds. The last line of the output lists what the theorem rests on. These are the three standard axioms of Lean:
+
+```text
+'is_urgent.law_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+As a test, 108 networks were trained for the fan in the [playground](#playground), with random labels and limits. Lean accepted all 108 proofs. If someone changes the weights in the file so that the law no longer holds, Lean refuses it.
+
+## Make it a requirement
+
+`LeanProver` fits wherever `BoundProver` does. With this, nothing is frozen unless Lean agrees:
+
+```rust
+let service = CompilationService {
+    prover: LeanProver::default(),
+    // the rest as before
+};
+```
+
+Expect about two seconds per law instead of microseconds.
+
+## Check it in CI
+
+`save_proof` puts the file into `.seams/proofs/`. Commit it, and anyone can check it without Rust or Kintsugi:
+
+```sh
+lean .seams/proofs/*.lean
+```
+
+## What Lean doesn't check
+
+- **Rounding.** The theorem still holds if every neuron is a little off, and the file says by how much. That the 32-bit code stays within this tolerance is calculated by Kintsugi and compared with real results in a test.
+- **The copy.** Kintsugi writes the weights into the file. It copies them exactly, but you have to take its word for it.
+- **NaN.** It isn't a number, so the theorem says nothing about it.
 
 <!-- page: shadow-mode | Shadow mode -->
 
@@ -350,9 +413,124 @@ The labels end up in `.seams/labels/`. Run it again and it uses those instead of
 
 ## More in the repository
 
+The [advanced examples](#advanced) are a bit longer.
+
 - [shadow_tuning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/shadow_tuning.rs): the full cycle with progress output
 - [production.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/production.rs): the frozen build, with timing
 - [llm_teacher.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/llm_teacher.rs): a language model as teacher, listing the cases it disagrees on
+
+<!-- page: advanced | Advanced examples -->
+
+# Advanced examples
+
+However a network was trained or checked, the rest of your code only sees a function. That's why most of these examples start with the call.
+
+The numbers on this page were measured with the code you see. The complete programs are in [docs/source/example](https://github.com/kamilrybacki/kintsugi/tree/main/docs/source/example).
+
+## Ask the model only when unsure
+
+```rust
+{{src/bin/cascade.rs#cascade_call}}
+```
+
+A function that returns `bool` has to guess when a ticket is close to the boundary. Give it a third answer and it can pass those tickets on.
+
+```rust
+{{src/cascade.rs#cascade}}
+```
+
+An eval case passes if the probability is on the right side of 0.5, so nothing changes for the suite. This is what a million random tickets look like after training on 500 labels:
+
+| Output | Wrong answers | Asks the model |
+|---|---|---|
+| `bool` | 0.87% | never |
+| `Answer` | none | for 8.4% of tickets |
+
+The model in this test was a stand-in that is always right. A real one adds mistakes of its own.
+
+## Read short texts
+
+```rust
+{{src/bin/spam.rs#spam_call}}
+```
+
+Text has to become numbers first. This function gives every word one of 512 slots.
+
+```rust
+{{src/bin/spam.rs#fingerprint}}
+```
+
+You don't need a teacher if people have already made the decisions. The [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) has 5,574 text messages, each marked as spam or not. They go into a `LabelSet`, the network is built from that, and the next build of your program embeds it.
+
+```rust
+{{src/bin/spam.rs#spam}}
+```
+
+Training takes 40 ms on a 2-core cloud machine and gives 16.5 KB of weights. Over five random splits, 97.6% to 98.0% of the unseen messages were judged correctly. In the first split, 16 of 162 spam messages got through and 10 of 952 normal ones were blocked.
+
+## Learn in staging, freeze in production
+
+```sh
+curl localhost:3000/triage -H 'content-type: application/json' \
+  -d '{"error_rate": 60, "affected_users": 500,
+       "mentions_outage": false, "is_billing": false}'
+# true
+```
+
+Both use the same handler. Staging is built with the `tune` feature and learns from every request. Production contains the frozen weights and no training code.
+
+```rust
+{{src/bin/serve.rs#serve}}
+```
+
+```sh
+cargo run --release --bin serve --features serve,tune   # staging
+curl -X POST localhost:3000/freeze                      # once it has seen enough
+cargo run --release --bin serve --features serve        # production
+```
+
+Freeze too early and you get a `409`. After a single ticket it said `not ready: 1 of 6 eval cases fail`.
+
+`Ticket` also needs `#[derive(serde::Deserialize)]`. Keep `/freeze` away from the public internet, since anyone who reaches it can change the weights.
+
+## Catch stale weights in CI
+
+The same labels always give the same weights. A test can rebuild them and compare.
+
+```rust
+{{src/cascade.rs#reproduce}}
+```
+
+Run it with `cargo test --features tune`. It fails if someone edits a label without building again, or adds a law or an eval case that the committed labels can't satisfy. The labels have to be recorded for this, which `CompilationService` does by default.
+
+## Run it in a browser
+
+```js
+urgent(60, 500, false, false); // 1, so it's urgent
+```
+
+A frozen function needs no threads, files or clock, so it compiles to WebAssembly without changes. Put it behind a small library:
+
+```toml
+{{../web/Cargo.toml#web}}
+```
+
+```rust
+{{../web/src/lib.rs}}
+```
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown
+```
+
+```js
+const file = await fetch("triage_web.wasm");
+const { instance } = await WebAssembly.instantiate(await file.arrayBuffer());
+const { urgent } = instance.exports;
+```
+
+The file is 1.7 KB, weights included. The [playground](#playground) brings the trainer and the prover along and takes 175 KB.
 
 <!-- page: reference | Reference -->
 
@@ -418,6 +596,7 @@ These exist only with `online-tuning`.
 |---|---|
 | `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
 | `.seams/labels/<hash>.csv` | labels, if you record them |
+| `.seams/proofs/<hash>.lean` | [Lean proofs](#lean), if you save them |
 | `kintsugi.lock` | which weights each function uses |
 
 Commit all of them. They live next to the `Cargo.toml` of the crate that declares the function.
@@ -428,9 +607,9 @@ Commit all of them. They live next to the `Cargo.toml` of the crate that declare
 
 Kintsugi is a proof of concept. You're most likely to run into these.
 
-**No text inputs.** Features are numbers and flags. Text needs an embedding or feature hashing first.
+**Text needs preparation.** Features are numbers and flags. For short texts you can [hash the words](#advanced-read-short-texts). Anything longer needs an embedding.
 
-**Editing a suite or a law doesn't invalidate weights.** Kintsugi only tracks their names. Add the unit test from the [quickstart](#quickstart) and you'll notice.
+**Editing a suite or a law doesn't invalidate weights.** Kintsugi only tracks their names. Add the unit test from the [quickstart](#quickstart) or [rebuild the weights in CI](#advanced-catch-stale-weights-in-ci) and you'll notice.
 
 **A small suite is easy to pass.** The network on the start page passes all six cases after 40 tickets and still gets 5% of random ones wrong. Add cases close to your thresholds, where it's most likely to slip.
 

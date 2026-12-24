@@ -4,7 +4,10 @@
     python3 docs/source/build.py
 
 Code on the page comes from example/, which is a real project, so it can be compiled and run.
-`{{src/lib.rs#law}}` in content.md inserts what stands between `// docs:law` and `// docs:end`.
+`{{src/lib.rs#law}}` in content.md inserts what stands between `// docs:law` and `// docs:end`,
+without the lines marked `docs:skip`.
+
+playground.wasm next to the page has its own instructions in playground/src/lib.rs.
 """
 
 import html
@@ -20,25 +23,28 @@ from pygments.token import Comment, Keyword, String
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parent / "index.html"
-LEXERS = {"sh": "bash", "toml": "toml", "rust": "rust", "text": "text"}
+LEXERS = {"js": "javascript", "lean": "lean4", "sh": "bash", "toml": "toml", "rust": "rust", "text": "text"}
 
 
 def snippet(reference):
     """Returns a file of the example, or the part of it named after the `#`."""
     file, _, region = reference.partition("#")
     source = (HERE / "example" / file).read_text(encoding="utf-8")
+    if region == "theorem":
+        return re.search(r"^theorem law_1 .*?(?= :=$)", source, re.S | re.M)[0]
     if region:
         marker = r"^[ \t]*(?://|#) docs:"
         found = re.search(rf"{marker}{region}\n(.*?)(?={marker}end|\Z)", source, re.S | re.M)
         assert found, f"no region {reference}"
         source = found[1]
-    return textwrap.dedent(source).strip("\n")
+    lines = [line for line in source.splitlines() if "docs:skip" not in line]
+    return textwrap.dedent("\n".join(lines)).strip("\n")
 
 
 def style(token):
     if token in Comment.Preproc:
         return ""
-    if token in Comment:
+    if token in Comment or token in String.Doc:
         return "c"
     if token in String:
         return "s"
@@ -51,6 +57,8 @@ def code_block(source, language):
     out = ""
     for token, text in lex(source, get_lexer_by_name(LEXERS[language])):
         name, escaped = style(token), html.escape(text, quote=False)
+        if name == "k" and not text.strip().isidentifier():
+            name = ""  # operators
         out += f'<span class="{name}">{escaped}</span>' if name and text.strip() else escaped
     return (
         '<div class="code"><button type="button">Copy</button>'
@@ -141,6 +149,7 @@ def main():
     declaration = snippet("src/lib.rs#declaration").split("\n\n", 1)[1]
     values = {
         "LANDING_CODE": code_block(declaration + "\n\n" + snippet("src/lib.rs#law"), "rust"),
+        "ORDINARY": code_block(snippet("src/bin/ordinary.rs#ordinary"), "rust"),
         "DOTS": dot_chart(),
         "SIDE": "".join(f'<a href="#{page}">{title}</a>' for page, title, _ in pages),
         "PAGES": articles,

@@ -22,6 +22,15 @@ eval_cases = 6
 laws = 1
 
 [[function]]
+function = "triage::cascade::first_look"
+spec_hash = "b8164c6b2330356b"
+artifact = ".seams/artifacts/b8164c6b2330356b.bin"
+shape = [4, 16, 1]
+labels = 500
+eval_cases = 6
+laws = 0
+
+[[function]]
 function = "triage::is_urgent"
 spec_hash = "644e7519765e0631"
 artifact = ".seams/artifacts/644e7519765e0631.bin"

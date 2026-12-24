@@ -1,0 +1,19 @@
+# docs:web
+[package]
+name = "triage-web"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+triage = { path = "../example" }
+
+[profile.release]
+lto = true
+panic = "abort"
+strip = true
+# docs:end
+
+[workspace]

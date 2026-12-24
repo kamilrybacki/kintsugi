@@ -7,6 +7,7 @@ default-run = "triage"
 
 [features]
 tune = ["compiler/online-tuning", "compiler/openai", "dep:compiler"]
+serve = ["dep:axum", "dep:serde", "dep:tokio"] # docs:skip
 
 [dependencies]
 kintsugi = { git = "https://github.com/kamilrybacki/kintsugi" }
@@ -19,6 +20,37 @@ required-features = ["tune"]
 
 [dependencies.pollster]
 version = "1"
+
+# For `serve`, on top of the features above.
+[dependencies.axum]
+version = "0.8"
+optional = true
+
+[dependencies.serde]
+version = "1"
+features = ["derive"]
+optional = true
+
+[dependencies.tokio]
+version = "1"
+features = ["macros", "net", "rt-multi-thread"]
+optional = true
+
+[[bin]]
+name = "serve"
+required-features = ["serve"]
+
+[[bin]]
+name = "lean"
+required-features = ["tune"]
+
+[[bin]]
+name = "spam"
+required-features = ["tune"]
+
+[[bin]]
+name = "cascade_build"
+required-features = ["tune"]
 
 [[bin]]
 name = "retry"

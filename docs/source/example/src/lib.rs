@@ -1,7 +1,10 @@
+pub mod cascade;
+
 // docs:input
 use kintsugi::{Feature, FeatureEncode};
 
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(feature = "serve", derive(serde::Deserialize))] // docs:skip
 pub struct Ticket {
     /// Failed requests, in percent.
     pub error_rate: f32,

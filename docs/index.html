@@ -55,7 +55,7 @@ header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:cente
 </style>
 <header><div class="wrap">
 <a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><circle cx="13.5" cy="13.5" r="13.5" fill="currentColor"/><path d="M9 .8 12.4 9l-3 4.4 5.2 3.4-1.4 9.9M14.6 16.8l12-4.6" fill="none" stroke="var(--gold)" stroke-width="1.7" stroke-linejoin="round"/></svg>kintsugi</a>
-<nav aria-label="Site"><a href="#quickstart">Docs</a><a href="#examples" class="opt">Examples</a><a href="#reference">Reference</a><a href="https://github.com/kamilrybacki/kintsugi">GitHub</a></nav>
+<nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#advanced" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/kintsugi">GitHub</a></nav>
 </div></header>
 
 <main id="home" data-page="home">
@@ -98,6 +98,63 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 </section>
 
 <style>
+.lab{display:grid;grid-template:"map head" auto "map tools" 1fr/minmax(0,6fr) minmax(0,5fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
+.lab header{grid-area:head}.lab header p{margin-top:16px}.tools{grid-area:tools;display:grid;gap:22px;align-content:start}
+.bench{grid-area:map;align-self:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:14px;color:var(--soft)}
+.bench .axis{display:flex;justify-content:space-between}.bench .up{writing-mode:vertical-rl;transform:rotate(180deg)}.bench .across{grid-column:2}
+.map{--tile:light-dark(#000,#f1f1f1);--mark:light-dark(#fff,#000);--seam:light-dark(#c99a2c,#b88a1e);position:relative;aspect-ratio:1;background:var(--tile);color:var(--mark);cursor:crosshair;overflow:hidden}
+.map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%;display:block}.map canvas{pointer-events:none}.map svg{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.map svg:focus-visible{outline-offset:-4px}.map .hair{stroke:var(--mark);stroke-width:1;opacity:0}.map svg:focus-visible .hair{opacity:.5}
+.vein{fill:none;stroke:var(--mark);stroke-width:1.6;stroke-linecap:round}.vein.gold{stroke:var(--seam);stroke-width:4}
+.call{grid-column:2;padding:14px 18px;background:var(--panel);color:var(--ink);white-space:pre-wrap;mask:none;animation:none}
+.lean{margin-top:-14px}.lean span{margin-inline-start:8px;font-size:14px;color:var(--soft)}
+@media(max-width:560px){.lean span{display:block;margin:0}}
+.limit{stroke:var(--mark);stroke-width:1;stroke-dasharray:3 5;opacity:.75}
+.dot{fill:var(--tile);stroke:var(--mark);stroke-width:2;cursor:grab}.dot.on{fill:var(--seam);stroke:var(--tile)}.dot.over{stroke-dasharray:3 3}.miss{fill:none;stroke:var(--mark);stroke-width:1.2}
+.cross{stroke:var(--mark);stroke-width:2.4;stroke-linecap:round}
+.tag{position:absolute;padding:2px 8px;font-size:13px;line-height:1.5;background:var(--tile);pointer-events:none;white-space:nowrap}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:0;border:0}.pick>span{margin-inline-end:auto}
+.pick div{display:flex}.pick label{display:flex;align-items:center;gap:9px;min-height:44px;padding-inline:18px;border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--gold);outline-offset:3px}
+.pick i{width:13px;height:13px;border-radius:50%;border:2px solid}.pick .y i{background:var(--gold);border-color:var(--gold)}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rule{display:grid;gap:0}.rule label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.rule [type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1px solid var(--ink);background:none;cursor:pointer}.rule [type=checkbox]:checked{border-color:var(--gold);background:linear-gradient(var(--bg),var(--bg)) center/8px 8px no-repeat var(--gold)}
+.say{min-height:5.4em}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin:0;padding-block:16px;border-block:1px solid var(--line)}.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.facts .wide{grid-column:1/-1}.facts .wide dd{font:500 14px/1.6 "Geist Mono",ui-monospace,monospace}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.acts button{min-height:44px;padding-inline:18px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.acts button:hover:not(:disabled){background:var(--ink);color:var(--bg)}.acts button:disabled{border-color:var(--line);color:var(--soft);cursor:default}
+.take{grid-column:1/-1}.take summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;list-style:none}.take summary::-webkit-details-marker{display:none}.take summary:hover{text-decoration-color:var(--gold)}.take[open]{max-width:860px}.take pre{max-height:520px}
+@media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.map{max-width:620px}}
+</style>
+<section class="wrap lab" id="playground">
+<header><h2>Be the teacher</h2><p>This is Kintsugi itself, running in your browser. Click or tap the map to show it when a rack fan should be on. The network trains from scratch after every change, usually within a few milliseconds.</p></header>
+<div class="bench">
+<div class="axis up"><span>20 °C</span><span>temperature</span><span>100 °C</span></div>
+<div class="map" id="map"><canvas id="shade" width="81" height="81"></canvas>
+<svg id="field" tabindex="0" role="application" aria-label="Map of load and temperature. Move with the arrow keys, press Enter to place or flip a label and Delete to remove one."></svg>
+<span class="tag" id="limit-tag" hidden></span><span class="tag" id="cross-tag" hidden></span></div>
+<div class="axis across"><span>0%</span><span>load</span><span>100%</span></div>
+<pre class="call"><code id="call">fan_on(Rack { load: 0.0, temperature: 85.0 })</code></pre>
+</div>
+<div class="tools">
+<div class="pick" role="radiogroup" aria-label="A new label says"><span>A new label says</span><div><label class="y"><input class="vh" type="radio" name="says" value="1" checked><i></i>on</label><label><input class="vh" type="radio" name="says" value="0"><i></i>off</label></div></div>
+<div class="rule"><label><input type="checkbox" id="rule"><span>Always on from <b id="degrees">85</b> °C</span></label><input type="range" id="limit" min="60" max="99" step="1" value="85" aria-label="Temperature from which the fan is always on"></div>
+<p class="say" id="say" aria-live="polite">Loading the program.</p>
+<p class="lean" id="lean" hidden><a id="lean-link" href="https://live.lean-lang.org/" target="_blank" rel="noopener">Check the proof with Lean</a> <span>opens the official editor</span></p>
+<dl class="facts"><div><dt>Trained in</dt><dd id="f-time"></dd></div><div><dt>Weights</dt><dd id="f-size"></dd></div><div><dt>One call</dt><dd id="f-call"></dd></div><div class="wide"><dt>Checksum of the weights</dt><dd id="f-sum"></dd></div></dl>
+<div class="acts"><button type="button" id="undo" disabled>Undo</button><button type="button" id="clear">Clear</button><button type="button" id="again">Start over</button></div>
+<p class="note" style="min-height:0;margin:0">Drag a label to move it, click it to flip it, drag it off the map to remove it.</p>
+<span class="vh" id="spot" aria-live="polite"></span>
+</div>
+<details class="take"><summary>Take this function home as Rust code</summary>
+<p style="margin-top:14px">It trains on your labels in a terminal and ends up with the same checksum, <code id="same"></code>.</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo new fan && cd fan
+cargo add kintsugi compiler --git https://github.com/kamilrybacki/kintsugi --features compiler/online-tuning
+cargo run --release</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code id="handout"></code></pre></div>
+</details>
+</section>
+
+<style>
 .row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:28px clamp(24px,5vw,80px);padding-block:clamp(56px,8vw,112px)}
 .row>*{grid-column:2}.row>h2{grid-column:1;grid-row:1}
 .row .text{max-width:42em}.row .text p+p{margin-top:1.1em}
@@ -106,6 +163,19 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 @media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>h2{grid-column:1;grid-row:auto}}
 </style>
 <section class="wrap row">
+<h2>It's an ordinary function</h2>
+<div>
+<div class="text"><p>There is no client to set up, nothing to <code>await</code> and no error to handle. You call it like the rest of your code:</p></div>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">if</span> is_urgent(ticket) {
+    page_someone(ticket);
+}
+
+<span class="k">let</span> (now, later): (Vec&lt;_&gt;, Vec&lt;_&gt;) =
+    tickets.partition(|&amp;ticket| is_urgent(ticket));</code></pre></div>
+<div class="text"><p>The compiler checks the types, your tests can call it, and your editor shows the description when you hover over the name.</p></div>
+</div>
+</section>
+<section class="wrap row" style="padding-top:0">
 <h2>From words to weights</h2>
 <ol class="steps">
 <li><h3>Describe it</h3><p>Say what the function should do, list a few cases with the right answer, and add the rules that must never be broken.</p><div class="code"><button type="button">Copy</button><pre><code>#[neural_fn(
@@ -148,13 +218,13 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 </style>
 <section class="wrap row">
 <h2>What ends up in your binary</h2>
-<div class="text"><p>For the ticket function above, 436 bytes of weights and a short loop. One call takes about 35 nanoseconds on a 2-core cloud machine. The runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows.</p></div>
+<div class="text"><p>For the ticket function above, 436 bytes of weights and a short loop. One call takes about 35 nanoseconds on a 2-core cloud machine. The runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows, and in the browser.</p></div>
 </section>
 <section class="wrap row" style="padding-top:0">
 <h2>Is it a fit?</h2>
 <div class="two">
 <div><h3>Yes, if</h3><ul><li>You make the same decision so often that a network call would be too slow or cost too much.</li><li>The input is a handful of numbers and flags.</li><li>You know the right answer when you see it, but writing the rule is a pain.</li></ul></div>
-<div><h3>No, if</h3><ul><li>The input is free text. That needs an embedding first.</li><li>Someone is going to ask why it said yes, and you owe them a reason.</li><li>The rule fits in five lines. Then write the five lines.</li></ul></div>
+<div><h3>No, if</h3><ul><li>The input is a long text. Short ones <a href="#advanced-read-short-texts">can work</a>.</li><li>Someone is going to ask why it said yes, and you owe them a reason.</li><li>The rule fits in five lines. Then write the five lines.</li></ul></div>
 </div>
 </section>
 <section class="wrap row" style="padding-top:0">
@@ -180,7 +250,7 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
-<nav class="side" aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#how-it-works">How it works</a><a href="#laws">Laws</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#examples">Examples</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
+<nav class="side" aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#how-it-works">How it works</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
 <div>
 <article id="page-quickstart" data-page="quickstart" hidden>
 <h1>Quickstart</h1>
@@ -191,20 +261,20 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 <h2 id="quickstart-add-the-dependencies">Add the dependencies</h2>
 <p><code>kintsugi</code> goes into every build. <code>compiler</code> does the training and only comes along with the <code>tune</code> feature.</p>
 <div class="code"><button type="button">Copy</button><pre><code><span class="c"># Cargo.toml</span>
-<span class="k">[</span><span class="k">package</span><span class="k">]</span>
+[<span class="k">package</span>]
 name = <span class="s">"</span><span class="s">triage</span><span class="s">"</span>
 version = <span class="s">"</span><span class="s">0.1.0</span><span class="s">"</span>
 edition = <span class="s">"</span><span class="s">2024</span><span class="s">"</span>
 default-run = <span class="s">"</span><span class="s">triage</span><span class="s">"</span>
 
-<span class="k">[</span><span class="k">features</span><span class="k">]</span>
+[<span class="k">features</span>]
 tune = [<span class="s">"</span><span class="s">compiler/online-tuning</span><span class="s">"</span>, <span class="s">"</span><span class="s">compiler/openai</span><span class="s">"</span>, <span class="s">"</span><span class="s">dep:compiler</span><span class="s">"</span>]
 
-<span class="k">[</span><span class="k">dependencies</span><span class="k">]</span>
+[<span class="k">dependencies</span>]
 kintsugi = { git = <span class="s">"</span><span class="s">https://github.com/kamilrybacki/kintsugi</span><span class="s">"</span> }
 compiler = { git = <span class="s">"</span><span class="s">https://github.com/kamilrybacki/kintsugi</span><span class="s">"</span>, optional = <span class="k">true</span> }
 
-<span class="k">[[</span><span class="k">bin</span><span class="k">]]</span>
+[[<span class="k">bin</span>]]
 name = <span class="s">"</span><span class="s">tune</span><span class="s">"</span>
 required-features = [<span class="s">"</span><span class="s">tune</span><span class="s">"</span>]</code></pre></div>
 <p>Cargo won't notice on its own when the first weights show up. This build script fixes that:</p>
@@ -219,7 +289,7 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
 
 #[derive(Clone, Copy, Debug)]
 <span class="k">pub</span> <span class="k">struct</span> Ticket {
-    <span class="s">/// Failed requests, in percent.
+    <span class="c">/// Failed requests, in percent.
 </span>    <span class="k">pub</span> error_rate: f32,
     <span class="k">pub</span> affected_users: f32,
     <span class="k">pub</span> mentions_outage: bool,
@@ -227,14 +297,14 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
 }
 
 <span class="k">impl</span> FeatureEncode <span class="k">for</span> Ticket {
-    <span class="k">const</span> FEATURES: <span class="k">&amp;</span>'static [Feature] = &amp;[
+    <span class="k">const</span> FEATURES: &amp;'static [Feature] = &amp;[
         Feature::range(<span class="s">"</span><span class="s">error_rate</span><span class="s">"</span>, 0.0, 100.0),
         Feature::range(<span class="s">"</span><span class="s">affected_users</span><span class="s">"</span>, 0.0, 10_000.0),
         Feature::flag(<span class="s">"</span><span class="s">mentions_outage</span><span class="s">"</span>),
         Feature::flag(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>),
     ];
 
-    <span class="k">fn</span> write(&amp;self, out: <span class="k">&amp;</span>mut [f32]) {
+    <span class="k">fn</span> write(&amp;self, out: &amp;mut [f32]) {
         out[0] = self.error_rate;
         out[1] = self.affected_users;
         out[2] = f32::from(self.mentions_outage);
@@ -429,7 +499,7 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
 </ol>
 <p>If that doesn't work out after three fresh starts, <code>freeze()</code> returns an error and writes nothing. With 200 labels it usually takes about 6 ms.</p>
 <h2 id="how-it-works-same-labels-same-bytes">Same labels, same bytes</h2>
-<p>Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes.</p>
+<p>Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes. The WebAssembly build behind the <a href="#playground">playground</a> gets the same check.</p>
 <h2 id="how-it-works-labels-you-can-read">Labels you can read</h2>
 <p>Labels can be kept in <code>.seams/labels/</code>, one line per input:</p>
 <div class="code"><button type="button">Copy</button><pre><code>error_rate,affected_users,mentions_outage,is_billing,=value
@@ -470,6 +540,7 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
 <p>With the law in place, 196 of the 200 could be frozen, each with a proof. The other four were refused.</p>
 <h2 id="laws-how-a-proof-works">How a proof works</h2>
 <p>The network is small enough to reason about as a whole. Kintsugi computes the highest score it could give to any billing ticket. If that's still below the threshold, the law holds. If it can't tell, it cuts the range of inputs in half and looks at both parts again.</p>
+<p>If you'd rather not rely on Kintsugi alone, let <a href="#lean">Lean</a> check the proof as well.</p>
 <p>The calculation includes the rounding errors of the code that ships. The slowest proof in the experiment above took 0.05 ms.</p>
 <h2 id="laws-conditions">Conditions</h2>
 <table class="stack">
@@ -507,7 +578,55 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
 <li>A <code>Feature::real</code> has no declared range, so a law has to give both <code>at_least</code> and <code>at_most</code> for it.</li>
 <li>Proofs get harder with every feature. If one can't be finished, <code>freeze()</code> tells you which law it was.</li>
 </ul>
-<div class="turn"><a href="#how-it-works">Back: How it works</a><a href="#shadow-mode">Next: Shadow mode</a></div>
+<div class="turn"><a href="#how-it-works">Back: How it works</a><a href="#lean">Next: Lean proofs</a></div>
+</article>
+<article id="page-lean" data-page="lean" hidden>
+<h1>Lean proofs</h1>
+<p>Kintsugi proves laws with its own code, and that code could have a bug. <a href="https://lean-lang.org">Lean</a> is a proof assistant with a small kernel that has to accept every single step. Kintsugi can write a network down for Lean and have its laws proven a second time.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::{adapters::*, domain::Task, ports::ArtifactStore};
+<span class="k">use</span> triage::is_urgent;
+
+<span class="k">fn</span> main() -&gt; Result&lt;(), Box&lt;<span class="k">dyn</span> std::error::Error&gt;&gt; {
+    <span class="k">let</span> declared = is_urgent::unfreeze().task();
+    <span class="k">let</span> task = Task::new(declared.spec, declared.eval_suite, declared.laws)?;
+    <span class="k">let</span> store = FsArtifactStore::new();
+    <span class="k">let</span> weights = store.load(&amp;task.spec)?.ok_or(<span class="s">"</span><span class="s">not frozen yet</span><span class="s">"</span>)?;
+
+    <span class="k">let</span> proof = LeanProver::export(&amp;task, &amp;weights)?;
+    LeanProver::default().check(&amp;proof)?;
+
+    println!(<span class="s">"</span><span class="s">{}</span><span class="s">"</span>, store.save_proof(&amp;task.spec, &amp;proof)?.display());
+    Ok(())
+}</code></pre></div>
+<p>This needs <a href="https://lean-lang.org/install/">Lean</a> on your <code>PATH</code>. Nothing changes for the code that calls <code>is_urgent</code>.</p>
+<h2 id="lean-what-gets-proven">What gets proven</h2>
+<p>For the ticket function, the file contains this theorem:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">theorem</span> law_1 (error_rate affected_users mentions_outage is_billing : Rat)
+    (h₁ : 1 / 2 &lt; is_billing) :
+    network.Answers [error_rate, affected_users, mentions_outage, is_billing] [false]</code></pre></div>
+<p>If the billing flag is set, the answer is no, whatever the other three inputs are. You can <a href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/kamilrybacki/kintsugi/main/docs/source/example/.seams/proofs/644e7519765e0631.lean">open the whole file in the Lean editor</a> and watch it being checked. <code>Rat</code> stands for all fractions, so that covers every finite number an <code>f32</code> can hold.</p>
+<h2 id="lean-how-it-works">How it works</h2>
+<p>Kintsugi looks for the proof, and Lean only has to check it. The file brings everything along: the weights as exact fractions, a checker written in Lean, and a proof that the checker is right. It doesn't need Mathlib.</p>
+<p>For the ticket function that makes 25 KB, and Lean is done in 3 seconds. The last line of the output lists what the theorem rests on. These are the three standard axioms of Lean:</p>
+<div class="code"><button type="button">Copy</button><pre><code>'is_urgent.law_1' depends on axioms: [propext, Classical.choice, Quot.sound]</code></pre></div>
+<p>As a test, 108 networks were trained for the fan in the <a href="#playground">playground</a>, with random labels and limits. Lean accepted all 108 proofs. If someone changes the weights in the file so that the law no longer holds, Lean refuses it.</p>
+<h2 id="lean-make-it-a-requirement">Make it a requirement</h2>
+<p><code>LeanProver</code> fits wherever <code>BoundProver</code> does. With this, nothing is frozen unless Lean agrees:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">let</span> service = CompilationService {
+    prover: LeanProver::default(),
+    <span class="c">// the rest as before
+</span>};</code></pre></div>
+<p>Expect about two seconds per law instead of microseconds.</p>
+<h2 id="lean-check-it-in-ci">Check it in CI</h2>
+<p><code>save_proof</code> puts the file into <code>.seams/proofs/</code>. Commit it, and anyone can check it without Rust or Kintsugi:</p>
+<div class="code"><button type="button">Copy</button><pre><code>lean .seams/proofs/*.lean</code></pre></div>
+<h2 id="lean-what-lean-doesn-t-check">What Lean doesn't check</h2>
+<ul>
+<li><strong>Rounding.</strong> The theorem still holds if every neuron is a little off, and the file says by how much. That the 32-bit code stays within this tolerance is calculated by Kintsugi and compared with real results in a test.</li>
+<li><strong>The copy.</strong> Kintsugi writes the weights into the file. It copies them exactly, but you have to take its word for it.</li>
+<li><strong>NaN.</strong> It isn't a number, so the theorem says nothing about it.</li>
+</ul>
+<div class="turn"><a href="#laws">Back: Laws</a><a href="#shadow-mode">Next: Shadow mode</a></div>
 </article>
 <article id="page-shadow-mode" data-page="shadow-mode" hidden>
 <h1>Shadow mode</h1>
@@ -588,7 +707,7 @@ compiler::install_with(
 <li>Live inputs go to the teacher. If that's a hosted model, check what's in them first.</li>
 <li>Cargo unifies features. If anything in a build enables <code>kintsugi/online-tuning</code>, it's on for the whole build. <code>cargo tree -e features</code> shows who asked for it.</li>
 </ul>
-<div class="turn"><a href="#laws">Back: Laws</a><a href="#teachers">Next: Teachers</a></div>
+<div class="turn"><a href="#lean">Back: Lean proofs</a><a href="#teachers">Next: Teachers</a></div>
 </article>
 <article id="page-teachers" data-page="teachers" hidden>
 <h1>Teachers</h1>
@@ -628,13 +747,13 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <span class="k">use</span> compiler::ports::{TeacherError, TeacherProvider};
 <span class="k">use</span> kintsugi::FunctionSpec;
 
-<span class="s">/// Learns from a rule engine that is correct but too slow for the hot path.
+<span class="c">/// Learns from a rule engine that is correct but too slow for the hot path.
 </span><span class="k">struct</span> LegacyRules {
     sampler: InputSampler,
 }
 
 <span class="k">impl</span> LegacyRules {
-    <span class="k">fn</span> answer(&amp;self, spec: <span class="k">&amp;</span>FunctionSpec, inputs: Vec&lt;Vec&lt;f32&gt;&gt;) -&gt; Dataset {
+    <span class="k">fn</span> answer(&amp;self, spec: &amp;FunctionSpec, inputs: Vec&lt;Vec&lt;f32&gt;&gt;) -&gt; Dataset {
         <span class="k">let</span> label = |input: Vec&lt;f32&gt;| {
             <span class="k">let</span> row = FeatureRow::new(spec.inputs, &amp;input);
             <span class="k">let</span> urgent = legacy_is_urgent(
@@ -650,7 +769,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <span class="k">impl</span> TeacherProvider <span class="k">for</span> LegacyRules {
     <span class="k">async</span> <span class="k">fn</span> synthesize_dataset(
         &amp;self,
-        spec: <span class="k">&amp;</span>FunctionSpec,
+        spec: &amp;FunctionSpec,
         count: usize,
     ) -&gt; Result&lt;Dataset, TeacherError&gt; {
         Ok(self.answer(spec, self.sampler.random(spec, count)))
@@ -658,8 +777,8 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 
     <span class="k">async</span> <span class="k">fn</span> refine_on_failures(
         &amp;self,
-        spec: <span class="k">&amp;</span>FunctionSpec,
-        failures: <span class="k">&amp;</span>[EvalFailure],
+        spec: &amp;FunctionSpec,
+        failures: &amp;[EvalFailure],
         count: usize,
     ) -&gt; Result&lt;Dataset, TeacherError&gt; {
         Ok(self.answer(spec, self.sampler.near(spec, failures, count)))
@@ -667,8 +786,8 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 
     <span class="k">async</span> <span class="k">fn</span> label(
         &amp;self,
-        spec: <span class="k">&amp;</span>FunctionSpec,
-        inputs: <span class="k">&amp;</span>[Vec&lt;f32&gt;],
+        spec: &amp;FunctionSpec,
+        inputs: &amp;[Vec&lt;f32&gt;],
     ) -&gt; Result&lt;Dataset, TeacherError&gt; {
         Ok(self.answer(spec, inputs.to_vec()))
     }
@@ -692,12 +811,12 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 }
 
 <span class="k">impl</span> FeatureEncode <span class="k">for</span> Backpressure {
-    <span class="k">const</span> FEATURES: <span class="k">&amp;</span>'static [Feature] = &amp;[
+    <span class="k">const</span> FEATURES: &amp;'static [Feature] = &amp;[
         Feature::range(<span class="s">"</span><span class="s">queue_depth</span><span class="s">"</span>, 0.0, 1_000.0),
         Feature::range(<span class="s">"</span><span class="s">consecutive_failures</span><span class="s">"</span>, 0.0, 10.0),
     ];
 
-    <span class="k">fn</span> write(&amp;self, out: <span class="k">&amp;</span>mut [f32]) {
+    <span class="k">fn</span> write(&amp;self, out: &amp;mut [f32]) {
         out[0] = self.queue_depth;
         out[1] = self.failures;
     }
@@ -707,10 +826,10 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <span class="k">pub</span> <span class="k">struct</span> Seconds(<span class="k">pub</span> f32);
 
 <span class="k">impl</span> FeatureEncode <span class="k">for</span> Seconds {
-    <span class="k">const</span> FEATURES: <span class="k">&amp;</span>'static [Feature] =
+    <span class="k">const</span> FEATURES: &amp;'static [Feature] =
         &amp;[Feature::range(<span class="s">"</span><span class="s">seconds</span><span class="s">"</span>, 0.0, 60.0)];
 
-    <span class="k">fn</span> write(&amp;self, out: <span class="k">&amp;</span>mut [f32]) {
+    <span class="k">fn</span> write(&amp;self, out: &amp;mut [f32]) {
         out[0] = self.0;
     }
 }
@@ -718,7 +837,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <span class="k">impl</span> FeatureDecode <span class="k">for</span> Seconds {
     <span class="k">const</span> ACTIVATION: Activation = Activation::Identity;
 
-    <span class="k">fn</span> read(out: <span class="k">&amp;</span>[f32]) -&gt; Self {
+    <span class="k">fn</span> read(out: &amp;[f32]) -&gt; Self {
         Self(out[0])
     }
 }
@@ -749,13 +868,13 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
     [Queue::Billing, Queue::Infrastructure, Queue::Support];
 
 <span class="k">impl</span> FeatureEncode <span class="k">for</span> Queue {
-    <span class="k">const</span> FEATURES: <span class="k">&amp;</span>'static [Feature] = &amp;[
+    <span class="k">const</span> FEATURES: &amp;'static [Feature] = &amp;[
         Feature::flag(<span class="s">"</span><span class="s">billing</span><span class="s">"</span>),
         Feature::flag(<span class="s">"</span><span class="s">infrastructure</span><span class="s">"</span>),
         Feature::flag(<span class="s">"</span><span class="s">support</span><span class="s">"</span>),
     ];
 
-    <span class="k">fn</span> write(&amp;self, out: <span class="k">&amp;</span>mut [f32]) {
+    <span class="k">fn</span> write(&amp;self, out: &amp;mut [f32]) {
         <span class="k">for</span> (slot, queue) <span class="k">in</span> out.iter_mut().zip(QUEUES) {
             *slot = f32::from(*self == queue);
         }
@@ -765,8 +884,8 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <span class="k">impl</span> FeatureDecode <span class="k">for</span> Queue {
     <span class="k">const</span> ACTIVATION: Activation = Activation::Sigmoid;
 
-    <span class="s">/// Picks the most likely queue.
-</span>    <span class="k">fn</span> read(out: <span class="k">&amp;</span>[f32]) -&gt; Self {
+    <span class="c">/// Picks the most likely queue.
+</span>    <span class="k">fn</span> read(out: &amp;[f32]) -&gt; Self {
         <span class="k">let</span> best =
             (0..QUEUES.len()).max_by(|&amp;a, &amp;b| out[a].total_cmp(&amp;out[b]));
         QUEUES[best.unwrap()]
@@ -815,12 +934,281 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 }</code></pre></div>
 <p>The labels end up in <code>.seams/labels/</code>. Run it again and it uses those instead of asking the teacher.</p>
 <h2 id="examples-more-in-the-repository">More in the repository</h2>
+<p>The <a href="#advanced">advanced examples</a> are a bit longer.</p>
 <ul>
 <li><a href="https://github.com/kamilrybacki/kintsugi/blob/main/examples/shadow_tuning.rs">shadow_tuning.rs</a>: the full cycle with progress output</li>
 <li><a href="https://github.com/kamilrybacki/kintsugi/blob/main/examples/production.rs">production.rs</a>: the frozen build, with timing</li>
 <li><a href="https://github.com/kamilrybacki/kintsugi/blob/main/examples/llm_teacher.rs">llm_teacher.rs</a>: a language model as teacher, listing the cases it disagrees on</li>
 </ul>
-<div class="turn"><a href="#teachers">Back: Teachers</a><a href="#reference">Next: Reference</a></div>
+<div class="turn"><a href="#teachers">Back: Teachers</a><a href="#advanced">Next: Advanced examples</a></div>
+</article>
+<article id="page-advanced" data-page="advanced" hidden>
+<h1>Advanced examples</h1>
+<p>However a network was trained or checked, the rest of your code only sees a function. That's why most of these examples start with the call.</p>
+<p>The numbers on this page were measured with the code you see. The complete programs are in <a href="https://github.com/kamilrybacki/kintsugi/tree/main/docs/source/example">docs/source/example</a>.</p>
+<h2 id="advanced-ask-the-model-only-when-unsure">Ask the model only when unsure</h2>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">let</span> urgent = is_urgent(ticket, ask_model);</code></pre></div>
+<p>A function that returns <code>bool</code> has to guess when a ticket is close to the boundary. Give it a third answer and it can pass those tickets on.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> kintsugi::{
+    Feature, FeatureDecode, FeatureEncode, domain::Activation, neural_fn,
+};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+<span class="k">pub</span> <span class="k">enum</span> Answer {
+    Yes,
+    No,
+    Unsure,
+}
+
+<span class="k">impl</span> FeatureEncode <span class="k">for</span> Answer {
+    <span class="k">const</span> FEATURES: &amp;'static [Feature] = &amp;[Feature::flag(<span class="s">"</span><span class="s">urgent</span><span class="s">"</span>)];
+
+    <span class="c">/// For eval cases, which only ever expect a yes or a no.
+</span>    <span class="k">fn</span> write(&amp;self, out: &amp;mut [f32]) {
+        out[0] = f32::from(*self == Answer::Yes);
+    }
+}
+
+<span class="k">impl</span> FeatureDecode <span class="k">for</span> Answer {
+    <span class="k">const</span> ACTIVATION: Activation = Activation::Sigmoid;
+
+    <span class="k">fn</span> read(out: &amp;[f32]) -&gt; Self {
+        <span class="k">match</span> out[0] {
+            p <span class="k">if</span> p &gt; 0.95 =&gt; Answer::Yes,
+            p <span class="k">if</span> p &lt; 0.05 =&gt; Answer::No,
+            _ =&gt; Answer::Unsure,
+        }
+    }
+}
+
+#[neural_fn(
+    behavior = <span class="s">"</span><span class="s">Determines whether a support ticket is an urgent outage. </span><span class="s">\</span><span class="s">
+                Billing tickets are never urgent. Any other ticket is urgent </span><span class="s">\</span><span class="s">
+                if more than 40% of requests fail, or if it mentions an </span><span class="s">\</span><span class="s">
+                outage and affects more than 2500 users.</span><span class="s">"</span>,
+    eval_suite = [clear_cases]
+)]
+<span class="k">pub</span> <span class="k">fn</span> first_look(ticket: Ticket) -&gt; Answer;
+
+<span class="k">pub</span> <span class="k">fn</span> is_urgent(ticket: Ticket, ask: impl Fn(Ticket) -&gt; bool) -&gt; bool {
+    <span class="k">match</span> first_look(ticket) {
+        Answer::Yes =&gt; <span class="k">true</span>,
+        Answer::No =&gt; <span class="k">false</span>,
+        Answer::Unsure =&gt; ask(ticket),
+    }
+}</code></pre></div>
+<p>An eval case passes if the probability is on the right side of 0.5, so nothing changes for the suite. This is what a million random tickets look like after training on 500 labels:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Output</th>
+<th>Wrong answers</th>
+<th>Asks the model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bool</code></td>
+<td data-l="Wrong answers">0.87%</td>
+<td data-l="Asks the model">never</td>
+</tr>
+<tr>
+<td><code>Answer</code></td>
+<td data-l="Wrong answers">none</td>
+<td data-l="Asks the model">for 8.4% of tickets</td>
+</tr>
+</tbody>
+</table>
+<p>The model in this test was a stand-in that is always right. A real one adds mistakes of its own.</p>
+<h2 id="advanced-read-short-texts">Read short texts</h2>
+<div class="code"><button type="button">Copy</button><pre><code>messages
+    .into_iter()
+    .filter(|text| !is_spam(fingerprint(text)))
+    .collect()</code></pre></div>
+<p>Text has to become numbers first. This function gives every word one of 512 slots.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> kintsugi::{EvalCase, neural_fn};
+
+<span class="k">const</span> BUCKETS: usize = 512;
+<span class="k">type</span> Fingerprint = [f32; BUCKETS];
+
+<span class="c">/// Marks which words occur. Every word gets one of 512 slots by its hash.
+</span><span class="k">fn</span> fingerprint(text: &amp;str) -&gt; Fingerprint {
+    <span class="k">let</span> <span class="k">mut</span> slots = [0.0; BUCKETS];
+    <span class="k">for</span> word <span class="k">in</span> text.to_lowercase().split(|c: char| !c.is_alphanumeric()) {
+        <span class="c">// Phone numbers and prizes: how long they are says enough.
+</span>        <span class="k">let</span> word = <span class="k">match</span> word.contains(|c: char| c.is_ascii_digit()) {
+            <span class="k">true</span> =&gt; format!(<span class="s">"</span><span class="s">#{}</span><span class="s">"</span>, word.len()),
+            <span class="k">false</span> =&gt; word.to_owned(),
+        };
+        <span class="k">let</span> hash = word.bytes().fold(0x811c_9dc5_<span class="k">u32</span>, |hash, byte| {
+            (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+        });
+        slots[hash <span class="k">as</span> usize % BUCKETS] = 1.0;
+    }
+    <span class="c">// Long messages shouldn't count for more than short ones.
+</span>    <span class="k">let</span> words = slots.iter().sum::&lt;f32&gt;();
+    slots.map(|slot| slot / words.sqrt() * 4.0)
+}
+
+#[neural_fn(
+    behavior = <span class="s">"</span><span class="s">Determines whether a text message is spam.</span><span class="s">"</span>,
+    eval_suite = [obvious_spam, everyday_messages],
+    hidden = 8
+)]
+<span class="k">fn</span> is_spam(message: Fingerprint) -&gt; bool;</code></pre></div>
+<p>You don't need a teacher if people have already made the decisions. The <a href="https://archive.ics.uci.edu/dataset/228/sms+spam+collection">SMS Spam Collection</a> has 5,574 text messages, each marked as spam or not. They go into a <code>LabelSet</code>, the network is built from that, and the next build of your program embeds it.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::{adapters::*, domain::*, ports::*, services::*};
+
+<span class="k">let</span> file = std::fs::read_to_string(path)?;
+<span class="k">let</span> <span class="k">mut</span> messages: Vec&lt;RawSample&gt; = (file.lines())
+    .filter_map(|line| line.split_once(<span class="s">'\t'</span>))
+    .map(|(kind, text)| {
+        RawSample::new(fingerprint(text), [f32::from(kind == <span class="s">"</span><span class="s">spam</span><span class="s">"</span>)])
+    })
+    .collect();
+Rng::seeded(1).shuffle(&amp;<span class="k">mut</span> messages);
+<span class="k">let</span> (unseen, known) = messages.split_at(messages.len() / 5);
+
+<span class="k">let</span> <span class="k">mut</span> labels = LabelSet::default();
+labels.extend(Dataset::new(known.to_vec()));
+
+<span class="k">let</span> declared = is_spam::unfreeze().task();
+<span class="k">let</span> task = Task::new(declared.spec, declared.eval_suite, declared.laws)?;
+<span class="k">let</span> builder = Builder {
+    trainer: &amp;SimpleMlpTrainer::default(),
+    evaluator: &amp;LocalEvalRunner::default(),
+    prover: &amp;BoundProver::default(),
+    config: BuildConfig::default(),
+};
+<span class="k">let</span> weights = builder.build(&amp;task, &amp;labels)?;
+
+<span class="k">let</span> provenance = Provenance {
+    labels: labels.len(),
+    eval_cases: task.suite.cases().len(),
+    laws: 0,
+};
+FsArtifactStore::new().save(&amp;task.spec, &amp;weights, provenance)?;</code></pre></div>
+<p>Training takes 40 ms on a 2-core cloud machine and gives 16.5 KB of weights. Over five random splits, 97.6% to 98.0% of the unseen messages were judged correctly. In the first split, 16 of 162 spam messages got through and 10 of 952 normal ones were blocked.</p>
+<h2 id="advanced-learn-in-staging-freeze-in-production">Learn in staging, freeze in production</h2>
+<div class="code"><button type="button">Copy</button><pre><code>curl localhost:3000/triage -H <span class="s">'content-type: application/json'</span> <span class="s">\
+</span>  -d <span class="s">'{"error_rate": 60, "affected_users": 500,
+       "mentions_outage": false, "is_billing": false}'</span>
+<span class="c"># true
+</span></code></pre></div>
+<p>Both use the same handler. Staging is built with the <code>tune</code> feature and learns from every request. Production contains the frozen weights and no training code.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> axum::{Json, Router, routing::post};
+<span class="k">use</span> triage::{Ticket, is_urgent};
+
+<span class="c">/// Staging: answers right away and learns from every ticket.
+</span>#[cfg(feature = <span class="s">"</span><span class="s">tune</span><span class="s">"</span>)]
+<span class="k">fn</span> decide(ticket: Ticket) -&gt; bool {
+    is_urgent::unfreeze().call(ticket).value
+}
+
+<span class="c">/// Production: the frozen weights, and nothing else.
+</span>#[cfg(not(feature = <span class="s">"</span><span class="s">tune</span><span class="s">"</span>))]
+<span class="k">fn</span> decide(ticket: Ticket) -&gt; bool {
+    is_urgent(ticket)
+}
+
+<span class="k">async</span> <span class="k">fn</span> triage(Json(ticket): Json&lt;Ticket&gt;) -&gt; Json&lt;bool&gt; {
+    Json(decide(ticket))
+}
+
+#[cfg(feature = <span class="s">"</span><span class="s">tune</span><span class="s">"</span>)]
+<span class="k">async</span> <span class="k">fn</span> freeze() -&gt; Result&lt;&amp;'static str, (axum::http::StatusCode, String)&gt; {
+    <span class="c">// Training takes a few milliseconds, too long for an async worker.
+</span>    <span class="k">let</span> result = tokio::task::spawn_blocking(is_urgent::freeze).<span class="k">await</span>;
+    <span class="k">match</span> result.expect(<span class="s">"</span><span class="s">freezing doesn't panic</span><span class="s">"</span>) {
+        Ok(()) =&gt; Ok(<span class="s">"</span><span class="s">frozen</span><span class="s">"</span>),
+        Err(why) =&gt; Err((axum::http::StatusCode::CONFLICT, why.to_string())),
+    }
+}
+
+#[tokio::main]
+<span class="k">async</span> <span class="k">fn</span> main() -&gt; Result&lt;(), Box&lt;<span class="k">dyn</span> std::error::Error&gt;&gt; {
+    <span class="k">let</span> app = Router::new().route(<span class="s">"</span><span class="s">/triage</span><span class="s">"</span>, post(triage));
+
+    #[cfg(feature = <span class="s">"</span><span class="s">tune</span><span class="s">"</span>)]
+    <span class="k">let</span> app = {
+        compiler::install(teacher())?;
+        app.route(<span class="s">"</span><span class="s">/freeze</span><span class="s">"</span>, post(freeze))
+    };
+
+    <span class="k">let</span> listener = tokio::net::TcpListener::bind(<span class="s">"</span><span class="s">127.0.0.1:3000</span><span class="s">"</span>).<span class="k">await</span>?;
+    Ok(axum::serve(listener, app).<span class="k">await</span>?)
+}</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code>cargo run --release --bin serve --features serve,tune   <span class="c"># staging
+</span>curl -X POST localhost:3000/freeze                      <span class="c"># once it has seen enough
+</span>cargo run --release --bin serve --features serve        <span class="c"># production
+</span></code></pre></div>
+<p>Freeze too early and you get a <code>409</code>. After a single ticket it said <code>not ready: 1 of 6 eval cases fail</code>.</p>
+<p><code>Ticket</code> also needs <code>#[derive(serde::Deserialize)]</code>. Keep <code>/freeze</code> away from the public internet, since anyone who reaches it can change the weights.</p>
+<h2 id="advanced-catch-stale-weights-in-ci">Catch stale weights in CI</h2>
+<p>The same labels always give the same weights. A test can rebuild them and compare.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::{adapters::*, domain::Task, ports::*, services::*};
+
+#[test]
+<span class="k">fn</span> weights_match_their_labels() {
+    <span class="k">let</span> declared = <span class="k">super</span>::first_look::unfreeze().task();
+    <span class="k">let</span> task =
+        Task::new(declared.spec, declared.eval_suite, declared.laws)
+            .unwrap();
+    <span class="k">let</span> store = FsArtifactStore::new();
+
+    <span class="k">let</span> labels = store.load_labels(&amp;task.spec).unwrap();
+    <span class="k">let</span> builder = Builder {
+        trainer: &amp;SimpleMlpTrainer::default(),
+        evaluator: &amp;LocalEvalRunner::default(),
+        prover: &amp;BoundProver::default(),
+        config: BuildConfig::default(),
+    };
+    <span class="k">let</span> rebuilt = builder.build(&amp;task, &amp;labels).unwrap();
+
+    assert_eq!(Some(rebuilt), store.load(&amp;task.spec).unwrap());
+}</code></pre></div>
+<p>Run it with <code>cargo test --features tune</code>. It fails if someone edits a label without building again, or adds a law or an eval case that the committed labels can't satisfy. The labels have to be recorded for this, which <code>CompilationService</code> does by default.</p>
+<h2 id="advanced-run-it-in-a-browser">Run it in a browser</h2>
+<div class="code"><button type="button">Copy</button><pre><code>urgent(60, 500, <span class="k">false</span>, <span class="k">false</span>); <span class="c">// 1, so it's urgent</span></code></pre></div>
+<p>A frozen function needs no threads, files or clock, so it compiles to WebAssembly without changes. Put it behind a small library:</p>
+<div class="code"><button type="button">Copy</button><pre><code>[<span class="k">package</span>]
+name = <span class="s">"</span><span class="s">triage-web</span><span class="s">"</span>
+version = <span class="s">"</span><span class="s">0.1.0</span><span class="s">"</span>
+edition = <span class="s">"</span><span class="s">2024</span><span class="s">"</span>
+
+[<span class="k">lib</span>]
+crate-type = [<span class="s">"</span><span class="s">cdylib</span><span class="s">"</span>]
+
+[<span class="k">dependencies</span>]
+triage = { path = <span class="s">"</span><span class="s">../example</span><span class="s">"</span> }
+
+[<span class="k">profile</span>.<span class="k">release</span>]
+lto = <span class="k">true</span>
+panic = <span class="s">"</span><span class="s">abort</span><span class="s">"</span>
+strip = <span class="k">true</span></code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> triage::{Ticket, is_urgent};
+
+#[unsafe(no_mangle)]
+<span class="k">pub</span> <span class="k">extern</span> <span class="s">"</span><span class="s">C</span><span class="s">"</span> <span class="k">fn</span> urgent(
+    error_rate: f32,
+    affected_users: f32,
+    mentions_outage: bool,
+    is_billing: bool,
+) -&gt; bool {
+    is_urgent(Ticket {
+        error_rate,
+        affected_users,
+        mentions_outage,
+        is_billing,
+    })
+}</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code>rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">const</span> file = <span class="k">await</span> fetch(<span class="s">"triage_web.wasm"</span>);
+<span class="k">const</span> { instance } = <span class="k">await</span> WebAssembly.instantiate(<span class="k">await</span> file.arrayBuffer());
+<span class="k">const</span> { urgent } = instance.exports;</code></pre></div>
+<p>The file is 1.7 KB, weights included. The <a href="#playground">playground</a> brings the trainer and the prover along and takes 175 KB.</p>
+<div class="turn"><a href="#examples">Back: Examples</a><a href="#reference">Next: Reference</a></div>
 </article>
 <article id="page-reference" data-page="reference" hidden>
 <h1>Reference</h1>
@@ -996,19 +1384,23 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <td data-l="Contents">labels, if you record them</td>
 </tr>
 <tr>
+<td><code>.seams/proofs/&lt;hash&gt;.lean</code></td>
+<td data-l="Contents"><a href="#lean">Lean proofs</a>, if you save them</td>
+</tr>
+<tr>
 <td><code>kintsugi.lock</code></td>
 <td data-l="Contents">which weights each function uses</td>
 </tr>
 </tbody>
 </table>
 <p>Commit all of them. They live next to the <code>Cargo.toml</code> of the crate that declares the function.</p>
-<div class="turn"><a href="#examples">Back: Examples</a><a href="#limits">Next: Limits</a></div>
+<div class="turn"><a href="#advanced">Back: Advanced examples</a><a href="#limits">Next: Limits</a></div>
 </article>
 <article id="page-limits" data-page="limits" hidden>
 <h1>Limits</h1>
 <p>Kintsugi is a proof of concept. You're most likely to run into these.</p>
-<p><strong>No text inputs.</strong> Features are numbers and flags. Text needs an embedding or feature hashing first.</p>
-<p><strong>Editing a suite or a law doesn't invalidate weights.</strong> Kintsugi only tracks their names. Add the unit test from the <a href="#quickstart">quickstart</a> and you'll notice.</p>
+<p><strong>Text needs preparation.</strong> Features are numbers and flags. For short texts you can <a href="#advanced-read-short-texts">hash the words</a>. Anything longer needs an embedding.</p>
+<p><strong>Editing a suite or a law doesn't invalidate weights.</strong> Kintsugi only tracks their names. Add the unit test from the <a href="#quickstart">quickstart</a> or <a href="#advanced-catch-stale-weights-in-ci">rebuild the weights in CI</a> and you'll notice.</p>
 <p><strong>A small suite is easy to pass.</strong> The network on the start page passes all six cases after 40 tickets and still gets 5% of random ones wrong. Add cases close to your thresholds, where it's most likely to slip.</p>
 <p><strong>Label quality is unmeasured.</strong> Language models make mistakes, and nobody has benchmarked them for this yet.</p>
 <p><strong>Declarations need module level.</strong> <code>#[neural_fn]</code> doesn't work inside another function.</p>
@@ -1190,6 +1582,364 @@ function route() {
 }
 addEventListener('hashchange', route);
 if (location.hash) route();
+
+// ---- the playground: the library itself, compiled to WebAssembly
+{
+const map = $('map'), field = $('field'), shade = $('shade'), brush = shade.getContext('2d');
+const rule = $('rule'), limit = $('limit'), say = $('say');
+const SAMPLE = [[80, 75, 1], [92, 66, 1], [70, 84, 1], [97, 55, 1], [60, 88, 1], [10, 30, 0],
+  [20, 48, 0], [6, 64, 0], [34, 52, 0], [50, 38, 0], [14, 76, 0], [70, 40, 0]];
+const copy = list => list.map(label => [...label]);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const side = shade.width, MOST = 200;
+
+let wasm, labels = copy(SAMPLE), past = [];
+let state = null, drag = null, tap = false, spot = [.5, .5];
+let goal = new Float32Array(side * side), shown = null;
+let stale = false, looping = false, cost = 0, last = 0;
+
+// Load and temperature are placed in steps of a half; a map position runs from 0 to 1, bottom up.
+const place = ([load, heat]) => [load / 100, (heat - 20) / 80];
+const half = (value, min, max) => Math.min(max, Math.max(min, Math.round(value * 2) / 2));
+const read = (x, y) => [half(x * 100, 0, 100), half(20 + y * 80, 20, 100)];
+const overruled = ([, heat, on]) => rule.checked && !on && heat >= +limit.value;
+const wanted = label => label[2] || overruled(label);
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+function train() {
+  // The address comes first: asking for it can move the memory.
+  const at = wasm.labels();
+  new Float32Array(wasm.memory.buffer, at, labels.length * 3).set(labels.flat());
+  const start = performance.now();
+  const outcome = wasm.train(labels.length, rule.checked ? +limit.value : NaN);
+  cost = performance.now() - start;
+  const size = wasm.bytes_len(), bytes = wasm.bytes();
+  state = {frozen: outcome === 0, empty: outcome === 2, size};
+  if (size) {
+    const sum = new DataView(wasm.memory.buffer, bytes, size).getBigUint64(40, true);
+    state.sum = sum.toString(16).padStart(16, '0');
+    state.wrong = labels.filter(l => (wasm.answer(l[0], l[1]) > .5) !== !!wanted(l));
+    if (wasm.prove(+limit.value) === 1) {
+      const found = wasm.counterexample();
+      state.cross = [...new Float32Array(wasm.memory.buffer, found, 2)];
+    }
+    const cells = wasm.map();
+    goal = new Float32Array(wasm.memory.buffer, cells, side * side)
+      .map(p => Math.max(-9, Math.min(9, Math.log(p / (1 - p)))));
+  }
+  stale = false;
+  last = performance.now();
+  report();
+}
+
+function report() {
+  const {frozen, empty, wrong, cross, size, sum} = state, n = labels.length, heat = limit.value;
+  $('f-time').textContent = empty ? 'nothing yet' : cost < 10 ? cost.toFixed(1) + ' ms' : Math.round(cost) + ' ms';
+  $('f-size').textContent = size ? size + ' bytes' : 'none';
+  $('f-sum').textContent = $('same').textContent = sum ?? 'none';
+  const match = n === 1 ? 'The label matches' : `All ${n} labels match`;
+  const lost = labels.filter(overruled).length;
+  let text;
+  if (empty) text = 'Without labels there is no network. Click the map to add one.';
+  else if (!frozen) text = wrong.length
+    ? `The network gets ${wrong.length} of ${n} labels wrong, so Kintsugi refuses to freeze it. The seam stays an open crack.`
+    : 'The network can\'t match every label and keep the rule, so Kintsugi refuses to freeze it. The seam stays an open crack.';
+  else if (rule.checked) text = lost
+    ? `The rule is proven: from ${heat} °C the fan runs at every load. It overrules ${plural(lost, 'label')}, the rest match.`
+    : `${match} and the rule is proven. From ${heat} °C the fan runs at every load.`;
+  else if (labels.every(l => l[2] === labels[0][2])) text = `Every label says ${labels[0][2] ? 'on' : 'off'}, so the network says that everywhere. Add one that disagrees.`;
+  else if (cross) text = `${match}, and still: at ${Math.round(cross[1])} °C and ${Math.round(cross[0])}% load the fan stays off. No label covers that. Switch on the rule to forbid it.`;
+  else text = `${match}. This network also runs the fan everywhere from ${heat} °C, but only the rule makes sure the next one does too.`;
+  if (say.textContent !== text) say.textContent = text;
+  $('lean').hidden = !(frozen && rule.checked);
+  $('degrees').textContent = heat;
+  limit.style.setProperty('--p', (heat - limit.min) / (limit.max - limit.min));
+  $('undo').disabled = !past.length;
+  $('clear').disabled = !n;
+  if (document.querySelector('.take').open) handout();
+  call();
+}
+
+// The function at work, for whatever input the pointer is on.
+let perCall = '', pointed = null;
+function call([load, heat] = pointed ?? state.cross ?? [50, 60]) {
+  pointed = [load, heat];
+  const now = state.empty ? 'there is no network yet' : (wasm.answer(load, heat) > .5) + perCall;
+  $('call').innerHTML = `fan_on(Rack { load: ${load.toFixed(1)}, temperature: ${heat.toFixed(1)} })\n<span class="c">// ${now}</span>`;
+}
+
+// Every grid cell the seam runs through contributes one short line.
+function seam(width, height) {
+  let path = '';
+  const step = side - 1, px = x => (x / step * width).toFixed(1), py = y => ((1 - y / step) * height).toFixed(1);
+  for (let y = 0; y < step; y++) for (let x = 0; x < step; x++) {
+    const i = y * side + x, a = shown[i], b = shown[i + 1], c = shown[i + side + 1], d = shown[i + side];
+    const hits = [];
+    if (a > 0 !== b > 0) hits.push([x + a / (a - b), y]);
+    if (b > 0 !== c > 0) hits.push([x + 1, y + b / (b - c)]);
+    if (d > 0 !== c > 0) hits.push([x + d / (d - c), y + 1]);
+    if (a > 0 !== d > 0) hits.push([x, y + a / (a - d)]);
+    for (let k = 0; k + 1 < hits.length; k += 2)
+      path += `M${px(hits[k][0])} ${py(hits[k][1])}L${px(hits[k + 1][0])} ${py(hits[k + 1][1])}`;
+  }
+  return path;
+}
+
+function draw() {
+  const width = map.clientWidth, height = map.clientHeight;
+  const mark = getComputedStyle(map).color.match(/[\d.]+/g).map(Number);
+  const image = brush.createImageData(side, side);
+  if (!state.empty) shown.forEach((logit, i) => {
+    const at = ((side - 1 - Math.floor(i / side)) * side + i % side) * 4;
+    image.data.set(mark.slice(0, 3), at);
+    image.data[at + 3] = 46 / (1 + Math.exp(-logit));
+  });
+  brush.putImageData(image, 0, 0);
+
+  const px = ([x, y]) => [x * width, (1 - y) * height];
+  const [, line] = px(place([0, +limit.value]));
+  let art = state.empty ? '' : `<path class="vein${state.frozen ? ' gold' : ''}" d="${seam(width, height)}"/>`;
+  if (rule.checked) art += `<path class="limit" d="M0 ${line}H${width}"/>`;
+  labels.forEach(label => {
+    const [x, y] = px(place(label));
+    if (state.wrong?.includes(label)) art += `<circle class="miss" cx="${x}" cy="${y}" r="14"/>`;
+    art += `<circle class="dot${label[2] ? ' on' : ''}${overruled(label) ? ' over' : ''}" cx="${x}" cy="${y}" r="8"/>`;
+  });
+  const cross = !rule.checked && state.frozen && state.cross && px(place(state.cross));
+  if (cross) {
+    const [x, y] = [Math.min(width - 12, Math.max(12, cross[0])), Math.min(height - 12, Math.max(12, cross[1]))];
+    art += `<path class="cross" d="M${x - 6} ${y - 6}l12 12m0-12l-12 12"/>`;
+    const tag = $('cross-tag'), right = x > width / 2;
+    tag.textContent = 'off, at ' + Math.round(state.cross[1]) + ' °C';
+    tag.style.cssText = `top:${y - 12}px;${right ? 'right' : 'left'}:${(right ? width - x : x) + 14}px`;
+  }
+  $('cross-tag').hidden = !cross;
+  const tag = $('limit-tag');
+  tag.hidden = !rule.checked;
+  tag.textContent = 'always on';
+  tag.style.cssText = `top:${line - 28}px;right:10px;background:none`;
+  const [hx, hy] = px(spot);
+  art += `<path class="hair" d="M${hx} 0V${height}M0 ${hy}H${width}"/>`;
+  field.innerHTML = art;
+}
+
+function frame(now) {
+  if (stale && (!drag || cost < 24 || now - last > cost * 3)) train();
+  let moving = false;
+  if (!shown || still.matches) shown = goal.slice();
+  else for (let i = 0; i < goal.length; i++) {
+    const gap = goal[i] - shown[i];
+    if (Math.abs(gap) > .02) { shown[i] += gap * .24; moving = true; } else shown[i] = goal[i];
+  }
+  draw();
+  looping = moving || stale;
+  if (looping) requestAnimationFrame(frame);
+}
+const wake = () => { if (state && !looping) { looping = true; requestAnimationFrame(frame); } };
+const change = () => { stale = true; wake(); };
+const remember = () => { past.push(copy(labels)); if (past.length > 200) past.shift(); };
+
+const inside = event => {
+  const box = field.getBoundingClientRect();
+  return [(event.clientX - box.left) / box.width, 1 - (event.clientY - box.top) / box.height];
+};
+function near([x, y], reach) {
+  let best = -1;
+  labels.forEach((label, i) => {
+    const [lx, ly] = place(label), away = Math.hypot((lx - x) * map.clientWidth, (ly - y) * map.clientHeight);
+    if (away < reach) { reach = away; best = i; }
+  });
+  return best;
+}
+function add(position) {
+  if (labels.length >= MOST) return -1;
+  remember();
+  labels.push([...read(...position), +document.querySelector('[name=says]:checked').value]);
+  change();
+  return labels.length - 1;
+}
+
+field.addEventListener('touchstart', event => {
+  // A finger on a label drags it. Anywhere else it may want to scroll the page.
+  if (state && near(inside(event.touches[0]), 26) >= 0) event.preventDefault();
+}, {passive: false});
+field.addEventListener('pointerdown', event => {
+  if (!state || event.button) return;
+  const touch = event.pointerType === 'touch', hit = near(inside(event), touch ? 26 : 13);
+  tap = touch && hit < 0;
+  if (tap) return;
+  const fresh = hit < 0;
+  if (!fresh) remember();
+  drag = {label: labels[fresh ? add(inside(event)) : hit], fresh, moved: false, from: [event.clientX, event.clientY]};
+  if (!drag.label) { drag = null; return; }
+  field.setPointerCapture(event.pointerId);
+});
+field.addEventListener('click', event => {
+  if (tap) { pointed = read(...inside(event)); add(inside(event)); }
+  tap = false;
+});
+field.addEventListener('pointermove', event => {
+  if (state) call(read(...inside(event)));
+  if (!drag) return;
+  const [x, y] = drag.from;
+  drag.moved ||= Math.hypot(event.clientX - x, event.clientY - y) > 4;
+  if (!drag.moved) return;
+  const position = inside(event), out = position.some(v => v < -.05 || v > 1.05);
+  [drag.label[0], drag.label[1]] = read(...position);
+  const known = labels.indexOf(drag.label);
+  if (out && known >= 0) labels.splice(known, 1);
+  if (!out && known < 0) labels.push(drag.label);
+  change();
+});
+const drop = () => {
+  if (!drag) return;
+  if (!drag.moved && !drag.fresh) drag.label[2] = 1 - drag.label[2];
+  drag = null;
+  change();
+};
+field.addEventListener('pointerup', drop);
+field.addEventListener('pointercancel', () => { if (drag) { drag.moved = true; drop(); } });
+field.addEventListener('keydown', event => {
+  const step = event.shiftKey ? .1 : .025;
+  const move = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step]}[event.key];
+  const hit = near(spot, 16);
+  if (move) {
+    spot = spot.map((v, i) => Math.min(1, Math.max(0, v + move[i])));
+    if (state) call(read(...spot));
+    const [load, heat] = read(...spot), on = state && !state.empty && wasm.answer(load, heat) > .5;
+    $('spot').textContent = `${load}% load, ${heat} °C, ${on ? 'on' : 'off'}`;
+    wake();
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    if (hit < 0) add(spot); else { remember(); labels[hit][2] = 1 - labels[hit][2]; change(); }
+  } else if (event.key === 'Delete' || event.key === 'Backspace') {
+    if (hit >= 0) { remember(); labels.splice(hit, 1); change(); }
+  } else return;
+  event.preventDefault();
+});
+$('lean-link').addEventListener('click', event => {
+  // The address comes last here: writing the text can move the memory.
+  const length = wasm.write_proof(), at = wasm.proof();
+  if (!length) return event.preventDefault();
+  const text = new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, at, length));
+  event.currentTarget.href = 'https://live.lean-lang.org/#code=' + encodeURIComponent(text);
+});
+rule.addEventListener('change', change);
+limit.addEventListener('input', change);
+$('undo').addEventListener('click', () => { if (past.length) { labels = past.pop(); change(); } });
+$('clear').addEventListener('click', () => { remember(); labels = []; change(); });
+$('again').addEventListener('click', () => { remember(); labels = copy(SAMPLE); rule.checked = false; limit.value = 85; change(); });
+
+// ---- the same function as a Rust program
+function handout() {
+  const number = value => value.toFixed(1), law = rule.checked;
+  const rows = labels.map(label =>
+    `        (${number(label[0])}, ${number(label[1])}, ${!!wanted(label)}),${overruled(label) ? ' // was off, but the rule wins' : ''}`);
+  const code = `use compiler::{adapters::*, domain::*, ports::*, services::*};
+${law ? 'use kintsugi::law::{Law, at_least};\n' : ''}use kintsugi::{EvalCase, Feature, FeatureEncode, neural_fn};
+
+#[derive(Clone, Copy)]
+struct Rack {
+    load: f32,
+    temperature: f32,
+}
+
+impl FeatureEncode for Rack {
+    const FEATURES: &'static [Feature] = &[
+        Feature::range("load", 0.0, 100.0),
+        Feature::range("temperature", 20.0, 100.0),
+    ];
+
+    fn write(&self, out: &mut [f32]) {
+        out.copy_from_slice(&[self.load, self.temperature]);
+    }
+}
+
+#[neural_fn(
+    behavior = "Decides whether the rack fan should run.",
+    eval_suite = [my_labels]${law ? ',\n    always = [on_when_too_hot]' : ''}
+)]
+fn fan_on(rack: Rack) -> bool;
+${law ? `
+fn on_when_too_hot() -> Law<bool> {
+    Law::when(at_least("temperature", ${number(+limit.value)})).returns(true)
+}
+` : ''}
+fn my_labels() -> Vec<EvalCase<Rack, bool>> {
+    [
+${rows.join('\n')}
+    ]
+    .map(|(load, temperature, on)| EvalCase::new(Rack { load, temperature }, on))
+    .into()
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let declared = fan_on::unfreeze().task();
+    let task = Task::new(declared.spec, declared.eval_suite.clone(), declared.laws)?;
+    let mut labels = LabelSet::default();
+    for case in declared.eval_suite {
+        labels.insert(case.into());
+    }
+
+    let builder = Builder {
+        trainer: &SimpleMlpTrainer::default(),
+        evaluator: &LocalEvalRunner::default(),
+        prover: &BoundProver::default(),
+        config: BuildConfig::default(),
+    };
+    let weights = builder.build(&task, &labels)?;
+
+    let bytes = weights.to_bytes();
+    let checksum = u64::from_le_bytes(bytes[40..48].try_into()?);
+    println!("{} bytes, checksum {checksum:016x}", bytes.len());
+
+    // The next build without \`online-tuning\` embeds them.
+    let provenance = Provenance {
+        labels: labels.len(),
+        eval_cases: labels.len(),
+        laws: task.laws().len(),
+    };
+    FsArtifactStore::new().save(&task.spec, &weights, provenance)?;
+    Ok(())
+}
+`;
+  const html = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  $('handout').innerHTML = labels.length ? html.replace(
+    /("[^"\n]*")|(\/\/.*)|\b(use|struct|impl|for|const|fn|let|mut|in|true|false)\b/g,
+    (_, text, note, word) => text ? `<span class="s">${text}</span>` : note ? `<span class="c">${note}</span>` : `<span class="k">${word}</span>`,
+  ) : '// Add a label first.';
+}
+document.querySelector('.take').addEventListener('toggle', () => { if (state) handout(); });
+
+async function start() {
+  try {
+    const reply = await fetch('playground.wasm');
+    if (!reply.ok) throw new Error(reply.status);
+    wasm = (await WebAssembly.instantiate(await reply.arrayBuffer())).instance.exports;
+    train();
+    wake();
+  } catch (problem) {
+    console.error(problem);
+    say.textContent = 'The program didn\'t load. It needs a browser with WebAssembly; reloading the page may help too.';
+    return;
+  }
+  setTimeout(() => {
+    wasm.call_repeatedly(2e5);
+    const start = performance.now();
+    wasm.call_repeatedly(2e5);
+    const each = Math.max(1, Math.round((performance.now() - start) * 5)) + ' ns';
+    $('f-call').textContent = each;
+    perCall = ', after ' + each;
+    call();
+  }, 600);
+  new ResizeObserver(wake).observe(map);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', wake);
+  new MutationObserver(wake).observe(document.documentElement, {attributeFilter: ['data-theme']});
+}
+const sight = new IntersectionObserver(seen => {
+  if (seen.some(entry => entry.isIntersecting)) { sight.disconnect(); start(); }
+}, {rootMargin: '600px'});
+sight.observe(map);
+}
 
 document.querySelectorAll('.code button').forEach(b => b.addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent); b.textContent = 'Copied'; }
