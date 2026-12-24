@@ -175,5 +175,4 @@ The one that runs Lean needs it on the `PATH`: `cargo test -p compiler -- --igno
 
 ## License
 
-Licensed under either of [Apache License 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your
-option. Unless you state otherwise, contributions you submit are licensed the same way.
+[MIT](LICENSE). Contributions you submit are licensed the same way.

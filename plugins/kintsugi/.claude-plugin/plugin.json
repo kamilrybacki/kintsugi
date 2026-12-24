@@ -6,6 +6,6 @@
   "author": { "name": "Kamil Rybacki", "url": "https://github.com/kamilrybacki" },
   "homepage": "https://kamilrybacki.github.io/kintsugi/#agents",
   "repository": "https://github.com/kamilrybacki/kintsugi",
-  "license": "MIT OR Apache-2.0",
+  "license": "MIT",
   "keywords": ["rust", "neural-network", "classification"]
 }

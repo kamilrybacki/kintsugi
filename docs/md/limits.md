@@ -16,4 +16,4 @@ Kintsugi is a proof of concept. You're most likely to run into these.
 
 ## License
 
-MIT or Apache-2.0, your choice.
+[MIT](https://github.com/kamilrybacki/kintsugi/blob/main/LICENSE).
