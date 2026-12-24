@@ -1,177 +1,154 @@
 # Kintsugi
 
-Named after the craft of mending broken pottery with gold. Where a network cracks on its eval cases,
-a teacher fills the gap with gold labels. What remains are the golden seams: the finished weights in
-`.seams/`.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+  <img src="docs/images/banner-light.svg" alt="Describe a function in plain words. Ship it as 436 bytes." width="100%">
+</picture>
 
-**[Documentation](https://kamilrybacki.github.io/kintsugi/)** with a quickstart, more examples and a
-[playground](https://kamilrybacki.github.io/kintsugi/#playground) that trains and proves in your browser.
+<sub>Each piece is a support ticket. It returns to its place once the network answers it correctly, as recorded in a real training run.</sub>
 
-A proof of concept: describe a function in natural language, back it with an eval suite, and get a
-micro neural network that runs locally in nanoseconds.
+[![CI](https://github.com/kamilrybacki/kintsugi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kamilrybacki/kintsugi/actions/workflows/ci.yml)
+
+**[Quickstart](https://kamilrybacki.github.io/kintsugi/#quickstart)** |
+[Playground](https://kamilrybacki.github.io/kintsugi/#playground) |
+[Command line](https://kamilrybacki.github.io/kintsugi/#cli) |
+[Examples](https://kamilrybacki.github.io/kintsugi/#advanced) |
+[Limits](https://kamilrybacki.github.io/kintsugi/#limits)
+
+Kintsugi is a Rust library for decisions that are too fuzzy for an `if` and too frequent for a language
+model. You describe a function and give it a few test cases. Kintsugi trains a tiny neural network to match,
+proves the rules you set, and compiles the weights into your binary.
 
 ```rust
 #[neural_fn(
-    behavior = "Determines whether a support ticket is an urgent infrastructure outage.",
-    eval_suite = [test_outages, test_billing],
+    behavior = "Determines whether a support ticket is an urgent outage. \
+                Billing tickets are never urgent. Any other ticket is urgent \
+                if more than 40% of requests fail, or if it mentions an \
+                outage and affects more than 2500 users.",
+    eval_suite = [outages, billing],
     always = [never_for_billing]
 )]
-fn is_urgent(input: TicketFeatures) -> bool;
+pub fn is_urgent(ticket: Ticket) -> bool;
 
 fn never_for_billing() -> Law<bool> {
     Law::when(is("is_billing")).returns(false)
 }
 ```
 
-Weights only ship if every eval case passes and every law is **proven** for all possible inputs.
+To the rest of your code it's a function like any other:
 
-| Build                    | What exists                                                              |
-|--------------------------|--------------------------------------------------------------------------|
-| default                  | `is_urgent(x) -> bool`, weights embedded at compile time                 |
-| feature `online-tuning`  | additionally `is_urgent::unfreeze().call(x)` and `is_urgent::freeze()`   |
+```rust
+if is_urgent(ticket) {
+    page_someone(ticket);
+}
+```
+
+## What you get
+
+- **Small and fast.** The weights of this function take up 436 bytes, and a call takes about 35 nanoseconds. By
+  default the library has no runtime dependencies. There is no model server to run.
+- **Rules that always hold.** A law is proven for every possible input before the function can ship.
+  [Lean](https://kamilrybacki.github.io/kintsugi/#lean) can check that proof a second time.
+- **Weights you can trace.** The same labels give the same bytes on Linux, macOS, Windows and in WebAssembly,
+  so CI can train again and compare.
+- **Errors while you build.** If weights are missing, damaged or out of date, the code doesn't compile, and the
+  message says what to do.
+
+> [!NOTE]
+> This is a proof of concept. It isn't on crates.io, and the `kintsugi` there is an unrelated project.
 
 ## Try it
 
+The [playground](https://kamilrybacki.github.io/kintsugi/#playground) runs the library in your browser: click
+on a map, and it trains and proves a network from your clicks.
+
+Or on your machine:
+
 ```sh
-# Learn from live traffic, then freeze to .seams/ and kintsugi.lock
+git clone https://github.com/kamilrybacki/kintsugi && cd kintsugi
+
+# Answers tickets, learns from them at the same time, then freezes the weights
 cargo run --release --example shadow_tuning --features online-tuning
 
-# The same function without any tuning code
+# The same function in a build without any training code
 cargo run --release --example production --features frozen
-
-# Start over
-rm -r .seams kintsugi.lock
 ```
 
-## From the command line
+## Use it in your project
 
-`cargo kintsugi` does everything between the declaration and the commit, see
-[how to set it up](https://kamilrybacki.github.io/kintsugi/#cli):
+The [quickstart](https://kamilrybacki.github.io/kintsugi/#quickstart) starts from an empty project. Once
+`cargo kintsugi` is [set up](https://kamilrybacki.github.io/kintsugi/#cli), it takes you from the declaration
+to the commit:
 
 ```sh
 cargo kintsugi sample is_urgent > sample.csv   # inputs that need an answer
-cargo kintsugi label is_urgent sample.csv
-cargo kintsugi freeze is_urgent                # train, prove, store
-cargo kintsugi check                           # for CI: do labels, cases, laws and weights fit?
+cargo kintsugi label is_urgent sample.csv      # record the answers
+cargo kintsugi freeze is_urgent                # train, prove and store
+cargo kintsugi check                           # for CI: does everything still fit together?
 ```
 
-## For coding agents
+The answers can come from people, from decisions you already have, or from a
+[language model](https://kamilrybacki.github.io/kintsugi/#teachers) behind any server that speaks OpenAI's chat
+API. In [shadow mode](https://kamilrybacki.github.io/kintsugi/#shadow-mode) a function learns from live traffic
+instead.
 
-There are skills to add, find and review neural functions. In Claude Code:
+## How it works
+
+```mermaid
+flowchart LR
+    spec["Description,<br>eval cases, laws"] --> label["Label inputs"]
+    label --> train["Train"]
+    train --> gate{"Every case passes?<br>Every law proven?"}
+    gate -- "no, label more" --> label
+    gate -- yes --> seams["Weights<br>in .seams/"]
+    seams --> binary["Function<br>in your binary"]
+    classDef gold stroke:#b88a1e,stroke-width:3px
+    class seams gold
+```
+
+Eval cases only score the network, it's never trained on them. If one fails or a law can't be proven, nothing is
+stored. Training code only exists in builds that ask for it with a Cargo feature.
+
+## Does it fit?
+
+| Good fit | Better without it |
+|---|---|
+| A handful of numbers and flags as input | Long texts and images |
+| Asking a language model the same kind of question thousands of times | A rule that fits into a few lines. Write it as code |
+| Past decisions to learn from, or someone who can label a few hundred inputs | Decisions about people's money, health, access or jobs |
+
+## Coding agents
+
+There are skills that teach an agent to add, find and review neural functions. In Claude Code:
 
 ```text
 /plugin install kintsugi --marketplace kamilrybacki/kintsugi
 ```
 
-Elsewhere: `npx skills add kamilrybacki/kintsugi`. The documentation is available
-[as Markdown](https://kamilrybacki.github.io/kintsugi/llms.txt), and [AGENTS.md](AGENTS.md) is about working
-on Kintsugi itself.
-
-## A language model as teacher
-
-`OpenAiTeacher` (feature `openai` of `compiler`) works with every server that offers
-`/v1/chat/completions`: OpenAI, Ollama, llama.cpp, vLLM, LM Studio, OpenRouter, LiteLLM, ...
+In Codex, Cursor and others:
 
 ```sh
-export OPENAI_BASE_URL=http://localhost:11434/v1   # Ollama; leave out for OpenAI itself
-export OPENAI_API_KEY=...                          # if the server wants one
-export OPENAI_MODEL=qwen3:8b
-cargo run --release --example llm_teacher --features openai
+npx skills add kamilrybacki/kintsugi
 ```
 
-For shadow mode, install it at startup:
+Agents can also read the documentation [as Markdown](https://kamilrybacki.github.io/kintsugi/llms.txt).
 
-```rust
-compiler::install(OpenAiTeacher::new(OpenAiConfig::from_env()?))?;
-```
+## Contributing
 
-- **The description is all the model knows.** If the eval suite expects a threshold, the `behavior`
-  text has to state it.
-- **The model only labels.** Inputs are drawn locally from the declared feature ranges. One request
-  labels `batch_size` inputs (25 by default), so `initial_samples: 500` means 20 requests.
-- **If the server rejects `response_format`,** set `reply_format` to `JsonObject` or `Text`.
-- **Model-specific parameters** such as `temperature` or `reasoning_effort` go into `extra_body`.
-  None are sent by default, because some models reject them.
-- **In shadow mode, live inputs are sent to the server.** Mind what is in them.
+| Path | What it is |
+|---|---|
+| [`lib/`](lib) | the crate `kintsugi`, the only part that ends up in production |
+| [`macros/`](macros) | `#[neural_fn]` |
+| [`compiler/`](compiler) | training, proofs, teachers and the command line |
+| [`docs/source/`](docs/source) | everything the website is made of |
+| [`plugins/`](plugins/kintsugi) | the skills for coding agents |
 
-## Lean as a second opinion
+[AGENTS.md](AGENTS.md) has the checks to run and what must not change. It's written for people, too.
 
-Kintsugi proves laws itself. `LeanProver` writes the network and its laws down as a single
-[Lean](https://lean-lang.org) file, together with a checker that is proven correct in Lean, and has Lean's
-kernel prove every law again:
+## The name
 
-```rust
-let proof = LeanProver::export(&task, &weights)?;
-LeanProver::default().check(&proof)?;
-FsArtifactStore::new().save_proof(&task.spec, &proof)?; // .seams/proofs/<spec hash>.lean
-```
-
-It can also replace `BoundProver`, and then nothing is frozen unless Lean agrees. The theorem allows for
-rounding: it holds even if every neuron is off by the tolerance stated in the file. That the 32-bit code
-stays within this tolerance is calculated and tested in Rust, not proven in Lean.
-
-## Tests
-
-The tests need two runs, because shadow mode does not exist without its feature:
-
-```sh
-cargo test --workspace
-cargo test --workspace --all-features
-```
-
-The one that runs Lean needs it on the `PATH`: `cargo test -p compiler -- --ignored lean`.
-
-## Layout
-
-- `lib/` (crate `kintsugi`) is what applications depend on. By default it has no runtime dependencies.
-- `macros/` holds `#[neural_fn]`, re-exported by `kintsugi`.
-- `compiler/` trains. It is a development tool and does not belong into production builds.
-
-`kintsugi` does not know the compiler. Shadow mode talks to the `TuningBackend` trait, and
-`compiler::install(teacher)` plugs in the implementation at startup.
-
-## Using it in a crate
-
-1. Implement `FeatureEncode` for the input. Feature names and ranges are what a teacher sees.
-2. Write eval suites as `fn() -> Vec<EvalCase<Input, Output>>`.
-3. Add this `build.rs`, so that Cargo notices the first frozen weights:
-   ```rust
-   fn main() {
-       println!("cargo::rerun-if-changed=.seams");
-   }
-   ```
-4. Run with `online-tuning` and an installed teacher, or compile ahead of time with
-   `CompilationService` as in `compiler/tests/compile_declared_function.rs`.
-5. Commit `.seams/` and `kintsugi.lock`.
-
-## Behavior worth knowing
-
-- **Broken weights do not compile.** Missing, corrupt or outdated weights are compile errors in a
-  default build. Renaming, reordering or rescaling a feature counts as outdated.
-- **`freeze()` can refuse.** It trains from all labels collected so far. If an eval case fails or a
-  law cannot be proven, it returns an error and stores nothing.
-- **Same labels, same bytes.** Weights are a pure function of their labels. The order in which they
-  arrived does not matter, nor does the platform; CI checks Linux, macOS,
-  Windows and WebAssembly.
-- **Labels can be recorded** in `.seams/labels/`, one CSV line per input. Correct a line and compile
-  again to fix a mistake of the teacher. Ahead-of-time compilation records them by default. Shadow
-  mode only does so if you ask for it, because live inputs may not belong into a repository.
-- **Laws cover flags and bounded numbers.** They are for functions that return flags. Proofs take
-  microseconds for small inputs but get harder with every feature.
-- **`call()` does not wait for the teacher.** If the worker cannot keep up, inputs are dropped and
-  counted in `TrainingStats::dropped`.
-- **Changing the cases of an eval suite does not invalidate weights**, because a macro only sees the
-  suite's name. The same goes for laws. Assert the cases against the frozen function in a unit test.
-- **A passed eval suite says little if the suite is small.** Laws and cases close to your thresholds
-  help.
-- **Cargo unifies features.** If anything in the same build enables `kintsugi/online-tuning`, it is
-  on for everyone. Build production binaries on their own and check `cargo tree -e features`.
-
-## Not included
-
-- Text inputs. Features are numbers and flags, so text has to be turned into numbers first. The
-  [documentation](https://kamilrybacki.github.io/kintsugi/#advanced-read-short-texts) does that for short
-  messages.
+Kintsugi (金継ぎ) is the craft of mending broken pottery with lacquer and gold. A new network is cracked all over.
+Labels fill the cracks, and what remains are the seams, which is why the weights live in `.seams/`.
 
 ## License
 
