@@ -1,0 +1,31 @@
+# Records which weights each neural function is frozen to.
+# Generated; commit it together with `.seams/`.
+
+version = 2
+
+[[function]]
+function = "retry::retry_delay"
+spec_hash = "b686f5a6b4c1810a"
+artifact = ".seams/artifacts/b686f5a6b4c1810a.bin"
+shape = [2, 16, 1]
+labels = 1024
+eval_cases = 8
+laws = 0
+
+[[function]]
+function = "route::route"
+spec_hash = "70a315529144b112"
+artifact = ".seams/artifacts/70a315529144b112.bin"
+shape = [4, 16, 3]
+labels = 1024
+eval_cases = 6
+laws = 1
+
+[[function]]
+function = "triage::is_urgent"
+spec_hash = "644e7519765e0631"
+artifact = ".seams/artifacts/644e7519765e0631.bin"
+shape = [4, 16, 1]
+labels = 176
+eval_cases = 6
+laws = 1

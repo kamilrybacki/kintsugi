@@ -1,0 +1,44 @@
+# docs:head
+[package]
+name = "triage"
+version = "0.1.0"
+edition = "2024"
+default-run = "triage"
+
+[features]
+tune = ["compiler/online-tuning", "compiler/openai", "dep:compiler"]
+
+[dependencies]
+kintsugi = { git = "https://github.com/kamilrybacki/kintsugi" }
+compiler = { git = "https://github.com/kamilrybacki/kintsugi", optional = true }
+
+[[bin]]
+name = "tune"
+required-features = ["tune"]
+# docs:end
+
+[dependencies.pollster]
+version = "1"
+
+[[bin]]
+name = "retry"
+required-features = ["tune"]
+
+[[bin]]
+name = "route"
+required-features = ["tune"]
+
+[[bin]]
+name = "ahead"
+required-features = ["tune"]
+
+[[bin]]
+name = "custom_teacher"
+required-features = ["tune"]
+
+[[bin]]
+name = "llm"
+required-features = ["tune"]
+
+# Built the way a reader would build it, not as a member of the repository's workspace.
+[workspace]

@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kintsugi docs</title>
+<meta name="description" content="Kintsugi turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
+<meta property="og:title" content="Kintsugi">
+<meta property="og:description" content="Kintsugi turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2027%2027%22%3E%3Cstyle%3Ecircle%7Bfill:%23000%7D%40media%28prefers-color-scheme:dark%29%7Bcircle%7Bfill:%23fff%7D%7D%3C/style%3E%3Ccircle%20cx=%2213.5%22%20cy=%2213.5%22%20r=%2213.5%22/%3E%3Cpath%20d=%22M9%20.8%2012.4%209l-3%204.4%205.2%203.4-1.4%209.9M14.6%2016.8l12-4.6%22%20fill=%22none%22%20stroke=%22%23b88a1e%22%20stroke-width=%222%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Hanken+Grotesk:wght@400..700&family=Shippori+Mincho:wght@400;500&display=swap">
+<style>
+/* White ground, black glaze, gold only where something was broken and is now mended. */
+:root{--serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#666,#a0a0a0);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f6,#141414);--gold:light-dark(#b88a1e,#d8b04a);--goldtext:light-dark(#83610c,#dcb95f);--g1:light-dark(#4a4a4a,#fff);--g2:light-dark(#161616,#ececec);--g3:light-dark(#000,#bdbdbd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:32px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.75 "Hanken Grotesk","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.012em}h1,h2,h3{text-wrap:balance;margin:0}
+h1{font-size:clamp(35px,4vw,50px);line-height:1.18}h2{font-size:clamp(27px,2.8vw,36px);line-height:1.28}h3{font-size:18px;font-weight:600;line-height:1.5}
+p{margin:0;text-wrap:pretty}a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.28em}a:hover{text-decoration-color:var(--gold)}a:active{color:var(--goldtext)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+pre,code{font-family:"Geist Mono",ui-monospace,monospace}code{font-size:.87em;overflow-wrap:anywhere}
+pre{margin:0;padding:22px 24px;font-size:13.5px;line-height:1.75;overflow-x:auto}pre code{font-size:inherit;overflow-wrap:normal}
+pre .c{color:var(--soft)}pre .s{color:var(--goldtext)}pre .k{font-weight:600}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:clamp(20px,5vw,72px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* What the browser draws by itself: scrollbars, selection, the end of a line that goes on. */
+html{scrollbar-gutter:stable;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--gold);color:#000}
+button{user-select:none;-webkit-user-select:none}
+::-webkit-scrollbar{width:14px;height:14px;background:none}body::-webkit-scrollbar{background:var(--bg)}
+body::-webkit-scrollbar-track{background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat}
+::-webkit-scrollbar-thumb{border:5px solid transparent;border-radius:9px;background:var(--gold) padding-box}
+::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{border-width:3px}
+pre::-webkit-scrollbar-thumb{background-color:var(--soft)}pre::-webkit-scrollbar-thumb:hover,pre::-webkit-scrollbar-thumb:active{background-color:var(--gold)}
+.side::-webkit-scrollbar{display:none}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--gold) transparent}pre{scrollbar-color:var(--soft) transparent}}
+@property --fade{syntax:"<length>";inherits:false;initial-value:0px}
+@keyframes more{0%,90%{--fade:44px}100%{--fade:0px}}
+@supports(animation-timeline:scroll()){pre,.side{mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:more linear both;animation-timeline:scroll(self inline)}}
+</style>
+<style>
+header .wrap{display:flex;align-items:center;gap:8px 28px;padding-block:22px}
+.mark{display:flex;align-items:center;gap:11px;margin-inline-end:auto;font:500 23px/1 var(--serif);letter-spacing:0;text-decoration:none;min-height:44px}
+.mark svg{width:27px;height:27px;display:block}
+header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:15px}header nav a:hover,header nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--gold)}
+@media(max-width:560px){header nav{gap:4px 16px}header nav a{font-size:14px}header nav .opt{display:none}}
+</style>
+<header><div class="wrap">
+<a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><circle cx="13.5" cy="13.5" r="13.5" fill="currentColor"/><path d="M9 .8 12.4 9l-3 4.4 5.2 3.4-1.4 9.9M14.6 16.8l12-4.6" fill="none" stroke="var(--gold)" stroke-width="1.7" stroke-linejoin="round"/></svg>kintsugi</a>
+<nav aria-label="Site"><a href="#quickstart">Docs</a><a href="#examples" class="opt">Examples</a><a href="#reference">Reference</a><a href="https://github.com/kamilrybacki/kintsugi">GitHub</a></nav>
+</div></header>
+
+<main id="home" data-page="home">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,80px);align-items:center;padding-block:clamp(16px,3vw,40px) clamp(56px,8vw,110px)}
+.hero h1{margin-bottom:28px}.hero .lead{max-width:31em}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:36px}.go a{display:flex;align-items:center;min-height:48px}
+.solid{background:var(--ink);color:var(--bg);padding-inline:28px;text-decoration:none}.solid:hover{background:var(--gold);color:#000}
+.plate{position:relative}.plate svg{display:block;width:100%;aspect-ratio:1;overflow:visible;touch-action:manipulation}
+.shard{fill:url(#glaze);cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .9s cubic-bezier(.3,.05,.15,1)}
+.shard.on{fill:var(--gold)}
+.seam{fill:none;stroke:var(--gold);stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .3s;pointer-events:none}.seam.set{opacity:1;transition:opacity .7s .65s}
+.jp{position:absolute;top:0;right:0;writing-mode:vertical-rl;font:400 21px/1 var(--serif);letter-spacing:.35em;color:var(--soft)}
+.dial{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px;align-items:center;margin-top:8px}
+.dial label{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+.dial output{font-weight:600}
+.dial button{min-width:84px;min-height:44px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.dial button:hover{background:var(--ink);color:var(--bg)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]{--seam:linear-gradient(90deg,var(--gold) calc(11px + (100% - 22px)*var(--p,0)),var(--line) 0)}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--seam)}input[type=range]::-moz-range-track{height:2px;background:var(--seam)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border:0;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=range]:hover::-moz-range-thumb{transform:scale(1.18)}
+.score{display:flex;flex-wrap:wrap;gap:0 32px;margin-top:4px}.score b{font-weight:600}
+.note{color:var(--soft);font-size:15px;line-height:1.7;margin-top:14px;min-height:5.1em}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.plate{max-width:560px;width:100%;margin-inline:auto}}
+</style>
+<section class="wrap hero">
+<div>
+<h1>Describe a function in plain words. Ship it as 436 bytes.</h1>
+<p class="lead">You write what the function should do and add a few test cases. Kintsugi trains a tiny neural network to match, proves the rules you set, and compiles the weights into your Rust binary. It runs without a model server, an HTTP client or an ML framework.</p>
+<div class="go"><a class="solid" href="#quickstart">Get started</a><a href="https://github.com/kamilrybacki/kintsugi">View on GitHub</a></div>
+</div>
+<div class="plate">
+<svg id="plate" viewBox="-500 -500 1000 1000" role="img" aria-label="A black plate in 64 pieces. The more tickets the network learns from, the more pieces return to their place, joined with gold."><defs><radialGradient id="glaze" gradientUnits="userSpaceOnUse" cx="-130" cy="-170" r="540"><stop offset="0" stop-color="var(--g1)"/><stop offset=".42" stop-color="var(--g2)"/><stop offset="1" stop-color="var(--g3)"/></radialGradient></defs><g id="shards"></g><g id="seams"></g></svg>
+<span class="jp" lang="ja">金継ぎ</span>
+<div class="dial"><label for="seen"><span>Tickets the network has learned from</span><output id="count" for="seen">0</output></label><button id="play" type="button">Replay</button><input id="seen" type="range" min="0" max="10" step="1" value="0"></div>
+<div class="score"><span>Eval cases passed <b id="evals"></b></span><span>Random tickets answered right <b id="right"></b></span></div>
+<p class="note" id="note"></p>
+</div>
+</section>
+
+<style>
+.row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:28px clamp(24px,5vw,80px);padding-block:clamp(56px,8vw,112px)}
+.row>*{grid-column:2}.row>h2{grid-column:1;grid-row:1}
+.row .text{max-width:42em}.row .text p+p{margin-top:1.1em}
+.steps{display:grid;gap:44px;margin:0;padding:0;list-style:none}.steps li{display:grid;gap:12px}.steps p{max-width:40em}
+.steps h3{display:flex;align-items:center;gap:14px}.steps h3::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gold)}
+@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>h2{grid-column:1;grid-row:auto}}
+</style>
+<section class="wrap row">
+<h2>From words to weights</h2>
+<ol class="steps">
+<li><h3>Describe it</h3><p>Say what the function should do, list a few cases with the right answer, and add the rules that must never be broken.</p><div class="code"><button type="button">Copy</button><pre><code>#[neural_fn(
+    behavior = <span class="s">"</span><span class="s">Determines whether a support ticket is an urgent outage. </span><span class="s">\</span><span class="s">
+                Billing tickets are never urgent. Any other ticket is urgent </span><span class="s">\</span><span class="s">
+                if more than 40% of requests fail, or if it mentions an </span><span class="s">\</span><span class="s">
+                outage and affects more than 2500 users.</span><span class="s">"</span>,
+    eval_suite = [outages, billing],
+    always = [never_for_billing]
+)]
+<span class="k">pub</span> <span class="k">fn</span> is_urgent(ticket: Ticket) -&gt; bool;
+
+<span class="k">fn</span> never_for_billing() -&gt; Law&lt;bool&gt; {
+    Law::when(is(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>)).returns(<span class="k">false</span>)
+}</code></pre></div></li>
+<li><h3>Tune it</h3><p>Call it on live traffic. You get an answer from the current network right away. In the background, a teacher labels the same inputs and the network learns from them. The teacher can be a language model, an old rule engine or a table of past decisions.</p></li>
+<li><h3>Freeze it</h3><p><code>freeze()</code> trains the final weights and checks them. If every eval case passes and every rule is proven, they go into <code>.seams/</code> and the next build embeds them. The training code stays out.</p></li>
+</ol>
+</section>
+
+<style>
+.dark{background:light-dark(#000,#0f0f0f);color:#fff}
+.dots{display:block;width:100%;max-width:760px;height:auto;overflow:visible}
+.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;max-width:760px;margin:30px 0 0}.key div{display:grid;gap:2px;align-content:start}.key b{font:400 42px/1.15 var(--serif)}.key span{font-size:15px;line-height:1.6}.key .au{color:#dcb95f}
+@media(max-width:560px){.key{grid-template-columns:minmax(0,1fr);gap:14px}.key div{grid-template-columns:4em minmax(0,1fr);align-items:baseline}.key b{font-size:32px}}
+</style>
+<div class="dark"><section class="wrap row">
+<h2>Why tests aren't enough</h2>
+<div>
+<div class="text"><p>Each dot is one network, trained on 200 labelled tickets. The rule: a billing ticket is never urgent. 191 of the 200 networks pass every eval case, and 19 of those still break the rule for some ticket nobody thought of.</p></div>
+<div style="margin-top:36px"><svg class="dots" viewBox="0 0 744 234" role="img" aria-label="200 networks: 172 pass the tests and keep the rule, 19 pass the tests and break it, 9 fail a test"><circle cx="12" cy="12" r="9" fill="#fff"/><circle cx="42" cy="12" r="9" fill="#fff"/><circle cx="72" cy="12" r="9" fill="#fff"/><circle cx="102" cy="12" r="9" fill="#fff"/><circle cx="132" cy="12" r="9" fill="#fff"/><circle cx="162" cy="12" r="9" fill="#fff"/><circle cx="192" cy="12" r="9" fill="#fff"/><circle cx="222" cy="12" r="9" fill="#fff"/><circle cx="252" cy="12" r="9" fill="#fff"/><circle cx="282" cy="12" r="9" fill="#fff"/><circle cx="312" cy="12" r="9" fill="#fff"/><circle cx="342" cy="12" r="9" fill="#fff"/><circle cx="372" cy="12" r="9" fill="#fff"/><circle cx="402" cy="12" r="9" fill="#fff"/><circle cx="432" cy="12" r="9" fill="#fff"/><circle cx="462" cy="12" r="9" fill="#fff"/><circle cx="492" cy="12" r="9" fill="#fff"/><circle cx="522" cy="12" r="9" fill="#fff"/><circle cx="552" cy="12" r="9" fill="#fff"/><circle cx="582" cy="12" r="9" fill="#fff"/><circle cx="612" cy="12" r="9" fill="#fff"/><circle cx="642" cy="12" r="9" fill="#fff"/><circle cx="672" cy="12" r="9" fill="#fff"/><circle cx="702" cy="12" r="9" fill="#fff"/><circle cx="732" cy="12" r="9" fill="#fff"/><circle cx="12" cy="42" r="9" fill="#fff"/><circle cx="42" cy="42" r="9" fill="#fff"/><circle cx="72" cy="42" r="9" fill="#fff"/><circle cx="102" cy="42" r="9" fill="#fff"/><circle cx="132" cy="42" r="9" fill="#fff"/><circle cx="162" cy="42" r="9" fill="#fff"/><circle cx="192" cy="42" r="9" fill="#fff"/><circle cx="222" cy="42" r="9" fill="#fff"/><circle cx="252" cy="42" r="9" fill="#fff"/><circle cx="282" cy="42" r="9" fill="#fff"/><circle cx="312" cy="42" r="9" fill="#fff"/><circle cx="342" cy="42" r="9" fill="#fff"/><circle cx="372" cy="42" r="9" fill="#fff"/><circle cx="402" cy="42" r="9" fill="#fff"/><circle cx="432" cy="42" r="9" fill="#fff"/><circle cx="462" cy="42" r="9" fill="#fff"/><circle cx="492" cy="42" r="9" fill="#fff"/><circle cx="522" cy="42" r="9" fill="#fff"/><circle cx="552" cy="42" r="9" fill="#fff"/><circle cx="582" cy="42" r="9" fill="#fff"/><circle cx="612" cy="42" r="9" fill="#fff"/><circle cx="642" cy="42" r="9" fill="#fff"/><circle cx="672" cy="42" r="9" fill="#fff"/><circle cx="702" cy="42" r="9" fill="#fff"/><circle cx="732" cy="42" r="9" fill="#fff"/><circle cx="12" cy="72" r="9" fill="#fff"/><circle cx="42" cy="72" r="9" fill="#fff"/><circle cx="72" cy="72" r="9" fill="#fff"/><circle cx="102" cy="72" r="9" fill="#fff"/><circle cx="132" cy="72" r="9" fill="#fff"/><circle cx="162" cy="72" r="9" fill="#fff"/><circle cx="192" cy="72" r="9" fill="#fff"/><circle cx="222" cy="72" r="9" fill="#fff"/><circle cx="252" cy="72" r="9" fill="#fff"/><circle cx="282" cy="72" r="9" fill="#fff"/><circle cx="312" cy="72" r="9" fill="#fff"/><circle cx="342" cy="72" r="9" fill="#fff"/><circle cx="372" cy="72" r="9" fill="#fff"/><circle cx="402" cy="72" r="9" fill="#fff"/><circle cx="432" cy="72" r="9" fill="#fff"/><circle cx="462" cy="72" r="9" fill="#fff"/><circle cx="492" cy="72" r="9" fill="#fff"/><circle cx="522" cy="72" r="9" fill="#fff"/><circle cx="552" cy="72" r="9" fill="#fff"/><circle cx="582" cy="72" r="9" fill="#fff"/><circle cx="612" cy="72" r="9" fill="#fff"/><circle cx="642" cy="72" r="9" fill="#fff"/><circle cx="672" cy="72" r="9" fill="#fff"/><circle cx="702" cy="72" r="9" fill="#fff"/><circle cx="732" cy="72" r="9" fill="#fff"/><circle cx="12" cy="102" r="9" fill="#fff"/><circle cx="42" cy="102" r="9" fill="#fff"/><circle cx="72" cy="102" r="9" fill="#fff"/><circle cx="102" cy="102" r="9" fill="#fff"/><circle cx="132" cy="102" r="9" fill="#fff"/><circle cx="162" cy="102" r="9" fill="#fff"/><circle cx="192" cy="102" r="9" fill="#fff"/><circle cx="222" cy="102" r="9" fill="#fff"/><circle cx="252" cy="102" r="9" fill="#fff"/><circle cx="282" cy="102" r="9" fill="#fff"/><circle cx="312" cy="102" r="9" fill="#fff"/><circle cx="342" cy="102" r="9" fill="#fff"/><circle cx="372" cy="102" r="9" fill="#fff"/><circle cx="402" cy="102" r="9" fill="#fff"/><circle cx="432" cy="102" r="9" fill="#fff"/><circle cx="462" cy="102" r="9" fill="#fff"/><circle cx="492" cy="102" r="9" fill="#fff"/><circle cx="522" cy="102" r="9" fill="#fff"/><circle cx="552" cy="102" r="9" fill="#fff"/><circle cx="582" cy="102" r="9" fill="#fff"/><circle cx="612" cy="102" r="9" fill="#fff"/><circle cx="642" cy="102" r="9" fill="#fff"/><circle cx="672" cy="102" r="9" fill="#fff"/><circle cx="702" cy="102" r="9" fill="#fff"/><circle cx="732" cy="102" r="9" fill="#fff"/><circle cx="12" cy="132" r="9" fill="#fff"/><circle cx="42" cy="132" r="9" fill="#fff"/><circle cx="72" cy="132" r="9" fill="#fff"/><circle cx="102" cy="132" r="9" fill="#fff"/><circle cx="132" cy="132" r="9" fill="#fff"/><circle cx="162" cy="132" r="9" fill="#fff"/><circle cx="192" cy="132" r="9" fill="#fff"/><circle cx="222" cy="132" r="9" fill="#fff"/><circle cx="252" cy="132" r="9" fill="#fff"/><circle cx="282" cy="132" r="9" fill="#fff"/><circle cx="312" cy="132" r="9" fill="#fff"/><circle cx="342" cy="132" r="9" fill="#fff"/><circle cx="372" cy="132" r="9" fill="#fff"/><circle cx="402" cy="132" r="9" fill="#fff"/><circle cx="432" cy="132" r="9" fill="#fff"/><circle cx="462" cy="132" r="9" fill="#fff"/><circle cx="492" cy="132" r="9" fill="#fff"/><circle cx="522" cy="132" r="9" fill="#fff"/><circle cx="552" cy="132" r="9" fill="#fff"/><circle cx="582" cy="132" r="9" fill="#fff"/><circle cx="612" cy="132" r="9" fill="#fff"/><circle cx="642" cy="132" r="9" fill="#fff"/><circle cx="672" cy="132" r="9" fill="#fff"/><circle cx="702" cy="132" r="9" fill="#fff"/><circle cx="732" cy="132" r="9" fill="#fff"/><circle cx="12" cy="162" r="9" fill="#fff"/><circle cx="42" cy="162" r="9" fill="#fff"/><circle cx="72" cy="162" r="9" fill="#fff"/><circle cx="102" cy="162" r="9" fill="#fff"/><circle cx="132" cy="162" r="9" fill="#fff"/><circle cx="162" cy="162" r="9" fill="#fff"/><circle cx="192" cy="162" r="9" fill="#fff"/><circle cx="222" cy="162" r="9" fill="#fff"/><circle cx="252" cy="162" r="9" fill="#fff"/><circle cx="282" cy="162" r="9" fill="#fff"/><circle cx="312" cy="162" r="9" fill="#fff"/><circle cx="342" cy="162" r="9" fill="#fff"/><circle cx="372" cy="162" r="9" fill="#fff"/><circle cx="402" cy="162" r="9" fill="#fff"/><circle cx="432" cy="162" r="9" fill="#fff"/><circle cx="462" cy="162" r="9" fill="#fff"/><circle cx="492" cy="162" r="9" fill="#fff"/><circle cx="522" cy="162" r="9" fill="#fff"/><circle cx="552" cy="162" r="9" fill="#fff"/><circle cx="582" cy="162" r="9" fill="#fff"/><circle cx="612" cy="162" r="9" fill="#fff"/><circle cx="642" cy="162" r="9" fill="#fff"/><circle cx="672" cy="162" r="9" fill="#fff"/><circle cx="702" cy="162" r="9" fill="#fff"/><circle cx="732" cy="162" r="9" fill="#fff"/><circle cx="12" cy="192" r="9" fill="#fff"/><circle cx="42" cy="192" r="9" fill="#fff"/><circle cx="72" cy="192" r="9" fill="#fff"/><circle cx="102" cy="192" r="9" fill="#fff"/><circle cx="132" cy="192" r="9" fill="#fff"/><circle cx="162" cy="192" r="9" fill="#fff"/><circle cx="192" cy="192" r="9" fill="#fff"/><circle cx="222" cy="192" r="9" fill="#fff"/><circle cx="252" cy="192" r="9" fill="#fff"/><circle cx="282" cy="192" r="9" fill="#fff"/><circle cx="312" cy="192" r="9" fill="#fff"/><circle cx="342" cy="192" r="9" fill="#fff"/><circle cx="372" cy="192" r="9" fill="#fff"/><circle cx="402" cy="192" r="9" fill="#fff"/><circle cx="432" cy="192" r="9" fill="#fff"/><circle cx="462" cy="192" r="9" fill="#fff"/><circle cx="492" cy="192" r="9" fill="#fff"/><circle cx="522" cy="192" r="9" fill="#fff"/><circle cx="552" cy="192" r="9" fill="#fff"/><circle cx="582" cy="192" r="9" fill="#fff"/><circle cx="612" cy="192" r="9" fill="#fff"/><circle cx="642" cy="192" r="9" fill="#fff"/><circle cx="672" cy="192" r="9" fill="#d8b04a"/><circle cx="702" cy="192" r="9" fill="#d8b04a"/><circle cx="732" cy="192" r="9" fill="#d8b04a"/><circle cx="12" cy="222" r="9" fill="#d8b04a"/><circle cx="42" cy="222" r="9" fill="#d8b04a"/><circle cx="72" cy="222" r="9" fill="#d8b04a"/><circle cx="102" cy="222" r="9" fill="#d8b04a"/><circle cx="132" cy="222" r="9" fill="#d8b04a"/><circle cx="162" cy="222" r="9" fill="#d8b04a"/><circle cx="192" cy="222" r="9" fill="#d8b04a"/><circle cx="222" cy="222" r="9" fill="#d8b04a"/><circle cx="252" cy="222" r="9" fill="#d8b04a"/><circle cx="282" cy="222" r="9" fill="#d8b04a"/><circle cx="312" cy="222" r="9" fill="#d8b04a"/><circle cx="342" cy="222" r="9" fill="#d8b04a"/><circle cx="372" cy="222" r="9" fill="#d8b04a"/><circle cx="402" cy="222" r="9" fill="#d8b04a"/><circle cx="432" cy="222" r="9" fill="#d8b04a"/><circle cx="462" cy="222" r="9" fill="#d8b04a"/><circle cx="492" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="522" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="552" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="582" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="612" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="642" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="672" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="702" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="732" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/></svg>
+<div class="key"><div><b>172</b><span>pass the tests and keep the rule</span></div><div class="au"><b>19</b><span>pass the tests and break the rule</span></div><div><b>9</b><span>fail a test</span></div></div></div>
+<div class="text" style="margin-top:36px"><p>These networks are small enough to check for every possible input. Kintsugi does that before it freezes anything. When it finds an input that breaks a rule, it trains on that input and tries again. <a href="#laws">How laws work</a></p></div>
+</div>
+</section></div>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,5vw,72px)}.two ul{margin:14px 0 0;padding:0;list-style:none}.two li{padding-block:13px;border-top:1px solid var(--line)}.two li:last-child{border-bottom:1px solid var(--line)}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap row">
+<h2>What ends up in your binary</h2>
+<div class="text"><p>For the ticket function above, 436 bytes of weights and a short loop. One call takes about 35 nanoseconds on a 2-core cloud machine. The runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows.</p></div>
+</section>
+<section class="wrap row" style="padding-top:0">
+<h2>Is it a fit?</h2>
+<div class="two">
+<div><h3>Yes, if</h3><ul><li>You make the same decision so often that a network call would be too slow or cost too much.</li><li>The input is a handful of numbers and flags.</li><li>You know the right answer when you see it, but writing the rule is a pain.</li></ul></div>
+<div><h3>No, if</h3><ul><li>The input is free text. That needs an embedding first.</li><li>Someone is going to ask why it said yes, and you owe them a reason.</li><li>The rule fits in five lines. Then write the five lines.</li></ul></div>
+</div>
+</section>
+<section class="wrap row" style="padding-top:0">
+<h2>Why the name</h2>
+<div class="text"><p>Kintsugi (金継ぎ) is a way of mending broken pottery with lacquer and gold, so that the repair stays visible. A new network is cracked all over: it gets half of its answers wrong. A teacher fills the cracks with labelled examples, and the finished weights go into a folder called <code>.seams</code>.</p></div>
+</section>
+</main>
+
+<style>
+.docs{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(32px,6vw,96px);padding-block:clamp(16px,3vw,40px) 96px}
+.side{align-self:start;position:sticky;top:28px;display:grid}.side a{display:flex;align-items:center;min-height:40px;text-decoration:none;color:var(--soft);font-size:15.5px}.side a:hover{color:var(--ink)}.side a[aria-current]{color:var(--ink);font-weight:600}
+.side a[aria-current]::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gold);margin-inline-end:10px}
+article{max-width:760px}article h1{margin-bottom:26px}article h2{margin:68px 0 16px}article h3{margin:40px 0 12px}
+article p,article ul,article ol{max-width:41em}article p+p,article ul+p,article ol+p{margin-top:1.1em}
+article ul,article ol{margin:1em 0;padding-inline-start:1.3em}article li{margin-block:.45em}article li::marker{color:var(--goldtext)}
+article strong{font-weight:700}
+.code{position:relative;margin:20px 0 26px;background:var(--panel)}.code button{position:absolute;inset-block-start:6px;inset-inline-end:6px;min-width:64px;min-height:36px;padding-inline:12px;font:inherit;font-size:13.5px;background:var(--panel);color:var(--soft);border:0;cursor:pointer}.code button:hover{color:var(--ink)}
+.steps .code{margin:10px 0 0}
+blockquote{margin:26px 0;padding:18px 24px;border:1px solid var(--gold)}
+table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;line-height:1.65}th,td{text-align:start;vertical-align:top;padding:11px 20px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:600;border-color:var(--ink)}th:empty{border-color:var(--ink)}
+.turn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin-top:80px;padding-top:22px;border-top:1px solid var(--ink)}.turn a{min-height:44px;display:flex;align-items:center}
+@media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;scrollbar-width:none;display:flex;gap:4px 24px;overflow-x:auto;padding-bottom:6px}.side a{flex:none;min-height:44px}pre{padding:20px 18px;font-size:13px}.code pre{padding-top:42px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
+</style>
+<div class="wrap docs" id="docs" hidden>
+<nav class="side" aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#how-it-works">How it works</a><a href="#laws">Laws</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#examples">Examples</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
+<div>
+<article id="page-quickstart" data-page="quickstart" hidden>
+<h1>Quickstart</h1>
+<p>By the end of this page you have a function that was tuned offline and a build that contains no tuning code. It takes one library, two small binaries and a build script.</p>
+<blockquote>
+<p>Kintsugi is a proof of concept and isn't on crates.io. Depend on the repository instead.</p>
+</blockquote>
+<h2 id="quickstart-add-the-dependencies">Add the dependencies</h2>
+<p><code>kintsugi</code> goes into every build. <code>compiler</code> does the training and only comes along with the <code>tune</code> feature.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c"># Cargo.toml</span>
+<span class="k">[</span><span class="k">package</span><span class="k">]</span>
+name = <span class="s">"</span><span class="s">triage</span><span class="s">"</span>
+version = <span class="s">"</span><span class="s">0.1.0</span><span class="s">"</span>
+edition = <span class="s">"</span><span class="s">2024</span><span class="s">"</span>
+default-run = <span class="s">"</span><span class="s">triage</span><span class="s">"</span>
+
+<span class="k">[</span><span class="k">features</span><span class="k">]</span>
+tune = [<span class="s">"</span><span class="s">compiler/online-tuning</span><span class="s">"</span>, <span class="s">"</span><span class="s">compiler/openai</span><span class="s">"</span>, <span class="s">"</span><span class="s">dep:compiler</span><span class="s">"</span>]
+
+<span class="k">[</span><span class="k">dependencies</span><span class="k">]</span>
+kintsugi = { git = <span class="s">"</span><span class="s">https://github.com/kamilrybacki/kintsugi</span><span class="s">"</span> }
+compiler = { git = <span class="s">"</span><span class="s">https://github.com/kamilrybacki/kintsugi</span><span class="s">"</span>, optional = <span class="k">true</span> }
+
+<span class="k">[[</span><span class="k">bin</span><span class="k">]]</span>
+name = <span class="s">"</span><span class="s">tune</span><span class="s">"</span>
+required-features = [<span class="s">"</span><span class="s">tune</span><span class="s">"</span>]</code></pre></div>
+<p>Cargo won't notice on its own when the first weights show up. This build script fixes that:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c">// build.rs
+</span><span class="k">fn</span> main() {
+    println!(<span class="s">"</span><span class="s">cargo::rerun-if-changed=.seams</span><span class="s">"</span>);
+}</code></pre></div>
+<h2 id="quickstart-describe-the-input">Describe the input</h2>
+<p>The teacher sees these names and ranges, so pick names a colleague would understand. Write the values as they are, in percent or users. The library does the scaling.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c">// src/lib.rs
+</span><span class="k">use</span> kintsugi::{Feature, FeatureEncode};
+
+#[derive(Clone, Copy, Debug)]
+<span class="k">pub</span> <span class="k">struct</span> Ticket {
+    <span class="s">/// Failed requests, in percent.
+</span>    <span class="k">pub</span> error_rate: f32,
+    <span class="k">pub</span> affected_users: f32,
+    <span class="k">pub</span> mentions_outage: bool,
+    <span class="k">pub</span> is_billing: bool,
+}
+
+<span class="k">impl</span> FeatureEncode <span class="k">for</span> Ticket {
+    <span class="k">const</span> FEATURES: <span class="k">&amp;</span>'static [Feature] = &amp;[
+        Feature::range(<span class="s">"</span><span class="s">error_rate</span><span class="s">"</span>, 0.0, 100.0),
+        Feature::range(<span class="s">"</span><span class="s">affected_users</span><span class="s">"</span>, 0.0, 10_000.0),
+        Feature::flag(<span class="s">"</span><span class="s">mentions_outage</span><span class="s">"</span>),
+        Feature::flag(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>),
+    ];
+
+    <span class="k">fn</span> write(&amp;self, out: <span class="k">&amp;</span>mut [f32]) {
+        out[0] = self.error_rate;
+        out[1] = self.affected_users;
+        out[2] = f32::from(self.mentions_outage);
+        out[3] = f32::from(self.is_billing);
+    }
+}</code></pre></div>
+<h2 id="quickstart-declare-the-function">Declare the function</h2>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> kintsugi::law::{Law, is};
+<span class="k">use</span> kintsugi::neural_fn;
+
+#[neural_fn(
+    behavior = <span class="s">"</span><span class="s">Determines whether a support ticket is an urgent outage. </span><span class="s">\</span><span class="s">
+                Billing tickets are never urgent. Any other ticket is urgent </span><span class="s">\</span><span class="s">
+                if more than 40% of requests fail, or if it mentions an </span><span class="s">\</span><span class="s">
+                outage and affects more than 2500 users.</span><span class="s">"</span>,
+    eval_suite = [outages, billing],
+    always = [never_for_billing]
+)]
+<span class="k">pub</span> <span class="k">fn</span> is_urgent(ticket: Ticket) -&gt; bool;</code></pre></div>
+<p>A language model only knows what the description says. If your eval cases expect 40%, write 40%.</p>
+<h2 id="quickstart-write-a-law">Write a law</h2>
+<p>A law has to hold for every ticket there could ever be, including the ones your tests don't cover. Kintsugi proves it before it lets you ship.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">fn</span> never_for_billing() -&gt; Law&lt;bool&gt; {
+    Law::when(is(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>)).returns(<span class="k">false</span>)
+}</code></pre></div>
+<h2 id="quickstart-write-the-eval-suites">Write the eval suites</h2>
+<p>An eval suite is a normal function that returns cases. They're only used to score the network, never to train it. All of them have to pass.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> kintsugi::EvalCase;
+
+<span class="k">const</span> <span class="k">fn</span> ticket(
+    error_rate: f32,
+    affected_users: f32,
+    mentions_outage: bool,
+    is_billing: bool,
+) -&gt; Ticket {
+    Ticket {
+        error_rate,
+        affected_users,
+        mentions_outage,
+        is_billing,
+    }
+}
+
+<span class="k">pub</span> <span class="k">fn</span> outages() -&gt; Vec&lt;EvalCase&lt;Ticket, bool&gt;&gt; {
+    vec![
+        EvalCase::new(ticket(5.0, 8_000.0, <span class="k">true</span>, <span class="k">false</span>), <span class="k">true</span>),
+        EvalCase::new(ticket(60.0, 500.0, <span class="k">false</span>, <span class="k">false</span>), <span class="k">true</span>),
+        EvalCase::new(ticket(5.0, 500.0, <span class="k">true</span>, <span class="k">false</span>), <span class="k">false</span>),
+        EvalCase::new(ticket(5.0, 9_000.0, <span class="k">false</span>, <span class="k">false</span>), <span class="k">false</span>),
+    ]
+}
+
+<span class="k">pub</span> <span class="k">fn</span> billing() -&gt; Vec&lt;EvalCase&lt;Ticket, bool&gt;&gt; {
+    vec![
+        EvalCase::new(ticket(5.0, 9_000.0, <span class="k">true</span>, <span class="k">true</span>), <span class="k">false</span>),
+        EvalCase::new(ticket(90.0, 9_000.0, <span class="k">true</span>, <span class="k">true</span>), <span class="k">false</span>),
+    ]
+}</code></pre></div>
+<h2 id="quickstart-tune-and-freeze">Tune and freeze</h2>
+<p><code>MockTeacher</code> answers from a rule you write yourself, so this runs offline and takes a few seconds. Once it works, swap in a <a href="#teachers">language model</a>.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c">// src/bin/tune.rs
+</span><span class="k">use</span> std::{thread::sleep, time::Duration};
+
+<span class="k">use</span> compiler::{adapters::MockTeacher, domain::Rng};
+<span class="k">use</span> triage::{Ticket, is_urgent};
+
+<span class="k">fn</span> main() -&gt; Result&lt;(), Box&lt;<span class="k">dyn</span> std::error::Error&gt;&gt; {
+    <span class="c">// Stands in for a language model, so this runs offline.
+</span>    compiler::install(MockTeacher::new(7).with_rule(
+        <span class="s">"</span><span class="s">is_urgent</span><span class="s">"</span>,
+        |ticket| {
+            <span class="k">let</span> widespread = ticket.flag(<span class="s">"</span><span class="s">mentions_outage</span><span class="s">"</span>)
+                &amp;&amp; ticket.number(<span class="s">"</span><span class="s">affected_users</span><span class="s">"</span>) &gt; 2_500.0;
+            <span class="k">let</span> failing = ticket.number(<span class="s">"</span><span class="s">error_rate</span><span class="s">"</span>) &gt; 40.0;
+            !ticket.flag(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>) &amp;&amp; (widespread || failing)
+        },
+    ))?;
+
+    <span class="k">let</span> <span class="k">mut</span> rng = Rng::seeded(42);
+    <span class="k">for</span> _ <span class="k">in</span> 0..20_000 {
+        <span class="c">// Use your live traffic here.
+</span>        <span class="k">let</span> ticket = Ticket {
+            error_rate: rng.between(0.0, 100.0),
+            affected_users: rng.between(0.0, 10_000.0),
+            mentions_outage: rng.unit() &lt; 0.5,
+            is_billing: rng.unit() &lt; 0.3,
+        };
+
+        <span class="k">let</span> answer = is_urgent::unfreeze().call(ticket);
+        <span class="k">if</span> answer.stats.pass_rate == 1.0 &amp;&amp; answer.stats.eval_loss &lt; 0.001 {
+            println!(<span class="s">"</span><span class="s">learned from {} tickets</span><span class="s">"</span>, answer.stats.samples);
+            <span class="k">break</span>;
+        }
+        sleep(Duration::from_millis(1));
+    }
+
+    is_urgent::freeze()?;
+    Ok(())
+}</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code>cargo run --release --bin tune --features tune
+<span class="c"># learned from 175 tickets
+</span></code></pre></div>
+<p>You now have a weight file in <code>.seams/artifacts/</code> and an entry in <code>kintsugi.lock</code>. Commit both.</p>
+<h2 id="quickstart-use-it">Use it</h2>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c">// src/main.rs
+</span><span class="k">use</span> triage::{Ticket, is_urgent};
+
+<span class="k">fn</span> main() {
+    <span class="k">let</span> ticket = Ticket {
+        error_rate: 62.0,
+        affected_users: 340.0,
+        mentions_outage: false,
+        is_billing: false,
+    };
+    <span class="k">if</span> is_urgent(ticket) {
+        println!(<span class="s">"</span><span class="s">Wake someone up.</span><span class="s">"</span>);
+    }
+}</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code>cargo run --release
+<span class="c"># Wake someone up.
+</span></code></pre></div>
+<p>There's no teacher and no training code in this build. Try calling <code>is_urgent::unfreeze()</code> here: it won't compile.</p>
+<h2 id="quickstart-add-a-test">Add a test</h2>
+<p>If you add cases to a suite later, nothing forces you to retrain. This unit test will:</p>
+<div class="code"><button type="button">Copy</button><pre><code>#[cfg(test)]
+<span class="k">mod</span> tests {
+    <span class="k">use</span> <span class="k">super</span>::*;
+
+    #[test]
+    <span class="k">fn</span> frozen_weights_still_pass() {
+        <span class="k">for</span> case <span class="k">in</span> outages().into_iter().chain(billing()) {
+            assert_eq!(
+                is_urgent(case.input),
+                case.expected,
+                <span class="s">"</span><span class="s">{:?}</span><span class="s">"</span>,
+                case.input
+            );
+        }
+    }
+}</code></pre></div>
+<div class="turn"><a href="#home">Back: Start</a><a href="#how-it-works">Next: How it works</a></div>
+</article>
+<article id="page-how-it-works" data-page="how-it-works" hidden>
+<h1>How it works</h1>
+<p><code>#[neural_fn]</code> generates two versions of your function. A Cargo feature decides which ones you get.</p>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>Frozen</th>
+<th>Shadow mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Feature</td>
+<td data-l="Frozen">default</td>
+<td data-l="Shadow mode"><code>online-tuning</code></td>
+</tr>
+<tr>
+<td>Call</td>
+<td data-l="Frozen"><code>is_urgent(ticket)</code></td>
+<td data-l="Shadow mode"><code>is_urgent::unfreeze().call(ticket)</code></td>
+</tr>
+<tr>
+<td>Returns</td>
+<td data-l="Frozen"><code>bool</code></td>
+<td data-l="Shadow mode"><code>bool</code>, scores, dispatch status</td>
+</tr>
+<tr>
+<td>Weights</td>
+<td data-l="Frozen">embedded at compile time</td>
+<td data-l="Shadow mode">swapped while the program runs</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-it-works-learning">Learning</h2>
+<ol>
+<li><code>call</code> answers from the current network and puts the input into a queue.</li>
+<li>A worker thread takes up to 32 inputs and asks the teacher to label them.</li>
+<li>The trainer runs eight small batches, picked at random from the last 4,096 labelled inputs.</li>
+<li>The new weights are scored on the eval suite and swapped in without a lock.</li>
+</ol>
+<p>If the teacher can't keep up, the queue fills and new inputs are dropped, but callers don't wait. With a teacher that took 200 ms per request, the median of 20,000 calls was 0.8 µs and the slowest took 41 µs.</p>
+<h2 id="how-it-works-freezing">Freezing</h2>
+<p>The network you've been talking to is not the one that ships. It depends on timing: which inputs ended up in the same batch, and when.</p>
+<p><code>freeze()</code> starts over. It sorts all labels, trains a new network from them, and checks it:</p>
+<ol>
+<li>Every law is proven. If the proof finds an input that breaks one, that input becomes training data and training starts again.</li>
+<li>Every eval case passes.</li>
+<li>The weights go to <code>.seams/artifacts/</code>.</li>
+</ol>
+<p>If that doesn't work out after three fresh starts, <code>freeze()</code> returns an error and writes nothing. With 200 labels it usually takes about 6 ms.</p>
+<h2 id="how-it-works-same-labels-same-bytes">Same labels, same bytes</h2>
+<p>Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes.</p>
+<h2 id="how-it-works-labels-you-can-read">Labels you can read</h2>
+<p>Labels can be kept in <code>.seams/labels/</code>, one line per input:</p>
+<div class="code"><button type="button">Copy</button><pre><code>error_rate,affected_users,mentions_outage,is_billing,=value
+62.5,340,0,0,1
+5,9000,1,1,0</code></pre></div>
+<p>If the teacher got one wrong, fix the line and compile again. You get a diff in the pull request, and the teacher isn't asked a second time.</p>
+<p><a href="#examples">Compiling ahead of time</a> records labels by default, because its inputs are made up. Shadow mode only does it when you <a href="#shadow-mode">ask for it</a>.</p>
+<h2 id="how-it-works-what-breaks-the-build">What breaks the build</h2>
+<p>The compiler checks frozen weights. Your build fails if:</p>
+<ul>
+<li>there are no weights for this declaration</li>
+<li>the weight file is damaged</li>
+<li>the weights belong to an older version of the declaration</li>
+<li>an input or output feature was renamed, reordered or rescaled</li>
+</ul>
+<p>The declaration is hashed: name, types, description, names of the eval suites and laws, and network size. Change any of them and you need new weights. You can move the function to another module without retraining.</p>
+<h2 id="how-it-works-the-network">The network</h2>
+<p>It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. The forward pass is plain Rust without <code>unsafe</code>, and it doesn't allocate in a frozen build.</p>
+<div class="turn"><a href="#quickstart">Back: Quickstart</a><a href="#laws">Next: Laws</a></div>
+</article>
+<article id="page-laws" data-page="laws" hidden>
+<h1>Laws</h1>
+<p>Eval cases check the inputs you thought of. A law covers all of them.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> kintsugi::law::{Law, at_least, is, is_not};
+
+<span class="k">fn</span> never_for_billing() -&gt; Law&lt;bool&gt; {
+    Law::when(is(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>)).returns(<span class="k">false</span>)
+}
+
+<span class="k">fn</span> always_when_everything_fails() -&gt; Law&lt;bool&gt; {
+    Law::when(at_least(<span class="s">"</span><span class="s">error_rate</span><span class="s">"</span>, 80.0))
+        .and(is_not(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>))
+        .returns(<span class="k">true</span>)
+}</code></pre></div>
+<p>List them under <code>always</code> in the declaration.</p>
+<h2 id="laws-why-eval-cases-aren-t-enough">Why eval cases aren't enough</h2>
+<p>For this page, 200 networks were trained on 200 labelled tickets each. 191 of them passed every eval case. 19 of those 191 still called some billing ticket urgent.</p>
+<p>With the law in place, 196 of the 200 could be frozen, each with a proof. The other four were refused.</p>
+<h2 id="laws-how-a-proof-works">How a proof works</h2>
+<p>The network is small enough to reason about as a whole. Kintsugi computes the highest score it could give to any billing ticket. If that's still below the threshold, the law holds. If it can't tell, it cuts the range of inputs in half and looks at both parts again.</p>
+<p>The calculation includes the rounding errors of the code that ships. The slowest proof in the experiment above took 0.05 ms.</p>
+<h2 id="laws-conditions">Conditions</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Condition</th>
+<th>Holds when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>is("flag")</code></td>
+<td data-l="Holds when">the flag is set</td>
+</tr>
+<tr>
+<td><code>is_not("flag")</code></td>
+<td data-l="Holds when">the flag isn't set</td>
+</tr>
+<tr>
+<td><code>at_least("number", x)</code></td>
+<td data-l="Holds when">the value is <code>x</code> or more</td>
+</tr>
+<tr>
+<td><code>at_most("number", x)</code></td>
+<td data-l="Holds when">the value is <code>x</code> or less</td>
+</tr>
+</tbody>
+</table>
+<p>Chain them with <code>.and(..)</code>. Numbers are in natural units, the way you declared them.</p>
+<h2 id="laws-when-teacher-and-law-disagree">When teacher and law disagree</h2>
+<p>The law wins. If a teacher calls a billing ticket urgent, the label is corrected before training. An eval case that contradicts a law is an error, because one of the two must be a mistake.</p>
+<h2 id="laws-what-laws-can-t-do">What laws can't do</h2>
+<ul>
+<li>They only work for functions that return flags: <code>bool</code>, or an enum with one flag per option.</li>
+<li>A <code>Feature::real</code> has no declared range, so a law has to give both <code>at_least</code> and <code>at_most</code> for it.</li>
+<li>Proofs get harder with every feature. If one can't be finished, <code>freeze()</code> tells you which law it was.</li>
+</ul>
+<div class="turn"><a href="#how-it-works">Back: How it works</a><a href="#shadow-mode">Next: Shadow mode</a></div>
+</article>
+<article id="page-shadow-mode" data-page="shadow-mode" hidden>
+<h1>Shadow mode</h1>
+<p>In shadow mode a function answers real inputs and learns from them at the same time.</p>
+<h2 id="shadow-mode-start-it">Start it</h2>
+<p>Install a teacher once at startup. The first <code>call</code> starts a worker thread for that function.</p>
+<div class="code"><button type="button">Copy</button><pre><code>compiler::install(teacher)?;</code></pre></div>
+<blockquote>
+<p>The first call panics if no teacher is installed. Otherwise you'd be staring at a network that never improves and wondering why.</p>
+</blockquote>
+<h2 id="shadow-mode-read-the-answer">Read the answer</h2>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> kintsugi::tuning::{Dispatch, FreezeError};
+<span class="k">use</span> triage::is_urgent;
+
+<span class="k">let</span> ticket = triage::outages()[0].input;
+<span class="k">let</span> answer = is_urgent::unfreeze().call(ticket);
+<span class="k">if</span> answer.dispatch == Dispatch::QueueFull {
+    println!(
+        <span class="s">"</span><span class="s">teacher is falling behind, {} dropped</span><span class="s">"</span>,
+        answer.stats.dropped
+    );
+}
+<span class="k">if</span> <span class="k">let</span> Some(error) = is_urgent::unfreeze().last_error() {
+    eprintln!(<span class="s">"</span><span class="s">last failed step: {error}</span><span class="s">"</span>);
+}
+
+<span class="k">match</span> is_urgent::freeze() {
+    Ok(()) =&gt; println!(<span class="s">"</span><span class="s">frozen</span><span class="s">"</span>),
+    Err(error @ FreezeError::NotReady { .. }) =&gt; println!(<span class="s">"</span><span class="s">{error}</span><span class="s">"</span>),
+    Err(other) =&gt; <span class="k">return</span> Err(other.into()),
+}</code></pre></div>
+<p><code>answer.value</code> is the prediction. <code>answer.stats</code> describes the exact network that made it:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eval_loss</code></td>
+<td data-l="Meaning">Mean loss over the eval suite</td>
+</tr>
+<tr>
+<td><code>pass_rate</code></td>
+<td data-l="Meaning">Share of eval cases that pass, 0 to 1</td>
+</tr>
+<tr>
+<td><code>samples</code></td>
+<td data-l="Meaning">Live inputs learned from</td>
+</tr>
+<tr>
+<td><code>dropped</code></td>
+<td data-l="Meaning">Live inputs that were never learned from</td>
+</tr>
+<tr>
+<td><code>errors</code></td>
+<td data-l="Meaning">Learning steps that failed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="shadow-mode-freeze-while-running">Freeze while running</h2>
+<p>After <code>freeze()</code>, the plain <code>is_urgent(ticket)</code> in the same process uses the frozen weights. Tuning carries on, but the plain function won't change until you freeze again. Next time you start shadow mode, it continues from the frozen weights.</p>
+<h2 id="shadow-mode-record-the-labels">Record the labels</h2>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::services::OnlineTuningConfig;
+
+compiler::install_with(
+    teacher,
+    OnlineTuningConfig {
+        record_labels: true,
+        ..OnlineTuningConfig::default()
+    },
+)?;</code></pre></div>
+<p>This writes live inputs to <code>.seams/labels/</code> when you freeze. It's off by default, because real inputs may not belong in your repository.</p>
+<h2 id="shadow-mode-before-you-point-it-at-production-traffic">Before you point it at production traffic</h2>
+<ul>
+<li>Live inputs go to the teacher. If that's a hosted model, check what's in them first.</li>
+<li>Cargo unifies features. If anything in a build enables <code>kintsugi/online-tuning</code>, it's on for the whole build. <code>cargo tree -e features</code> shows who asked for it.</li>
+</ul>
+<div class="turn"><a href="#laws">Back: Laws</a><a href="#teachers">Next: Teachers</a></div>
+</article>
+<article id="page-teachers" data-page="teachers" hidden>
+<h1>Teachers</h1>
+<p>The teacher supplies the right answers. Two come with Kintsugi, and you can write your own.</p>
+<h2 id="teachers-a-language-model">A language model</h2>
+<p><code>OpenAiTeacher</code> talks to any server that offers <code>/v1/chat/completions</code>: OpenAI, Ollama, llama.cpp, vLLM, LM Studio, OpenRouter, LiteLLM.</p>
+<div class="code"><button type="button">Copy</button><pre><code>export OPENAI_BASE_URL=http://localhost:11434/v1   <span class="c"># leave out for OpenAI itself
+</span>export OPENAI_API_KEY=...                          <span class="c"># if the server wants one
+</span>export OPENAI_MODEL=qwen3:8b</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code>compiler::install(OpenAiTeacher::new(OpenAiConfig::from_env()?))?;</code></pre></div>
+<p>The model only labels. Inputs are drawn locally, evenly across the ranges you declared, and sent 25 at a time. Labelling 500 inputs takes 20 requests and about 27,000 input tokens for a function with four features.</p>
+<blockquote>
+<p>The adapter has been run against a real llama.cpp server. Nobody has measured yet how good the labels of any particular model are, so look at the cases it gets wrong before you trust the result.</p>
+</blockquote>
+<h3 id="teachers-settings">Settings</h3>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::adapters::{
+    ApiKey, OpenAiConfig, OpenAiTeacher, ReplyFormat,
+};
+
+<span class="k">let</span> <span class="k">mut</span> config =
+    OpenAiConfig::new(<span class="s">"</span><span class="s">http://localhost:11434/v1</span><span class="s">"</span>, <span class="s">"</span><span class="s">qwen3:8b</span><span class="s">"</span>);
+config.batch_size = 10; <span class="c">// smaller batches suit smaller models
+</span>config.reply_format = ReplyFormat::JsonObject; <span class="c">// if the server rejects JSON schemas
+</span>config.extra_body.insert(<span class="s">"</span><span class="s">temperature</span><span class="s">"</span>.into(), 0.into());
+config.api_key = Some(ApiKey::new(secret)); <span class="c">// only if the server wants one
+</span>
+compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
+<p>Nothing like <code>temperature</code> is sent unless you add it, because some models reject it.</p>
+<p>Rate limits, server errors and malformed replies are retried, and <code>Retry-After</code> is respected. A wrong key or an empty account is reported right away.</p>
+<h2 id="teachers-a-rule-you-write">A rule you write</h2>
+<p><code>MockTeacher</code> answers from a closure. Use it in tests, or to try things out as in the <a href="#quickstart">quickstart</a>.</p>
+<h2 id="teachers-your-own">Your own</h2>
+<p>Anything that knows the answer can teach: a slow rule engine, an old service, a table of decisions people made. Implement <code>TeacherProvider</code>:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::domain::{
+    Dataset, EvalFailure, FeatureRow, InputSampler, RawSample,
+};
+<span class="k">use</span> compiler::ports::{TeacherError, TeacherProvider};
+<span class="k">use</span> kintsugi::FunctionSpec;
+
+<span class="s">/// Learns from a rule engine that is correct but too slow for the hot path.
+</span><span class="k">struct</span> LegacyRules {
+    sampler: InputSampler,
+}
+
+<span class="k">impl</span> LegacyRules {
+    <span class="k">fn</span> answer(&amp;self, spec: <span class="k">&amp;</span>FunctionSpec, inputs: Vec&lt;Vec&lt;f32&gt;&gt;) -&gt; Dataset {
+        <span class="k">let</span> label = |input: Vec&lt;f32&gt;| {
+            <span class="k">let</span> row = FeatureRow::new(spec.inputs, &amp;input);
+            <span class="k">let</span> urgent = legacy_is_urgent(
+                row.number(<span class="s">"</span><span class="s">error_rate</span><span class="s">"</span>),
+                row.flag(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>),
+            );
+            RawSample::new(input, [f32::from(urgent)])
+        };
+        Dataset::new(inputs.into_iter().map(label).collect())
+    }
+}
+
+<span class="k">impl</span> TeacherProvider <span class="k">for</span> LegacyRules {
+    <span class="k">async</span> <span class="k">fn</span> synthesize_dataset(
+        &amp;self,
+        spec: <span class="k">&amp;</span>FunctionSpec,
+        count: usize,
+    ) -&gt; Result&lt;Dataset, TeacherError&gt; {
+        Ok(self.answer(spec, self.sampler.random(spec, count)))
+    }
+
+    <span class="k">async</span> <span class="k">fn</span> refine_on_failures(
+        &amp;self,
+        spec: <span class="k">&amp;</span>FunctionSpec,
+        failures: <span class="k">&amp;</span>[EvalFailure],
+        count: usize,
+    ) -&gt; Result&lt;Dataset, TeacherError&gt; {
+        Ok(self.answer(spec, self.sampler.near(spec, failures, count)))
+    }
+
+    <span class="k">async</span> <span class="k">fn</span> label(
+        &amp;self,
+        spec: <span class="k">&amp;</span>FunctionSpec,
+        inputs: <span class="k">&amp;</span>[Vec&lt;f32&gt;],
+    ) -&gt; Result&lt;Dataset, TeacherError&gt; {
+        Ok(self.answer(spec, inputs.to_vec()))
+    }
+}</code></pre></div>
+<p><code>InputSampler</code> draws the inputs, so you only add the label. If a teacher returns something that doesn't fit the declared features, it's rejected before training.</p>
+<div class="turn"><a href="#shadow-mode">Back: Shadow mode</a><a href="#examples">Next: Examples</a></div>
+</article>
+<article id="page-examples" data-page="examples" hidden>
+<h1>Examples</h1>
+<p>All of these compile and run against the current version.</p>
+<h2 id="examples-return-a-number">Return a number</h2>
+<p>Outputs can have a range too. This function returns seconds.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> kintsugi::{
+    EvalCase, Feature, FeatureDecode, FeatureEncode, domain::Activation,
+    neural_fn,
+};
+
+<span class="k">pub</span> <span class="k">struct</span> Backpressure {
+    <span class="k">pub</span> queue_depth: f32,
+    <span class="k">pub</span> failures: f32,
+}
+
+<span class="k">impl</span> FeatureEncode <span class="k">for</span> Backpressure {
+    <span class="k">const</span> FEATURES: <span class="k">&amp;</span>'static [Feature] = &amp;[
+        Feature::range(<span class="s">"</span><span class="s">queue_depth</span><span class="s">"</span>, 0.0, 1_000.0),
+        Feature::range(<span class="s">"</span><span class="s">consecutive_failures</span><span class="s">"</span>, 0.0, 10.0),
+    ];
+
+    <span class="k">fn</span> write(&amp;self, out: <span class="k">&amp;</span>mut [f32]) {
+        out[0] = self.queue_depth;
+        out[1] = self.failures;
+    }
+}
+
+#[derive(Debug, PartialEq)]
+<span class="k">pub</span> <span class="k">struct</span> Seconds(<span class="k">pub</span> f32);
+
+<span class="k">impl</span> FeatureEncode <span class="k">for</span> Seconds {
+    <span class="k">const</span> FEATURES: <span class="k">&amp;</span>'static [Feature] =
+        &amp;[Feature::range(<span class="s">"</span><span class="s">seconds</span><span class="s">"</span>, 0.0, 60.0)];
+
+    <span class="k">fn</span> write(&amp;self, out: <span class="k">&amp;</span>mut [f32]) {
+        out[0] = self.0;
+    }
+}
+
+<span class="k">impl</span> FeatureDecode <span class="k">for</span> Seconds {
+    <span class="k">const</span> ACTIVATION: Activation = Activation::Identity;
+
+    <span class="k">fn</span> read(out: <span class="k">&amp;</span>[f32]) -&gt; Self {
+        Self(out[0])
+    }
+}
+
+#[neural_fn(
+    behavior = <span class="s">"</span><span class="s">Seconds to wait before retrying. Start at 1 second, add 4 seconds </span><span class="s">\</span><span class="s">
+                per consecutive failure and 1 second per 50 queued jobs, and never </span><span class="s">\</span><span class="s">
+                exceed 60 seconds.</span><span class="s">"</span>,
+    eval_suite = [calm, storm]
+)]
+<span class="k">fn</span> retry_delay(signal: Backpressure) -&gt; Seconds;</code></pre></div>
+<p>A number counts as correct if it's off by at most 2.5% of the range, which is 1.5 seconds here. You can change that with <code>LocalEvalRunner::tolerance</code>.</p>
+<h2 id="examples-pick-one-of-several">Pick one of several</h2>
+<p>One flag per option, and the highest wins. Laws work here as well.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> kintsugi::law::{Law, is};
+<span class="k">use</span> kintsugi::{
+    Feature, FeatureDecode, FeatureEncode, domain::Activation, neural_fn,
+};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+<span class="k">pub</span> <span class="k">enum</span> Queue {
+    Billing,
+    Infrastructure,
+    Support,
+}
+
+<span class="k">const</span> QUEUES: [Queue; 3] =
+    [Queue::Billing, Queue::Infrastructure, Queue::Support];
+
+<span class="k">impl</span> FeatureEncode <span class="k">for</span> Queue {
+    <span class="k">const</span> FEATURES: <span class="k">&amp;</span>'static [Feature] = &amp;[
+        Feature::flag(<span class="s">"</span><span class="s">billing</span><span class="s">"</span>),
+        Feature::flag(<span class="s">"</span><span class="s">infrastructure</span><span class="s">"</span>),
+        Feature::flag(<span class="s">"</span><span class="s">support</span><span class="s">"</span>),
+    ];
+
+    <span class="k">fn</span> write(&amp;self, out: <span class="k">&amp;</span>mut [f32]) {
+        <span class="k">for</span> (slot, queue) <span class="k">in</span> out.iter_mut().zip(QUEUES) {
+            *slot = f32::from(*self == queue);
+        }
+    }
+}
+
+<span class="k">impl</span> FeatureDecode <span class="k">for</span> Queue {
+    <span class="k">const</span> ACTIVATION: Activation = Activation::Sigmoid;
+
+    <span class="s">/// Picks the most likely queue.
+</span>    <span class="k">fn</span> read(out: <span class="k">&amp;</span>[f32]) -&gt; Self {
+        <span class="k">let</span> best =
+            (0..QUEUES.len()).max_by(|&amp;a, &amp;b| out[a].total_cmp(&amp;out[b]));
+        QUEUES[best.unwrap()]
+    }
+}
+
+#[neural_fn(
+    behavior = <span class="s">"</span><span class="s">Picks the queue for a ticket. Billing tickets go to billing. </span><span class="s">\</span><span class="s">
+                Tickets that mention an outage or have more than 20% failed </span><span class="s">\</span><span class="s">
+                requests go to infrastructure. Everything else goes to support.</span><span class="s">"</span>,
+    eval_suite = [routing],
+    always = [billing_stays_in_billing]
+)]
+<span class="k">fn</span> route(ticket: Ticket) -&gt; Queue;
+
+<span class="k">fn</span> billing_stays_in_billing() -&gt; Law&lt;Queue&gt; {
+    Law::when(is(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>)).returns(Queue::Billing)
+}</code></pre></div>
+<h2 id="examples-compile-ahead-of-time">Compile ahead of time</h2>
+<p>No traffic to learn from yet? <code>CompilationService</code> does it all in one go: it gets labels from the teacher, trains, proves and scores. If cases fail, it asks for more labels close to them and starts over, five rounds at most.</p>
+<p>The service is async. This example waits for it with a small crate: <code>cargo add pollster</code>.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::adapters::*;
+<span class="k">use</span> compiler::domain::Task;
+<span class="k">use</span> compiler::services::{CompilationConfig, CompilationService};
+<span class="k">use</span> triage::is_urgent;
+
+<span class="k">fn</span> main() -&gt; Result&lt;(), Box&lt;<span class="k">dyn</span> std::error::Error&gt;&gt; {
+    <span class="k">let</span> declared = is_urgent::unfreeze().task();
+    <span class="k">let</span> task = Task::new(declared.spec, declared.eval_suite, declared.laws)?;
+
+    <span class="k">let</span> service = CompilationService {
+        teacher: OpenAiTeacher::new(OpenAiConfig::from_env()?),
+        trainer: SimpleMlpTrainer::default(),
+        evaluator: LocalEvalRunner::default(),
+        prover: BoundProver::default(),
+        store: FsArtifactStore::new(),
+        config: CompilationConfig {
+            initial_samples: 500,
+            ..CompilationConfig::default()
+        },
+    };
+    <span class="k">let</span> outcome = pollster::block_on(service.compile(&amp;task))?;
+
+    println!(<span class="s">"</span><span class="s">ready with {} labels</span><span class="s">"</span>, outcome.labels);
+    Ok(())
+}</code></pre></div>
+<p>The labels end up in <code>.seams/labels/</code>. Run it again and it uses those instead of asking the teacher.</p>
+<h2 id="examples-more-in-the-repository">More in the repository</h2>
+<ul>
+<li><a href="https://github.com/kamilrybacki/kintsugi/blob/main/examples/shadow_tuning.rs">shadow_tuning.rs</a>: the full cycle with progress output</li>
+<li><a href="https://github.com/kamilrybacki/kintsugi/blob/main/examples/production.rs">production.rs</a>: the frozen build, with timing</li>
+<li><a href="https://github.com/kamilrybacki/kintsugi/blob/main/examples/llm_teacher.rs">llm_teacher.rs</a>: a language model as teacher, listing the cases it disagrees on</li>
+</ul>
+<div class="turn"><a href="#teachers">Back: Teachers</a><a href="#reference">Next: Reference</a></div>
+</article>
+<article id="page-reference" data-page="reference" hidden>
+<h1>Reference</h1>
+<h2 id="reference-the-attribute">The attribute</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>behavior</code></td>
+<td data-l="Required">yes</td>
+<td data-l="Example"><code>"Is this ticket urgent?"</code></td>
+</tr>
+<tr>
+<td><code>eval_suite</code></td>
+<td data-l="Required">yes</td>
+<td data-l="Example"><code>[outages, billing]</code></td>
+</tr>
+<tr>
+<td><code>always</code></td>
+<td data-l="Required">no</td>
+<td data-l="Example"><code>[never_for_billing]</code></td>
+</tr>
+<tr>
+<td><code>hidden</code></td>
+<td data-l="Required">no, default 16</td>
+<td data-l="Example"><code>32</code></td>
+</tr>
+</tbody>
+</table>
+<p>The function takes exactly one argument by value, returns something, has no body and sits at module level.</p>
+<h2 id="reference-features">Features</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Constructor</th>
+<th>Use it for</th>
+<th>What the network sees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Feature::flag(name)</code></td>
+<td data-l="Use it for">yes or no</td>
+<td data-l="What the network sees">0 or 1</td>
+</tr>
+<tr>
+<td><code>Feature::range(name, min, max)</code></td>
+<td data-l="Use it for">numbers with known limits</td>
+<td data-l="What the network sees">scaled to -1..1, clamped</td>
+</tr>
+<tr>
+<td><code>Feature::real(name)</code></td>
+<td data-l="Use it for">numbers you scale yourself</td>
+<td data-l="What the network sees">the value as it is</td>
+</tr>
+</tbody>
+</table>
+<p><code>bool</code>, <code>f32</code> and <code>[f32; N]</code> work as inputs without any code. <code>bool</code> and <code>f32</code> also work as outputs.</p>
+<h2 id="reference-generated-functions">Generated functions</h2>
+<p>These exist only with <code>online-tuning</code>.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Function</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>f::unfreeze()</code></td>
+<td data-l="Returns"><code>&amp;'static Tuned&lt;Input, Output&gt;</code></td>
+</tr>
+<tr>
+<td><code>f::freeze()</code></td>
+<td data-l="Returns"><code>Result&lt;(), FreezeError&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-freezeerror">FreezeError</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Variant</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NotStarted</code></td>
+<td data-l="When">there are no labels yet</td>
+</tr>
+<tr>
+<td><code>NotReady</code></td>
+<td data-l="When">eval cases fail or a law can't be proven</td>
+</tr>
+<tr>
+<td><code>Failed</code></td>
+<td data-l="When">something else went wrong, such as writing the file</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-dispatch">Dispatch</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Variant</th>
+<th>What happened to the input</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Queued</code></td>
+<td data-l="What happened to the input">it will be learned from</td>
+</tr>
+<tr>
+<td><code>QueueFull</code></td>
+<td data-l="What happened to the input">the worker is behind, so it was dropped</td>
+</tr>
+<tr>
+<td><code>WorkerGone</code></td>
+<td data-l="What happened to the input">the worker thread has died and nothing is learned anymore</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-cargo-features">Cargo features</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Crate</th>
+<th>Feature</th>
+<th>Adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kintsugi</code></td>
+<td data-l="Feature"><code>online-tuning</code></td>
+<td data-l="Adds"><code>unfreeze</code> and <code>freeze</code></td>
+</tr>
+<tr>
+<td><code>compiler</code></td>
+<td data-l="Feature"><code>online-tuning</code></td>
+<td data-l="Adds"><code>compiler::install</code></td>
+</tr>
+<tr>
+<td><code>compiler</code></td>
+<td data-l="Feature"><code>openai</code></td>
+<td data-l="Adds"><code>OpenAiTeacher</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-files">Files</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.seams/artifacts/&lt;hash&gt;.bin</code></td>
+<td data-l="Contents">weights: a 48-byte header plus 4 bytes per parameter</td>
+</tr>
+<tr>
+<td><code>.seams/labels/&lt;hash&gt;.csv</code></td>
+<td data-l="Contents">labels, if you record them</td>
+</tr>
+<tr>
+<td><code>kintsugi.lock</code></td>
+<td data-l="Contents">which weights each function uses</td>
+</tr>
+</tbody>
+</table>
+<p>Commit all of them. They live next to the <code>Cargo.toml</code> of the crate that declares the function.</p>
+<div class="turn"><a href="#examples">Back: Examples</a><a href="#limits">Next: Limits</a></div>
+</article>
+<article id="page-limits" data-page="limits" hidden>
+<h1>Limits</h1>
+<p>Kintsugi is a proof of concept. You're most likely to run into these.</p>
+<p><strong>No text inputs.</strong> Features are numbers and flags. Text needs an embedding or feature hashing first.</p>
+<p><strong>Editing a suite or a law doesn't invalidate weights.</strong> Kintsugi only tracks their names. Add the unit test from the <a href="#quickstart">quickstart</a> and you'll notice.</p>
+<p><strong>A small suite is easy to pass.</strong> The network on the start page passes all six cases after 40 tickets and still gets 5% of random ones wrong. Add cases close to your thresholds, where it's most likely to slip.</p>
+<p><strong>Label quality is unmeasured.</strong> Language models make mistakes, and nobody has benchmarked them for this yet.</p>
+<p><strong>Declarations need module level.</strong> <code>#[neural_fn]</code> doesn't work inside another function.</p>
+<p><strong>It's not on crates.io.</strong> The <code>kintsugi</code> crate there is an unrelated project, so use the Git dependency.</p>
+<h2 id="limits-license">License</h2>
+<p>MIT or Apache-2.0, your choice.</p>
+<div class="turn"><a href="#reference">Back: Reference</a></div>
+</article>
+
+</div>
+</div>
+
+<style>
+footer{border-top:1px solid var(--line)}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;padding-block:34px;font-size:15px;color:var(--soft)}footer p{margin-inline-end:auto}
+</style>
+<footer><div class="wrap"><p>A proof of concept. MIT or Apache-2.0, your choice.</p><a href="#limits">Known limits</a><a href="https://github.com/kamilrybacki/kintsugi">Source code</a></div></footer>
+
+<script type="application/json" id="weights">{"checkpoints":[{"samples":0,"evalLoss":0.5949,"passRate":0.6667,"agreement":0.5065,"params":[0.0135,-1.1793,-0.9533,-0.3516,0.1368,-0.36,0.785,-0.4693,-0.3334,-0.6355,0.0392,0.597,-0.5561,-1.1704,0.2809,1.2091,0.6968,1.0386,-0.7737,0.1229,0.5278,0.3129,-0.2382,-0.7853,0.5749,1.0593,-0.8397,0.4381,0.8135,-0.8951,-0.9001,0.42,-0.6834,-0.3976,-1.068,-0.7366,-0.2244,-1.0913,-0.768,-1.1249,-0.6128,-0.9005,-1.0134,-0.1067,1.1453,0.3882,0.408,-0.6562,-1.1636,-0.6413,-0.0318,-0.9091,0.4728,-0.4972,0.9915,1.0203,0.364,-0.2146,-0.1539,-0.5609,0.1149,-1.1284,-0.8801,0.1535,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.1093,0.4996,-0.0357,0.1949,0.4441,0.5211,0.6109,0.4214,-0.1015,0.1587,-0.4263,-0.4124,-0.3315,-0.4094,-0.0464,0.4673,0.0]},{"samples":5,"evalLoss":1.0516,"passRate":0.3333,"agreement":0.5264,"params":[0.0135,-1.1793,-0.9533,-0.3516,0.0769,-0.4,1.1379,-0.4693,-0.3384,-0.7215,0.2251,0.4429,-0.4851,-1.3186,0.629,1.0479,0.5577,0.8995,-0.7737,-0.0162,0.5278,0.3129,-0.2382,-0.7853,0.4169,0.9014,-0.8397,0.2802,1.042,-1.1337,-0.6667,0.2595,-0.6834,-0.3976,-1.068,-0.7366,-0.2244,-1.0913,-0.768,-1.1249,-0.6128,-0.9005,-1.0134,-0.1067,0.9418,0.5917,0.2045,-0.6562,-0.9556,-0.8457,-0.2428,-0.9091,0.4218,-0.3779,0.7196,1.1808,0.2576,-0.1082,-0.2603,-0.5609,-0.003,-1.2463,-0.8801,0.0356,0.0,0.3528,0.016,0.2697,-0.1391,0.0,-0.1579,0.1499,0.0,0.0,0.0,-0.2035,-0.211,-0.2402,-0.1064,-0.1179,0.1093,0.8145,0.0624,0.3785,0.3244,0.5211,0.4605,0.5839,-0.1015,0.1587,-0.4263,-0.2267,-0.1489,-0.223,0.0724,0.3643,0.2836]},{"samples":10,"evalLoss":0.9148,"passRate":0.5,"agreement":0.6984,"params":[0.3764,-1.0453,-0.6783,-0.3516,0.0963,-0.2095,1.3207,-0.5581,-0.4895,-0.8193,0.2761,0.3963,-0.5219,-1.1902,0.8198,0.7409,0.833,1.1218,-0.7737,-0.0769,1.093,0.1794,0.1978,-0.7853,0.5693,0.9827,-0.8397,0.1166,1.1117,-1.1878,-0.631,-0.0397,-1.1085,-0.8277,-1.1924,-0.6347,0.1476,-0.9538,-0.4835,-1.1249,-1.1082,-1.1654,-1.1028,0.0184,0.8961,0.6064,0.1863,-0.6562,-0.9984,-0.93,-0.3032,-0.8075,0.445,-0.3679,0.6471,1.5484,0.381,-0.1155,-0.2625,-0.5609,0.3483,-1.059,-0.8801,-0.0067,-0.1607,0.4729,0.055,0.1711,-0.1515,0.5992,-0.2901,0.006,0.4217,-0.1664,0.3079,-0.2412,-0.1682,-0.2144,-0.038,-0.2813,-0.0117,0.9672,-0.1704,0.2119,0.4917,1.109,0.3874,0.5499,-0.4967,-0.0195,-0.7418,-0.1909,-0.3502,-0.3237,0.115,0.2025,0.2359]},{"samples":20,"evalLoss":0.3103,"passRate":0.8333,"agreement":0.9336,"params":[0.4203,-1.1025,-0.4758,-0.3516,-0.0251,-0.3123,1.3211,-1.3284,0.1148,-0.3636,0.2722,1.265,-0.5774,-1.2019,0.8269,0.5314,1.3301,1.0863,-1.0458,-0.2906,0.6152,0.0503,0.4322,-1.319,0.9561,0.9909,-1.0197,0.0375,1.1444,-1.2283,-0.6524,-0.1797,-1.5546,-0.4364,-1.9558,0.1833,0.1563,-0.9141,-0.5145,-1.1249,-1.358,-0.7141,-1.9724,0.7312,0.8567,0.5997,0.1857,-0.6562,-0.9331,-0.9262,-0.527,-0.521,0.6154,-0.1453,0.6891,2.272,0.9577,-0.2601,-0.0775,-0.7542,0.4291,-1.1259,-0.8801,-0.0076,-0.1389,0.4345,0.6204,0.0803,-0.2236,0.8041,-0.3011,-0.0153,0.8959,-0.1954,0.8923,-0.2742,-0.2855,-0.08,0.4056,-0.2725,0.1443,1.0841,-0.6012,0.0953,0.8298,1.6117,0.4777,0.7035,-0.9023,0.0199,-1.2295,-0.1503,-0.3957,-0.7038,0.4109,0.3804,0.1118]},{"samples":40,"evalLoss":0.1036,"passRate":1.0,"agreement":0.9481,"params":[0.6835,-1.1349,-0.5593,-0.9686,-0.017,-0.0452,1.3258,-1.5312,0.1382,-1.0793,0.2221,1.5923,-0.5884,-1.1628,0.8173,0.5005,1.6118,1.1892,-1.1517,-0.3725,0.641,0.6837,0.4829,-1.5711,1.0353,1.1254,-1.1217,0.0054,1.1982,-1.3172,-0.6238,-0.2085,-1.881,-0.1525,-2.6755,0.3947,0.2008,-0.9594,-0.568,-1.1249,-1.6804,-0.3563,-2.4807,0.8034,0.8538,0.5909,0.189,0.6915,-1.0636,-1.2551,-0.3644,-0.5195,0.608,-0.4396,0.769,2.5011,2.2089,-0.5258,-0.0538,-2.1114,0.5861,-1.3541,-0.4946,-0.0166,-0.1373,0.4096,0.7285,0.0624,-0.0624,0.7589,-0.255,0.0479,0.8601,-0.1699,0.9143,-0.2852,-0.1379,-0.0734,0.9947,-0.1992,0.3026,1.1265,-0.9236,-0.0241,1.1985,2.0458,0.5986,0.8667,-1.2562,0.1279,-1.5141,-0.1457,-0.6246,-0.8359,1.3755,0.6987,0.0921]},{"samples":80,"evalLoss":0.0093,"passRate":1.0,"agreement":0.9687,"params":[1.0054,-1.214,-0.5372,-1.6904,-0.0515,0.0927,1.3708,-1.7025,0.3919,-1.5137,0.1379,1.965,-0.5695,-1.1885,0.8076,0.5086,1.6152,0.9735,-1.4667,-0.5536,0.5432,0.9914,0.627,-1.8583,1.0686,0.9245,-1.3639,-0.0469,1.3108,-1.3633,-0.5934,-0.2161,-2.618,0.1969,-3.15,0.4475,0.3101,-0.9983,-0.5922,-1.1249,-2.1887,-0.0574,-2.8093,0.8241,0.8995,0.6035,0.2248,3.7981,-0.9796,-1.7949,-0.5107,-0.4883,0.7876,-0.6452,0.7636,2.701,3.1795,-0.4494,-0.0588,-3.9002,0.9254,-1.3973,-0.5618,-0.0244,-0.0161,0.399,0.7801,0.0571,0.1159,0.7365,-0.2902,0.097,1.0896,-0.166,1.0779,-0.2768,-0.2903,-0.104,1.4714,-0.203,0.563,1.2122,-1.2591,-0.0695,1.4646,2.5501,0.6498,1.0036,-1.7402,0.2055,-1.8895,-0.4255,-1.0062,-0.9591,2.7334,1.0231,0.0851]},{"samples":160,"evalLoss":0.0021,"passRate":1.0,"agreement":0.9846,"params":[1.5283,-1.4629,-0.8101,-2.8063,-0.1371,0.2707,1.4265,-1.7772,0.7213,-2.0722,0.0088,2.186,-0.538,-1.2384,0.7917,0.5147,1.8073,0.8372,-1.5865,-0.6442,0.3109,1.3969,0.798,-1.9972,1.1376,0.8759,-1.4442,-0.0683,1.3475,-1.3258,-0.6672,-0.2263,-3.3155,0.9959,-3.7715,0.4662,0.3506,-0.9982,-0.5244,-1.1249,-2.644,0.6026,-3.3007,0.839,0.9076,0.6324,0.2569,5.8506,-0.5949,-2.7819,-0.6703,-0.2535,1.0913,-1.0373,0.7369,2.8047,4.3896,-0.6792,-0.0157,-5.2113,0.9891,-1.3887,-0.4676,-0.047,0.5026,0.4391,0.8055,0.0466,0.3209,0.8495,-0.2349,0.3876,0.9411,-0.1867,0.9837,-0.2914,-0.5517,-0.1253,1.967,-0.2257,1.1309,1.2915,-1.6009,-0.1117,1.6919,3.0692,0.6601,1.1557,-2.2356,0.2157,-2.2412,-0.673,-1.6692,-1.0906,4.3286,1.0533,0.1049]},{"samples":320,"evalLoss":0.0001,"passRate":1.0,"agreement":0.9927,"params":[2.9969,-1.5002,-1.2442,-4.1828,0.0284,0.4934,1.5506,-1.8489,0.4989,-2.3933,-0.2596,2.5068,-0.5415,-1.2772,0.7102,0.5252,2.4247,0.6714,-1.6523,-0.7806,0.3581,2.082,1.073,-2.2258,1.2016,0.9225,-1.4733,-0.0993,1.7026,-1.3664,-0.6918,-0.2738,-4.1734,1.5585,-4.5258,0.4835,0.634,-1.0694,-0.8137,-1.4219,-3.239,1.0548,-3.834,0.8493,0.9779,0.5466,0.3045,9.321,-0.8401,-3.4588,-0.9388,0.1661,0.9307,-1.3583,0.6702,2.944,6.1752,-0.4153,-0.27,-7.2072,1.3901,-1.2709,-0.9485,-0.105,0.7298,0.51,0.7919,-0.0032,0.2867,0.8645,-0.255,0.5224,0.9681,-0.0216,1.0313,-0.3612,-0.8214,-0.2486,2.1134,-0.3656,2.1454,1.4169,-1.7937,-0.1609,1.9953,4.0177,0.7198,1.4741,-2.8513,0.2212,-2.7094,-1.1059,-2.5473,-1.1576,5.7976,1.2294,0.1399]},{"samples":640,"evalLoss":0.0,"passRate":1.0,"agreement":0.9945,"params":[4.1629,-1.5891,-0.8841,-5.1741,-0.1694,0.8724,1.6164,-1.898,1.0132,-3.0023,-0.4651,2.7244,-0.0623,-1.3879,0.3885,0.5256,3.0367,0.2367,-1.8062,-0.933,-0.0183,2.8812,0.9909,-2.4046,1.7476,1.4728,-1.5924,-0.1433,2.5291,-1.3571,-0.5909,-0.323,-5.3778,1.713,-5.438,0.4946,1.0186,-0.9953,-0.7842,-1.5446,-4.2798,1.2099,-4.5537,0.8599,1.098,0.5377,0.3496,11.9782,-0.5232,-4.2415,-1.0439,0.2054,1.2319,-1.9252,0.6296,3.0339,7.7344,-0.4944,-0.0499,-8.9139,1.5825,-1.1661,-1.0208,-0.1435,1.3007,0.6091,0.535,-0.2767,0.7139,0.7702,-0.3402,0.4803,0.8362,-0.0875,0.9053,-0.3562,-0.7255,-0.3213,2.4033,-0.2777,3.1303,1.4856,-2.2388,-0.2165,2.9724,4.506,1.2768,1.5369,-3.3855,0.2399,-3.1584,-1.482,-3.4699,-1.4138,7.9363,1.1081,0.2183]},{"samples":1280,"evalLoss":0.0,"passRate":1.0,"agreement":0.9969,"params":[5.2478,-1.3243,-1.1191,-6.1583,0.2655,1.1695,1.8158,-1.9472,0.8243,-3.4159,-0.8425,3.2502,-0.0009,-1.0992,-0.1352,0.5256,4.2588,-0.0261,-1.8482,-1.7288,-0.0574,3.7074,1.1099,-2.8582,2.5354,1.2559,-1.6271,-0.3518,3.7684,-1.6057,-0.3325,-0.5151,-6.8467,2.2523,-6.7453,0.4973,0.7988,-1.1693,-1.3731,-1.1731,-5.6938,1.7503,-5.845,0.8698,1.5688,0.5743,0.3585,15.6904,-0.8617,-4.7342,-1.3548,0.2101,0.8629,-2.262,0.358,3.2275,9.3187,-0.3747,-0.2774,-11.1815,1.6228,-0.9604,-1.0208,-0.2529,1.809,0.8375,0.1237,-0.7874,1.0459,0.9431,-0.6255,0.4199,0.7422,0.1594,0.8031,-0.3073,-0.7691,-0.5811,2.5557,-0.5345,4.3087,1.6164,-2.4349,-0.0058,6.0634,5.6673,1.4897,2.0704,-4.1656,-0.969,-3.8558,-2.4886,-4.3513,-1.1577,10.5715,0.9572,0.5327]},{"samples":2560,"evalLoss":0.0,"passRate":1.0,"agreement":0.9975,"params":[6.5693,-1.5555,-1.3919,-7.4584,0.7236,1.5012,1.8701,-2.047,0.6276,-4.0369,-1.1486,3.626,0.0607,-0.9194,-0.1847,0.5256,5.4942,0.0273,-1.8522,-2.5301,-0.1361,4.6583,1.4795,-3.2158,2.5603,1.1162,-1.6286,-0.4634,5.0783,-1.9506,-0.4101,-0.6686,-8.0559,2.9849,-7.7156,0.4973,0.9892,-1.6492,-1.4874,-1.1425,-7.2502,2.0007,-7.4824,0.8698,2.0077,0.5485,0.359,18.163,-0.9494,-5.3625,-1.7005,0.2268,2.9139,-2.8289,0.9318,3.3726,10.9364,-0.4864,-0.198,-12.7178,1.6255,-0.9524,-1.0208,-0.2564,2.2433,0.9006,-0.0279,-0.9325,1.2037,1.0034,-0.7432,0.5527,0.4914,-0.4818,0.8995,-0.3033,-0.9061,-0.4984,2.7393,-0.5416,6.2918,1.4298,-2.7958,-0.0305,8.1096,6.9578,1.2422,2.7622,-4.8195,-0.9258,-4.4325,-3.2396,-5.316,-2.5404,14.219,0.9545,0.6793]}]}</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+
+// ---- the network, exactly as the library runs it
+const {checkpoints} = JSON.parse($('weights').textContent);
+const INPUTS = 4, HIDDEN = 16;
+function probability(p, t) {
+  const x = [t.errors / 50 - 1, t.users / 5000 - 1, +t.outage, +t.billing];
+  let logit = p[INPUTS * HIDDEN + 2 * HIDDEN];
+  for (let h = 0; h < HIDDEN; h++) {
+    let sum = p[INPUTS * HIDDEN + h];
+    for (let i = 0; i < INPUTS; i++) sum += p[h * INPUTS + i] * x[i];
+    if (sum > 0) logit += sum * p[INPUTS * HIDDEN + HIDDEN + h];
+  }
+  return 1 / (1 + Math.exp(-logit));
+}
+// What the teacher answers; the network never sees this rule.
+const teacher = t => !t.billing && ((t.outage && t.users > 2500) || t.errors > 40);
+
+// ---- the plate: one shard per random ticket
+function random(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const RADIUS = 380, PIECES = 64, IMPACT = [-75, -95];
+const rnd = random(11);
+const rim = Array.from({length: 180}, (_, k) => {
+  const a = k / 180 * 2 * Math.PI;
+  return {x: RADIUS * Math.cos(a), y: RADIUS * Math.sin(a), edge: -1};
+});
+// Cuts away everything closer to site b than to site a. Each vertex knows what its next edge borders.
+function cut(shape, a, b, edge) {
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1];
+  const side = p => (p.x - mx) * dx + (p.y - my) * dy;
+  const out = [];
+  shape.forEach((p, k) => {
+    const q = shape[(k + 1) % shape.length], sp = side(p), sq = side(q);
+    if (sp <= 0) out.push(p);
+    if ((sp <= 0) !== (sq <= 0)) {
+      const f = sp / (sp - sq);
+      out.push({x: p.x + f * (q.x - p.x), y: p.y + f * (q.y - p.y), edge: sp <= 0 ? edge : p.edge});
+    }
+  });
+  return out;
+}
+const center = s => [s.reduce((n, p) => n + p.x, 0) / s.length, s.reduce((n, p) => n + p.y, 0) / s.length];
+const break_ = sites => sites.map((a, i) => sites.reduce((s, b, j) => i === j ? s : cut(s, a, b, j), rim));
+let sites = Array.from({length: PIECES}, () => {
+  const a = rnd() * 2 * Math.PI, u = [Math.cos(a), Math.sin(a)];
+  const along = IMPACT[0] * u[0] + IMPACT[1] * u[1];
+  const reach = -along + Math.sqrt(along ** 2 + RADIUS ** 2 - IMPACT[0] ** 2 - IMPACT[1] ** 2);
+  const r = reach * rnd() ** .72;
+  return [IMPACT[0] + r * u[0], IMPACT[1] + r * u[1]];
+});
+sites = break_(sites).map((s, i) => { const c = center(s); return [(c[0] + sites[i][0]) / 2, (c[1] + sites[i][1]) / 2]; });
+const cells = break_(sites);
+
+// A jagged crack between two points, identical for both neighbours.
+function crack(p, q, i, j) {
+  const flip = Math.abs(p.x - q.x) > .01 ? p.x > q.x : p.y > q.y;
+  const [a, b] = flip ? [q, p] : [p, q];
+  const length = Math.hypot(b.x - a.x, b.y - a.y), steps = Math.max(1, Math.round(length / 26));
+  const r = random(Math.min(i, j) * 977 + Math.max(i, j));
+  const points = [[a.x, a.y]];
+  for (let k = 1; k < steps; k++) {
+    const f = k / steps, off = (r() - .5) * 13;
+    points.push([a.x + f * (b.x - a.x) - off * (b.y - a.y) / length, a.y + f * (b.y - a.y) + off * (b.x - a.x) / length]);
+  }
+  points.push([b.x, b.y]);
+  return flip ? points.reverse() : points;
+}
+const line = points => points.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+const svg = (name, set, parent) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const k in set) el.setAttribute(k, set[k]);
+  return parent.appendChild(el);
+};
+const draw = random(20);
+const shards = cells.map((cell, i) => {
+  const outline = cell.flatMap((p, k) => {
+    const q = cell[(k + 1) % cell.length];
+    return p.edge < 0 ? [[p.x, p.y]] : crack(p, q, i, p.edge).slice(0, -1);
+  });
+  const el = svg('path', {class: 'shard', d: 'M' + line(outline) + 'Z'}, $('shards'));
+  const [cx, cy] = center(cell), a = Math.atan2(cy - IMPACT[1] / 2, cx - IMPACT[0] / 2) + (rnd() - .5) * .5, r = 448 + rnd() * 62;
+  const ticket = {errors: draw() * 100, users: draw() * 10000, outage: draw() < .5, billing: draw() < .3};
+  return {el, ticket, away: `translate(${r * Math.cos(a) - cx}px,${r * Math.sin(a) - cy}px) rotate(${(rnd() - .5) * 150}deg)`};
+});
+const seams = cells.flatMap((cell, i) => cell.flatMap((p, k) => {
+  if (p.edge <= i) return [];
+  const el = svg('path', {class: 'seam', d: 'M' + line(crack(p, cell[(k + 1) % cell.length], i, p.edge)), 'stroke-width': (3 + 4 * random(i * 31 + p.edge)()).toFixed(1)}, $('seams'));
+  return [{el, i, j: p.edge}];
+}));
+
+// ---- the dial
+const slider = $('seen');
+let chosen = -1, timer = 0;
+const percent = n => (n * 100).toFixed(1) + '%';
+function describe(shard) {
+  const {ticket: t} = shard, yes = teacher(t), says = shard.p > .5;
+  const answer = b => b ? 'urgent' : 'not urgent';
+  return `This shard: ${t.billing ? 'a billing' : 'a'} ticket, ${t.errors.toFixed(0)}% of requests failing, ${Math.round(t.users).toLocaleString('en')} users affected, ${t.outage ? 'mentions an outage' : 'no mention of an outage'}. The network says ${answer(says)} (${shard.p.toFixed(2)}), the teacher says ${answer(yes)}.`;
+}
+function show() {
+  const c = checkpoints[slider.value];
+  for (const s of shards) {
+    s.p = probability(c.params, s.ticket);
+    s.home = (s.p > .5) === teacher(s.ticket);
+    s.el.style.transform = s.home ? 'none' : s.away;
+  }
+  for (const {el, i, j} of seams) el.classList.toggle('set', shards[i].home && shards[j].home);
+  const n = c.samples.toLocaleString('en');
+  $('count').textContent = n;
+  slider.style.setProperty('--p', slider.value / slider.max);
+  slider.setAttribute('aria-valuetext', n + ' tickets');
+  $('evals').textContent = Math.round(c.passRate * 6) + ' of 6';
+  $('right').textContent = percent(c.agreement);
+  $('note').textContent = chosen < 0
+    ? 'Each shard is a random support ticket. It returns to its place once the network answers it the way its teacher does. The weights are real and run in your browser. Tap a shard to see its ticket.'
+    : describe(shards[chosen]);
+}
+function pick(i) {
+  if (chosen >= 0) shards[chosen].el.classList.remove('on');
+  chosen = i;
+  if (i >= 0) shards[i].el.classList.add('on');
+  show();
+}
+shards.forEach((s, i) => s.el.addEventListener('click', () => { stop(); pick(chosen === i ? -1 : i); }));
+const stop = () => clearInterval(timer);
+function play() {
+  stop();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { slider.value = 10; return show(); }
+  slider.value = 0;
+  show();
+  timer = setInterval(() => { slider.stepUp(); show(); if (slider.value === slider.max) stop(); }, 620);
+}
+slider.addEventListener('input', () => { stop(); show(); });
+$('play').addEventListener('click', play);
+show();
+setTimeout(play, 500);
+
+// ---- pages
+const pages = [...document.querySelectorAll('[data-page]')];
+function route() {
+  const id = decodeURIComponent(location.hash.slice(1)) || 'home';
+  const target = $(id);
+  const page = pages.find(p => p.dataset.page === id) || target?.closest('[data-page]') || pages[0];
+  for (const p of pages) p.hidden = p !== page;
+  $('docs').hidden = page.id === 'home';
+  document.querySelectorAll('.side a').forEach(a => {
+    const here = a.hash === '#' + page.dataset.page;
+    if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (here && innerWidth <= 860) a.parentElement.scrollLeft = a.offsetLeft - 40;
+  });
+  if (target && target !== page) target.scrollIntoView(); else scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+if (location.hash) route();
+
+document.querySelectorAll('.code button').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Select it'; getSelection().selectAllChildren(b.parentElement.querySelector('code')); }
+  setTimeout(() => b.textContent = 'Copy', 1600);
+}));
+}
+</script>
+</body>
+</html>

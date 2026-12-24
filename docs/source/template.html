@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kintsugi docs</title>
+<meta name="description" content="Kintsugi turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
+<meta property="og:title" content="Kintsugi">
+<meta property="og:description" content="Kintsugi turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2027%2027%22%3E%3Cstyle%3Ecircle%7Bfill:%23000%7D%40media%28prefers-color-scheme:dark%29%7Bcircle%7Bfill:%23fff%7D%7D%3C/style%3E%3Ccircle%20cx=%2213.5%22%20cy=%2213.5%22%20r=%2213.5%22/%3E%3Cpath%20d=%22M9%20.8%2012.4%209l-3%204.4%205.2%203.4-1.4%209.9M14.6%2016.8l12-4.6%22%20fill=%22none%22%20stroke=%22%23b88a1e%22%20stroke-width=%222%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Hanken+Grotesk:wght@400..700&family=Shippori+Mincho:wght@400;500&display=swap">
+<style>
+/* White ground, black glaze, gold only where something was broken and is now mended. */
+:root{--serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#666,#a0a0a0);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f6,#141414);--gold:light-dark(#b88a1e,#d8b04a);--goldtext:light-dark(#83610c,#dcb95f);--g1:light-dark(#4a4a4a,#fff);--g2:light-dark(#161616,#ececec);--g3:light-dark(#000,#bdbdbd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:32px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.75 "Hanken Grotesk","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.012em}h1,h2,h3{text-wrap:balance;margin:0}
+h1{font-size:clamp(35px,4vw,50px);line-height:1.18}h2{font-size:clamp(27px,2.8vw,36px);line-height:1.28}h3{font-size:18px;font-weight:600;line-height:1.5}
+p{margin:0;text-wrap:pretty}a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.28em}a:hover{text-decoration-color:var(--gold)}a:active{color:var(--goldtext)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+pre,code{font-family:"Geist Mono",ui-monospace,monospace}code{font-size:.87em;overflow-wrap:anywhere}
+pre{margin:0;padding:22px 24px;font-size:13.5px;line-height:1.75;overflow-x:auto}pre code{font-size:inherit;overflow-wrap:normal}
+pre .c{color:var(--soft)}pre .s{color:var(--goldtext)}pre .k{font-weight:600}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:clamp(20px,5vw,72px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* What the browser draws by itself: scrollbars, selection, the end of a line that goes on. */
+html{scrollbar-gutter:stable;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--gold);color:#000}
+button{user-select:none;-webkit-user-select:none}
+::-webkit-scrollbar{width:14px;height:14px;background:none}body::-webkit-scrollbar{background:var(--bg)}
+body::-webkit-scrollbar-track{background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat}
+::-webkit-scrollbar-thumb{border:5px solid transparent;border-radius:9px;background:var(--gold) padding-box}
+::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{border-width:3px}
+pre::-webkit-scrollbar-thumb{background-color:var(--soft)}pre::-webkit-scrollbar-thumb:hover,pre::-webkit-scrollbar-thumb:active{background-color:var(--gold)}
+.side::-webkit-scrollbar{display:none}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--gold) transparent}pre{scrollbar-color:var(--soft) transparent}}
+@property --fade{syntax:"<length>";inherits:false;initial-value:0px}
+@keyframes more{0%,90%{--fade:44px}100%{--fade:0px}}
+@supports(animation-timeline:scroll()){pre,.side{mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:more linear both;animation-timeline:scroll(self inline)}}
+</style>
+<style>
+header .wrap{display:flex;align-items:center;gap:8px 28px;padding-block:22px}
+.mark{display:flex;align-items:center;gap:11px;margin-inline-end:auto;font:500 23px/1 var(--serif);letter-spacing:0;text-decoration:none;min-height:44px}
+.mark svg{width:27px;height:27px;display:block}
+header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:15px}header nav a:hover,header nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--gold)}
+@media(max-width:560px){header nav{gap:4px 16px}header nav a{font-size:14px}header nav .opt{display:none}}
+</style>
+<header><div class="wrap">
+<a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><circle cx="13.5" cy="13.5" r="13.5" fill="currentColor"/><path d="M9 .8 12.4 9l-3 4.4 5.2 3.4-1.4 9.9M14.6 16.8l12-4.6" fill="none" stroke="var(--gold)" stroke-width="1.7" stroke-linejoin="round"/></svg>kintsugi</a>
+<nav aria-label="Site"><a href="#quickstart">Docs</a><a href="#examples" class="opt">Examples</a><a href="#reference">Reference</a><a href="https://github.com/kamilrybacki/kintsugi">GitHub</a></nav>
+</div></header>
+
+<main id="home" data-page="home">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,80px);align-items:center;padding-block:clamp(16px,3vw,40px) clamp(56px,8vw,110px)}
+.hero h1{margin-bottom:28px}.hero .lead{max-width:31em}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:36px}.go a{display:flex;align-items:center;min-height:48px}
+.solid{background:var(--ink);color:var(--bg);padding-inline:28px;text-decoration:none}.solid:hover{background:var(--gold);color:#000}
+.plate{position:relative}.plate svg{display:block;width:100%;aspect-ratio:1;overflow:visible;touch-action:manipulation}
+.shard{fill:url(#glaze);cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .9s cubic-bezier(.3,.05,.15,1)}
+.shard.on{fill:var(--gold)}
+.seam{fill:none;stroke:var(--gold);stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .3s;pointer-events:none}.seam.set{opacity:1;transition:opacity .7s .65s}
+.jp{position:absolute;top:0;right:0;writing-mode:vertical-rl;font:400 21px/1 var(--serif);letter-spacing:.35em;color:var(--soft)}
+.dial{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px;align-items:center;margin-top:8px}
+.dial label{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+.dial output{font-weight:600}
+.dial button{min-width:84px;min-height:44px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.dial button:hover{background:var(--ink);color:var(--bg)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]{--seam:linear-gradient(90deg,var(--gold) calc(11px + (100% - 22px)*var(--p,0)),var(--line) 0)}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--seam)}input[type=range]::-moz-range-track{height:2px;background:var(--seam)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border:0;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=range]:hover::-moz-range-thumb{transform:scale(1.18)}
+.score{display:flex;flex-wrap:wrap;gap:0 32px;margin-top:4px}.score b{font-weight:600}
+.note{color:var(--soft);font-size:15px;line-height:1.7;margin-top:14px;min-height:5.1em}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.plate{max-width:560px;width:100%;margin-inline:auto}}
+</style>
+<section class="wrap hero">
+<div>
+<h1>Describe a function in plain words. Ship it as 436 bytes.</h1>
+<p class="lead">You write what the function should do and add a few test cases. Kintsugi trains a tiny neural network to match, proves the rules you set, and compiles the weights into your Rust binary. It runs without a model server, an HTTP client or an ML framework.</p>
+<div class="go"><a class="solid" href="#quickstart">Get started</a><a href="https://github.com/kamilrybacki/kintsugi">View on GitHub</a></div>
+</div>
+<div class="plate">
+<svg id="plate" viewBox="-500 -500 1000 1000" role="img" aria-label="A black plate in 64 pieces. The more tickets the network learns from, the more pieces return to their place, joined with gold."><defs><radialGradient id="glaze" gradientUnits="userSpaceOnUse" cx="-130" cy="-170" r="540"><stop offset="0" stop-color="var(--g1)"/><stop offset=".42" stop-color="var(--g2)"/><stop offset="1" stop-color="var(--g3)"/></radialGradient></defs><g id="shards"></g><g id="seams"></g></svg>
+<span class="jp" lang="ja">金継ぎ</span>
+<div class="dial"><label for="seen"><span>Tickets the network has learned from</span><output id="count" for="seen">0</output></label><button id="play" type="button">Replay</button><input id="seen" type="range" min="0" max="10" step="1" value="0"></div>
+<div class="score"><span>Eval cases passed <b id="evals"></b></span><span>Random tickets answered right <b id="right"></b></span></div>
+<p class="note" id="note"></p>
+</div>
+</section>
+
+<style>
+.row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:28px clamp(24px,5vw,80px);padding-block:clamp(56px,8vw,112px)}
+.row>*{grid-column:2}.row>h2{grid-column:1;grid-row:1}
+.row .text{max-width:42em}.row .text p+p{margin-top:1.1em}
+.steps{display:grid;gap:44px;margin:0;padding:0;list-style:none}.steps li{display:grid;gap:12px}.steps p{max-width:40em}
+.steps h3{display:flex;align-items:center;gap:14px}.steps h3::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gold)}
+@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>h2{grid-column:1;grid-row:auto}}
+</style>
+<section class="wrap row">
+<h2>From words to weights</h2>
+<ol class="steps">
+<li><h3>Describe it</h3><p>Say what the function should do, list a few cases with the right answer, and add the rules that must never be broken.</p>{{LANDING_CODE}}</li>
+<li><h3>Tune it</h3><p>Call it on live traffic. You get an answer from the current network right away. In the background, a teacher labels the same inputs and the network learns from them. The teacher can be a language model, an old rule engine or a table of past decisions.</p></li>
+<li><h3>Freeze it</h3><p><code>freeze()</code> trains the final weights and checks them. If every eval case passes and every rule is proven, they go into <code>.seams/</code> and the next build embeds them. The training code stays out.</p></li>
+</ol>
+</section>
+
+<style>
+.dark{background:light-dark(#000,#0f0f0f);color:#fff}
+.dots{display:block;width:100%;max-width:760px;height:auto;overflow:visible}
+.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;max-width:760px;margin:30px 0 0}.key div{display:grid;gap:2px;align-content:start}.key b{font:400 42px/1.15 var(--serif)}.key span{font-size:15px;line-height:1.6}.key .au{color:#dcb95f}
+@media(max-width:560px){.key{grid-template-columns:minmax(0,1fr);gap:14px}.key div{grid-template-columns:4em minmax(0,1fr);align-items:baseline}.key b{font-size:32px}}
+</style>
+<div class="dark"><section class="wrap row">
+<h2>Why tests aren't enough</h2>
+<div>
+<div class="text"><p>Each dot is one network, trained on 200 labelled tickets. The rule: a billing ticket is never urgent. 191 of the 200 networks pass every eval case, and 19 of those still break the rule for some ticket nobody thought of.</p></div>
+<div style="margin-top:36px">{{DOTS}}
+<div class="key"><div><b>172</b><span>pass the tests and keep the rule</span></div><div class="au"><b>19</b><span>pass the tests and break the rule</span></div><div><b>9</b><span>fail a test</span></div></div></div>
+<div class="text" style="margin-top:36px"><p>These networks are small enough to check for every possible input. Kintsugi does that before it freezes anything. When it finds an input that breaks a rule, it trains on that input and tries again. <a href="#laws">How laws work</a></p></div>
+</div>
+</section></div>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,5vw,72px)}.two ul{margin:14px 0 0;padding:0;list-style:none}.two li{padding-block:13px;border-top:1px solid var(--line)}.two li:last-child{border-bottom:1px solid var(--line)}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap row">
+<h2>What ends up in your binary</h2>
+<div class="text"><p>For the ticket function above, 436 bytes of weights and a short loop. One call takes about 35 nanoseconds on a 2-core cloud machine. The runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows.</p></div>
+</section>
+<section class="wrap row" style="padding-top:0">
+<h2>Is it a fit?</h2>
+<div class="two">
+<div><h3>Yes, if</h3><ul><li>You make the same decision so often that a network call would be too slow or cost too much.</li><li>The input is a handful of numbers and flags.</li><li>You know the right answer when you see it, but writing the rule is a pain.</li></ul></div>
+<div><h3>No, if</h3><ul><li>The input is free text. That needs an embedding first.</li><li>Someone is going to ask why it said yes, and you owe them a reason.</li><li>The rule fits in five lines. Then write the five lines.</li></ul></div>
+</div>
+</section>
+<section class="wrap row" style="padding-top:0">
+<h2>Why the name</h2>
+<div class="text"><p>Kintsugi (金継ぎ) is a way of mending broken pottery with lacquer and gold, so that the repair stays visible. A new network is cracked all over: it gets half of its answers wrong. A teacher fills the cracks with labelled examples, and the finished weights go into a folder called <code>.seams</code>.</p></div>
+</section>
+</main>
+
+<style>
+.docs{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(32px,6vw,96px);padding-block:clamp(16px,3vw,40px) 96px}
+.side{align-self:start;position:sticky;top:28px;display:grid}.side a{display:flex;align-items:center;min-height:40px;text-decoration:none;color:var(--soft);font-size:15.5px}.side a:hover{color:var(--ink)}.side a[aria-current]{color:var(--ink);font-weight:600}
+.side a[aria-current]::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gold);margin-inline-end:10px}
+article{max-width:760px}article h1{margin-bottom:26px}article h2{margin:68px 0 16px}article h3{margin:40px 0 12px}
+article p,article ul,article ol{max-width:41em}article p+p,article ul+p,article ol+p{margin-top:1.1em}
+article ul,article ol{margin:1em 0;padding-inline-start:1.3em}article li{margin-block:.45em}article li::marker{color:var(--goldtext)}
+article strong{font-weight:700}
+.code{position:relative;margin:20px 0 26px;background:var(--panel)}.code button{position:absolute;inset-block-start:6px;inset-inline-end:6px;min-width:64px;min-height:36px;padding-inline:12px;font:inherit;font-size:13.5px;background:var(--panel);color:var(--soft);border:0;cursor:pointer}.code button:hover{color:var(--ink)}
+.steps .code{margin:10px 0 0}
+blockquote{margin:26px 0;padding:18px 24px;border:1px solid var(--gold)}
+table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;line-height:1.65}th,td{text-align:start;vertical-align:top;padding:11px 20px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:600;border-color:var(--ink)}th:empty{border-color:var(--ink)}
+.turn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin-top:80px;padding-top:22px;border-top:1px solid var(--ink)}.turn a{min-height:44px;display:flex;align-items:center}
+@media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;scrollbar-width:none;display:flex;gap:4px 24px;overflow-x:auto;padding-bottom:6px}.side a{flex:none;min-height:44px}pre{padding:20px 18px;font-size:13px}.code pre{padding-top:42px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
+</style>
+<div class="wrap docs" id="docs" hidden>
+<nav class="side" aria-label="Documentation">{{SIDE}}</nav>
+<div>
+{{PAGES}}
+</div>
+</div>
+
+<style>
+footer{border-top:1px solid var(--line)}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;padding-block:34px;font-size:15px;color:var(--soft)}footer p{margin-inline-end:auto}
+</style>
+<footer><div class="wrap"><p>A proof of concept. MIT or Apache-2.0, your choice.</p><a href="#limits">Known limits</a><a href="https://github.com/kamilrybacki/kintsugi">Source code</a></div></footer>
+
+<script type="application/json" id="weights">{{DATA}}</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+
+// ---- the network, exactly as the library runs it
+const {checkpoints} = JSON.parse($('weights').textContent);
+const INPUTS = 4, HIDDEN = 16;
+function probability(p, t) {
+  const x = [t.errors / 50 - 1, t.users / 5000 - 1, +t.outage, +t.billing];
+  let logit = p[INPUTS * HIDDEN + 2 * HIDDEN];
+  for (let h = 0; h < HIDDEN; h++) {
+    let sum = p[INPUTS * HIDDEN + h];
+    for (let i = 0; i < INPUTS; i++) sum += p[h * INPUTS + i] * x[i];
+    if (sum > 0) logit += sum * p[INPUTS * HIDDEN + HIDDEN + h];
+  }
+  return 1 / (1 + Math.exp(-logit));
+}
+// What the teacher answers; the network never sees this rule.
+const teacher = t => !t.billing && ((t.outage && t.users > 2500) || t.errors > 40);
+
+// ---- the plate: one shard per random ticket
+function random(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const RADIUS = 380, PIECES = 64, IMPACT = [-75, -95];
+const rnd = random(11);
+const rim = Array.from({length: 180}, (_, k) => {
+  const a = k / 180 * 2 * Math.PI;
+  return {x: RADIUS * Math.cos(a), y: RADIUS * Math.sin(a), edge: -1};
+});
+// Cuts away everything closer to site b than to site a. Each vertex knows what its next edge borders.
+function cut(shape, a, b, edge) {
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1];
+  const side = p => (p.x - mx) * dx + (p.y - my) * dy;
+  const out = [];
+  shape.forEach((p, k) => {
+    const q = shape[(k + 1) % shape.length], sp = side(p), sq = side(q);
+    if (sp <= 0) out.push(p);
+    if ((sp <= 0) !== (sq <= 0)) {
+      const f = sp / (sp - sq);
+      out.push({x: p.x + f * (q.x - p.x), y: p.y + f * (q.y - p.y), edge: sp <= 0 ? edge : p.edge});
+    }
+  });
+  return out;
+}
+const center = s => [s.reduce((n, p) => n + p.x, 0) / s.length, s.reduce((n, p) => n + p.y, 0) / s.length];
+const break_ = sites => sites.map((a, i) => sites.reduce((s, b, j) => i === j ? s : cut(s, a, b, j), rim));
+let sites = Array.from({length: PIECES}, () => {
+  const a = rnd() * 2 * Math.PI, u = [Math.cos(a), Math.sin(a)];
+  const along = IMPACT[0] * u[0] + IMPACT[1] * u[1];
+  const reach = -along + Math.sqrt(along ** 2 + RADIUS ** 2 - IMPACT[0] ** 2 - IMPACT[1] ** 2);
+  const r = reach * rnd() ** .72;
+  return [IMPACT[0] + r * u[0], IMPACT[1] + r * u[1]];
+});
+sites = break_(sites).map((s, i) => { const c = center(s); return [(c[0] + sites[i][0]) / 2, (c[1] + sites[i][1]) / 2]; });
+const cells = break_(sites);
+
+// A jagged crack between two points, identical for both neighbours.
+function crack(p, q, i, j) {
+  const flip = Math.abs(p.x - q.x) > .01 ? p.x > q.x : p.y > q.y;
+  const [a, b] = flip ? [q, p] : [p, q];
+  const length = Math.hypot(b.x - a.x, b.y - a.y), steps = Math.max(1, Math.round(length / 26));
+  const r = random(Math.min(i, j) * 977 + Math.max(i, j));
+  const points = [[a.x, a.y]];
+  for (let k = 1; k < steps; k++) {
+    const f = k / steps, off = (r() - .5) * 13;
+    points.push([a.x + f * (b.x - a.x) - off * (b.y - a.y) / length, a.y + f * (b.y - a.y) + off * (b.x - a.x) / length]);
+  }
+  points.push([b.x, b.y]);
+  return flip ? points.reverse() : points;
+}
+const line = points => points.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+const svg = (name, set, parent) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const k in set) el.setAttribute(k, set[k]);
+  return parent.appendChild(el);
+};
+const draw = random(20);
+const shards = cells.map((cell, i) => {
+  const outline = cell.flatMap((p, k) => {
+    const q = cell[(k + 1) % cell.length];
+    return p.edge < 0 ? [[p.x, p.y]] : crack(p, q, i, p.edge).slice(0, -1);
+  });
+  const el = svg('path', {class: 'shard', d: 'M' + line(outline) + 'Z'}, $('shards'));
+  const [cx, cy] = center(cell), a = Math.atan2(cy - IMPACT[1] / 2, cx - IMPACT[0] / 2) + (rnd() - .5) * .5, r = 448 + rnd() * 62;
+  const ticket = {errors: draw() * 100, users: draw() * 10000, outage: draw() < .5, billing: draw() < .3};
+  return {el, ticket, away: `translate(${r * Math.cos(a) - cx}px,${r * Math.sin(a) - cy}px) rotate(${(rnd() - .5) * 150}deg)`};
+});
+const seams = cells.flatMap((cell, i) => cell.flatMap((p, k) => {
+  if (p.edge <= i) return [];
+  const el = svg('path', {class: 'seam', d: 'M' + line(crack(p, cell[(k + 1) % cell.length], i, p.edge)), 'stroke-width': (3 + 4 * random(i * 31 + p.edge)()).toFixed(1)}, $('seams'));
+  return [{el, i, j: p.edge}];
+}));
+
+// ---- the dial
+const slider = $('seen');
+let chosen = -1, timer = 0;
+const percent = n => (n * 100).toFixed(1) + '%';
+function describe(shard) {
+  const {ticket: t} = shard, yes = teacher(t), says = shard.p > .5;
+  const answer = b => b ? 'urgent' : 'not urgent';
+  return `This shard: ${t.billing ? 'a billing' : 'a'} ticket, ${t.errors.toFixed(0)}% of requests failing, ${Math.round(t.users).toLocaleString('en')} users affected, ${t.outage ? 'mentions an outage' : 'no mention of an outage'}. The network says ${answer(says)} (${shard.p.toFixed(2)}), the teacher says ${answer(yes)}.`;
+}
+function show() {
+  const c = checkpoints[slider.value];
+  for (const s of shards) {
+    s.p = probability(c.params, s.ticket);
+    s.home = (s.p > .5) === teacher(s.ticket);
+    s.el.style.transform = s.home ? 'none' : s.away;
+  }
+  for (const {el, i, j} of seams) el.classList.toggle('set', shards[i].home && shards[j].home);
+  const n = c.samples.toLocaleString('en');
+  $('count').textContent = n;
+  slider.style.setProperty('--p', slider.value / slider.max);
+  slider.setAttribute('aria-valuetext', n + ' tickets');
+  $('evals').textContent = Math.round(c.passRate * 6) + ' of 6';
+  $('right').textContent = percent(c.agreement);
+  $('note').textContent = chosen < 0
+    ? 'Each shard is a random support ticket. It returns to its place once the network answers it the way its teacher does. The weights are real and run in your browser. Tap a shard to see its ticket.'
+    : describe(shards[chosen]);
+}
+function pick(i) {
+  if (chosen >= 0) shards[chosen].el.classList.remove('on');
+  chosen = i;
+  if (i >= 0) shards[i].el.classList.add('on');
+  show();
+}
+shards.forEach((s, i) => s.el.addEventListener('click', () => { stop(); pick(chosen === i ? -1 : i); }));
+const stop = () => clearInterval(timer);
+function play() {
+  stop();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { slider.value = 10; return show(); }
+  slider.value = 0;
+  show();
+  timer = setInterval(() => { slider.stepUp(); show(); if (slider.value === slider.max) stop(); }, 620);
+}
+slider.addEventListener('input', () => { stop(); show(); });
+$('play').addEventListener('click', play);
+show();
+setTimeout(play, 500);
+
+// ---- pages
+const pages = [...document.querySelectorAll('[data-page]')];
+function route() {
+  const id = decodeURIComponent(location.hash.slice(1)) || 'home';
+  const target = $(id);
+  const page = pages.find(p => p.dataset.page === id) || target?.closest('[data-page]') || pages[0];
+  for (const p of pages) p.hidden = p !== page;
+  $('docs').hidden = page.id === 'home';
+  document.querySelectorAll('.side a').forEach(a => {
+    const here = a.hash === '#' + page.dataset.page;
+    if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (here && innerWidth <= 860) a.parentElement.scrollLeft = a.offsetLeft - 40;
+  });
+  if (target && target !== page) target.scrollIntoView(); else scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+if (location.hash) route();
+
+document.querySelectorAll('.code button').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Select it'; getSelection().selectAllChildren(b.parentElement.querySelector('code')); }
+  setTimeout(() => b.textContent = 'Copy', 1600);
+}));
+}
+</script>
+</body>
+</html>

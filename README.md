@@ -4,6 +4,8 @@ Named after the craft of mending broken pottery with gold. Where a network crack
 a teacher fills the gap with gold labels. What remains are the golden seams: the finished weights in
 `.seams/`.
 
+**[Documentation](https://kamilrybacki.github.io/kintsugi/)** with a quickstart and more examples.
+
 A proof of concept: describe a function in natural language, back it with an eval suite, and get a
 micro neural network that runs locally in nanoseconds.
 
