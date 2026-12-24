@@ -36,3 +36,34 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo run --locked --release --example shadow_tuning --features online-tuning
       - run: cargo run --locked --release --example production --features frozen
+
+  browser:
+    runs-on: ubuntu-latest
+    name: playground (WebAssembly)
+    defaults:
+      run:
+        working-directory: docs/source/playground
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown && rustup default stable
+      - run: cargo test --locked --release
+      - run: cargo build --locked --release --target wasm32-unknown-unknown
+      # Both the fresh build and the file that is online have to train the same weights as above.
+      - run: node check.mjs target/wasm32-unknown-unknown/release/playground.wasm
+      - run: node check.mjs
+
+  lean:
+    runs-on: ubuntu-latest
+    name: proofs (Lean)
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Lean
+        run: |
+          curl -sSfL https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst \
+            | tar --zstd -x -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.37.1-linux/bin" >> "$GITHUB_PATH"
+      - run: cargo test --locked -p compiler -- --ignored lean
+      # The proof on the documentation website, exactly as committed.
+      - run: lean docs/source/example/.seams/proofs/*.lean
