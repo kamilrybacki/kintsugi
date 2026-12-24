@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Shadow mode does not exist without its feature, so one run cannot cover both.
+        include:
+          - name: default features
+            flags: ''
+          - name: all features
+            flags: --all-features
+    name: test (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy --component rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets ${{ matrix.flags }} -- -D warnings
+      - run: cargo test --locked --workspace ${{ matrix.flags }}
+
+  lifecycle:
+    runs-on: ubuntu-latest
+    name: tune, freeze, ship
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo run --locked --release --example shadow_tuning --features online-tuning
+      - run: cargo run --locked --release --example production --features frozen
