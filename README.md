@@ -110,3 +110,8 @@ cargo test --workspace --all-features
 ## Not included
 
 - Text inputs. Features are numbers and flags, so text needs an embedding or feature hashing first.
+
+## License
+
+Licensed under either of [Apache License 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your
+option. Unless you state otherwise, contributions you submit are licensed the same way.

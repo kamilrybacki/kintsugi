@@ -3,6 +3,8 @@ name = "macros"
 description = "The #[neural_fn] attribute; re-exported by `kintsugi`, not meant to be used directly."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]
