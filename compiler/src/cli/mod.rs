@@ -39,6 +39,7 @@ Usage: kintsugi <command> [function] [options]
   freeze [function]       Trains on the recorded labels, proves the laws and stores the weights
   check [function]        Fails unless the weights follow from the labels, pass every eval case and
                           keep every law. Changes nothing, so it fits into CI
+      --without-labels      Only cases and laws, for labels that can't be in the repository
   prove [function]        Has Lean confirm the laws and stores its proof
   call <function> <...>   Runs the frozen weights on one input: 60 500 false false, or name=value
 
@@ -138,7 +139,7 @@ impl Session<'_> {
             "label" => self.label(&self.named(arguments)?, arguments),
             "ask" => self.ask(&self.named(arguments)?, arguments),
             "freeze" => self.freeze(&self.selected(arguments)?),
-            "check" => self.check(&self.selected(arguments)?),
+            "check" => self.check(&self.selected(arguments)?, arguments),
             "prove" => self.prove(&self.selected(arguments)?),
             "call" => self.call(&self.named(arguments)?, arguments),
             unknown => Err(Failure::Usage(format!(

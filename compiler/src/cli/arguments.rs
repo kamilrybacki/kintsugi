@@ -8,6 +8,7 @@ pub(super) struct Arguments {
     pub(super) rest: Vec<String>,
     pub(super) count: Option<usize>,
     pub(super) near_failures: bool,
+    pub(super) without_labels: bool,
     pub(super) json: bool,
 }
 
@@ -20,6 +21,7 @@ impl Arguments {
             match argument.as_str() {
                 "--json" => parsed.json = true,
                 "--near-failures" => parsed.near_failures = true,
+                "--without-labels" => parsed.without_labels = true,
                 "-n" | "--count" => {
                     let count = arguments.next().and_then(|count| count.parse().ok());
                     let count = count.filter(|&count| count > 0);

@@ -158,6 +158,22 @@ fn check_notices_what_changed_after_freezing() {
 }
 
 #[test]
+fn check_wants_to_know_where_weights_come_from() {
+    let lab = Lab::new();
+    lab.label(200);
+    assert_eq!(lab.run("freeze", "").code, 0);
+
+    // Somebody commits the weights and forgets the labels.
+    std::fs::remove_dir_all(lab.folder.path().join(".seams/labels")).unwrap();
+    let printed = lab.run("check", "");
+    assert_eq!(printed.code, 1, "{}", printed.out);
+    assert!(
+        printed.out.contains("no labels are recorded") && printed.out.contains("--without-labels")
+    );
+    assert_eq!(lab.run("check --without-labels", "").code, 0);
+}
+
+#[test]
 fn failing_cases_say_what_to_do() {
     let mut lab = Lab::new();
     // Contradicts its neighbours, so no amount of training helps.

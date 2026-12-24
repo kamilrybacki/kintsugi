@@ -37,15 +37,26 @@ impl Session<'_> {
         Ok(answer)
     }
 
-    pub(super) fn check(&self, tasks: &[Task]) -> Result<Answer, Failure> {
+    pub(super) fn check(&self, tasks: &[Task], arguments: &Arguments) -> Result<Answer, Failure> {
         self.reports(tasks, |task| {
             let mut report = self.inspect(task)?;
             let (Some(weights), labels) = (self.weights(task)?, self.labels(task)?) else {
                 return Ok(report);
             };
+            if arguments.without_labels {
+                report.facts.push("not compared with the labels".into());
+                return Ok(report);
+            }
             if labels.is_empty() {
-                let fact = "no labels are recorded, so the weights can't be rebuilt from them";
-                report.facts.push(fact.into());
+                // Otherwise anybody could commit weights that nobody can trace back to anything.
+                let why = "no labels are recorded, so nobody can tell where the weights come from";
+                report.problems.push(why.into());
+                report.state = "broken";
+                report.next = Some(format!(
+                    "commit `.seams/labels/{}.csv`, or pass `--without-labels` if they have to stay \
+                     out of the repository",
+                    task.spec.hash
+                ));
                 return Ok(report);
             }
             match build(task, &labels) {
