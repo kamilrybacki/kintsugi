@@ -1,0 +1,63 @@
+# Working on Kintsugi
+
+This file is for agents and people who change Kintsugi itself. To use Kintsugi in another project, read
+the [skill](plugins/kintsugi/skills/kintsugi/SKILL.md) instead.
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `lib/` | crate `kintsugi`, the only thing that ends up in production binaries |
+| `macros/` | `#[neural_fn]` |
+| `compiler/` | training, proofs, teachers and the command line. A development tool |
+| `examples/` | small programs for the README |
+| `docs/source/` | everything the website is made of |
+| `plugins/kintsugi/` | skills for coding agents, their templates and test cases |
+
+`compiler/` is layered. `domain` is plain data without I/O. `services` do the work and only know the traits
+in `ports`. `adapters` implement those traits. `lib` never depends on `compiler`. If it needs something from
+there, it goes through the `TuningBackend` trait.
+
+## What has to stay true
+
+- **`lib` has no runtime dependencies** by default, and `unsafe` is forbidden in the workspace.
+- **Training is reproducible.** The same labels give the same bytes on every platform, including
+  WebAssembly. That is why there is no `powi`, `exp` or `ln` from the system in training, no hash map
+  whose order matters, no threads and no clock. `compile_from_scratch.rs` and
+  `docs/source/playground/check.mjs` pin checksums. If one changes, everybody's `cargo kintsugi check`
+  fails, so say it in the commit.
+- **The spec hash is part of the file format.** Changing what goes into it orphans everybody's weights.
+- **A proof is about the shipped code.** Bounds in `BoundProver` include 32-bit rounding. When in doubt
+  they have to be too careful, never too optimistic.
+- **Errors say what to do next**, in the macro, in `freeze()` and on the command line.
+
+## Checks
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace
+cargo test --workspace --all-features
+```
+
+Both feature sets matter, because tuning code doesn't exist without its feature. Some more, if you touched
+the part in question:
+
+| Part | Command |
+|---|---|
+| `adapters/lean/` | `cargo test -p compiler -- --ignored lean`, needs `lean` |
+| the skill or its templates | `plugins/kintsugi/tests/lifecycle.sh` |
+| the playground | see `docs/source/playground/src/lib.rs` |
+
+## Documentation
+
+Edit `docs/source/content.md` and `docs/source/template.html`, then run `python3 docs/source/build.py`. It
+writes `docs/index.html`, `docs/md/`, `docs/llms.txt`, `docs/llms-full.txt` and the skill's `references/`, so
+don't edit those. Code on the website comes from `docs/source/example/`, where it can be compiled. Numbers
+on the website were measured. If you can't measure one, leave it out.
+
+## Commits
+
+`type: what it does`, with `feat`, `fix`, `docs`, `ci`, `test`, `refactor` or `chore`, and `!` if existing
+code or weights stop working.

@@ -43,6 +43,30 @@ cargo run --release --example production --features frozen
 rm -r .seams kintsugi.lock
 ```
 
+## From the command line
+
+`cargo kintsugi` does everything between the declaration and the commit, see
+[how to set it up](https://kamilrybacki.github.io/kintsugi/#cli):
+
+```sh
+cargo kintsugi sample is_urgent > sample.csv   # inputs that need an answer
+cargo kintsugi label is_urgent sample.csv
+cargo kintsugi freeze is_urgent                # train, prove, store
+cargo kintsugi check                           # for CI: do labels, cases, laws and weights fit?
+```
+
+## For coding agents
+
+There are skills to add, find and review neural functions. In Claude Code:
+
+```text
+/plugin install kintsugi --marketplace kamilrybacki/kintsugi
+```
+
+Elsewhere: `npx skills add kamilrybacki/kintsugi`. The documentation is available
+[as Markdown](https://kamilrybacki.github.io/kintsugi/llms.txt), and [AGENTS.md](AGENTS.md) is about working
+on Kintsugi itself.
+
 ## A language model as teacher
 
 `OpenAiTeacher` (feature `openai` of `compiler`) works with every server that offers
