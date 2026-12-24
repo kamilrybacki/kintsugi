@@ -1,0 +1,237 @@
+use kintsugi::domain::RawCase;
+use kintsugi::law::{Law, at_least, is};
+
+use super::*;
+use crate::domain::{LabelSet, RawSample, SAMPLE_SPEC as SPEC};
+
+/// One function and a folder of its own. `overloaded` means a load above 6 unless idle.
+struct Lab {
+    folder: tempfile::TempDir,
+    task: TuningTask,
+}
+
+struct Printed {
+    code: u8,
+    out: String,
+    hints: String,
+}
+
+impl Lab {
+    fn new() -> Self {
+        let case = |load: f32, idle: f32, expected: f32| RawCase {
+            input: vec![load, idle],
+            expected: vec![expected],
+        };
+        Self {
+            folder: tempfile::tempdir().unwrap(),
+            task: TuningTask {
+                spec: SPEC,
+                eval_suite: vec![case(9.0, 0.0, 1.0), case(5.0, 0.0, 0.0)],
+                laws: vec![Law::when(is("idle")).returns(false).into()],
+            },
+        }
+    }
+
+    fn run(&self, line: &str, stdin: &str) -> Printed {
+        let arguments: Vec<String> = line.split_whitespace().map(str::to_owned).collect();
+        let (mut out, mut hints) = (Vec::new(), Vec::new());
+        let code = Session {
+            functions: vec![self.task.clone()],
+            store: &FsArtifactStore::rooted_at(self.folder.path()),
+            stdin: &mut stdin.as_bytes(),
+            out: &mut out,
+            hints: &mut hints,
+            json: false,
+        }
+        .run(&arguments);
+        Printed {
+            code,
+            out: String::from_utf8(out).unwrap(),
+            hints: String::from_utf8(hints).unwrap(),
+        }
+    }
+
+    fn json(&self, line: &str) -> (u8, Value) {
+        let printed = self.run(&format!("{line} --json"), "");
+        (printed.code, serde_json::from_str(&printed.out).unwrap())
+    }
+
+    /// Fills in a sample the way a person or an agent would.
+    fn answer(csv: &str) -> String {
+        let mut lines = csv.lines();
+        let mut filled = format!("{}\n", lines.next().unwrap());
+        for line in lines {
+            let columns: Vec<_> = line.split(',').collect();
+            let [load, idle, given] = columns.as_slice() else {
+                panic!("unexpected row {line}")
+            };
+            let overloaded = load.parse::<f32>().unwrap() > 6.0 && *idle == "0";
+            // The law about idle machines has been applied already.
+            assert_eq!(given.is_empty(), *idle == "0", "{line}");
+            filled += &format!("{load},{idle},{overloaded}\n");
+        }
+        filled
+    }
+
+    fn label(&self, count: usize) {
+        let csv = self.run(&format!("sample overloaded -n {count}"), "").out;
+        let printed = self.run("label overloaded -", &Self::answer(&csv));
+        assert_eq!(printed.code, 0, "{}", printed.hints);
+    }
+}
+
+#[test]
+fn the_commands_lead_from_nothing_to_frozen_weights() {
+    let lab = Lab::new();
+    let (code, status) = lab.json("status");
+    assert_eq!(code, 0);
+    assert_eq!(status["functions"][0]["state"], "not frozen");
+    assert_eq!(
+        status["functions"][0]["next"],
+        "cargo kintsugi sample overloaded"
+    );
+    assert_eq!(status["functions"][0]["inputs"][0]["max"], 10);
+    assert_eq!(lab.run("freeze", "").code, 1);
+    assert_eq!(lab.run("check", "").code, 1);
+
+    let sample = lab.run("sample overloaded -n 40", "");
+    assert_eq!(sample.out.lines().count(), 41);
+    assert!(sample.out.starts_with("load,idle,=result\n"));
+    assert!(sample.hints.contains(SPEC.behavior));
+
+    lab.label(200);
+    let (code, frozen) = lab.json("freeze overloaded");
+    assert_eq!(code, 0, "{frozen:#}");
+    assert_eq!(frozen["functions"][0]["labels"], 200);
+
+    assert_eq!(lab.run("check", "").code, 0);
+    assert!(
+        lab.run("status", "")
+            .out
+            .contains("tests::overloaded: frozen")
+    );
+
+    let (_, answer) = lab.json("call overloaded idle=false load=9.5");
+    assert!(answer["output"]["result"].as_f64().unwrap() > 0.5);
+    let text = lab.run("call overloaded 9.5 true", "").out;
+    assert!(text.starts_with("result: false ("), "{text}");
+}
+
+#[test]
+fn samples_are_new_every_time_and_easy_to_read() {
+    let lab = Lab::new();
+    lab.label(50);
+    let store = FsArtifactStore::rooted_at(lab.folder.path());
+    let known = crate::ports::ArtifactStore::load_labels(&store, &SPEC).unwrap();
+    assert_eq!(known.len(), 50);
+    for line in lab.run("sample overloaded -n 50", "").out.lines().skip(1) {
+        let load = line.split(',').next().unwrap();
+        assert!(load.len() <= 4, "{load}");
+        let idle: f32 = line.split(',').nth(1).unwrap().parse().unwrap();
+        assert!(!known.contains(&[load.parse().unwrap(), idle]));
+    }
+}
+
+#[test]
+fn check_notices_what_changed_after_freezing() {
+    let mut lab = Lab::new();
+    lab.label(200);
+    assert_eq!(lab.run("freeze", "").code, 0);
+
+    // Somebody corrects a label and forgets the rest.
+    let corrected = "load,idle,=result\n6.6,0,0\n";
+    let printed = lab.run("label overloaded -", corrected);
+    assert!(printed.out.contains("201 in total") || printed.out.contains("1 changed"));
+    let printed = lab.run("check", "");
+    assert_eq!(printed.code, 1);
+    assert!(printed.out.contains("other weights"), "{}", printed.out);
+    assert_eq!(lab.run("freeze", "").code, 0);
+    assert_eq!(lab.run("check", "").code, 0);
+
+    // Somebody adds a law the network doesn't know about.
+    let law = Law::when(at_least("load", 3.0)).and(kintsugi::law::is_not("idle"));
+    lab.task.laws.push(law.returns(false).into());
+    lab.task.eval_suite.remove(0);
+    let (code, answer) = lab.json("check");
+    assert_eq!(code, 1);
+    assert_eq!(answer["functions"][0]["state"], "broken");
+}
+
+#[test]
+fn failing_cases_say_what_to_do() {
+    let mut lab = Lab::new();
+    // Contradicts its neighbours, so no amount of training helps.
+    lab.task.eval_suite.push(RawCase {
+        input: vec![5.0, 0.0],
+        expected: vec![1.0],
+    });
+    lab.label(100);
+    let printed = lab.run("freeze", "");
+    assert_eq!(printed.code, 1);
+    assert!(
+        printed.out.contains("1 of 3 eval cases fail"),
+        "{}",
+        printed.out
+    );
+    assert!(
+        printed
+            .out
+            .contains("load=5 idle=false should give result=true")
+    );
+    assert!(printed.out.contains("--near-failures"));
+
+    let near = lab.run("sample overloaded --near-failures -n 10", "").out;
+    for line in near.lines().skip(1) {
+        let load: f32 = line.split(',').next().unwrap().parse().unwrap();
+        assert!((4.4..=5.6).contains(&load), "{line}");
+    }
+}
+
+#[test]
+fn a_law_beats_a_label() {
+    let lab = Lab::new();
+    let printed = lab.run("label overloaded -", "load,idle,=result\n9,1,1\n");
+    assert!(
+        printed.out.contains("1 contradict a law"),
+        "{}",
+        printed.out
+    );
+}
+
+#[test]
+fn mistakes_are_explained() {
+    let lab = Lab::new();
+    for (line, code, hint) in [
+        ("frieze", 2, "no command `frieze`"),
+        ("sample", 2, "needs a function: tests::overloaded"),
+        (
+            "sample overload",
+            2,
+            "no function `overload`, only tests::overloaded",
+        ),
+        ("sample overloaded -n none", 2, "needs a number"),
+        ("sample overloaded --fast", 2, "no option `--fast`"),
+        ("label overloaded", 2, "needs a CSV file"),
+        ("label overloaded nowhere.csv", 1, "nowhere.csv: "),
+        ("call overloaded 1", 2, "the input needs load, idle"),
+        ("call overloaded 1 maybe", 2, "`maybe` is not a number"),
+        ("call overloaded 1 0", 1, "no frozen weights"),
+    ] {
+        let printed = lab.run(line, "");
+        assert_eq!(printed.code, code, "{line}");
+        assert!(printed.hints.contains(hint), "{line}: {}", printed.hints);
+        let (json_code, json) = lab.json(line);
+        assert_eq!(json_code, code);
+        assert_eq!(json["ok"], false);
+    }
+    let blank = lab.run("label overloaded -", "load,idle,=result\n1,0,\n");
+    assert!(blank.hints.contains("line 2 has no label"));
+    assert_eq!(lab.run("--help", "").code, 0);
+}
+
+#[test]
+fn labels_survive_a_round_trip() {
+    let mut labels = LabelSet::default();
+    labels.insert(RawSample::new([0.5, 1.0], [0.0]));
+    assert!(labels.contains(&[0.5, 1.0]) && !labels.contains(&[0.5, 0.0]));
+}

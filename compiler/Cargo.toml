@@ -9,6 +9,8 @@ publish.workspace = true
 
 [features]
 default = []
+# `cli::run`, a command for people and coding agents.
+cli = ["online-tuning", "dep:serde_json"]
 # Lets the services here act as the background learner of `kintsugi`'s shadow mode.
 online-tuning = ["kintsugi/online-tuning", "dep:pollster"]
 # `OpenAiTeacher`, for any server that speaks the OpenAI chat completions protocol.

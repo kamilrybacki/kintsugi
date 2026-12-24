@@ -5,6 +5,8 @@
 //! This crate is a development tool. Production binaries only depend on `kintsugi`.
 
 pub mod adapters;
+#[cfg(feature = "cli")]
+pub mod cli;
 pub mod domain;
 pub mod ports;
 pub mod services;

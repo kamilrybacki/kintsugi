@@ -1,0 +1,503 @@
+use std::fmt::Write as _;
+use std::io::Read;
+
+use kintsugi::WeightArtifact;
+use kintsugi::domain::{Feature, FeatureKind};
+use serde_json::{Value, json};
+
+use super::arguments::Arguments;
+use super::report::{
+    Report, failure_json, failure_text, json_values, named_values, number, plural, rounded, schema,
+};
+use super::{Answer, Failure, Session};
+use crate::adapters::{BoundProver, LeanProver, LocalEvalRunner, SimpleMlpTrainer};
+use crate::domain::{EvalFailure, EvalReport, InputSampler, LabelSet, RawSample, Task};
+use crate::ports::{ArtifactStore, EvalRunner, LawProver, Provenance, StoreError, Verdict};
+use crate::services::{BuildConfig, BuildError, Builder, Shortcomings};
+
+/// Failing cases to print; `--json` has all of them.
+const SHOWN: usize = 5;
+
+impl Session<'_> {
+    pub(super) fn status(&self, tasks: &[Task]) -> Result<Answer, Failure> {
+        let mut answer = self.reports(tasks, |task| {
+            let mut report = self.inspect(task)?;
+            // Here a function without weights is news, not an error.
+            if report.state == "not frozen" {
+                report.problems.clear();
+            }
+            Ok(report)
+        })?;
+        for (task, json) in (tasks.iter()).zip(functions(&mut answer.json)) {
+            let spec = &task.spec;
+            json["behavior"] = json!(spec.behavior);
+            json["inputs"] = schema(spec.inputs);
+            json["outputs"] = schema(spec.outputs);
+        }
+        Ok(answer)
+    }
+
+    pub(super) fn check(&self, tasks: &[Task]) -> Result<Answer, Failure> {
+        self.reports(tasks, |task| {
+            let mut report = self.inspect(task)?;
+            let (Some(weights), labels) = (self.weights(task)?, self.labels(task)?) else {
+                return Ok(report);
+            };
+            if labels.is_empty() {
+                let fact = "no labels are recorded, so the weights can't be rebuilt from them";
+                report.facts.push(fact.into());
+                return Ok(report);
+            }
+            match build(task, &labels) {
+                Ok(rebuilt) if rebuilt == weights => {
+                    report
+                        .facts
+                        .push("the labels give exactly these weights".into());
+                }
+                Ok(_) => report.problems.push(
+                    "the recorded labels give other weights than the ones in `.seams/artifacts/`"
+                        .into(),
+                ),
+                Err(BuildError::NotReady(shortcomings)) => {
+                    let is_news = report.problems.is_empty();
+                    let why = "the recorded labels aren't enough for the current cases and laws";
+                    report.problems.push(why.into());
+                    if is_news {
+                        report.fall_short(task, &shortcomings);
+                    }
+                }
+                Err(error) => return Err(Failure::other(error)),
+            }
+            if !report.problems.is_empty() {
+                report.state = "broken";
+                report.next = Some(format!("cargo kintsugi freeze {}", task.spec.name));
+            }
+            Ok(report)
+        })
+    }
+
+    pub(super) fn freeze(&self, tasks: &[Task]) -> Result<Answer, Failure> {
+        self.reports(tasks, |task| {
+            let labels = self.labels(task)?;
+            if labels.is_empty() {
+                let mut report = Report::new(task, "not frozen");
+                report.problems.push("there are no labels yet".into());
+                report.next = Some(format!("cargo kintsugi sample {}", task.spec.name));
+                return Ok(report);
+            }
+            match build(task, &labels) {
+                Ok(weights) => {
+                    let provenance = Provenance {
+                        labels: labels.len(),
+                        eval_cases: task.suite.cases().len(),
+                        laws: task.laws().len(),
+                    };
+                    (self.store.save(&task.spec, &weights, provenance)).map_err(Failure::other)?;
+                    let mut report = self.inspect(task)?;
+                    report.next = Some("commit `.seams/` and `kintsugi.lock`".into());
+                    Ok(report)
+                }
+                Err(BuildError::NotReady(shortcomings)) => {
+                    let mut report = Report::new(task, "not frozen");
+                    report.facts.push(plural(labels.len(), "label"));
+                    report.fall_short(task, &shortcomings);
+                    report.next = Some(if shortcomings.report.failures.is_empty() {
+                        "look for labels or cases that contradict the law".into()
+                    } else {
+                        format!("cargo kintsugi sample {} --near-failures", task.spec.name)
+                    });
+                    Ok(report)
+                }
+                Err(error) => Err(Failure::other(error)),
+            }
+        })
+    }
+
+    pub(super) fn prove(&self, tasks: &[Task]) -> Result<Answer, Failure> {
+        self.reports(tasks, |task| {
+            let mut report = self.inspect(task)?;
+            let Some(weights) = self.weights(task)? else {
+                return Ok(report);
+            };
+            if task.laws().is_empty() {
+                report.facts.push("no laws, so nothing to prove".into());
+                return Ok(report);
+            }
+            let proof = LeanProver::export(task, &weights)
+                .and_then(|proof| LeanProver::default().check(&proof).map(|()| proof));
+            match proof {
+                Ok(proof) => {
+                    let path =
+                        (self.store.save_proof(&task.spec, &proof)).map_err(Failure::other)?;
+                    let fact = format!("Lean agrees, see {}", path.display());
+                    report.facts.push(fact);
+                    (report.details).insert("proof".into(), json!(path.display().to_string()));
+                }
+                Err(error) => report.problems.push(error.to_string()),
+            }
+            Ok(report)
+        })
+    }
+
+    pub(super) fn sample(&mut self, task: &Task, arguments: &Arguments) -> Result<Answer, Failure> {
+        let spec = &task.spec;
+        let labels = self.labels(task)?;
+        let count = arguments.count.unwrap_or(100);
+        // Other inputs every time labels were added.
+        let sampler = InputSampler::seeded(labels.len() as u64);
+
+        let failures: Vec<EvalFailure> = if arguments.near_failures {
+            match build(task, &labels) {
+                Err(BuildError::NotReady(shortcomings)) => shortcomings.report.failures,
+                Ok(_) => Vec::new(),
+                Err(error) => return Err(Failure::other(error)),
+            }
+        } else {
+            Vec::new()
+        };
+        if arguments.near_failures && failures.is_empty() {
+            let hint = "no eval case fails, so there is nothing to sample near";
+            return Err(Failure::Other(hint.into()));
+        }
+
+        let header = LabelSet::default().to_csv(spec);
+        let mut csv = header.clone();
+        let mut fresh = LabelSet::default();
+        // Rounding can make inputs collide, so a few extra draws are needed.
+        for _ in 0..20 {
+            let inputs = if arguments.near_failures {
+                sampler.near(spec, &failures, count)
+            } else {
+                sampler.random(spec, count)
+            };
+            for input in inputs {
+                let input: Vec<f32> = (spec.inputs.iter().zip(input))
+                    .map(|(feature, value)| tidy(feature, value))
+                    .collect();
+                let blank = RawSample::new(input, vec![0.0; spec.outputs.len()]);
+                if fresh.len() == count || labels.contains(&blank.input) {
+                    continue;
+                }
+                fresh.insert(blank);
+            }
+            if fresh.len() == count {
+                break;
+            }
+        }
+        let mut decided = 0;
+        for sample in fresh.samples() {
+            let input: Vec<_> = sample.input.iter().map(f32::to_string).collect();
+            let encoded = sample.encode(spec).map_err(Failure::other)?;
+            let law = (task.laws().iter()).find(|(_, region)| region.contains(&encoded.input));
+            decided += usize::from(law.is_some());
+            let answer: Vec<_> = match law {
+                Some((law, _)) => law.expected.iter().map(f32::to_string).collect(),
+                None => vec![String::new(); spec.outputs.len()],
+            };
+            let _ = writeln!(csv, "{},{}", input.join(","), answer.join(","));
+        }
+
+        let _ = writeln!(
+            self.hints,
+            "Fill in the columns that start with `=`, going by this description:\n{}",
+            spec.behavior
+        );
+        if decided > 0 {
+            let _ = writeln!(self.hints, "{decided} rows are decided by a law already.");
+        }
+        self.json = false;
+        Ok(Answer {
+            ok: true,
+            text: csv,
+            json: Value::Null,
+        })
+    }
+
+    pub(super) fn label(&mut self, task: &Task, arguments: &Arguments) -> Result<Answer, Failure> {
+        let [path] = arguments.rest.as_slice() else {
+            let hint = "`label` needs a CSV file, or `-` for stdin";
+            return Err(Failure::Usage(hint.into()));
+        };
+        let mut text = String::new();
+        let read = if path == "-" {
+            self.stdin.read_to_string(&mut text)
+        } else {
+            std::fs::File::open(path).and_then(|mut file| file.read_to_string(&mut text))
+        };
+        read.map_err(|error| Failure::Other(format!("{path}: {error}").into()))?;
+        let new = LabelSet::from_csv(&task.spec, &text)
+            .map_err(|error| Failure::Other(format!("{path}: {error}").into()))?;
+        self.record(task, new)
+    }
+
+    /// Adds labels to the recorded ones and says what that means.
+    fn record(&self, task: &Task, new: LabelSet) -> Result<Answer, Failure> {
+        let spec = &task.spec;
+        let mut labels = self.labels(task)?;
+        let (mut added, mut changed, mut overruled) = (0, 0, 0);
+        for sample in new.samples() {
+            overruled += usize::from(task.overrule(sample).target != sample.target);
+            match labels.correct(sample.clone()) {
+                None => added += 1,
+                Some(old) => changed += usize::from(old.target != sample.target),
+            }
+        }
+        (self.store.save_labels(spec, &labels)).map_err(Failure::other)?;
+
+        let total = labels.len();
+        let mut text = format!(
+            "{} added, {changed} changed, {total} in total\n",
+            plural(added, "label")
+        );
+        if overruled > 0 {
+            let _ = writeln!(text, "{overruled} contradict a law, which wins");
+        }
+        let next = format!("cargo kintsugi freeze {}", spec.name);
+        let _ = writeln!(text, "next: {next}");
+        Ok(Answer {
+            ok: true,
+            text,
+            json: json!({
+                "ok": true,
+                "function": spec.path(),
+                "added": added,
+                "changed": changed,
+                "total": total,
+                "overruled_by_laws": overruled,
+                "next": next,
+            }),
+        })
+    }
+
+    #[cfg(feature = "openai")]
+    pub(super) fn ask(&self, task: &Task, arguments: &Arguments) -> Result<Answer, Failure> {
+        use crate::adapters::{OpenAiConfig, OpenAiTeacher};
+        use crate::ports::TeacherProvider;
+
+        let teacher = OpenAiTeacher::new(OpenAiConfig::from_env().map_err(Failure::other)?);
+        let count = arguments.count.unwrap_or(500);
+        let dataset = pollster::block_on(teacher.synthesize_dataset(&task.spec, count))
+            .map_err(Failure::other)?;
+        dataset.encode(&task.spec).map_err(Failure::other)?;
+        let mut new = LabelSet::default();
+        new.extend(dataset);
+        self.record(task, new)
+    }
+
+    #[cfg(not(feature = "openai"))]
+    pub(super) fn ask(&self, _: &Task, _: &Arguments) -> Result<Answer, Failure> {
+        let hint = "`ask` needs the feature `compiler/openai`";
+        Err(Failure::Usage(hint.into()))
+    }
+
+    pub(super) fn call(&self, task: &Task, arguments: &Arguments) -> Result<Answer, Failure> {
+        let spec = &task.spec;
+        let input = parse_input(spec.inputs, &arguments.rest)?;
+        let Some(weights) = self.weights(task)? else {
+            let hint = format!("`{}` has no frozen weights yet", spec.path());
+            return Err(Failure::Other(hint.into()));
+        };
+        let seen: Vec<f32> = (spec.inputs.iter().zip(&input))
+            .map(|(feature, &value)| feature.normalize(value))
+            .collect();
+        let mut hidden = vec![0.0; weights.shape.hidden];
+        let mut output = vec![0.0; weights.shape.outputs];
+        (weights.network()).forward(&seen, &mut hidden, &mut output);
+        let output: Vec<f32> = (spec.outputs.iter().zip(&output))
+            .map(|(feature, &value)| feature.denormalize(value))
+            .collect();
+        let output = rounded(spec.outputs, &output);
+        let names = crate::domain::feature_names(spec.outputs);
+        let mut text = String::new();
+        for ((name, feature), value) in names.iter().zip(spec.outputs).zip(&output) {
+            let _ = match feature.kind {
+                FeatureKind::Flag => writeln!(text, "{name}: {} ({value})", *value > 0.5),
+                _ => writeln!(text, "{name}: {value}"),
+            };
+        }
+        let raw = names.into_iter().zip(output.iter().map(|&v| number(v)));
+        Ok(Answer {
+            ok: true,
+            text,
+            json: json!({
+                "ok": true,
+                "function": spec.path(),
+                "input": json_values(spec.inputs, &input),
+                "output": Value::Object(raw.collect()),
+            }),
+        })
+    }
+
+    /// Everything that can be said about a function without training.
+    fn inspect(&self, task: &Task) -> Result<Report, Failure> {
+        let spec = &task.spec;
+        let labels = self.labels(task)?.len();
+        let (cases, laws) = (task.suite.cases().len(), task.laws().len());
+        let Some(weights) = self.weights(task)? else {
+            let mut report = Report::new(task, "not frozen");
+            let facts = [
+                plural(labels, "label"),
+                plural(cases, "eval case"),
+                plural(laws, "law"),
+            ];
+            report.facts.push(facts.join(", "));
+            report.problems.push("there are no frozen weights".into());
+            let step = if labels == 0 { "sample" } else { "freeze" };
+            report.next = Some(format!("cargo kintsugi {step} {}", spec.name));
+            report.count(labels, cases, laws);
+            return Ok(report);
+        };
+
+        let evaluation = LocalEvalRunner::default().evaluate(spec, &weights, &task.suite);
+        let mut unproven_laws = Vec::new();
+        for (law, region) in task.laws() {
+            let problem = match BoundProver::default().prove(spec, &weights, law, region) {
+                Verdict::Proven => continue,
+                Verdict::Broken { input } => {
+                    format!("does not hold for {}", named_values(spec.inputs, &input))
+                }
+                Verdict::Undecided { .. } => "could not be proven".into(),
+                Verdict::Rejected { reason } => reason,
+            };
+            unproven_laws.push(format!("`{law}` {problem}"));
+        }
+
+        let mut report = Report::new(task, "frozen");
+        let bytes = weights.to_bytes().len();
+        report.facts.push(format!(
+            "{bytes} bytes, {}, {} of {} pass, {} of {} proven",
+            plural(labels, "label"),
+            cases - evaluation.failures.len(),
+            plural(cases, "eval case"),
+            laws - unproven_laws.len(),
+            plural(laws, "law"),
+        ));
+        report.count(labels, cases, laws);
+        (report.details).insert("bytes".into(), json!(bytes));
+        (report.details).insert("artifact".into(), json!(artifact(task)));
+        report.fall_short(
+            task,
+            &Shortcomings {
+                report: evaluation,
+                unproven_laws,
+            },
+        );
+        if !report.problems.is_empty() {
+            report.state = "broken";
+            report.next = Some(format!("cargo kintsugi freeze {}", spec.name));
+        }
+        Ok(report)
+    }
+
+    fn weights(&self, task: &Task) -> Result<Option<WeightArtifact>, Failure> {
+        self.store.load(&task.spec).map_err(Failure::other)
+    }
+
+    fn labels(&self, task: &Task) -> Result<LabelSet, Failure> {
+        (self.store.load_labels(&task.spec)).map_err(|error: StoreError| Failure::other(error))
+    }
+
+    fn reports(
+        &self,
+        tasks: &[Task],
+        report: impl Fn(&Task) -> Result<Report, Failure>,
+    ) -> Result<Answer, Failure> {
+        let reports = tasks.iter().map(report).collect::<Result<Vec<_>, _>>()?;
+        let ok = reports.iter().all(|report| report.problems.is_empty());
+        let functions: Vec<_> = reports.iter().map(Report::json).collect();
+        Ok(Answer {
+            ok,
+            text: reports.iter().map(Report::text).collect(),
+            json: json!({ "ok": ok, "functions": functions }),
+        })
+    }
+}
+
+impl Report {
+    fn count(&mut self, labels: usize, cases: usize, laws: usize) {
+        self.details.insert("labels".into(), json!(labels));
+        self.details.insert("eval_cases".into(), json!(cases));
+        self.details.insert("laws".into(), json!(laws));
+    }
+
+    fn fall_short(&mut self, task: &Task, shortcomings: &Shortcomings) {
+        let EvalReport {
+            cases, failures, ..
+        } = &shortcomings.report;
+        if !failures.is_empty() {
+            self.problems
+                .push(format!("{} of {cases} eval cases fail", failures.len()));
+            let shown = failures.iter().take(SHOWN);
+            self.problems
+                .extend(shown.map(|failure| failure_text(task, failure)));
+            self.failing = (failures.iter())
+                .map(|failure| failure_json(task, failure))
+                .collect();
+        }
+        self.problems.extend(shortcomings.unproven_laws.clone());
+    }
+}
+
+/// Exactly what `freeze()` does.
+fn build(task: &Task, labels: &LabelSet) -> Result<WeightArtifact, BuildError> {
+    Builder {
+        trainer: &SimpleMlpTrainer::default(),
+        evaluator: &LocalEvalRunner::default(),
+        prover: &BoundProver::default(),
+        config: BuildConfig::default(),
+    }
+    .build(task, labels)
+}
+
+fn functions(answer: &mut Value) -> impl Iterator<Item = &mut Value> {
+    (answer["functions"].as_array_mut())
+        .expect("reports are a list")
+        .iter_mut()
+}
+
+fn artifact(task: &Task) -> String {
+    format!(".seams/artifacts/{}.bin", task.spec.hash)
+}
+
+/// Rounds to about a thousandth of the range. Easier to read, and cheaper to send to a model.
+fn tidy(feature: &Feature, value: f32) -> f32 {
+    let (size, limits) = match feature.kind {
+        FeatureKind::Flag => return value,
+        FeatureKind::Range { min, max } => (max - min, (min, max)),
+        FeatureKind::Real => (1.0, (f32::MIN, f32::MAX)),
+    };
+    let decimals = (3 - size.log10().floor() as i32).max(0) as usize;
+    let tidy: f32 = format!("{value:.decimals$}").parse().unwrap_or(value);
+    // Not `-0`, and not outside because of rounding.
+    tidy.clamp(limits.0, limits.1) + 0.0
+}
+
+/// Values in order, or as `name=value` in any order.
+fn parse_input(features: &[Feature], words: &[String]) -> Result<Vec<f32>, Failure> {
+    let names = crate::domain::feature_names(features);
+    let expected = || Failure::Usage(format!("the input needs {}", names.join(", ")));
+    if words.len() != features.len() {
+        return Err(expected());
+    }
+    let mut input = vec![None; features.len()];
+    for (position, word) in words.iter().enumerate() {
+        let (slot, text) = match word.split_once('=') {
+            Some((name, text)) => {
+                let slot = names.iter().position(|known| known == name);
+                (slot.ok_or_else(expected)?, text)
+            }
+            None => (position, word.as_str()),
+        };
+        let value = match text {
+            "true" => Ok(1.0),
+            "false" => Ok(0.0),
+            text => text.parse::<f32>(),
+        };
+        let wrong = |_| Failure::Usage(format!("`{text}` is not a number, true or false"));
+        input[slot] = Some(value.map_err(wrong)?);
+    }
+    input
+        .into_iter()
+        .collect::<Option<_>>()
+        .ok_or_else(expected)
+}

@@ -17,6 +17,8 @@ pub struct LabelSet(BTreeMap<Vec<i32>, RawSample>);
 pub enum LabelsError {
     #[error("the header should be `{expected}`")]
     Header { expected: String },
+    #[error("line {line} has no label")]
+    Unlabelled { line: usize },
     #[error("line {line}: `{value}` is not a number")]
     NotANumber { line: usize, value: String },
     #[error("line {line}: {source}")]
@@ -34,6 +36,11 @@ impl LabelSet {
         self.0.is_empty()
     }
 
+    /// Whether there is a label for this input, given in natural units.
+    pub fn contains(&self, input: &[f32]) -> bool {
+        self.0.contains_key(&sort_key(input))
+    }
+
     pub fn samples(&self) -> impl Iterator<Item = &RawSample> {
         self.0.values()
     }
@@ -47,6 +54,11 @@ impl LabelSet {
             }
             Entry::Occupied(_) => false,
         }
+    }
+
+    /// Puts the label in place of the one the input already has, which it returns.
+    pub fn correct(&mut self, sample: RawSample) -> Option<RawSample> {
+        self.0.insert(sort_key(&sample.input), sample)
     }
 
     pub fn extend(&mut self, dataset: Dataset) {
@@ -80,11 +92,15 @@ impl LabelSet {
             let line = index + 1;
             let mut values = text
                 .split(',')
-                .map(|value| {
-                    value.trim().parse().map_err(|_| LabelsError::NotANumber {
+                .enumerate()
+                .map(|(slot, value)| match value.trim() {
+                    "" if slot >= spec.inputs.len() => Err(LabelsError::Unlabelled { line }),
+                    "true" => Ok(1.0),
+                    "false" => Ok(0.0),
+                    value => value.parse().map_err(|_| LabelsError::NotANumber {
                         line,
                         value: value.to_owned(),
-                    })
+                    }),
                 })
                 .collect::<Result<Vec<f32>, _>>()?;
             let target = values.split_off(spec.inputs.len().min(values.len()));
@@ -154,6 +170,25 @@ mod tests {
     }
 
     #[test]
+    fn corrections_replace_a_label() {
+        let mut labels = labels(&[([1.0, 0.0], 1.0)]);
+        let old = labels.correct(RawSample::new([1.0, 0.0], [0.0]));
+        assert_eq!(old.unwrap().target, [1.0]);
+        assert_eq!(labels.samples().next().unwrap().target, [0.0]);
+        assert_eq!(labels.len(), 1);
+    }
+
+    #[test]
+    fn flags_can_be_spelled_out() {
+        let spelled = "load,idle,=result\n0.5,true,false\n";
+        let numbers = "load,idle,=result\n0.5,1,0\n";
+        assert_eq!(
+            LabelSet::from_csv(&SPEC, spelled),
+            LabelSet::from_csv(&SPEC, numbers)
+        );
+    }
+
+    #[test]
     fn csv_round_trips_exactly() {
         let labels = labels(&[([0.1, 0.0], 0.0), ([1.0 / 3.0, 1.0], 1.0)]);
         let csv = labels.to_csv(&SPEC);
@@ -166,6 +201,7 @@ mod tests {
         for (rows, hint) in [
             ("load,=result\n", "header should be `load,idle,=result`"),
             ("load,idle,=result\n1,0,maybe\n", "line 2: `maybe`"),
+            ("load,idle,=result\n1,0,1\n2,0,\n", "line 3 has no label"),
             (
                 "load,idle,=result\n1,0,1\n\n1,0\n",
                 "line 4: expected 1 output",

@@ -103,8 +103,9 @@ fn generate(
     } else {
         let message = format!(
             "`{plain_name}` has no frozen weights (looked for `{}`). \
-             Build with the `online-tuning` feature of `kintsugi`, call `{plain_name}::unfreeze()` \
-             until it passes all eval cases, then `{plain_name}::freeze()`.",
+             Label some inputs and run `cargo kintsugi freeze {plain_name}`, or call \
+             `{plain_name}::freeze()` in a build with the `online-tuning` feature of `kintsugi`. \
+             https://kamilrybacki.github.io/kintsugi/#cli shows both.",
             artifact.trim_start_matches('/'),
         );
         quote!({ ::core::compile_error!(#message) })
