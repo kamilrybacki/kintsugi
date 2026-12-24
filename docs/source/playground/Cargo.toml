@@ -1,0 +1,22 @@
+[package]
+name = "playground"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kintsugi = { path = "../../../lib", features = ["online-tuning"] }
+compiler = { path = "../../../compiler", features = ["online-tuning"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Built on its own, because the rest of the repository doesn't target browsers.
+[workspace]
