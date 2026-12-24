@@ -4,7 +4,8 @@ Named after the craft of mending broken pottery with gold. Where a network crack
 a teacher fills the gap with gold labels. What remains are the golden seams: the finished weights in
 `.seams/`.
 
-**[Documentation](https://kamilrybacki.github.io/kintsugi/)** with a quickstart and more examples.
+**[Documentation](https://kamilrybacki.github.io/kintsugi/)** with a quickstart, more examples and a
+[playground](https://kamilrybacki.github.io/kintsugi/#playground) that trains and proves in your browser.
 
 A proof of concept: describe a function in natural language, back it with an eval suite, and get a
 micro neural network that runs locally in nanoseconds.
@@ -69,6 +70,22 @@ compiler::install(OpenAiTeacher::new(OpenAiConfig::from_env()?))?;
   None are sent by default, because some models reject them.
 - **In shadow mode, live inputs are sent to the server.** Mind what is in them.
 
+## Lean as a second opinion
+
+Kintsugi proves laws itself. `LeanProver` writes the network and its laws down as a single
+[Lean](https://lean-lang.org) file, together with a checker that is proven correct in Lean, and has Lean's
+kernel prove every law again:
+
+```rust
+let proof = LeanProver::export(&task, &weights)?;
+LeanProver::default().check(&proof)?;
+FsArtifactStore::new().save_proof(&task.spec, &proof)?; // .seams/proofs/<spec hash>.lean
+```
+
+It can also replace `BoundProver`, and then nothing is frozen unless Lean agrees. The theorem allows for
+rounding: it holds even if every neuron is off by the tolerance stated in the file. That the 32-bit code
+stays within this tolerance is calculated and tested in Rust, not proven in Lean.
+
 ## Tests
 
 The tests need two runs, because shadow mode does not exist without its feature:
@@ -77,6 +94,8 @@ The tests need two runs, because shadow mode does not exist without its feature:
 cargo test --workspace
 cargo test --workspace --all-features
 ```
+
+The one that runs Lean needs it on the `PATH`: `cargo test -p compiler -- --ignored lean`.
 
 ## Layout
 
@@ -108,7 +127,8 @@ cargo test --workspace --all-features
 - **`freeze()` can refuse.** It trains from all labels collected so far. If an eval case fails or a
   law cannot be proven, it returns an error and stores nothing.
 - **Same labels, same bytes.** Weights are a pure function of their labels. The order in which they
-  arrived does not matter, nor does the platform; CI checks Linux, macOS and Windows.
+  arrived does not matter, nor does the platform; CI checks Linux, macOS,
+  Windows and WebAssembly.
 - **Labels can be recorded** in `.seams/labels/`, one CSV line per input. Correct a line and compile
   again to fix a mistake of the teacher. Ahead-of-time compilation records them by default. Shadow
   mode only does so if you ask for it, because live inputs may not belong into a repository.
@@ -125,7 +145,9 @@ cargo test --workspace --all-features
 
 ## Not included
 
-- Text inputs. Features are numbers and flags, so text needs an embedding or feature hashing first.
+- Text inputs. Features are numbers and flags, so text has to be turned into numbers first. The
+  [documentation](https://kamilrybacki.github.io/kintsugi/#advanced-read-short-texts) does that for short
+  messages.
 
 ## License
 

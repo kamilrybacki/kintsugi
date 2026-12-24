@@ -298,6 +298,7 @@ mod tests {
                         network.logits(&encoded, &mut hidden, &mut logit);
                         assert!(logit[0].abs() < 1e-4, "{law} undecided at {input:?}");
                     }
+                    Verdict::Rejected { reason } => unreachable!("{reason}"),
                 }
             }
         }

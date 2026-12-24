@@ -2,6 +2,7 @@
 
 mod bound_prover;
 mod fs_artifact_store;
+mod lean;
 mod local_eval_runner;
 mod mock_teacher;
 #[cfg(feature = "openai")]
@@ -10,6 +11,7 @@ mod simple_mlp_trainer;
 
 pub use bound_prover::BoundProver;
 pub use fs_artifact_store::FsArtifactStore;
+pub use lean::{LeanError, LeanProver};
 pub use local_eval_runner::LocalEvalRunner;
 pub use mock_teacher::MockTeacher;
 #[cfg(feature = "openai")]

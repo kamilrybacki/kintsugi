@@ -12,6 +12,8 @@ use crate::ports::{ArtifactStore, Provenance, StoreError};
 const ARTIFACT_DIR: &str = ".seams/artifacts";
 /// Relative to the crate root.
 const LABEL_DIR: &str = ".seams/labels";
+/// Relative to the crate root.
+const PROOF_DIR: &str = ".seams/proofs";
 const LOCKFILE: &str = "kintsugi.lock";
 
 /// Serializes the read-modify-write of lockfiles within this process.
@@ -35,6 +37,14 @@ impl FsArtifactStore {
         Self {
             root: Some(root.into()),
         }
+    }
+
+    /// Keeps a file made by [`LeanProver::export`](super::LeanProver::export) as
+    /// `.seams/proofs/<spec hash>.lean`, so that anyone can check it without building anything.
+    pub fn save_proof(&self, spec: &FunctionSpec, file: &str) -> Result<PathBuf, StoreError> {
+        let path = (self.root(spec)).join(format!("{PROOF_DIR}/{}.lean", spec.hash));
+        write_atomically(&path, file.as_bytes())?;
+        Ok(path)
     }
 
     fn root<'a>(&'a self, spec: &'a FunctionSpec) -> &'a Path {

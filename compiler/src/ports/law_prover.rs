@@ -12,6 +12,8 @@ pub enum Verdict {
     Broken { input: Vec<f32> },
     /// No proof and no counterexample within budget. The network is indecisive around this input.
     Undecided { input: Vec<f32> },
+    /// A second opinion was asked for and did not confirm the proof.
+    Rejected { reason: String },
 }
 
 /// Decides laws for all inputs at once instead of trying some.

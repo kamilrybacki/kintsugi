@@ -116,6 +116,10 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                     Verdict::Proven => continue,
                     Verdict::Broken { input } => (input, "does not hold"),
                     Verdict::Undecided { input } => (input, "could not be proven"),
+                    Verdict::Rejected { reason } => {
+                        unproven_laws.push(format!("`{law}`: {reason}"));
+                        continue;
+                    }
                 };
                 unproven_laws.push(format!("`{law}` {problem} for {input:?}"));
                 let mut rng = Rng::seeded(seed ^ round as u64);
@@ -126,7 +130,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                 }));
             }
 
-            if unproven_laws.is_empty() || round >= self.config.law_rounds {
+            if examples.is_empty() || round >= self.config.law_rounds {
                 let report = self.evaluator.evaluate(spec, &weights, &task.suite);
                 if unproven_laws.is_empty() && report.is_perfect() {
                     return Ok(Ok(weights));
