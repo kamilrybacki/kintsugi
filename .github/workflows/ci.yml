@@ -67,3 +67,25 @@ jobs:
       - run: cargo test --locked -p compiler -- --ignored lean
       # The proof on the documentation website, exactly as committed.
       - run: lean docs/source/example/.seams/proofs/*.lean
+
+  skill:
+    runs-on: ubuntu-latest
+    name: agent skill, step by step
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: plugins/kintsugi/tests/lifecycle.sh
+
+  docs:
+    runs-on: ubuntu-latest
+    name: documentation is up to date
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: pip install -r docs/source/requirements.txt
+      - run: python3 docs/source/build.py
+      # Somebody edited a generated file, or forgot to build after editing a source.
+      - run: git diff --exit-code && test -z "$(git status --porcelain)"
