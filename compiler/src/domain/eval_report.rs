@@ -1,7 +1,3 @@
-use std::time::Duration;
-
-use kintsugi::domain::Acceptance;
-
 /// An eval case the network got wrong, in natural units.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EvalFailure {
@@ -15,8 +11,6 @@ pub struct EvalFailure {
 pub struct EvalReport {
     pub cases: usize,
     pub loss: f32,
-    /// Median duration of a single forward pass.
-    pub latency: Duration,
     pub failures: Vec<EvalFailure>,
 }
 
@@ -28,8 +22,8 @@ impl EvalReport {
         (self.cases - self.failures.len()) as f32 / self.cases as f32
     }
 
-    pub fn meets(&self, acceptance: &Acceptance) -> bool {
-        acceptance.is_met_by(self.pass_rate(), self.latency)
+    pub fn is_perfect(&self) -> bool {
+        self.failures.is_empty()
     }
 }
 
@@ -47,11 +41,9 @@ mod tests {
         let report = EvalReport {
             cases: 4,
             loss: 0.1,
-            latency: Duration::ZERO,
             failures: vec![failure],
         };
         assert_eq!(report.pass_rate(), 0.75);
-        assert!(report.meets(&Acceptance::new(0.75, None)));
-        assert!(!report.meets(&Acceptance::new(0.76, None)));
+        assert!(!report.is_perfect());
     }
 }

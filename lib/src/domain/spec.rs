@@ -1,4 +1,4 @@
-use super::{Acceptance, Activation, Feature, FeatureKind, Fnv1a, Shape, SpecHash};
+use super::{Activation, Feature, FeatureKind, Fnv1a, Shape, SpecHash};
 
 /// Everything there is to know about a neural function except its eval cases.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -10,7 +10,6 @@ pub struct FunctionSpec {
     pub module: &'static str,
     /// What the function should do, in natural language. This is what a teacher works from.
     pub behavior: &'static str,
-    pub acceptance: Acceptance,
     pub inputs: &'static [Feature],
     pub outputs: &'static [Feature],
     pub activation: Activation,

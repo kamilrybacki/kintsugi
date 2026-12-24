@@ -1,19 +1,24 @@
-use kintsugi::{FunctionSpec, WeightArtifact};
+use kintsugi::WeightArtifact;
 
-use crate::domain::{EvalReport, EvalSuite, Rng, SampleError, TrainingSession};
+use super::building::{BuildConfig, BuildError, Builder, Shortcomings};
+use crate::domain::{LabelSet, SampleError, Task};
 use crate::ports::{
-    ArtifactStore, EvalRunner, ModelTrainer, StoreError, TeacherError, TeacherProvider, TrainError,
+    ArtifactStore, EvalRunner, LawProver, ModelTrainer, Provenance, StoreError, TeacherError,
+    TeacherProvider,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CompilationConfig {
-    /// Samples requested before the first training round.
+    /// Labels requested before the first training round.
     pub initial_samples: usize,
-    /// Extra samples requested around the failures of each round.
+    /// Extra labels requested around the failures of each round.
     pub refinement_samples: usize,
-    /// Training rounds before giving up.
+    /// Rounds of asking the teacher before giving up.
     pub max_rounds: usize,
-    pub seed: u64,
+    /// Keep the labels in `.seams/labels/`, so that compiling again neither costs anything nor
+    /// changes the result. The inputs are made up, so this gives nothing away.
+    pub record_labels: bool,
+    pub build: BuildConfig,
 }
 
 impl Default for CompilationConfig {
@@ -22,7 +27,8 @@ impl Default for CompilationConfig {
             initial_samples: 1024,
             refinement_samples: 256,
             max_rounds: 5,
-            seed: 0,
+            record_labels: true,
+            build: BuildConfig::default(),
         }
     }
 }
@@ -30,8 +36,9 @@ impl Default for CompilationConfig {
 #[derive(Clone, Debug, PartialEq)]
 pub struct CompilationOutcome {
     pub weights: WeightArtifact,
-    pub report: EvalReport,
-    /// Training rounds it took.
+    /// Labelled inputs the weights were trained on.
+    pub labels: usize,
+    /// Rounds it took.
     pub rounds: usize,
 }
 
@@ -42,96 +49,120 @@ pub enum CompileError {
     #[error("the teacher returned an invalid sample: {0}")]
     InvalidSample(#[from] SampleError),
     #[error(transparent)]
-    Train(#[from] TrainError),
+    Build(BuildError),
     #[error(transparent)]
     Store(#[from] StoreError),
-    #[error(
-        "`{function}` is still not good enough after {rounds} round(s): \
-         pass rate {}, latency {:?}", report.pass_rate(), report.latency
-    )]
-    NotAccepted {
+    #[error("`{function}` is still not ready after {rounds} round(s): {shortcomings}")]
+    NotReady {
         function: &'static str,
         rounds: usize,
-        report: EvalReport,
+        shortcomings: Shortcomings,
     },
 }
 
-/// Compiles a spec from scratch: teach, train, evaluate and refine until accepted, then store.
+/// Compiles a function from scratch: ask the teacher, build, ask again around whatever failed.
+///
+/// Labels recorded earlier are used first; the teacher is only asked if they are not enough.
 #[derive(Clone, Debug)]
-pub struct CompilationService<T, M, E, S> {
+pub struct CompilationService<T, M, E, P, S> {
     pub teacher: T,
     pub trainer: M,
     pub evaluator: E,
+    pub prover: P,
     pub store: S,
     pub config: CompilationConfig,
 }
 
-impl<T, M, E, S> CompilationService<T, M, E, S>
+impl<T, M, E, P, S> CompilationService<T, M, E, P, S>
 where
     T: TeacherProvider,
     M: ModelTrainer,
     E: EvalRunner,
+    P: LawProver,
     S: ArtifactStore,
 {
-    pub async fn compile(
-        &self,
-        spec: &FunctionSpec,
-        suite: &EvalSuite,
-    ) -> Result<CompilationOutcome, CompileError> {
-        let mut rng = Rng::seeded(self.config.seed ^ spec.hash.as_raw());
-        let mut samples = self
-            .teacher
-            .synthesize_dataset(spec, self.config.initial_samples)
-            .await?
-            .encode(spec)?;
+    pub async fn compile(&self, task: &Task) -> Result<CompilationOutcome, CompileError> {
+        let spec = &task.spec;
+        let builder = Builder {
+            trainer: &self.trainer,
+            evaluator: &self.evaluator,
+            prover: &self.prover,
+            config: self.config.build,
+        };
+        let mut labels = self.store.load_labels(spec)?;
+        if labels.is_empty() {
+            let count = self.config.initial_samples;
+            let dataset = self.teacher.synthesize_dataset(spec, count).await?;
+            dataset.encode(spec)?;
+            labels.extend(dataset);
+            self.record(task, &labels)?;
+        }
 
         let mut round = 1;
         loop {
-            // Every round restarts from new random weights, which also escapes bad local minima.
-            let weights = self.trainer.initialize(spec, &mut rng);
-            let mut session = TrainingSession::new(weights, Rng::seeded(rng.next_u64()));
-            self.trainer.fit(&mut session, &samples)?;
-
-            let weights = session.weights;
-            let report = self.evaluator.evaluate(spec, &weights, suite);
-            if report.meets(&spec.acceptance) {
-                self.store
-                    .save(spec, &weights, report.loss, report.pass_rate())?;
-                return Ok(CompilationOutcome {
-                    weights,
-                    report,
-                    rounds: round,
-                });
-            }
-            // Without failures only the latency is off, and more data will not change that.
-            if round >= self.config.max_rounds || report.failures.is_empty() {
-                return Err(CompileError::NotAccepted {
+            let shortcomings = match builder.build(task, &labels) {
+                Ok(weights) => {
+                    let provenance = Provenance {
+                        labels: labels.len(),
+                        eval_cases: task.suite.cases().len(),
+                        laws: task.laws().len(),
+                    };
+                    self.store.save(spec, &weights, provenance)?;
+                    return Ok(CompilationOutcome {
+                        weights,
+                        labels: labels.len(),
+                        rounds: round,
+                    });
+                }
+                Err(BuildError::NotReady(shortcomings)) => shortcomings,
+                Err(error) => return Err(CompileError::Build(error)),
+            };
+            // Labels around failed eval cases do not help with laws, which bring their own.
+            if round >= self.config.max_rounds || shortcomings.report.is_perfect() {
+                return Err(CompileError::NotReady {
                     function: spec.name,
                     rounds: round,
-                    report,
+                    shortcomings,
                 });
             }
 
-            let refinement = self
+            let count = self.config.refinement_samples;
+            let failures = &shortcomings.report.failures;
+            let dataset = self
                 .teacher
-                .refine_on_failures(spec, &report.failures, self.config.refinement_samples)
+                .refine_on_failures(spec, failures, count)
                 .await?;
-            samples.extend(refinement.encode(spec)?);
+            dataset.encode(spec)?;
+            labels.extend(dataset);
+            self.record(task, &labels)?;
             round += 1;
         }
+    }
+
+    /// Right after every answer of the teacher, so that nothing paid for is ever lost.
+    fn record(&self, task: &Task, labels: &LabelSet) -> Result<(), StoreError> {
+        if self.config.record_labels {
+            self.store.save_labels(&task.spec, labels)?;
+        }
+        Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use std::sync::Mutex;
-    use std::time::Duration;
 
-    use kintsugi::domain::{Acceptance, RawCase};
+    use kintsugi::FunctionSpec;
+    use kintsugi::domain::RawCase;
     use pollster::block_on;
 
     use super::*;
-    use crate::domain::{Dataset, EncodedSample, EvalFailure, RawSample, SAMPLE_SPEC};
+    use crate::adapters::BoundProver;
+    use crate::domain::{
+        Dataset, EncodedSample, EvalFailure, EvalReport, EvalSuite, RawSample, Rng, SAMPLE_SPEC,
+        TrainingSession,
+    };
+    use crate::ports::TrainError;
 
     /// Records in which order the ports are used.
     #[derive(Default)]
@@ -143,9 +174,23 @@ mod tests {
         }
     }
 
+    /// Hands out inputs nobody has seen before, or invalid ones.
     struct FakeTeacher {
         log: &'static Log,
-        sample: RawSample,
+        next: Mutex<f32>,
+        valid: bool,
+    }
+
+    impl FakeTeacher {
+        fn samples(&self, count: usize) -> Dataset {
+            let mut next = self.next.lock().unwrap();
+            let samples = (0..count).map(|_| {
+                *next += 0.001;
+                let input = if self.valid { vec![*next, 0.0] } else { vec![] };
+                RawSample::new(input, [1.0])
+            });
+            Dataset::new(samples.collect())
+        }
     }
 
     impl TeacherProvider for FakeTeacher {
@@ -155,7 +200,7 @@ mod tests {
             count: usize,
         ) -> Result<Dataset, TeacherError> {
             self.log.push(format!("synthesize {count}"));
-            Ok(Dataset::new(vec![self.sample.clone(); count]))
+            Ok(self.samples(count))
         }
 
         async fn refine_on_failures(
@@ -166,7 +211,7 @@ mod tests {
         ) -> Result<Dataset, TeacherError> {
             self.log
                 .push(format!("refine {} failure(s)", failures.len()));
-            Ok(Dataset::new(vec![self.sample.clone(); count]))
+            Ok(self.samples(count))
         }
 
         async fn label(&self, _: &FunctionSpec, _: &[Vec<f32>]) -> Result<Dataset, TeacherError> {
@@ -195,17 +240,16 @@ mod tests {
         }
     }
 
-    /// Reports one failure until the given round.
+    /// Reports one failure until the given evaluation.
     struct FakeEvaluator {
-        passes_in_round: usize,
-        latency: Duration,
-        round: Mutex<usize>,
+        passes_at: usize,
+        evaluations: Mutex<usize>,
     }
 
     impl EvalRunner for FakeEvaluator {
         fn evaluate(&self, _: &FunctionSpec, _: &WeightArtifact, _: &EvalSuite) -> EvalReport {
-            let mut round = self.round.lock().unwrap();
-            *round += 1;
+            let mut evaluations = self.evaluations.lock().unwrap();
+            *evaluations += 1;
             let failure = EvalFailure {
                 input: vec![1.0, 0.0],
                 expected: vec![1.0],
@@ -214,117 +258,128 @@ mod tests {
             EvalReport {
                 cases: 2,
                 loss: 0.5,
-                latency: self.latency,
-                failures: vec![failure; usize::from(*round < self.passes_in_round)],
+                failures: vec![failure; usize::from(*evaluations < self.passes_at)],
             }
         }
     }
 
-    struct FakeStore(&'static Log);
+    struct FakeStore {
+        log: &'static Log,
+        recorded: LabelSet,
+    }
 
     impl ArtifactStore for FakeStore {
         fn save(
             &self,
             _: &FunctionSpec,
             _: &WeightArtifact,
-            loss: f32,
-            pass_rate: f32,
+            provenance: Provenance,
         ) -> Result<(), StoreError> {
-            self.0.push(format!("save {loss} {pass_rate}"));
+            self.log.push(format!("save {}", provenance.labels));
             Ok(())
         }
 
         fn load(&self, _: &FunctionSpec) -> Result<Option<WeightArtifact>, StoreError> {
             Ok(None)
         }
+
+        fn save_labels(&self, _: &FunctionSpec, labels: &LabelSet) -> Result<(), StoreError> {
+            self.log.push(format!("record {}", labels.len()));
+            Ok(())
+        }
+
+        fn load_labels(&self, _: &FunctionSpec) -> Result<LabelSet, StoreError> {
+            Ok(self.recorded.clone())
+        }
     }
 
     fn run(
-        passes_in_round: usize,
-        latency: Duration,
-        sample: RawSample,
+        passes_at: usize,
+        recorded: LabelSet,
+        valid: bool,
     ) -> (Result<CompilationOutcome, CompileError>, Vec<String>) {
         let log: &'static Log = Box::leak(Box::default());
         let service = CompilationService {
-            teacher: FakeTeacher { log, sample },
+            teacher: FakeTeacher {
+                log,
+                next: Mutex::new(0.0),
+                valid,
+            },
             trainer: FakeTrainer(log),
             evaluator: FakeEvaluator {
-                passes_in_round,
-                latency,
-                round: Mutex::new(0),
+                passes_at,
+                evaluations: Mutex::new(0),
             },
-            store: FakeStore(log),
+            prover: BoundProver::default(),
+            store: FakeStore { log, recorded },
             config: CompilationConfig {
                 initial_samples: 10,
                 refinement_samples: 3,
                 max_rounds: 3,
-                seed: 0,
+                build: BuildConfig {
+                    attempts: 1,
+                    ..BuildConfig::default()
+                },
+                ..CompilationConfig::default()
             },
         };
-        let mut spec = SAMPLE_SPEC;
-        spec.acceptance = Acceptance::new(1.0, Some(Duration::from_micros(100)));
         let case = RawCase {
             input: vec![1.0, 0.0],
             expected: vec![1.0],
         };
-        let suite = EvalSuite::new(&spec, [case]).unwrap();
-        let result = block_on(service.compile(&spec, &suite));
+        let task = Task::new(SAMPLE_SPEC, [case], []).unwrap();
+        let result = block_on(service.compile(&task));
         let events = log.0.lock().unwrap().clone();
         (result, events)
     }
 
-    fn valid_sample() -> RawSample {
-        RawSample::new([1.0, 0.0], [1.0])
-    }
-
     #[test]
-    fn stores_as_soon_as_the_network_is_accepted() {
-        let (result, events) = run(1, Duration::ZERO, valid_sample());
+    fn stores_as_soon_as_everything_passes() {
+        let (result, events) = run(1, LabelSet::default(), true);
         assert_eq!(result.unwrap().rounds, 1);
-        assert_eq!(events, ["synthesize 10", "fit 10", "save 0.5 1"]);
+        assert_eq!(events, ["synthesize 10", "record 10", "fit 10", "save 10"]);
     }
 
     #[test]
-    fn refines_with_a_growing_dataset() {
-        let (result, events) = run(3, Duration::ZERO, valid_sample());
+    fn asks_again_around_failures() {
+        let (result, events) = run(3, LabelSet::default(), true);
         assert_eq!(result.unwrap().rounds, 3);
         assert_eq!(
-            events,
+            events[3..],
             [
-                "synthesize 10",
-                "fit 10",
                 "refine 1 failure(s)",
+                "record 13",
                 "fit 13",
                 "refine 1 failure(s)",
+                "record 16",
                 "fit 16",
-                "save 0.5 1",
+                "save 16",
             ]
         );
     }
 
     #[test]
-    fn gives_up_without_storing_anything() {
-        let (result, events) = run(usize::MAX, Duration::ZERO, valid_sample());
+    fn recorded_labels_spare_the_teacher() {
+        let mut recorded = LabelSet::default();
+        recorded.insert(RawSample::new([5.0, 0.0], [1.0]));
+        let (result, events) = run(1, recorded, true);
+        assert_eq!(result.unwrap().labels, 1);
+        assert_eq!(events, ["fit 1", "save 1"]);
+    }
+
+    #[test]
+    fn gives_up_without_storing_weights() {
+        let (result, events) = run(usize::MAX, LabelSet::default(), true);
         assert!(matches!(
             result,
-            Err(CompileError::NotAccepted { rounds: 3, .. })
+            Err(CompileError::NotReady { rounds: 3, .. })
         ));
         assert!(!events.iter().any(|event| event.starts_with("save")));
     }
 
     #[test]
-    fn does_not_ask_for_more_data_when_only_latency_is_off() {
-        let (result, events) = run(1, Duration::from_millis(1), valid_sample());
-        assert!(matches!(
-            result,
-            Err(CompileError::NotAccepted { rounds: 1, .. })
-        ));
-        assert_eq!(events, ["synthesize 10", "fit 10"]);
-    }
-
-    #[test]
     fn invalid_teacher_output_stops_the_compilation() {
-        let (result, events) = run(1, Duration::ZERO, RawSample::new([1.0], [1.0]));
+        let (result, events) = run(1, LabelSet::default(), false);
         assert!(matches!(result, Err(CompileError::InvalidSample(_))));
         assert_eq!(events, ["synthesize 10"]);
     }

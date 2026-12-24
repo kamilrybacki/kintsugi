@@ -1,6 +1,3 @@
-use std::hint::black_box;
-use std::time::{Duration, Instant};
-
 use kintsugi::domain::FeatureKind;
 use kintsugi::{FunctionSpec, WeightArtifact};
 
@@ -12,16 +9,11 @@ use crate::ports::EvalRunner;
 pub struct LocalEvalRunner {
     /// Largest deviation, in network units, at which a numeric output still counts as correct.
     pub tolerance: f32,
-    /// Forward passes to time; the median is reported.
-    pub latency_probes: usize,
 }
 
 impl Default for LocalEvalRunner {
     fn default() -> Self {
-        Self {
-            tolerance: 0.05,
-            latency_probes: 33,
-        }
+        Self { tolerance: 0.05 }
     }
 }
 
@@ -70,34 +62,15 @@ impl EvalRunner for LocalEvalRunner {
         EvalReport {
             cases: suite.cases().len(),
             loss: total_loss / suite.cases().len() as f32,
-            latency: self.median_latency(weights, &suite.cases()[0].1.input),
             failures,
         }
-    }
-}
-
-impl LocalEvalRunner {
-    fn median_latency(&self, weights: &WeightArtifact, input: &[f32]) -> Duration {
-        let network = weights.network();
-        let mut hidden = vec![0.0; weights.shape.hidden];
-        let mut output = vec![0.0; weights.shape.outputs];
-        let mut probes: Vec<_> = (0..self.latency_probes.max(1))
-            .map(|_| {
-                let start = Instant::now();
-                network.forward(black_box(input), &mut hidden, &mut output);
-                black_box(&output);
-                start.elapsed()
-            })
-            .collect();
-        probes.sort_unstable();
-        probes[probes.len() / 2]
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kintsugi::domain::{Acceptance, Activation, Feature, RawCase, SpecHash};
+    use kintsugi::domain::{Activation, Feature, RawCase, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::real("value")];
     const NUMBER: &[Feature] = &[Feature::real("result")];
@@ -113,7 +86,6 @@ mod tests {
             name: "relu",
             module: "tests",
             behavior: "",
-            acceptance: Acceptance::new(1.0, None),
             inputs: INPUTS,
             outputs,
             activation,
@@ -147,7 +119,7 @@ mod tests {
                 actual: vec![1.0],
             }]
         );
-        assert!((report.loss - (0.04f32.powi(2) + 1.0) / 3.0).abs() < 1e-6);
+        assert!((report.loss - (0.04f32 * 0.04 + 1.0) / 3.0).abs() < 1e-6);
     }
 
     #[test]

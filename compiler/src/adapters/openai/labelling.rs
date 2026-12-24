@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 
 use super::client::excerpt;
 use super::config::{OpenAiConfig, ReplyFormat};
+use crate::domain::feature_names;
 
 const INSTRUCTIONS: &str = "\
 You provide the training labels for a small neural network that is going to replace a function. \
@@ -50,7 +51,7 @@ fn task(spec: &FunctionSpec) -> String {
     let answer = match spec.outputs {
         [output] => type_name(output).to_owned(),
         outputs => {
-            let fields: Vec<_> = names(outputs)
+            let fields: Vec<_> = feature_names(outputs)
                 .iter()
                 .zip(outputs)
                 .map(|(name, output)| format!("\"{name}\": {}", type_name(output)))
@@ -75,7 +76,7 @@ fn task(spec: &FunctionSpec) -> String {
 
 fn describe(features: &[Feature]) -> String {
     let mut text = String::new();
-    for (name, feature) in names(features).iter().zip(features) {
+    for (name, feature) in feature_names(features).iter().zip(features) {
         let _ = writeln!(text, "- {name}: {}", expected(feature));
     }
     text
@@ -89,7 +90,7 @@ fn expected(feature: &Feature) -> String {
 }
 
 fn cases(spec: &FunctionSpec, inputs: &[Vec<f32>]) -> String {
-    let names = names(spec.inputs);
+    let names = feature_names(spec.inputs);
     let mut text = String::new();
     for (index, input) in inputs.iter().enumerate() {
         let fields: Vec<_> = names
@@ -119,7 +120,7 @@ fn reply_schema(spec: &FunctionSpec, count: usize) -> Value {
     let answer = match spec.outputs {
         [output] => json!({ "type": type_name(output) }),
         outputs => object(
-            names(outputs)
+            feature_names(outputs)
                 .into_iter()
                 .zip(outputs)
                 .map(|(name, output)| (name, json!({ "type": type_name(output) })))
@@ -141,7 +142,7 @@ pub(super) fn read_reply(
 ) -> Result<Vec<Vec<f32>>, String> {
     let answers = find_object(reply)
         .ok_or_else(|| format!("expected a JSON object, got `{}`", excerpt(reply)))?;
-    let names = names(spec.outputs);
+    let names = feature_names(spec.outputs);
     (0..count)
         .map(|index| {
             let key = key(index);
@@ -197,25 +198,6 @@ fn type_name(feature: &Feature) -> &'static str {
         FeatureKind::Flag => "boolean",
         FeatureKind::Range { .. } | FeatureKind::Real => "number",
     }
-}
-
-/// Feature names, numbered if they are not unique, as with plain arrays.
-fn names(features: &[Feature]) -> Vec<String> {
-    let is_unique = |feature: &Feature| {
-        let same = features.iter().filter(|other| other.name == feature.name);
-        same.count() == 1
-    };
-    features
-        .iter()
-        .enumerate()
-        .map(|(index, feature)| {
-            if is_unique(feature) {
-                feature.name.to_owned()
-            } else {
-                format!("{}_{}", feature.name, index + 1)
-            }
-        })
-        .collect()
 }
 
 #[cfg(test)]

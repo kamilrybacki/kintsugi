@@ -85,7 +85,6 @@ impl Engine {
         TrainingStats {
             eval_loss: checkpoint.eval_loss,
             pass_rate: checkpoint.pass_rate,
-            latency: checkpoint.latency,
             samples: checkpoint.samples,
             dropped: self.dropped.load(Ordering::Relaxed),
             errors: self.progress.errors.load(Ordering::Relaxed),

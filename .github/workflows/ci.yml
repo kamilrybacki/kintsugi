@@ -13,17 +13,15 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        # Weights have to be identical on every platform, see `compile_from_scratch.rs`.
+        os: [ubuntu-latest, macos-latest, windows-latest]
         # Shadow mode does not exist without its feature, so one run cannot cover both.
-        include:
-          - name: default features
-            flags: ''
-          - name: all features
-            flags: --all-features
-    name: test (${{ matrix.name }})
+        flags: ['', --all-features]
+    name: test (${{ matrix.os }}, ${{ matrix.flags || 'default features' }})
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal --component clippy --component rustfmt && rustup default stable

@@ -1,3 +1,4 @@
+use proc_macro2::Span;
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
 use syn::{
@@ -5,39 +6,38 @@ use syn::{
     Signature, Token, Type, Visibility, bracketed,
 };
 
-use crate::acceptance::{self, Acceptance};
-
 /// Neurons in the hidden layer unless a spec asks for something else.
 const DEFAULT_HIDDEN: usize = 16;
 
 /// The arguments of `#[neural_fn(..)]`.
 pub(crate) struct Args {
     pub(crate) behavior: String,
-    pub(crate) acceptance: Acceptance,
     pub(crate) eval_suite: Vec<Path>,
+    pub(crate) always: Vec<Path>,
     pub(crate) hidden: usize,
 }
 
 impl Parse for Args {
     fn parse(input: ParseStream<'_>) -> Result<Self> {
-        let (mut behavior, mut acceptance, mut eval_suite, mut hidden) = (None, None, None, None);
+        let (mut behavior, mut eval_suite, mut always, mut hidden) = (None, None, None, None);
         while !input.is_empty() {
             let key: Ident = input.parse()?;
             input.parse::<Token![=]>()?;
             let repeated = match key.to_string().as_str() {
                 "behavior" => behavior.replace(parse_behavior(input)?).is_some(),
                 "acceptance" => {
-                    let text: LitStr = input.parse()?;
-                    let parsed = acceptance::parse(&text.value())
-                        .map_err(|message| Error::new(text.span(), message))?;
-                    acceptance.replace(parsed).is_some()
+                    return Err(Error::new(
+                        key.span(),
+                        "there is no acceptance threshold: all eval cases have to pass",
+                    ));
                 }
                 "eval_suite" => eval_suite.replace(parse_eval_suite(input)?).is_some(),
+                "always" => always.replace(parse_paths(input)?.1).is_some(),
                 "hidden" => hidden.replace(parse_hidden(input)?).is_some(),
                 _ => {
                     return Err(Error::new(
                         key.span(),
-                        "expected `behavior`, `acceptance`, `eval_suite` or `hidden`",
+                        "expected `behavior`, `eval_suite`, `always` or `hidden`",
                     ));
                 }
             };
@@ -54,8 +54,8 @@ impl Parse for Args {
         let missing = |name: &str| input.error(format!("missing argument `{name} = ..`"));
         Ok(Self {
             behavior: behavior.ok_or_else(|| missing("behavior"))?,
-            acceptance: acceptance.ok_or_else(|| missing("acceptance"))?,
             eval_suite: eval_suite.ok_or_else(|| missing("eval_suite"))?,
+            always: always.unwrap_or_default(),
             hidden: hidden.unwrap_or(DEFAULT_HIDDEN),
         })
     }
@@ -70,16 +70,21 @@ fn parse_behavior(input: ParseStream<'_>) -> Result<String> {
 }
 
 fn parse_eval_suite(input: ParseStream<'_>) -> Result<Vec<Path>> {
-    let content;
-    let brackets = bracketed!(content in input);
-    let suites = Punctuated::<Path, Token![,]>::parse_terminated(&content)?;
+    let (span, suites) = parse_paths(input)?;
     if suites.is_empty() {
         return Err(Error::new(
-            brackets.span.join(),
+            span,
             "at least one eval suite is required, otherwise nothing can be accepted",
         ));
     }
-    Ok(suites.into_iter().collect())
+    Ok(suites)
+}
+
+fn parse_paths(input: ParseStream<'_>) -> Result<(Span, Vec<Path>)> {
+    let content;
+    let brackets = bracketed!(content in input);
+    let paths = Punctuated::<Path, Token![,]>::parse_terminated(&content)?;
+    Ok((brackets.span.join(), paths.into_iter().collect()))
 }
 
 fn parse_hidden(input: ParseStream<'_>) -> Result<usize> {
@@ -159,12 +164,13 @@ mod tests {
     fn parses_the_documented_form() {
         let args: Args = parse_str(
             r#"behavior = "Is it urgent?",
-               acceptance = "Pass rate >= 0.98, latency < 100us",
-               eval_suite = [test_outages, suites::test_billing]"#,
+               eval_suite = [test_outages, suites::test_billing],
+               always = [laws::never_for_billing]"#,
         )
         .unwrap();
         assert_eq!(args.behavior, "Is it urgent?");
         assert_eq!(args.eval_suite.len(), 2);
+        assert_eq!(args.always.len(), 1);
         assert_eq!(args.hidden, 16);
 
         let declaration: Declaration =
@@ -175,7 +181,7 @@ mod tests {
 
     #[test]
     fn rejects_bad_arguments() {
-        let base = r#"behavior = "x", acceptance = "pass rate >= 1", eval_suite = [t]"#;
+        let base = r#"behavior = "x", eval_suite = [t]"#;
         for (text, hint) in [
             (String::new(), "missing argument `behavior"),
             (r#"behavior = " ""#.into(), "describe what"),
@@ -183,7 +189,10 @@ mod tests {
             (format!("{base}, hidden = 0"), "at least one neuron"),
             (format!("{base}, hidden = 4, hidden = 5"), "more than once"),
             (base.replace("[t]", "[]"), "at least one eval suite"),
-            (base.replace(">= 1", "> 1"), "as a minimum"),
+            (
+                format!("{base}, acceptance = \"0.9\""),
+                "all eval cases have to pass",
+            ),
         ] {
             let error = parse_str::<Args>(&text).err().unwrap().to_string();
             assert!(error.contains(hint), "{text:?} gave {error:?}");

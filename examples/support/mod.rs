@@ -1,5 +1,6 @@
 //! The neural function both examples share, declared the way an application would do it.
 
+use kintsugi::law::{Law, is};
 use kintsugi::{EvalCase, Feature, FeatureEncode, neural_fn};
 
 #[derive(Clone, Copy, Debug)]
@@ -32,8 +33,8 @@ impl FeatureEncode for TicketFeatures {
 
 #[neural_fn(
     behavior = "Determines whether a support ticket is an urgent infrastructure outage.",
-    acceptance = "Pass rate >= 0.98, latency < 100us",
-    eval_suite = [test_outages, test_billing]
+    eval_suite = [test_outages, test_billing],
+    always = [never_for_billing]
 )]
 pub(crate) fn is_urgent(input: TicketFeatures) -> bool;
 
@@ -49,6 +50,11 @@ fn ticket(
         mentions_outage,
         is_billing,
     }
+}
+
+/// Proven for every possible ticket before weights can be frozen.
+pub(crate) fn never_for_billing() -> Law<bool> {
+    Law::when(is("is_billing")).returns(false)
 }
 
 /// Outages are urgent if many users are affected or most requests fail.

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const PREAMBLE: &str = "# Records which weights each neural function is frozen to.\n\
                         # Generated; commit it together with `.seams/`.\n\n";
 
@@ -24,15 +24,22 @@ pub struct LockEntry {
     pub artifact: String,
     /// `[inputs, hidden, outputs]`
     pub shape: [usize; 3],
-    pub eval_loss: f32,
-    pub pass_rate: f32,
+    /// Labelled inputs the weights were trained on.
+    pub labels: usize,
+    /// Eval cases, all of which pass.
+    pub eval_cases: usize,
+    /// Laws, all of which are proven.
+    pub laws: usize,
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum LockfileError {
     #[error("malformed kintsugi.lock: {0}")]
     Malformed(#[from] toml::de::Error),
-    #[error("kintsugi.lock has version {0}, but this compiler only understands version {VERSION}")]
+    #[error(
+        "kintsugi.lock has version {0}, but only version {VERSION} is supported; \
+         delete it and freeze again"
+    )]
     UnsupportedVersion(u32),
 }
 
@@ -86,8 +93,9 @@ mod tests {
             spec_hash: spec_hash.into(),
             artifact: format!(".seams/artifacts/{spec_hash}.bin"),
             shape: [2, 8, 1],
-            eval_loss: 0.25,
-            pass_rate: 1.0,
+            labels: 100,
+            eval_cases: 14,
+            laws: 1,
         }
     }
 
@@ -115,8 +123,8 @@ mod tests {
     #[test]
     fn unknown_versions_are_refused() {
         assert!(matches!(
-            Lockfile::parse("version = 2"),
-            Err(LockfileError::UnsupportedVersion(2))
+            Lockfile::parse("version = 1"),
+            Err(LockfileError::UnsupportedVersion(1))
         ));
         assert!(matches!(
             Lockfile::parse("nonsense"),

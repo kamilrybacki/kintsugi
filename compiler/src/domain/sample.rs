@@ -95,6 +95,25 @@ fn encode_side(
         .collect()
 }
 
+/// Feature names, numbered if they are not unique, as with plain arrays.
+pub fn feature_names(features: &[Feature]) -> Vec<String> {
+    let is_unique = |feature: &Feature| {
+        let same = features.iter().filter(|other| other.name == feature.name);
+        same.count() == 1
+    };
+    features
+        .iter()
+        .enumerate()
+        .map(|(index, feature)| {
+            if is_unique(feature) {
+                feature.name.to_owned()
+            } else {
+                format!("{}_{}", feature.name, index + 1)
+            }
+        })
+        .collect()
+}
+
 /// Read access to feature values by name.
 #[derive(Clone, Copy, Debug)]
 pub struct FeatureRow<'a> {

@@ -28,8 +28,7 @@ impl Fnv1a {
 
 /// Content address of a [`FunctionSpec`](super::FunctionSpec).
 ///
-/// Changing the behavior text, acceptance criteria, signature, eval suite list or network size
-/// yields a new hash, so weights trained for an older spec are never picked up by a newer one.
+/// Changing the behavior text, signature, eval suites, laws or network size yields a new hash, so weights trained for an older spec are never picked up by a newer one.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SpecHash(u64);
 

@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use kintsugi::{FunctionSpec, WeightArtifact};
 
-use crate::domain::LockfileError;
+use crate::domain::{LabelSet, LabelsError, LockfileError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -11,21 +11,36 @@ pub enum StoreError {
     Io { path: PathBuf, source: io::Error },
     #[error(transparent)]
     Lockfile(#[from] LockfileError),
+    #[error("{}: {source}", path.display())]
+    Labels { path: PathBuf, source: LabelsError },
     #[error("{}: {reason}", path.display())]
     Corrupt { path: PathBuf, reason: String },
 }
 
-/// Keeps frozen weights where `#[neural_fn]` finds them at the next build.
+/// What frozen weights are based on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Provenance {
+    pub labels: usize,
+    pub eval_cases: usize,
+    pub laws: usize,
+}
+
+/// Keeps frozen weights where `#[neural_fn]` finds them at the next build, and labels where people
+/// can review them.
 pub trait ArtifactStore: Send + Sync + 'static {
-    /// Persists `weights` and records them, with their scores, as the frozen state of `spec`.
+    /// Persists `weights` and records them as the frozen state of `spec`.
     fn save(
         &self,
         spec: &FunctionSpec,
         weights: &WeightArtifact,
-        eval_loss: f32,
-        pass_rate: f32,
+        provenance: Provenance,
     ) -> Result<(), StoreError>;
 
     /// The weights frozen for exactly this spec, if there are any.
     fn load(&self, spec: &FunctionSpec) -> Result<Option<WeightArtifact>, StoreError>;
+
+    fn save_labels(&self, spec: &FunctionSpec, labels: &LabelSet) -> Result<(), StoreError>;
+
+    /// The labels recorded for this spec; empty if there are none.
+    fn load_labels(&self, spec: &FunctionSpec) -> Result<LabelSet, StoreError>;
 }

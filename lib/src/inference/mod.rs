@@ -2,7 +2,9 @@
 //! no allocation while inferring.
 
 mod format;
+mod math;
 mod mlp;
 
 pub use format::{FormatError, HEADER_LEN, Header};
+pub use math::{exp, ln_1p, sigmoid};
 pub use mlp::{Mlp, dot};

@@ -1,3 +1,4 @@
+use super::math::sigmoid;
 use crate::domain::{Activation, Shape, WeightArtifact};
 
 /// A two-layer perceptron borrowing its parameters:
@@ -95,11 +96,6 @@ pub fn dot(a: &[f32], b: &[f32]) -> f32 {
         }
     }
     lanes.iter().sum::<f32>() + tail
-}
-
-#[inline]
-fn sigmoid(x: f32) -> f32 {
-    1.0 / (1.0 + (-x).exp())
 }
 
 #[cfg(test)]

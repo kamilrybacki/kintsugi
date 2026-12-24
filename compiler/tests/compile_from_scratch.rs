@@ -1,12 +1,12 @@
 //! Compiles real networks with the real adapters; only the teacher is a mock.
 
-use std::time::Duration;
-
-use compiler::adapters::{FsArtifactStore, LocalEvalRunner, MockTeacher, SimpleMlpTrainer};
-use compiler::domain::EvalSuite;
+use compiler::adapters::{
+    BoundProver, FsArtifactStore, LocalEvalRunner, MockTeacher, SimpleMlpTrainer,
+};
+use compiler::domain::Task;
 use compiler::ports::{ArtifactStore, EvalRunner};
 use compiler::services::{CompilationConfig, CompilationService, CompileError};
-use kintsugi::domain::{Acceptance, Activation, Feature, FunctionSpec, RawCase, SpecHash};
+use kintsugi::domain::{Activation, Feature, FunctionSpec, RawCase, SpecHash};
 use pollster::block_on;
 
 /// The sign of `x * y`: XOR on a plane, which no linear model can represent.
@@ -15,7 +15,6 @@ const XOR: FunctionSpec = FunctionSpec {
     name: "xor",
     module: "compile_from_scratch",
     behavior: "True when exactly one of the two numbers is positive.",
-    acceptance: Acceptance::new(1.0, Some(Duration::from_millis(1))),
     inputs: &[Feature::real("x"), Feature::real("y")],
     outputs: &[Feature::flag("result")],
     activation: Activation::Sigmoid,
@@ -28,7 +27,7 @@ fn xor(x: f32, y: f32) -> bool {
 }
 
 /// A grid over all four quadrants, leaving out the ambiguous zone around the axes.
-fn xor_suite() -> EvalSuite {
+fn xor_task(spec: FunctionSpec) -> Task {
     let ticks = [-0.9, -0.6, -0.3, -0.1, 0.1, 0.3, 0.6, 0.9];
     let cases = ticks.iter().flat_map(|&x| {
         ticks.iter().map(move |&y| RawCase {
@@ -36,60 +35,78 @@ fn xor_suite() -> EvalSuite {
             expected: vec![f32::from(xor(x, y))],
         })
     });
-    EvalSuite::new(&XOR, cases).unwrap()
+    Task::new(spec, cases, []).unwrap()
 }
 
-fn service(
-    seed: u64,
-    root: &std::path::Path,
-) -> CompilationService<MockTeacher, SimpleMlpTrainer, LocalEvalRunner, FsArtifactStore> {
+type Service = CompilationService<
+    MockTeacher,
+    SimpleMlpTrainer,
+    LocalEvalRunner,
+    BoundProver,
+    FsArtifactStore,
+>;
+
+fn service(seed: u64, root: &std::path::Path) -> Service {
     CompilationService {
         teacher: MockTeacher::new(seed)
             .with_rule("xor", |row| xor(row.number("x"), row.number("y"))),
         trainer: SimpleMlpTrainer::default(),
         evaluator: LocalEvalRunner::default(),
+        prover: BoundProver::default(),
         store: FsArtifactStore::rooted_at(root),
-        config: CompilationConfig {
-            seed,
-            ..CompilationConfig::default()
-        },
+        config: CompilationConfig::default(),
     }
 }
 
 #[test]
 fn learns_xor_from_scratch() {
-    let suite = xor_suite();
+    let task = xor_task(XOR);
     // Several seeds, so that this does not merely document one lucky initialization.
     for seed in 0..5 {
         let dir = tempfile::tempdir().unwrap();
         let service = service(seed, dir.path());
-        let outcome = block_on(service.compile(&XOR, &suite))
-            .unwrap_or_else(|error| panic!("seed {seed}: {error}"));
-        assert_eq!(outcome.report.pass_rate(), 1.0);
+        let outcome =
+            block_on(service.compile(&task)).unwrap_or_else(|error| panic!("seed {seed}: {error}"));
 
         // What was stored is what was evaluated, and it survives the trip through the file.
         let stored = service.store.load(&XOR).unwrap().unwrap();
         assert_eq!(stored, outcome.weights);
-        let report = service.evaluator.evaluate(&XOR, &stored, &suite);
+        let report = service.evaluator.evaluate(&XOR, &stored, &task.suite);
         assert_eq!(report.failures, []);
     }
 }
 
+/// The promise behind recorded labels: same labels, same bytes, on every machine. This runs on
+/// Linux, macOS and Windows in CI, with different processors and math libraries.
 #[test]
-fn compilation_is_reproducible() {
-    let compile = || {
-        let dir = tempfile::tempdir().unwrap();
-        block_on(service(1, dir.path()).compile(&XOR, &xor_suite())).unwrap()
-    };
-    assert_eq!(compile().weights, compile().weights);
+fn weights_are_identical_on_every_platform() {
+    let dir = tempfile::tempdir().unwrap();
+    let outcome = block_on(service(1, dir.path()).compile(&xor_task(XOR))).unwrap();
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    // Bytes 40 to 48 of a weight file are the checksum of everything else.
+    assert_eq!(hex(&outcome.weights.to_bytes()[40..48]), "4f4edffde6e72c57");
+}
+
+#[test]
+fn compiling_again_needs_no_teacher() {
+    let dir = tempfile::tempdir().unwrap();
+    let task = xor_task(XOR);
+    let first = block_on(service(1, dir.path()).compile(&task)).unwrap();
+    std::fs::remove_dir_all(dir.path().join(".seams/artifacts")).unwrap();
+
+    let mut without_teacher = service(1, dir.path());
+    without_teacher.teacher = MockTeacher::new(0);
+    let again = block_on(without_teacher.compile(&task)).unwrap();
+    assert_eq!(again.weights.to_bytes(), first.weights.to_bytes());
 }
 
 #[test]
 fn a_network_that_cannot_represent_the_task_is_rejected() {
     let too_small = FunctionSpec { hidden: 1, ..XOR };
     let dir = tempfile::tempdir().unwrap();
-    let service = service(1, dir.path());
-    let error = block_on(service.compile(&too_small, &xor_suite())).unwrap_err();
-    assert!(matches!(error, CompileError::NotAccepted { rounds: 5, .. }));
+    let mut service = service(1, dir.path());
+    service.config.max_rounds = 2;
+    let error = block_on(service.compile(&xor_task(too_small))).unwrap_err();
+    assert!(matches!(error, CompileError::NotReady { rounds: 2, .. }));
     assert_eq!(service.store.load(&too_small).unwrap(), None);
 }

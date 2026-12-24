@@ -10,8 +10,8 @@ pub struct TrainingSession {
     pub first_moment: Vec<f32>,
     /// Running mean of the squared gradient, one per parameter.
     pub second_moment: Vec<f32>,
-    /// Optimizer updates applied so far.
-    pub updates: i32,
+    /// Decay rates of the two moments, each raised to the number of updates so far.
+    pub decay: [f32; 2],
     /// Source of mini-batch order.
     pub rng: Rng,
 }
@@ -23,7 +23,7 @@ impl TrainingSession {
             weights,
             first_moment: vec![0.0; params],
             second_moment: vec![0.0; params],
-            updates: 0,
+            decay: [1.0; 2],
             rng,
         }
     }

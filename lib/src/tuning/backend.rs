@@ -1,8 +1,8 @@
 use std::fmt;
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
 
-use crate::domain::{FunctionSpec, RawCase, WeightArtifact};
+use super::FreezeError;
+use crate::domain::{FunctionSpec, RawCase, RawLaw, WeightArtifact};
 
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
@@ -12,6 +12,8 @@ pub struct TuningTask {
     pub spec: FunctionSpec,
     /// Held-out cases to judge the network by; not to be trained on.
     pub eval_suite: Vec<RawCase>,
+    /// What has to be proven before weights can be frozen.
+    pub laws: Vec<RawLaw>,
 }
 
 /// Weights together with the scores measured for exactly these weights.
@@ -20,7 +22,6 @@ pub struct Checkpoint {
     pub weights: WeightArtifact,
     pub eval_loss: f32,
     pub pass_rate: f32,
-    pub latency: Duration,
     /// Live inputs learned from so far.
     pub samples: u64,
 }
@@ -31,13 +32,16 @@ pub trait Learner: Send {
     fn learn(&mut self, inputs: &[Vec<f32>]) -> Result<Checkpoint, BoxError>;
 }
 
-/// Trains and persists networks on behalf of shadow mode.
+/// Does the learning and freezing on behalf of shadow mode.
 pub trait TuningBackend: Send + Sync + 'static {
     /// Prepares learning and evaluates the network it starts from.
     fn start(&self, task: TuningTask) -> Result<(Checkpoint, Box<dyn Learner>), BoxError>;
 
-    /// Stores a checkpoint where `#[neural_fn]` finds it at the next build.
-    fn persist(&self, spec: &FunctionSpec, checkpoint: &Checkpoint) -> Result<(), BoxError>;
+    /// Trains the weights to ship from everything labelled so far, checks them against the eval
+    /// suite and the laws, and stores them where `#[neural_fn]` finds them at the next build.
+    ///
+    /// The result depends on the labels only, not on the order or the pace in which they arrived.
+    fn freeze(&self, task: &TuningTask) -> Result<WeightArtifact, FreezeError>;
 }
 
 static INSTALLED: OnceLock<Arc<dyn TuningBackend>> = OnceLock::new();

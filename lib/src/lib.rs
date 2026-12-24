@@ -4,8 +4,8 @@
 //! ```ignore
 //! #[neural_fn(
 //!     behavior = "Determines whether a support ticket is an urgent infrastructure outage.",
-//!     acceptance = "Pass rate >= 0.98, latency < 100us",
-//!     eval_suite = [test_outages, test_billing]
+//!     eval_suite = [test_outages, test_billing],
+//!     always = [never_for_billing],
 //! )]
 //! fn is_urgent(input: TicketFeatures) -> bool;
 //! ```
@@ -22,6 +22,7 @@ pub mod macro_support;
 #[cfg(feature = "online-tuning")]
 pub mod tuning;
 
-pub use domain::{Acceptance, EvalCase, Feature, FunctionSpec, SpecHash, WeightArtifact};
+pub use domain::law;
+pub use domain::{EvalCase, Feature, FunctionSpec, SpecHash, WeightArtifact};
 pub use encoding::{FeatureDecode, FeatureEncode};
 pub use macros::neural_fn;

@@ -26,7 +26,6 @@ fn suite() -> Vec<EvalCase<Load, bool>> { vec![EvalCase::new(Load(2.0), true)] }
 
 #[neural_fn(
     behavior = "Is the load above one?",
-    acceptance = "pass rate >= 1",
     eval_suite = [suite],
     hidden = 1
 )]

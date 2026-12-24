@@ -14,7 +14,7 @@ use compiler::adapters::MockTeacher;
 use compiler::domain::{FeatureRow, Rng};
 use support::{TicketFeatures, is_urgent, test_billing, test_outages};
 
-/// Keep tuning past mere acceptance. A small eval suite is passed long before the network agrees
+/// Keep tuning after the last eval case passes. A small eval suite is passed long before the network agrees
 /// with the teacher on tickets the suite does not cover.
 const TARGET_LOSS: f32 = 0.0005;
 const MAX_CALLS: usize = 20_000;
@@ -39,7 +39,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     compiler::install(MockTeacher::new(7).with_rule("is_urgent", teacher_rule))?;
 
     println!("Calling is_urgent::unfreeze().call(ticket) on live traffic:\n");
-    println!("samples  eval_loss  pass_rate  latency");
+    println!("samples  eval_loss  pass_rate");
     let mut traffic = Rng::seeded(42);
     let mut next_report = 0;
     for _ in 0..MAX_CALLS {
@@ -49,11 +49,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         let done = stats.pass_rate == 1.0 && stats.eval_loss <= TARGET_LOSS;
         if stats.samples >= next_report || done {
             println!(
-                "{:>7}  {:>9.4}  {:>8.1}%  {:?}",
+                "{:>7}  {:>9.4}  {:>8.1}%",
                 stats.samples,
                 stats.eval_loss,
-                stats.pass_rate * 100.0,
-                stats.latency
+                stats.pass_rate * 100.0
             );
             next_report = (stats.samples * 2).max(25);
         }
@@ -65,7 +64,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 
     is_urgent::freeze()?;
-    println!("\nFrozen to .seams/artifacts/ and recorded in kintsugi.lock.");
+    println!("\nAll eval cases pass and `never_for_billing` is proven. Frozen to .seams/.");
 
     println!("Calling is_urgent(ticket) with the frozen weights:\n");
     for case in test_outages().into_iter().chain(test_billing()) {

@@ -10,11 +10,17 @@ micro neural network that runs locally in nanoseconds.
 ```rust
 #[neural_fn(
     behavior = "Determines whether a support ticket is an urgent infrastructure outage.",
-    acceptance = "Pass rate >= 0.98, latency < 100us",
-    eval_suite = [test_outages, test_billing]
+    eval_suite = [test_outages, test_billing],
+    always = [never_for_billing]
 )]
 fn is_urgent(input: TicketFeatures) -> bool;
+
+fn never_for_billing() -> Law<bool> {
+    Law::when(is("is_billing")).returns(false)
+}
 ```
+
+Weights only ship if every eval case passes and every law is **proven** for all possible inputs.
 
 | Build                    | What exists                                                              |
 |--------------------------|--------------------------------------------------------------------------|
@@ -97,15 +103,23 @@ cargo test --workspace --all-features
 
 - **Broken weights do not compile.** Missing, corrupt or outdated weights are compile errors in a
   default build. Renaming, reordering or rescaling a feature counts as outdated.
-- **`freeze()` can refuse.** It returns an error while the acceptance criteria are not met.
+- **`freeze()` can refuse.** It trains from all labels collected so far. If an eval case fails or a
+  law cannot be proven, it returns an error and stores nothing.
+- **Same labels, same bytes.** Weights are a pure function of their labels. The order in which they
+  arrived does not matter, nor does the platform; CI checks Linux, macOS and Windows.
+- **Labels can be recorded** in `.seams/labels/`, one CSV line per input. Correct a line and compile
+  again to fix a mistake of the teacher. Ahead-of-time compilation records them by default. Shadow
+  mode only does so if you ask for it, because live inputs may not belong into a repository.
+- **Laws cover flags and bounded numbers.** They are for functions that return flags. Proofs take
+  microseconds for small inputs but get harder with every feature.
 - **`call()` does not wait for the teacher.** If the worker cannot keep up, inputs are dropped and
   counted in `TrainingStats::dropped`.
 - **Changing the cases of an eval suite does not invalidate weights**, because a macro only sees the
-  suite's name. Assert the cases against the frozen function in a unit test to catch that.
-- **A passed eval suite says little if the suite is small.** In the example, the network passes all
-  14 cases after about 60 tickets, but agrees with the teacher on only 97% of random tickets.
-- **Cargo unifies features.** If anything in the same build enables `kintsugi/online-tuning`, it is on
-  for everyone. Build production binaries on their own and check `cargo tree -e features`.
+  suite's name. The same goes for laws. Assert the cases against the frozen function in a unit test.
+- **A passed eval suite says little if the suite is small.** Laws and cases close to your thresholds
+  help.
+- **Cargo unifies features.** If anything in the same build enables `kintsugi/online-tuning`, it is
+  on for everyone. Build production binaries on their own and check `cargo tree -e features`.
 
 ## Not included
 

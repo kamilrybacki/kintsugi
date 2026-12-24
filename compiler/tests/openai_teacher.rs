@@ -9,13 +9,13 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use compiler::adapters::{
-    ApiKey, FsArtifactStore, LocalEvalRunner, OpenAiConfig, OpenAiTeacher, ReplyFormat,
-    SimpleMlpTrainer,
+    ApiKey, BoundProver, FsArtifactStore, LocalEvalRunner, OpenAiConfig, OpenAiTeacher,
+    ReplyFormat, SimpleMlpTrainer,
 };
-use compiler::domain::{Dataset, EvalSuite};
+use compiler::domain::{Dataset, Task};
 use compiler::ports::{TeacherError, TeacherProvider};
 use compiler::services::{CompilationConfig, CompilationService};
-use kintsugi::domain::{Acceptance, Activation, Feature, FunctionSpec, RawCase, SpecHash};
+use kintsugi::domain::{Activation, Feature, FunctionSpec, RawCase, SpecHash};
 use pollster::block_on;
 use serde_json::{Map, Value, json};
 
@@ -24,7 +24,6 @@ const XOR: FunctionSpec = FunctionSpec {
     name: "xor",
     module: "openai_teacher",
     behavior: "True when exactly one of the two numbers is positive.",
-    acceptance: Acceptance::new(1.0, None),
     inputs: &[Feature::real("x"), Feature::real("y")],
     outputs: &[Feature::flag("result")],
     activation: Activation::Sigmoid,
@@ -175,17 +174,17 @@ fn compiles_a_network_from_a_model_behind_http() {
             expected: vec![f32::from(xor(x.into(), y.into()))],
         })
     });
-    let suite = EvalSuite::new(&XOR, cases).unwrap();
+    let task = Task::new(XOR, cases, []).unwrap();
     let dir = tempfile::tempdir().unwrap();
     let service = CompilationService {
         teacher: OpenAiTeacher::new(server.config()),
         trainer: SimpleMlpTrainer::default(),
         evaluator: LocalEvalRunner::default(),
+        prover: BoundProver::default(),
         store: FsArtifactStore::rooted_at(dir.path()),
         config: CompilationConfig::default(),
     };
-    let outcome = block_on(service.compile(&XOR, &suite)).unwrap();
-    assert_eq!(outcome.report.pass_rate(), 1.0);
+    block_on(service.compile(&task)).unwrap();
 
     let usage = service.teacher.usage();
     assert_eq!(usage.requests, server.request_count() as u64);

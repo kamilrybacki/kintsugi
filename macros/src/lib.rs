@@ -1,6 +1,5 @@
 //! The `#[neural_fn]` attribute macro, re-exported as `kintsugi::neural_fn`.
 
-mod acceptance;
 mod args;
 mod expand;
 mod hash;
@@ -13,8 +12,8 @@ use syn::parse_macro_input;
 /// ```ignore
 /// #[neural_fn(
 ///     behavior = "Determines whether a support ticket is an urgent infrastructure outage.",
-///     acceptance = "Pass rate >= 0.98, latency < 100us",
 ///     eval_suite = [test_outages, test_billing],
+///     always = [never_for_billing], // optional: laws to prove
 ///     hidden = 16, // optional: neurons in the hidden layer
 /// )]
 /// fn is_urgent(input: TicketFeatures) -> bool;
@@ -22,6 +21,7 @@ use syn::parse_macro_input;
 ///
 /// - The input type implements `kintsugi::FeatureEncode`, the output type `kintsugi::FeatureDecode`.
 /// - An eval suite is a function `fn() -> Vec<kintsugi::EvalCase<Input, Output>>`.
+/// - A law is a function `fn() -> kintsugi::law::Law<Output>`.
 /// - The declaration has to be at module level.
 ///
 /// `is_urgent(ticket)` runs the frozen weights from `.seams/artifacts/`, embedded at compile time.

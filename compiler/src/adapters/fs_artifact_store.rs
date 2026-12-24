@@ -5,17 +5,20 @@ use std::sync::{Mutex, PoisonError};
 
 use kintsugi::{FunctionSpec, WeightArtifact};
 
-use crate::domain::{LockEntry, Lockfile};
-use crate::ports::{ArtifactStore, StoreError};
+use crate::domain::{LabelSet, LockEntry, Lockfile};
+use crate::ports::{ArtifactStore, Provenance, StoreError};
 
 /// Relative to the crate root. `#[neural_fn]` looks for weights in the same place.
 const ARTIFACT_DIR: &str = ".seams/artifacts";
+/// Relative to the crate root.
+const LABEL_DIR: &str = ".seams/labels";
 const LOCKFILE: &str = "kintsugi.lock";
 
 /// Serializes the read-modify-write of lockfiles within this process.
 static LOCKFILE_ACCESS: Mutex<()> = Mutex::new(());
 
-/// Stores weights as `.seams/artifacts/<spec hash>.bin` and records them in `kintsugi.lock`.
+/// Stores weights as `.seams/artifacts/<spec hash>.bin`, labels as `.seams/labels/<spec hash>.csv`,
+/// and records what is frozen in `kintsugi.lock`.
 #[derive(Clone, Debug, Default)]
 pub struct FsArtifactStore {
     root: Option<PathBuf>,
@@ -37,6 +40,11 @@ impl FsArtifactStore {
     fn root<'a>(&'a self, spec: &'a FunctionSpec) -> &'a Path {
         self.root.as_deref().unwrap_or(Path::new(spec.crate_root))
     }
+
+    fn label_path(&self, spec: &FunctionSpec) -> PathBuf {
+        self.root(spec)
+            .join(format!("{LABEL_DIR}/{}.csv", spec.hash))
+    }
 }
 
 impl ArtifactStore for FsArtifactStore {
@@ -44,8 +52,7 @@ impl ArtifactStore for FsArtifactStore {
         &self,
         spec: &FunctionSpec,
         weights: &WeightArtifact,
-        eval_loss: f32,
-        pass_rate: f32,
+        provenance: Provenance,
     ) -> Result<(), StoreError> {
         let root = self.root(spec);
         let artifact = relative_path(spec);
@@ -55,8 +62,9 @@ impl ArtifactStore for FsArtifactStore {
             spec_hash: spec.hash.to_string(),
             artifact: artifact.clone(),
             shape: [shape.inputs, shape.hidden, shape.outputs],
-            eval_loss,
-            pass_rate,
+            labels: provenance.labels,
+            eval_cases: provenance.eval_cases,
+            laws: provenance.laws,
         };
 
         let _guard = LOCKFILE_ACCESS
@@ -93,6 +101,20 @@ impl ArtifactStore for FsArtifactStore {
         }
         Ok(Some(weights))
     }
+
+    fn save_labels(&self, spec: &FunctionSpec, labels: &LabelSet) -> Result<(), StoreError> {
+        write_atomically(&self.label_path(spec), labels.to_csv(spec).as_bytes())
+    }
+
+    fn load_labels(&self, spec: &FunctionSpec) -> Result<LabelSet, StoreError> {
+        let path = self.label_path(spec);
+        match fs::read_to_string(&path) {
+            Ok(text) => LabelSet::from_csv(spec, &text)
+                .map_err(|source| StoreError::Labels { path, source }),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(LabelSet::default()),
+            Err(source) => Err(io_error(&path, source)),
+        }
+    }
 }
 
 fn relative_path(spec: &FunctionSpec) -> String {
@@ -125,6 +147,12 @@ mod tests {
     use crate::domain::SAMPLE_SPEC;
     use kintsugi::SpecHash;
 
+    const PROVENANCE: Provenance = Provenance {
+        labels: 10,
+        eval_cases: 2,
+        laws: 1,
+    };
+
     fn store() -> (tempfile::TempDir, FsArtifactStore) {
         let dir = tempfile::tempdir().unwrap();
         let store = FsArtifactStore::rooted_at(dir.path());
@@ -139,7 +167,7 @@ mod tests {
         weights.params[0] = 0.5;
 
         assert_eq!(store.load(&spec).unwrap(), None);
-        store.save(&spec, &weights, 0.25, 1.0).unwrap();
+        store.save(&spec, &weights, PROVENANCE).unwrap();
         assert_eq!(store.load(&spec).unwrap(), Some(weights));
 
         let lockfile = fs::read_to_string(dir.path().join(LOCKFILE)).unwrap();
@@ -156,7 +184,7 @@ mod tests {
         let (dir, store) = store();
         let spec = SAMPLE_SPEC;
         store
-            .save(&spec, &WeightArtifact::zeroed(&spec), 0.0, 1.0)
+            .save(&spec, &WeightArtifact::zeroed(&spec), PROVENANCE)
             .unwrap();
         let files = fs::read_dir(dir.path().join(ARTIFACT_DIR)).unwrap().count();
         assert_eq!(files, 1);
@@ -179,12 +207,28 @@ mod tests {
     }
 
     #[test]
+    fn labels_survive_the_trip_and_mistakes_name_the_file() {
+        let (dir, store) = store();
+        let spec = SAMPLE_SPEC;
+        assert!(store.load_labels(&spec).unwrap().is_empty());
+        let mut labels = LabelSet::default();
+        labels.insert(crate::domain::RawSample::new([0.1, 1.0], [0.0]));
+        store.save_labels(&spec, &labels).unwrap();
+        assert_eq!(store.load_labels(&spec).unwrap(), labels);
+
+        let path = dir.path().join(".seams/labels/0000000000000001.csv");
+        fs::write(path, "load,idle,=result\n1,2,3\n").unwrap();
+        let error = store.load_labels(&spec).unwrap_err().to_string();
+        assert!(error.contains("0000000000000001.csv: line 2"), "{error}");
+    }
+
+    #[test]
     fn a_broken_lockfile_is_not_overwritten() {
         let (dir, store) = store();
         let spec = SAMPLE_SPEC;
         let lock_path = dir.path().join(LOCKFILE);
         fs::write(&lock_path, "<<<<<<< HEAD").unwrap();
-        let result = store.save(&spec, &WeightArtifact::zeroed(&spec), 0.0, 1.0);
+        let result = store.save(&spec, &WeightArtifact::zeroed(&spec), PROVENANCE);
         assert!(matches!(result, Err(StoreError::Lockfile(_))));
         assert_eq!(fs::read_to_string(&lock_path).unwrap(), "<<<<<<< HEAD");
         assert_eq!(store.load(&spec).unwrap(), None);

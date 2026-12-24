@@ -22,15 +22,17 @@ pub(crate) fn expand(args: &Args, declaration: &Declaration) -> TokenStream {
 /// Not included: where the function lives, so that it can be moved around, and the features of its
 /// types, which a macro cannot see. The weight file has a separate fingerprint for those.
 fn spec_hash(args: &Args, declaration: &Declaration) -> u64 {
-    let eval_suite: Vec<_> = args.eval_suite.iter().map(source_text).collect();
+    let list = |paths: &[syn::Path]| {
+        let paths: Vec<_> = paths.iter().map(source_text).collect();
+        paths.join(",")
+    };
     hash(&[
         &declaration.name.unraw().to_string(),
         &source_text(&declaration.input),
         &source_text(&declaration.output),
         &args.behavior,
-        &args.acceptance.min_pass_rate.to_string(),
-        &format!("{:?}", args.acceptance.max_latency_ns),
-        &eval_suite.join(","),
+        &list(&args.eval_suite),
+        &list(&args.always),
         &args.hidden.to_string(),
     ])
 }
@@ -59,8 +61,8 @@ fn generate(
     let Args {
         behavior,
         eval_suite,
+        always,
         hidden,
-        ..
     } = args;
     let hash = spec_hash(args, declaration);
     let plain_name = name.unraw().to_string();
@@ -68,11 +70,7 @@ fn generate(
     let handle_type = format_ident!("__kintsugi_{}_handle", plain_name);
     let suite_type = quote!(&'static [::kintsugi::domain::EvalSuiteFn<#input, #output>]);
 
-    let min_pass_rate = args.acceptance.min_pass_rate;
-    let max_latency = match args.acceptance.max_latency_ns {
-        Some(ns) => quote!(::core::option::Option::Some(::core::time::Duration::from_nanos(#ns))),
-        None => quote!(::core::option::Option::None),
-    };
+    let law_type = quote!(&'static [::kintsugi::domain::LawFn<#output>]);
 
     let embedded = quote!(::core::include_bytes!(::core::concat!(
         ::core::env!("CARGO_MANIFEST_DIR"),
@@ -106,7 +104,7 @@ fn generate(
         let message = format!(
             "`{plain_name}` has no frozen weights (looked for `{}`). \
              Build with the `online-tuning` feature of `kintsugi`, call `{plain_name}::unfreeze()` \
-             until the acceptance criteria are met, then `{plain_name}::freeze()`.",
+             until it passes all eval cases, then `{plain_name}::freeze()`.",
             artifact.trim_start_matches('/'),
         );
         quote!({ ::core::compile_error!(#message) })
@@ -122,8 +120,9 @@ fn generate(
             )
         }
 
-        // Keeps the eval suite type-checked in builds that have no other use for it.
+        // Keeps eval suites and laws type-checked in builds that have no other use for them.
         const _: #suite_type = &[#(#eval_suite),*];
+        const _: #law_type = &[#(#always),*];
 
         ::kintsugi::__if_online_tuning! {
             {
@@ -136,7 +135,6 @@ fn generate(
                         name: #plain_name,
                         module: ::core::module_path!(),
                         behavior: #behavior,
-                        acceptance: ::kintsugi::Acceptance::new(#min_pass_rate, #max_latency),
                         inputs: <#input as ::kintsugi::FeatureEncode>::FEATURES,
                         outputs: <#output as ::kintsugi::FeatureEncode>::FEATURES,
                         activation: <#output as ::kintsugi::FeatureDecode>::ACTIVATION,
@@ -145,6 +143,7 @@ fn generate(
                     }
                     .validated(),
                     &[#(#eval_suite),*],
+                    &[#(#always),*],
                     #baked,
                 );
 
@@ -176,7 +175,7 @@ mod tests {
         spec_hash(&parse_str(args).unwrap(), &parse_str(declaration).unwrap())
     }
 
-    const ARGS: &str = r#"behavior = "b", acceptance = "pass rate >= 0.9", eval_suite = [t]"#;
+    const ARGS: &str = r#"behavior = "b", eval_suite = [t]"#;
     const DECLARATION: &str = "fn f(x: Vec<A>) -> bool;";
 
     #[test]
@@ -184,7 +183,6 @@ mod tests {
         let base = hash_of(ARGS, DECLARATION);
         let same = [
             hash_of(ARGS, "/// Docs.\npub fn f(y: Vec < A >) -> bool;"),
-            hash_of(&ARGS.replace("0.9\"", "90%\""), DECLARATION),
             hash_of(&format!("{ARGS}, hidden = 16"), DECLARATION),
         ];
         assert!(same.iter().all(|other| *other == base));
@@ -198,8 +196,7 @@ mod tests {
             hash_of(ARGS, "fn f(x: Vec<B>) -> bool;"),
             hash_of(ARGS, "fn f(x: Vec<A>) -> f32;"),
             hash_of(&ARGS.replace("\"b\"", "\"c\""), DECLARATION),
-            hash_of(&ARGS.replace("0.9", "0.8"), DECLARATION),
-            hash_of(&ARGS.replace("0.9", "0.9, latency < 1ms"), DECLARATION),
+            hash_of(&format!("{ARGS}, always = [l]"), DECLARATION),
             hash_of(&ARGS.replace("[t]", "[t, u]"), DECLARATION),
             hash_of(&format!("{ARGS}, hidden = 8"), DECLARATION),
         ];

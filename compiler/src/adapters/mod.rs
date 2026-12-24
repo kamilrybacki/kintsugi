@@ -1,5 +1,6 @@
 //! Implementations of the ports.
 
+mod bound_prover;
 mod fs_artifact_store;
 mod local_eval_runner;
 mod mock_teacher;
@@ -7,6 +8,7 @@ mod mock_teacher;
 mod openai;
 mod simple_mlp_trainer;
 
+pub use bound_prover::BoundProver;
 pub use fs_artifact_store::FsArtifactStore;
 pub use local_eval_runner::LocalEvalRunner;
 pub use mock_teacher::MockTeacher;

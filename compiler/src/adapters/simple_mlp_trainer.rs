@@ -115,9 +115,10 @@ impl SimpleMlpTrainer {
             return Err(TrainError::Diverged);
         }
 
-        session.updates = session.updates.saturating_add(1);
-        let correction_1 = 1.0 - BETA_1.powi(session.updates);
-        let correction_2 = 1.0 - BETA_2.powi(session.updates);
+        // Not `powi`, whose result may differ between platforms.
+        session.decay[0] *= BETA_1;
+        session.decay[1] *= BETA_2;
+        let [correction_1, correction_2] = session.decay.map(|decay| 1.0 - decay);
         for (((param, &gradient), m), v) in session
             .weights
             .params
@@ -234,7 +235,7 @@ impl<'a> Layers<'a> {
 mod tests {
     use super::*;
     use crate::domain::RawSample;
-    use kintsugi::domain::{Acceptance, Activation, Feature, SpecHash};
+    use kintsugi::domain::{Activation, Feature, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::real("a"), Feature::real("b"), Feature::real("c")];
     const FLAGS: &[Feature] = &[Feature::flag("x"), Feature::flag("y")];
@@ -246,7 +247,6 @@ mod tests {
             name: "f",
             module: "tests",
             behavior: "",
-            acceptance: Acceptance::new(1.0, None),
             inputs: INPUTS,
             outputs,
             activation,

@@ -16,13 +16,13 @@ use std::error::Error;
 use std::process::ExitCode;
 
 use compiler::adapters::{
-    FsArtifactStore, LocalEvalRunner, OpenAiConfig, OpenAiTeacher, SimpleMlpTrainer,
+    BoundProver, FsArtifactStore, LocalEvalRunner, OpenAiConfig, OpenAiTeacher, SimpleMlpTrainer,
 };
-use compiler::domain::{EvalSuite, FeatureRow};
+use compiler::domain::{FeatureRow, Task};
 use compiler::services::{CompilationConfig, CompilationService, CompileError};
 use kintsugi::neural_fn;
 use pollster::block_on;
-use support::{TicketFeatures, test_billing, test_outages};
+use support::{TicketFeatures, never_for_billing, test_billing, test_outages};
 
 // More explicit than `support::is_urgent`: the description is all the model has to go by, so
 // whatever the eval suite expects has to follow from it.
@@ -31,8 +31,8 @@ use support::{TicketFeatures, test_billing, test_outages};
                 Billing tickets are never urgent. Any other ticket is urgent if more than 40% of \
                 requests fail (error_rate is in percent), or if it mentions an outage and affects \
                 more than 2500 users.",
-    acceptance = "Pass rate >= 0.98, latency < 100us",
-    eval_suite = [test_outages, test_billing]
+    eval_suite = [test_outages, test_billing],
+    always = [never_for_billing]
 )]
 fn needs_on_call(ticket: TicketFeatures) -> bool;
 
@@ -53,6 +53,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         teacher: OpenAiTeacher::new(config),
         trainer: SimpleMlpTrainer::default(),
         evaluator: LocalEvalRunner::default(),
+        prover: BoundProver::default(),
         store: FsArtifactStore::new(),
         config: CompilationConfig {
             initial_samples: 500,
@@ -61,25 +62,24 @@ fn run() -> Result<(), Box<dyn Error>> {
         },
     };
 
-    let declared = needs_on_call::unfreeze();
-    let suite = EvalSuite::new(declared.spec(), declared.eval_suite())?;
-    let result = block_on(service.compile(declared.spec(), &suite));
+    let declared = needs_on_call::unfreeze().task();
+    let task = Task::new(declared.spec, declared.eval_suite, declared.laws)?;
+    let result = block_on(service.compile(&task));
     println!("{:?}", service.teacher.usage());
 
     match result {
         Ok(outcome) => {
             println!(
-                "Accepted after {} round(s) with a pass rate of {}. Stored in .seams/.",
-                outcome.rounds,
-                outcome.report.pass_rate()
+                "Ready after {} round(s) with {} labels. Everything is in .seams/.",
+                outcome.rounds, outcome.labels
             );
             Ok(())
         }
         Err(error) => {
-            if let CompileError::NotAccepted { report, .. } = &error {
+            if let CompileError::NotReady { shortcomings, .. } = &error {
                 println!("Eval cases on which teacher and eval suite seem to disagree:");
-                for failure in &report.failures {
-                    let row = FeatureRow::new(declared.spec().inputs, &failure.input);
+                for failure in &shortcomings.report.failures {
+                    let row = FeatureRow::new(task.spec.inputs, &failure.input);
                     println!(
                         "  expected {}, got {:.2} for {row}",
                         failure.expected[0], failure.actual[0]
