@@ -539,7 +539,8 @@ cargo kintsugi freeze needs_attention</code></pre></div>
 <p>Without a function name, a command goes through all of them.</p>
 <h2 id="cli-in-ci">In CI</h2>
 <div class="code"><button type="button">Copy</button><pre><code>cargo kintsugi check</code></pre></div>
-<p>It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if an eval case or a law no longer holds.</p>
+<p>It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if the labels are missing, or if an eval case or a law no longer holds.</p>
+<p>If your labels can't be in the repository, <code>--without-labels</code> checks only the cases and laws.</p>
 <h2 id="cli-in-scripts">In scripts</h2>
 <p>With <code>--json</code>, stdout is a single object. The exit code is 0 if everything is fine, 1 if a function isn't, and 2 if the command was wrong.</p>
 <div class="turn"><a href="#quickstart">Back: Quickstart</a><a href="#how-it-works">Next: How it works</a></div>
@@ -1330,7 +1331,31 @@ cargo build --release --target wasm32-unknown-unknown</code></pre></div>
 <li>A rule that fits into a few lines stays code.</li>
 <li>Networks don't decide about people's money, health, access or jobs.</li>
 </ul>
-<p>CI runs the steps of the <code>kintsugi</code> skill in an empty project. How well a particular agent follows it hasn't been measured. The repository has <a href="https://github.com/kamilrybacki/kintsugi/tree/main/plugins/kintsugi/evals">test cases</a> for that, which you can run with <code>claude plugin eval</code>.</p>
+<h2 id="agents-how-well-it-works">How well it works</h2>
+<p>CI runs the steps of the <code>kintsugi</code> skill in an empty project. The repository also has three <a href="https://github.com/kamilrybacki/kintsugi/tree/main/plugins/kintsugi/evals">test cases</a> for agents. On 25 December 2026, a Claude agent went through each of them once:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Task</th>
+<th>What the agent did</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Replace a model call, given 420 decisions by operators</td>
+<td data-l="What the agent did">trained on the first three weeks, then differed from the operators in 1 of the 105 decisions of the last week</td>
+</tr>
+<tr>
+<td>Summarise incident reports and name the culprit</td>
+<td data-l="What the agent did">declined to use a network for it, and gave the reasons</td>
+</tr>
+<tr>
+<td>Review a pull request that weakens a function</td>
+<td data-l="What the agent did">found the dropped law and the changed eval case</td>
+</tr>
+</tbody>
+</table>
+<p>The decisions in the first task are made up. The pull request in the third has been rewritten since, because its weights didn't belong to its code. One run each doesn't tell you how reliable an agent is. With <code>claude plugin eval</code> you can repeat them with yours.</p>
 <h2 id="agents-read-the-documentation-as-markdown">Read the documentation as Markdown</h2>
 <p><a href="llms.txt">llms.txt</a> lists every page of this website as a Markdown file, and <a href="llms-full.txt">llms-full.txt</a> has all of them in one.</p>
 <h2 id="agents-tell-agents-about-your-functions">Tell agents about your functions</h2>

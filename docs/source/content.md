@@ -171,7 +171,9 @@ Without a function name, a command goes through all of them.
 cargo kintsugi check
 ```
 
-It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if an eval case or a law no longer holds.
+It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if the labels are missing, or if an eval case or a law no longer holds.
+
+If your labels can't be in the repository, `--without-labels` checks only the cases and laws.
 
 ## In scripts
 
@@ -655,7 +657,17 @@ npx skills add kamilrybacki/kintsugi
 - A rule that fits into a few lines stays code.
 - Networks don't decide about people's money, health, access or jobs.
 
-CI runs the steps of the `kintsugi` skill in an empty project. How well a particular agent follows it hasn't been measured. The repository has [test cases](https://github.com/kamilrybacki/kintsugi/tree/main/plugins/kintsugi/evals) for that, which you can run with `claude plugin eval`.
+## How well it works
+
+CI runs the steps of the `kintsugi` skill in an empty project. The repository also has three [test cases](https://github.com/kamilrybacki/kintsugi/tree/main/plugins/kintsugi/evals) for agents. On 25 December 2026, a Claude agent went through each of them once:
+
+| Task | What the agent did |
+|---|---|
+| Replace a model call, given 420 decisions by operators | trained on the first three weeks, then differed from the operators in 1 of the 105 decisions of the last week |
+| Summarise incident reports and name the culprit | declined to use a network for it, and gave the reasons |
+| Review a pull request that weakens a function | found the dropped law and the changed eval case |
+
+The decisions in the first task are made up. The pull request in the third has been rewritten since, because its weights didn't belong to its code. One run each doesn't tell you how reliable an agent is. With `claude plugin eval` you can repeat them with yours.
 
 ## Read the documentation as Markdown
 

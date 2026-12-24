@@ -93,7 +93,9 @@ Without a function name, a command goes through all of them.
 cargo kintsugi check
 ```
 
-It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if an eval case or a law no longer holds.
+It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if the labels are missing, or if an eval case or a law no longer holds.
+
+If your labels can't be in the repository, `--without-labels` checks only the cases and laws.
 
 ## In scripts
 
