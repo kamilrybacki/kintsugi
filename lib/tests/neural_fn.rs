@@ -70,6 +70,8 @@ impl Instant {
             eval_loss: 1.0 - pass_rate,
             pass_rate,
             samples,
+            agreement: None,
+            frozen: None,
         }
     }
 }

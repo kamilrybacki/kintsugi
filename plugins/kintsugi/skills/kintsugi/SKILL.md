@@ -77,4 +77,4 @@ Tell the user where the labels came from, how many there are, which laws are pro
 | Cases inside a suite, or the content of a law | The build doesn't notice. Run `cargo kintsugi check`, then `freeze` if it fails |
 | A wrong label | Put the row with the right answer into a CSV, `label` it, `freeze` |
 
-`cargo kintsugi status --json` lists every function with its inputs, labels, state and next step. `cargo kintsugi call <function> <values>` tries one input.
+`cargo kintsugi status --json` lists every function with its inputs, labels, state and next step. `cargo kintsugi call <function> <values>` tries one input. If a program runs in shadow mode with `record_progress`, `cargo kintsugi watch --json` tells how its learning is going.

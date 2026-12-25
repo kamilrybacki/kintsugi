@@ -83,6 +83,7 @@ my_package::health::needs_attention: frozen
 | `freeze [function]` | trains, proves the laws and stores the weights |
 | `check [function]` | fails unless labels, cases, laws and weights fit together, changes nothing |
 | `prove [function]` | has [Lean](lean.md) confirm the laws |
+| `watch` | draws how [shadow mode](shadow-mode.md#watch-it-learn) is going, live |
 | `call <function> <values>` | tries one input: `call needs_attention 50 400 false` |
 
 Without a function name, a command goes through all of them.

@@ -65,5 +65,6 @@ These exist only with `online-tuning`.
 | `.seams/labels/<hash>.csv` | labels, if you record them |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](https://kamilrybacki.github.io/kintsugi/md/lean.md), if you save them |
 | `kintsugi.lock` | which weights each function uses |
+| `.seams/live/<hash>.csv` | scores for `watch`, ignored by Git |
 
-Commit all of them. They live next to the `Cargo.toml` of the crate that declares the function.
+Commit all of them but the last. They live next to the `Cargo.toml` of the crate that declares the function.

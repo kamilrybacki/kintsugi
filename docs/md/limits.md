@@ -8,6 +8,8 @@ Kintsugi is a proof of concept. You're most likely to run into these.
 
 **A small suite is easy to pass.** The network on the start page passes all six cases after 40 tickets and still gets 5% of random ones wrong. Add cases close to your thresholds, where it's most likely to slip.
 
+**The network in shadow mode forgets.** It practises on the latest 4,096 inputs. If one kind stops coming in, it gets worse at that kind. Frozen weights don't have this problem as long as your eval cases cover it. See [shadow mode](shadow-mode.md#watch-it-learn).
+
 **Label quality is unmeasured.** Language models make mistakes, and nobody has benchmarked them for this yet.
 
 **Declarations need module level.** `#[neural_fn]` doesn't work inside another function.

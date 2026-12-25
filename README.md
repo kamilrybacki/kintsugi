@@ -72,6 +72,10 @@ git clone https://github.com/kamilrybacki/kintsugi && cd kintsugi
 # Answers tickets, learns from them at the same time, then freezes the weights
 cargo run --release --example shadow_tuning --features online-tuning
 
+# Learns for half a minute and swaps in better weights by itself. Add `-- watch` in a second
+# terminal to see it live
+cargo run --release --example live_learning --features cli
+
 # The same function in a build without any training code
 cargo run --release --example production --features frozen
 ```
@@ -97,7 +101,7 @@ cargo kintsugi check                           # for CI: does everything still f
 The answers can come from people, from decisions you already have, or from a
 [language model](https://kamilrybacki.github.io/kintsugi/#teachers) behind any server that speaks OpenAI's chat
 API. In [shadow mode](https://kamilrybacki.github.io/kintsugi/#shadow-mode) a function learns from live traffic
-instead.
+instead, and `cargo kintsugi watch` draws how that is going.
 
 ## How it works
 

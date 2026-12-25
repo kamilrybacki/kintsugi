@@ -537,6 +537,10 @@ cargo kintsugi freeze needs_attention</code></pre></div>
 <td data-l="What it does">has <a href="#lean">Lean</a> confirm the laws</td>
 </tr>
 <tr>
+<td><code>watch</code></td>
+<td data-l="What it does">draws how <a href="#shadow-mode-watch-it-learn">shadow mode</a> is going, live</td>
+</tr>
+<tr>
 <td><code>call &lt;function&gt; &lt;values&gt;</code></td>
 <td data-l="What it does">tries one input: <code>call needs_attention 50 400 false</code></td>
 </tr>
@@ -772,6 +776,10 @@ cargo kintsugi freeze needs_attention</code></pre></div>
 </thead>
 <tbody>
 <tr>
+<td><code>agreement</code></td>
+<td data-l="Meaning">Share of the last 500 live inputs it answered like the teacher, before learning from them</td>
+</tr>
+<tr>
 <td><code>eval_loss</code></td>
 <td data-l="Meaning">Mean loss over the eval suite</td>
 </tr>
@@ -793,8 +801,52 @@ cargo kintsugi freeze needs_attention</code></pre></div>
 </tr>
 </tbody>
 </table>
+<p>Look at <code>agreement</code> and <code>eval_loss</code> together. The eval suite never changes, so its loss can't tell you that your traffic has. Agreement can, but it only knows what came in lately.</p>
 <h2 id="shadow-mode-freeze-while-running">Freeze while running</h2>
 <p>After <code>freeze()</code>, the plain <code>is_urgent(ticket)</code> in the same process uses the frozen weights. Tuning carries on, but the plain function won't change until you freeze again. Next time you start shadow mode, it continues from the frozen weights.</p>
+<h2 id="shadow-mode-let-it-freeze-by-itself">Let it freeze by itself</h2>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::services::OnlineTuningConfig;
+
+compiler::install_with(
+    teacher,
+    OnlineTuningConfig {
+        freeze_every: Some(1_000),
+        record_progress: true,
+        ..OnlineTuningConfig::default()
+    },
+)?;</code></pre></div>
+<p>After every 1,000 new labels it trains fresh weights and sets aside up to 500 of the newest labels as a test. The new weights go in if they pass every eval case, keep every law and get more of that test right than the weights in use. Otherwise the old ones stay.</p>
+<p>This happens on the function's worker thread. Your calls don't wait, but learning does, and new inputs queue up meanwhile.</p>
+<p>Weights are still written next to your <code>Cargo.toml</code>, so use this where the source code is. A program that restarts there picks up the last frozen weights without a rebuild.</p>
+<h2 id="shadow-mode-watch-it-learn">Watch it learn</h2>
+<p><code>record_progress</code> makes the program write its scores, but no inputs, to <code>.seams/live/</code>. Git ignores that folder. With the <a href="#cli">command line</a> set up, this draws them live in a second terminal:</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo kintsugi watch</code></pre></div>
+<p>This is <a href="https://github.com/kamilrybacki/kintsugi/blob/main/examples/live_learning.rs"><code>examples/live_learning.rs</code></a> at the end of a run. It gets 5,000 tickets of all kinds and then 10,000 that are borderline:</p>
+<div class="code"><button type="button">Copy</button><pre><code>is_urgent: 14965 live inputs, 85.7% of eval cases pass
+
+  agreement with the teacher, last 500: 99.0%
+    100%   ▄▆▆▆▆▆████▆▅▇█▇▆▆▇▁ ▅▄▂▂▅▃▄▆▃▄▆▆▅▆███▆▅▄▅▅▅▆▆▇▆▆▆▃▇▇▅▅▆▅▆▄
+          ▅██████████████████████████████████████████████████████████
+         ▂███████████████████████████████████████████████████████████
+         ████████████████████████████████████████████████████████████
+     90% ████████████████████████████████████████████████████████████
+
+  eval loss: 18.9896
+   18.99                                                      ▃▄▅▅▆▇█
+                                                       ▁▄▅▆▇▇▇███████
+                                                      ▅██████████████
+                                                  ▂▅▆████████████████
+       0                                      ▃▅▆████████████████████
+         0                                                      14965
+
+  after 11000: kept the frozen weights: 99.2% right on the newest 500, new ones 98.8%
+  after 12000: froze new weights: 100.0% right on the newest 500, before 99.4%
+  after 13000: kept the frozen weights: 99.8% right on the newest 500, new ones 98.4%
+  after 14000: kept the frozen weights: 99.6% right on the newest 500, new ones 99.4%</code></pre></div>
+<p>Around ticket 9,000 the learning network starts to forget the ordinary tickets, because it only practises on the latest 4,096. Agreement stays at 99% since no ordinary tickets come in, but the loss shoots up. The frozen weights are fine: they're trained on all remembered labels and have to pass every eval case.</p>
+<h2 id="shadow-mode-limit-the-memory">Limit the memory</h2>
+<p><code>label_capacity</code> sets how many live labels a function remembers, 20,000 by default. The oldest go first. Labels from <code>.seams/labels/</code> always stay. <code>replay_capacity</code> is the number the learning network practises on.</p>
+<p>If your teacher changes its mind, old labels hold new weights back until they're forgotten. A lower <code>label_capacity</code> gets you there sooner.</p>
 <h2 id="shadow-mode-record-the-labels">Record the labels</h2>
 <div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::services::OnlineTuningConfig;
 
@@ -1822,9 +1874,13 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <td><code>kintsugi.lock</code></td>
 <td data-l="Contents">which weights each function uses</td>
 </tr>
+<tr>
+<td><code>.seams/live/&lt;hash&gt;.csv</code></td>
+<td data-l="Contents">scores for <code>watch</code>, ignored by Git</td>
+</tr>
 </tbody>
 </table>
-<p>Commit all of them. They live next to the <code>Cargo.toml</code> of the crate that declares the function.</p>
+<p>Commit all of them but the last. They live next to the <code>Cargo.toml</code> of the crate that declares the function.</p>
 <div class="turn"><a href="#agents">Back: Coding agents</a><a href="#limits">Next: Limits</a></div>
 </article>
 <article id="page-limits" data-page="limits" hidden>
@@ -1833,6 +1889,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <p><strong>Text needs preparation.</strong> Features are numbers and flags. For short texts you can <a href="#advanced-read-short-texts">hash the words</a>. Anything longer needs an embedding.</p>
 <p><strong>Editing a suite or a law doesn't invalidate weights.</strong> Kintsugi only tracks their names. Add the unit test from the <a href="#quickstart">quickstart</a> or <a href="#advanced-catch-stale-weights-in-ci">rebuild the weights in CI</a> and you'll notice.</p>
 <p><strong>A small suite is easy to pass.</strong> The network on the start page passes all six cases after 40 tickets and still gets 5% of random ones wrong. Add cases close to your thresholds, where it's most likely to slip.</p>
+<p><strong>The network in shadow mode forgets.</strong> It practises on the latest 4,096 inputs. If one kind stops coming in, it gets worse at that kind. Frozen weights don't have this problem as long as your eval cases cover it. See <a href="#shadow-mode-watch-it-learn">shadow mode</a>.</p>
 <p><strong>Label quality is unmeasured.</strong> Language models make mistakes, and nobody has benchmarked them for this yet.</p>
 <p><strong>Declarations need module level.</strong> <code>#[neural_fn]</code> doesn't work inside another function.</p>
 <p><strong>It's not on crates.io.</strong> The <code>kintsugi</code> crate there is an unrelated project, so use the Git dependency.</p>

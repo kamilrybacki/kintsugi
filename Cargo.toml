@@ -14,6 +14,8 @@ publish.workspace = true
 
 [features]
 online-tuning = ["kintsugi/online-tuning", "compiler/online-tuning", "dep:compiler"]
+# The command line, see `examples/live_learning.rs`.
+cli = ["online-tuning", "compiler/cli"]
 # A language model as teacher, see `examples/llm_teacher.rs`.
 openai = ["online-tuning", "compiler/openai", "dep:pollster"]
 # Allows building examples that need weights frozen by `shadow_tuning`.
@@ -27,6 +29,10 @@ pollster = { version = "1", optional = true }
 [[example]]
 name = "shadow_tuning"
 required-features = ["online-tuning"]
+
+[[example]]
+name = "live_learning"
+required-features = ["cli"]
 
 [[example]]
 name = "llm_teacher"

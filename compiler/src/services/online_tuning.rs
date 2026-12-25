@@ -1,15 +1,23 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use kintsugi::domain::RawCase;
 use kintsugi::tuning::{BoxError, Checkpoint, FreezeError, Learner, TuningBackend, TuningTask};
 use kintsugi::{SpecHash, WeightArtifact};
 use pollster::block_on;
 
 use super::building::{BuildConfig, BuildError, Builder};
-use crate::domain::{LabelSet, ReplayBuffer, Rng, Task, TrainingSession};
-use crate::ports::{
-    ArtifactStore, EvalRunner, LawProver, ModelTrainer, Provenance, TeacherProvider,
+use crate::domain::{
+    EvalSuite, History, LabelSet, Progress, RawSample, ReplayBuffer, Rng, Task, TrainingSession,
 };
+use crate::ports::{
+    ArtifactStore, EvalRunner, LawProver, ModelTrainer, Provenance, TeacherProvider, Verdict,
+};
+
+/// Live inputs that count for the agreement with the teacher.
+const RECENT: usize = 500;
+/// Most live inputs two sets of weights are compared on.
+const MAX_HELD_OUT: usize = 500;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OnlineTuningConfig {
@@ -20,6 +28,19 @@ pub struct OnlineTuningConfig {
     ///
     /// Off by default: live inputs may contain things that do not belong into a repository.
     pub record_labels: bool,
+    /// Live labels to remember for freezing. The oldest ones are forgotten first. Labels from
+    /// `.seams/labels/` don't count and are never forgotten.
+    ///
+    /// More labels take more memory and make freezing slower.
+    pub label_capacity: usize,
+    /// Try to freeze whenever this many new labels have come in, starting with the first ones.
+    ///
+    /// New weights replace the old ones only if they pass every eval case, keep every law and agree
+    /// with the teacher more often on the newest labels, which they were not trained on. From then
+    /// on they answer calls of the plain function.
+    pub freeze_every: Option<usize>,
+    /// Write scores to `.seams/live/` for `cargo kintsugi watch`. They don't contain any inputs.
+    pub record_progress: bool,
     pub build: BuildConfig,
 }
 
@@ -28,6 +49,9 @@ impl Default for OnlineTuningConfig {
         Self {
             replay_capacity: 4096,
             record_labels: false,
+            label_capacity: 20_000,
+            freeze_every: None,
+            record_progress: false,
             build: BuildConfig::default(),
         }
     }
@@ -50,8 +74,8 @@ struct Shared<T, M, E, P, S> {
     prover: P,
     store: S,
     config: OnlineTuningConfig,
-    /// Everything labelled so far, by function.
-    labels: Mutex<HashMap<SpecHash, LabelSet>>,
+    /// Labels to freeze from, by function.
+    history: Mutex<HashMap<SpecHash, History>>,
 }
 
 impl<T, M, E, P, S> OnlineTuningService<T, M, E, P, S> {
@@ -71,15 +95,85 @@ impl<T, M, E, P, S> OnlineTuningService<T, M, E, P, S> {
                 prover,
                 store,
                 config,
-                labels: Mutex::default(),
+                history: Mutex::default(),
             }),
         }
     }
 }
 
 impl<T, M, E, P, S> Shared<T, M, E, P, S> {
-    fn labels(&self) -> MutexGuard<'_, HashMap<SpecHash, LabelSet>> {
-        self.labels.lock().unwrap_or_else(PoisonError::into_inner)
+    fn history(&self) -> MutexGuard<'_, HashMap<SpecHash, History>> {
+        self.history.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T, M, E, P, S> {
+    fn build(&self, task: &Task, labels: &LabelSet) -> Result<WeightArtifact, FreezeError> {
+        let builder = Builder {
+            trainer: &self.trainer,
+            evaluator: &self.evaluator,
+            prover: &self.prover,
+            config: self.config.build,
+        };
+        builder.build(task, labels).map_err(|error| match error {
+            BuildError::NotReady(shortcomings) => FreezeError::NotReady {
+                failed_cases: shortcomings.report.failures.len(),
+                cases: shortcomings.report.cases,
+                unproven_laws: shortcomings.unproven_laws,
+            },
+            other => FreezeError::Failed(other.into()),
+        })
+    }
+
+    /// Stores weights that were built from exactly these labels.
+    fn keep(
+        &self,
+        task: &Task,
+        weights: &WeightArtifact,
+        labels: &LabelSet,
+    ) -> Result<(), BoxError> {
+        if self.config.record_labels {
+            self.store.save_labels(&task.spec, labels)?;
+        }
+        let provenance = Provenance {
+            labels: labels.len(),
+            eval_cases: task.suite.cases().len(),
+            laws: task.laws().len(),
+        };
+        self.store.save(&task.spec, weights, provenance)?;
+        Ok(())
+    }
+
+    /// The weights frozen last, unless they fall short of the eval suite and laws of today.
+    fn sound_weights(&self, task: &Task) -> Result<Option<WeightArtifact>, BoxError> {
+        let spec = &task.spec;
+        Ok(self.store.load(spec)?.filter(|weights| {
+            let report = self.evaluator.evaluate(spec, weights, &task.suite);
+            let mut laws = task.laws().iter();
+            report.is_perfect()
+                && laws.all(|(law, region)| {
+                    self.prover.prove(spec, weights, law, region) == Verdict::Proven
+                })
+        }))
+    }
+
+    /// Share of `samples` these weights answer like the teacher, as corrected by the laws.
+    fn agreement(
+        &self,
+        task: &Task,
+        weights: &WeightArtifact,
+        samples: &[RawSample],
+    ) -> Result<f32, BoxError> {
+        let cases = samples.iter().map(|sample| {
+            let sample = task.overrule(sample);
+            RawCase {
+                input: sample.input,
+                expected: sample.target,
+            }
+        });
+        let suite = EvalSuite::new(&task.spec, cases)?;
+        let report = self.evaluator.evaluate(&task.spec, weights, &suite);
+        Ok(report.pass_rate())
     }
 }
 
@@ -110,7 +204,13 @@ where
         for sample in labels.samples() {
             replay.push(task.overrule(sample).encode(&task.spec)?);
         }
-        self.shared.labels().insert(task.spec.hash, labels);
+        let history = History::new(labels, config.label_capacity);
+        self.shared.history().insert(task.spec.hash, history);
+        let frozen = match config.freeze_every {
+            // They may be newer than the ones this binary was built with.
+            Some(_) => self.shared.sound_weights(&task)?,
+            None => None,
+        };
 
         let learner = OnlineLearner {
             shared: Arc::clone(&self.shared),
@@ -118,52 +218,30 @@ where
             session: TrainingSession::new(weights, rng),
             replay,
             samples: 0,
+            recent: VecDeque::new(),
+            since_attempt: 0,
+            next_note: 0,
         };
-        Ok((learner.checkpoint(), Box::new(learner)))
+        let checkpoint = Checkpoint {
+            frozen,
+            ..learner.checkpoint()
+        };
+        if config.record_progress {
+            let progress = progress(&checkpoint, None);
+            store.note_progress(&learner.task.spec, &progress, true)?;
+        }
+        Ok((checkpoint, Box::new(learner)))
     }
 
     fn freeze(&self, task: &TuningTask) -> Result<WeightArtifact, FreezeError> {
-        let failed = |error: BoxError| FreezeError::Failed(error);
-        let Shared {
-            trainer,
-            evaluator,
-            prover,
-            store,
-            config,
-            ..
-        } = &*self.shared;
         let task = Task::new(task.spec, task.eval_suite.clone(), task.laws.clone())
-            .map_err(|error| failed(error.into()))?;
-        let labels = self.shared.labels().get(&task.spec.hash).cloned();
+            .map_err(|error| FreezeError::Failed(error.into()))?;
+        let labels = (self.shared.history().get(&task.spec.hash)).map(History::labels);
         let labels = labels.filter(|labels| !labels.is_empty());
         let labels = labels.ok_or(FreezeError::NotStarted)?;
-        let builder = Builder {
-            trainer,
-            evaluator,
-            prover,
-            config: config.build,
-        };
-        let weights = builder.build(&task, &labels).map_err(|error| match error {
-            BuildError::NotReady(shortcomings) => FreezeError::NotReady {
-                failed_cases: shortcomings.report.failures.len(),
-                cases: shortcomings.report.cases,
-                unproven_laws: shortcomings.unproven_laws,
-            },
-            other => failed(other.into()),
-        })?;
-        if config.record_labels {
-            store
-                .save_labels(&task.spec, &labels)
-                .map_err(|error| failed(error.into()))?;
-        }
-        let provenance = Provenance {
-            labels: labels.len(),
-            eval_cases: task.suite.cases().len(),
-            laws: task.laws().len(),
-        };
-        store
-            .save(&task.spec, &weights, provenance)
-            .map_err(|error| failed(error.into()))?;
+        let weights = self.shared.build(&task, &labels)?;
+        let kept = self.shared.keep(&task, &weights, &labels);
+        kept.map_err(FreezeError::Failed)?;
         Ok(weights)
     }
 }
@@ -174,6 +252,22 @@ struct OnlineLearner<T, M, E, P, S> {
     session: TrainingSession,
     replay: ReplayBuffer,
     samples: u64,
+    /// Whether the network got the latest inputs right before it learned from them.
+    recent: VecDeque<bool>,
+    /// Labels that came in since it last tried to freeze.
+    since_attempt: usize,
+    /// Number of samples at which to note progress again.
+    next_note: u64,
+}
+
+fn progress(checkpoint: &Checkpoint, event: Option<String>) -> Progress {
+    Progress {
+        samples: checkpoint.samples,
+        agreement: checkpoint.agreement,
+        eval_loss: checkpoint.eval_loss,
+        pass_rate: checkpoint.pass_rate,
+        event,
+    }
 }
 
 impl<T, M, E: EvalRunner, P, S> OnlineLearner<T, M, E, P, S> {
@@ -185,8 +279,66 @@ impl<T, M, E: EvalRunner, P, S> OnlineLearner<T, M, E, P, S> {
             weights,
             eval_loss: report.loss,
             pass_rate: report.pass_rate(),
+            agreement: (!self.recent.is_empty()).then(|| {
+                let right = self.recent.iter().filter(|&&right| right).count();
+                right as f32 / self.recent.len() as f32
+            }),
             samples: self.samples,
+            frozen: None,
         }
+    }
+}
+
+impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
+    OnlineLearner<T, M, E, P, S>
+{
+    /// Freezes if that is an improvement. Also says what came of it.
+    ///
+    /// Whatever comes out was trained on older labels only, so that the newest ones can tell whether
+    /// it is better than the weights in use.
+    fn try_to_freeze(&self) -> Result<(Option<WeightArtifact>, String), BoxError> {
+        let (shared, task) = (&*self.shared, &self.task);
+        let (newest, labels) = {
+            let history = shared.history();
+            let history = &history[&task.spec.hash];
+            // Not more than came in since the last attempt: the weights in use know older ones.
+            let count = (history.live() / 5)
+                .min(self.since_attempt)
+                .min(MAX_HELD_OUT);
+            history.hold_out(count.max(1))
+        };
+        if labels.is_empty() || newest.is_empty() {
+            let event = "not frozen: too few new inputs to compare weights on";
+            return Ok((None, event.into()));
+        }
+        let weights = match shared.build(task, &labels) {
+            Ok(weights) => weights,
+            Err(refused @ FreezeError::NotReady { .. }) => {
+                let event = refused.to_string().replacen("not ready", "not frozen", 1);
+                return Ok((None, event));
+            }
+            Err(error) => return Err(error.into()),
+        };
+        let new = shared.agreement(task, &weights, &newest)?;
+        let old = match shared.sound_weights(task)? {
+            Some(old) => Some(shared.agreement(task, &old, &newest)?),
+            None => None,
+        };
+        let count = newest.len();
+        let new_score = format!("{:.1}%", new * 100.0);
+        if let Some(old) = old
+            && new <= old
+        {
+            let event = format!(
+                "kept the frozen weights: {:.1}% right on the newest {count}, new ones {new_score}",
+                old * 100.0
+            );
+            return Ok((None, event));
+        }
+        shared.keep(task, &weights, &labels)?;
+        let before = old.map_or_else(String::new, |old| format!(", before {:.1}%", old * 100.0));
+        let event = format!("froze new weights: {new_score} right on the newest {count}{before}");
+        Ok((Some(weights), event))
     }
 }
 
@@ -199,20 +351,50 @@ where
     S: ArtifactStore,
 {
     fn learn(&mut self, inputs: &[Vec<f32>]) -> Result<Checkpoint, BoxError> {
-        let spec = &self.task.spec;
-        let dataset = block_on(self.shared.teacher.label(spec, inputs))?;
-        dataset.encode(spec)?;
+        let shared = Arc::clone(&self.shared);
+        let spec = self.task.spec;
+        let dataset = block_on(shared.teacher.label(&spec, inputs))?;
+        dataset.encode(&spec)?;
         self.samples += dataset.len() as u64;
+        self.since_attempt += dataset.len();
         for sample in &dataset.samples {
-            self.replay.push(self.task.overrule(sample).encode(spec)?);
+            let sample = std::slice::from_ref(sample);
+            let agreement = shared.agreement(&self.task, &self.session.weights, sample)?;
+            if self.recent.len() == RECENT {
+                self.recent.pop_front();
+            }
+            self.recent.push_back(agreement == 1.0);
         }
-        let mut labels = self.shared.labels();
-        labels.entry(spec.hash).or_default().extend(dataset);
-        drop(labels);
+        for sample in &dataset.samples {
+            self.replay.push(self.task.overrule(sample).encode(&spec)?);
+        }
+        if let Some(history) = shared.history().get_mut(&spec.hash) {
+            for sample in dataset.samples {
+                history.push(sample);
+            }
+        }
+        shared
+            .trainer
+            .step(&mut self.session, self.replay.samples())?;
 
-        let trainer = &self.shared.trainer;
-        trainer.step(&mut self.session, self.replay.samples())?;
-        Ok(self.checkpoint())
+        let mut checkpoint = self.checkpoint();
+        let mut event = None;
+        if (shared.config.freeze_every).is_some_and(|every| self.since_attempt >= every.max(1)) {
+            let outcome = self.try_to_freeze();
+            // Also after an error, or every single step would run into it.
+            self.since_attempt = 0;
+            let (frozen, what) = outcome?;
+            checkpoint.frozen = frozen;
+            event = Some(what);
+        }
+        if shared.config.record_progress && (event.is_some() || self.samples >= self.next_note) {
+            // Less and less often, so that the file stays small.
+            self.next_note = self.samples + (self.samples / 200).clamp(1, 500);
+            shared
+                .store
+                .note_progress(&spec, &progress(&checkpoint, event), false)?;
+        }
+        Ok(checkpoint)
     }
 }
 
@@ -316,6 +498,112 @@ mod tests {
         let mut backwards = live_inputs(150);
         backwards.reverse();
         assert_eq!(freeze(live_inputs(150), 1), freeze(backwards, 32));
+    }
+
+    fn watchful(teacher: MockTeacher, root: &std::path::Path, label_capacity: usize) -> Service {
+        OnlineTuningService::new(
+            teacher,
+            SimpleMlpTrainer::default(),
+            LocalEvalRunner::default(),
+            BoundProver::default(),
+            FsArtifactStore::rooted_at(root),
+            OnlineTuningConfig {
+                record_labels: true,
+                label_capacity,
+                freeze_every: Some(100),
+                record_progress: true,
+                ..OnlineTuningConfig::default()
+            },
+        )
+    }
+
+    #[test]
+    fn agreement_is_measured_before_learning_and_shows_a_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let (initial, mut learner) = service(teacher(), dir.path(), false).start(task()).unwrap();
+        assert_eq!(initial.agreement, None);
+        let mut learn = |inputs: &[Vec<f32>]| learner.learn(inputs).unwrap();
+        for input in live_inputs(700) {
+            learn(&[input]);
+        }
+        let settled = learn(&[vec![9.0, 0.0]]);
+        assert!(settled.agreement.unwrap() > 0.95, "{settled:?}");
+
+        // Another service with a teacher that thinks the opposite, starting from good weights.
+        let service = service(teacher(), dir.path(), false);
+        let (_, mut learner) = service.start(task()).unwrap();
+        for input in live_inputs(300) {
+            learner.learn(&[input]).unwrap();
+        }
+        service.freeze(&task()).unwrap();
+        let contrary = MockTeacher::new(1).with_rule("overloaded", |row| row.number("load") <= 5.0);
+        let contrary = super::tests::service(contrary, dir.path(), false);
+        let (_, mut learner) = contrary.start(task()).unwrap();
+        // All of these are answered by the network it started from, so learning can't help yet.
+        let busy = |load: f32| vec![load, 0.0];
+        let first = learner.learn(&[busy(1.0), busy(2.0), busy(8.0), busy(9.0)]);
+        assert_eq!(first.unwrap().agreement, Some(0.0));
+    }
+
+    #[test]
+    fn freezes_on_its_own_only_if_that_is_better() {
+        let dir = tempfile::tempdir().unwrap();
+        let running = watchful(teacher(), dir.path(), 5_000);
+        let (initial, mut learner) = running.start(task()).unwrap();
+        assert_eq!(initial.frozen, None);
+        let store = FsArtifactStore::rooted_at(dir.path());
+        let mut in_use = None;
+        for (index, input) in live_inputs(1_000).into_iter().enumerate() {
+            let checkpoint = learner.learn(&[input]).unwrap();
+            if checkpoint.frozen.is_some() {
+                assert_eq!((index + 1) % 100, 0);
+                in_use = checkpoint.frozen;
+            }
+            assert_eq!(store.load(&SAMPLE_SPEC).unwrap(), in_use);
+        }
+        let in_use = in_use.expect("1000 labels are plenty");
+
+        let progress = store.load_progress(&SAMPLE_SPEC).unwrap();
+        assert_eq!(progress[0].samples, 0);
+        let events: Vec<_> = progress.iter().filter_map(|p| p.event.as_ref()).collect();
+        assert_eq!(events.len(), 10);
+        let count = |start: &str| events.iter().filter(|e| e.starts_with(start)).count();
+        assert!(count("froze new weights") >= 1, "{events:?}");
+        assert!(count("kept the frozen weights") >= 1, "{events:?}");
+
+        // Whatever is in use follows from the labels that were recorded with it.
+        let restarted = watchful(teacher(), dir.path(), 5_000);
+        let (resumed, _learner) = restarted.start(task()).unwrap();
+        assert_eq!(resumed.frozen.as_ref(), Some(&in_use));
+        assert_eq!(restarted.freeze(&task()).unwrap(), in_use);
+    }
+
+    #[test]
+    fn a_teacher_that_contradicts_the_cases_never_gets_its_weights_frozen() {
+        let dir = tempfile::tempdir().unwrap();
+        let contrary = MockTeacher::new(1).with_rule("overloaded", |row| row.number("load") <= 5.0);
+        let (_, mut learner) = watchful(contrary, dir.path(), 5_000).start(task()).unwrap();
+        for input in live_inputs(200) {
+            assert_eq!(learner.learn(&[input]).unwrap().frozen, None);
+        }
+        assert!(!dir.path().join("kintsugi.lock").exists());
+        let progress = FsArtifactStore::rooted_at(dir.path()).load_progress(&SAMPLE_SPEC);
+        let last = progress.unwrap().pop().unwrap().event.unwrap();
+        assert!(last.starts_with("not frozen: "), "{last}");
+    }
+
+    #[test]
+    fn old_labels_are_forgotten_beyond_the_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        let service = watchful(teacher(), dir.path(), 60);
+        let (_, mut learner) = service.start(task()).unwrap();
+        for input in live_inputs(90) {
+            learner.learn(&[input]).unwrap();
+        }
+        let labels = service.shared.history()[&SAMPLE_SPEC.hash].labels();
+        assert_eq!(labels.len(), 60);
+        assert!(!labels.contains(&live_inputs(90)[29]));
+        assert!(labels.contains(&live_inputs(90)[30]));
     }
 
     #[test]

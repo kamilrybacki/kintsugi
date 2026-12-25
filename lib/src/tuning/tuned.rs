@@ -1,8 +1,6 @@
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
-use arc_swap::ArcSwapOption;
-
 use super::backend::{BoxError, TuningBackend, TuningTask, installed};
 use super::engine::{Dispatch, Engine};
 use crate::domain::{
@@ -23,8 +21,6 @@ pub struct Tuned<I: 'static, O: 'static> {
     baked: Option<&'static [u8]>,
     /// `baked`, decoded on first use. `None` if there are none for the current feature layout.
     baked_weights: OnceLock<Option<WeightArtifact>>,
-    /// Weights frozen by this process; they take precedence over the baked ones.
-    promoted: ArcSwapOption<WeightArtifact>,
     engine: OnceLock<Engine>,
 }
 
@@ -99,7 +95,6 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
             laws,
             baked,
             baked_weights: OnceLock::new(),
-            promoted: ArcSwapOption::const_empty(),
             engine: OnceLock::new(),
         }
     }
@@ -167,9 +162,7 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
     /// same bytes. Takes some milliseconds, so keep it off the hot path.
     pub fn freeze(&self) -> Result<(), FreezeError> {
         let engine = self.engine.get().ok_or(FreezeError::NotStarted)?;
-        let weights = engine.backend.freeze(&self.task())?;
-        self.promoted.store(Some(Arc::new(weights)));
-        Ok(())
+        engine.freeze(&self.task())
     }
 
     /// Body of the plain function in builds with online tuning.
@@ -178,7 +171,10 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
     /// If there are no frozen weights. Without online tuning this is a compile error instead.
     #[doc(hidden)]
     pub fn call_frozen(&self, input: &I) -> O {
-        if let Some(weights) = &*self.promoted.load() {
+        // Weights frozen by this process take precedence over the baked ones.
+        if let Some(engine) = self.engine.get()
+            && let Some(weights) = &*engine.frozen()
+        {
             return infer(weights, input);
         }
         let baked = self.baked_weights.get_or_init(|| {
@@ -265,7 +261,9 @@ mod tests {
             weights,
             eval_loss: 2.0 - factor,
             pass_rate,
+            agreement: None,
             samples,
+            frozen: None,
         }
     }
 
@@ -416,6 +414,24 @@ mod tests {
         wait_until(|| f.tuned.stats().unwrap().samples == 2);
         assert_eq!(f.tuned.call(1.0).value, 9.0);
         assert_eq!(f.tuned.call_frozen(&1.0), 2.0);
+    }
+
+    #[test]
+    fn weights_frozen_by_the_learner_are_served() {
+        let f = fixture();
+        f.tuned.call(1.0);
+        let better = Checkpoint {
+            frozen: Some(checkpoint(5.0, 1.0, 1).weights),
+            ..checkpoint(9.0, 1.0, 1)
+        };
+        f.teach.send(Ok(better)).unwrap();
+        wait_until(|| f.tuned.stats().unwrap().samples == 1);
+        assert_eq!(f.tuned.call_frozen(&1.0), 5.0);
+        // Steps without new weights leave them alone.
+        f.tuned.call(1.0);
+        f.teach.send(Ok(checkpoint(9.0, 1.0, 2))).unwrap();
+        wait_until(|| f.tuned.stats().unwrap().samples == 2);
+        assert_eq!(f.tuned.call_frozen(&1.0), 5.0);
     }
 
     #[test]

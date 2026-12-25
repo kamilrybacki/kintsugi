@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use kintsugi::{FunctionSpec, WeightArtifact};
 
-use crate::domain::{LabelSet, LabelsError, LockfileError};
+use crate::domain::{LabelSet, LabelsError, LockfileError, Progress};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -43,4 +43,13 @@ pub trait ArtifactStore: Send + Sync + 'static {
 
     /// The labels recorded for this spec; empty if there are none.
     fn load_labels(&self, spec: &FunctionSpec) -> Result<LabelSet, StoreError>;
+
+    /// Notes how shadow mode is going, for `cargo kintsugi watch`. With `restart`, everything noted
+    /// before is forgotten.
+    fn note_progress(
+        &self,
+        spec: &FunctionSpec,
+        progress: &Progress,
+        restart: bool,
+    ) -> Result<(), StoreError>;
 }

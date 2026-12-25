@@ -15,8 +15,9 @@
 mod arguments;
 mod commands;
 mod report;
+mod watch;
 
-use std::io::{self, Write};
+use std::io::{self, IsTerminal, Write};
 use std::process::ExitCode;
 
 use kintsugi::tuning::TuningTask;
@@ -41,6 +42,8 @@ Usage: kintsugi <command> [function] [options]
                           keep every law. Changes nothing, so it fits into CI
       --without-labels      Only cases and laws, for labels that can't be in the repository
   prove [function]        Has Lean confirm the laws and stores its proof
+  watch [function]        Draws how learning in shadow mode is going, live on a terminal. Needs
+                          `record_progress` in the `OnlineTuningConfig` of the running program
   call <function> <...>   Runs the frozen weights on one input: 60 500 false false, or name=value
 
   --json                  One JSON object on stdout, except for `sample`
@@ -58,6 +61,7 @@ pub fn run(functions: impl IntoIterator<Item = TuningTask>) -> ExitCode {
         out: &mut io::stdout().lock(),
         hints: &mut io::stderr().lock(),
         json: false,
+        terminal: io::stdout().is_terminal(),
     }
     .run(&arguments);
     ExitCode::from(code)
@@ -94,6 +98,8 @@ struct Session<'a> {
     /// For whatever is not the result, so that results can be piped.
     hints: &'a mut dyn Write,
     json: bool,
+    /// Whether somebody is looking at `out`, rather than a program.
+    terminal: bool,
 }
 
 impl Session<'_> {
@@ -141,6 +147,7 @@ impl Session<'_> {
             "freeze" => self.freeze(&self.selected(arguments)?),
             "check" => self.check(&self.selected(arguments)?, arguments),
             "prove" => self.prove(&self.selected(arguments)?),
+            "watch" => self.watch(&self.selected(arguments)?),
             "call" => self.call(&self.named(arguments)?, arguments),
             unknown => Err(Failure::Usage(format!(
                 "there is no command `{unknown}`, try `kintsugi help`"

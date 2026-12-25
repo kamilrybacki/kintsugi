@@ -2,9 +2,11 @@
 
 mod dataset;
 mod eval_report;
+mod history;
 mod labels;
 mod lockfile;
 mod loss;
+mod progress;
 mod replay;
 mod rng;
 mod sample;
@@ -14,9 +16,11 @@ mod task;
 
 pub use dataset::{Dataset, EvalSuite, EvalSuiteError};
 pub use eval_report::{EvalFailure, EvalReport};
+pub use history::History;
 pub use labels::{LabelSet, LabelsError};
 pub use lockfile::{LockEntry, Lockfile, LockfileError};
 pub use loss::{loss, loss_gradient};
+pub use progress::{PROGRESS_HEADER, Progress};
 pub use replay::ReplayBuffer;
 pub use rng::Rng;
 pub use sample::{EncodedSample, FeatureRow, RawSample, SampleError, feature_names};

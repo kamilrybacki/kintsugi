@@ -57,3 +57,22 @@ fn recording(
     // docs:end
     Ok(())
 }
+
+#[allow(dead_code)]
+fn on_its_own(
+    teacher: compiler::adapters::MockTeacher,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // docs:auto
+    use compiler::services::OnlineTuningConfig;
+
+    compiler::install_with(
+        teacher,
+        OnlineTuningConfig {
+            freeze_every: Some(1_000),
+            record_progress: true,
+            ..OnlineTuningConfig::default()
+        },
+    )?;
+    // docs:end
+    Ok(())
+}

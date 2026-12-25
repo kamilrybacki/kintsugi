@@ -5,7 +5,7 @@ use std::sync::{Mutex, PoisonError};
 
 use kintsugi::{FunctionSpec, WeightArtifact};
 
-use crate::domain::{LabelSet, LockEntry, Lockfile};
+use crate::domain::{LabelSet, LockEntry, Lockfile, PROGRESS_HEADER, Progress};
 use crate::ports::{ArtifactStore, Provenance, StoreError};
 
 /// Relative to the crate root. `#[neural_fn]` looks for weights in the same place.
@@ -14,6 +14,8 @@ const ARTIFACT_DIR: &str = ".seams/artifacts";
 const LABEL_DIR: &str = ".seams/labels";
 /// Relative to the crate root.
 const PROOF_DIR: &str = ".seams/proofs";
+/// Relative to the crate root. Not for the repository.
+const PROGRESS_DIR: &str = ".seams/live";
 const LOCKFILE: &str = "kintsugi.lock";
 
 /// Serializes the read-modify-write of lockfiles within this process.
@@ -45,6 +47,21 @@ impl FsArtifactStore {
         let path = (self.root(spec)).join(format!("{PROOF_DIR}/{}.lean", spec.hash));
         write_atomically(&path, file.as_bytes())?;
         Ok(path)
+    }
+
+    /// What has been [noted](ArtifactStore::note_progress) for this spec, oldest first.
+    pub fn load_progress(&self, spec: &FunctionSpec) -> Result<Vec<Progress>, StoreError> {
+        let path = self.progress_path(spec);
+        match fs::read_to_string(&path) {
+            Ok(text) => Ok(text.lines().filter_map(Progress::from_csv).collect()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(source) => Err(io_error(&path, source)),
+        }
+    }
+
+    fn progress_path(&self, spec: &FunctionSpec) -> PathBuf {
+        self.root(spec)
+            .join(format!("{PROGRESS_DIR}/{}.csv", spec.hash))
     }
 
     fn root<'a>(&'a self, spec: &'a FunctionSpec) -> &'a Path {
@@ -125,6 +142,30 @@ impl ArtifactStore for FsArtifactStore {
             Err(source) => Err(io_error(&path, source)),
         }
     }
+
+    fn note_progress(
+        &self,
+        spec: &FunctionSpec,
+        progress: &Progress,
+        restart: bool,
+    ) -> Result<(), StoreError> {
+        let path = self.progress_path(spec);
+        let line = progress.to_csv();
+        if restart || !path.exists() {
+            // Live data has no business in a repository.
+            write_atomically(&path.with_file_name(".gitignore"), b"*\n")?;
+            return write_atomically(&path, format!("{PROGRESS_HEADER}\n{line}\n").as_bytes());
+        }
+        append(&path, &line).map_err(|source| io_error(&path, source))
+    }
+}
+
+fn append(path: &Path, line: &str) -> io::Result<()> {
+    use io::Write;
+
+    let mut file = fs::OpenOptions::new().append(true).open(path)?;
+    // In one go, so that readers hardly ever see half a line.
+    file.write_all(format!("{line}\n").as_bytes())
 }
 
 fn relative_path(spec: &FunctionSpec) -> String {
@@ -187,6 +228,27 @@ mod tests {
         };
         assert_eq!(entry.function, "tests::overloaded");
         assert!(dir.path().join(&entry.artifact).is_file());
+    }
+
+    #[test]
+    fn progress_is_appended_until_it_restarts() {
+        let (dir, store) = store();
+        let note = |samples, restart| {
+            let progress = Progress {
+                samples,
+                ..Progress::default()
+            };
+            let result = store.note_progress(&SAMPLE_SPEC, &progress, restart);
+            result.unwrap();
+            let all = store.load_progress(&SAMPLE_SPEC).unwrap();
+            all.iter().map(|p| p.samples).collect::<Vec<_>>()
+        };
+        assert!(store.load_progress(&SAMPLE_SPEC).unwrap().is_empty());
+        assert_eq!(note(1, false), [1]);
+        assert_eq!(note(2, false), [1, 2]);
+        assert_eq!(note(3, true), [3]);
+        let ignored = fs::read_to_string(dir.path().join(".seams/live/.gitignore"));
+        assert_eq!(ignored.unwrap(), "*\n");
     }
 
     #[test]

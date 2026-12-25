@@ -159,8 +159,8 @@ mod tests {
     use super::*;
     use crate::adapters::BoundProver;
     use crate::domain::{
-        Dataset, EncodedSample, EvalFailure, EvalReport, EvalSuite, RawSample, Rng, SAMPLE_SPEC,
-        TrainingSession,
+        Dataset, EncodedSample, EvalFailure, EvalReport, EvalSuite, Progress, RawSample, Rng,
+        SAMPLE_SPEC, TrainingSession,
     };
     use crate::ports::TrainError;
 
@@ -290,6 +290,10 @@ mod tests {
 
         fn load_labels(&self, _: &FunctionSpec) -> Result<LabelSet, StoreError> {
             Ok(self.recorded.clone())
+        }
+
+        fn note_progress(&self, _: &FunctionSpec, _: &Progress, _: bool) -> Result<(), StoreError> {
+            unreachable!("only shadow mode has progress to note")
         }
     }
 

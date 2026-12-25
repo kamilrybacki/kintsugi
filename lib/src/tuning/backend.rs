@@ -22,8 +22,13 @@ pub struct Checkpoint {
     pub weights: WeightArtifact,
     pub eval_loss: f32,
     pub pass_rate: f32,
+    /// Share of recent live inputs answered like the teacher, before learning from them.
+    pub agreement: Option<f32>,
     /// Live inputs learned from so far.
     pub samples: u64,
+    /// Weights that are better than the ones frozen before. From now on they answer calls of the
+    /// plain function. `None` leaves everything as it is.
+    pub frozen: Option<WeightArtifact>,
 }
 
 /// Learns one function. Lives on that function's worker thread, so it may block.

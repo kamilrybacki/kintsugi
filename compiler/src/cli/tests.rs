@@ -42,6 +42,7 @@ impl Lab {
             out: &mut out,
             hints: &mut hints,
             json: false,
+            terminal: false,
         }
         .run(&arguments);
         Printed {
@@ -250,4 +251,49 @@ fn labels_survive_a_round_trip() {
     let mut labels = LabelSet::default();
     labels.insert(RawSample::new([0.5, 1.0], [0.0]));
     assert!(labels.contains(&[0.5, 1.0]) && !labels.contains(&[0.5, 0.0]));
+}
+
+#[test]
+fn watch_draws_what_the_running_program_noted() {
+    use crate::domain::Progress;
+    use crate::ports::ArtifactStore;
+
+    let lab = Lab::new();
+    let nothing = lab.run("watch", "");
+    assert_eq!(nothing.code, 0);
+    assert!(
+        nothing.out.contains("record_progress: true"),
+        "{}",
+        nothing.out
+    );
+
+    let store = FsArtifactStore::rooted_at(lab.folder.path());
+    for (samples, agreement, eval_loss) in
+        [(0, None, 0.7), (40, Some(0.5), 0.1), (80, Some(0.95), 0.01)]
+    {
+        let progress = Progress {
+            samples,
+            agreement,
+            eval_loss,
+            pass_rate: 1.0,
+            event: (samples == 80).then(|| "froze new weights".to_owned()),
+        };
+        store.note_progress(&SPEC, &progress, samples == 0).unwrap();
+    }
+    let drawn = lab.run("watch overloaded", "").out;
+    for part in [
+        "80 live inputs",
+        "last 500: 95.0%",
+        "eval loss: 0.0100",
+        "after 80: froze new weights",
+    ] {
+        assert!(drawn.contains(part), "{part} is missing in\n{drawn}");
+    }
+    let (code, json) = lab.json("watch");
+    assert_eq!(code, 0);
+    assert_eq!(
+        json["functions"][0]["progress"][0]["agreement"],
+        Value::Null
+    );
+    assert_eq!(json["functions"][0]["progress"][2]["samples"], 80);
 }
