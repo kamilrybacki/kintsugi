@@ -30,16 +30,24 @@ const CHECKSUM_AT: usize = 40;
 /// Why some bytes are not usable as weights.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FormatError {
+    /// Shorter than the header.
     Truncated,
+    /// Does not begin like a weight file.
     BadMagic,
+    /// Written in another version of the format.
     UnsupportedVersion,
+    /// Names an activation that does not exist.
     UnknownActivation,
+    /// One of the layers has no neurons.
     EmptyLayer,
+    /// Has more or fewer parameters than its layers need.
     WrongLength,
+    /// Was changed after it had been written.
     ChecksumMismatch,
 }
 
 impl FormatError {
+    /// The same as `Display`, for a `const`.
     pub const fn message(self) -> &'static str {
         match self {
             Self::Truncated => "the weight file is shorter than its header",
@@ -64,9 +72,13 @@ impl std::error::Error for FormatError {}
 /// The validated fixed part of a weight file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Header {
+    /// The spec that the weights were trained for.
     pub spec: SpecHash,
+    /// Fingerprint of the input and output features.
     pub schema: u64,
+    /// Layer widths.
     pub shape: Shape,
+    /// What the output layer ends with.
     pub activation: Activation,
 }
 
@@ -133,6 +145,7 @@ impl Header {
 }
 
 impl WeightArtifact {
+    /// Reads a complete weight file.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, FormatError> {
         let header = Header::parse(bytes)?;
         let (values, _) = bytes[HEADER_LEN..].as_chunks::<4>();
@@ -145,6 +158,7 @@ impl WeightArtifact {
         })
     }
 
+    /// The complete weight file. The same weights always give the same bytes.
     pub fn to_bytes(&self) -> Vec<u8> {
         let width = |neurons: usize| {
             u32::try_from(neurons)

@@ -64,6 +64,7 @@ impl<'a> Mlp<'a> {
 }
 
 impl WeightArtifact {
+    /// The network with these weights, ready to compute.
     pub fn network(&self) -> Mlp<'_> {
         Mlp::new(self.shape, self.activation, &self.params)
     }

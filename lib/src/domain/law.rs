@@ -1,3 +1,7 @@
+//! Laws: what a function has to do for every input, not only for the ones somebody has tried.
+//!
+//! They are listed in `always = [..]` and proven before weights can be frozen.
+
 use std::fmt;
 use std::marker::PhantomData;
 
@@ -17,6 +21,7 @@ pub enum Condition {
 }
 
 impl Condition {
+    /// The input feature that it is about.
     pub const fn feature(&self) -> &'static str {
         match self {
             Self::Is(name) | Self::IsNot(name) | Self::AtLeast(name, _) | Self::AtMost(name, _) => {
@@ -84,6 +89,7 @@ pub struct Law<O> {
 pub struct Conditions(Vec<Condition>);
 
 impl Law<()> {
+    /// Begins a law with the inputs that it is about.
     pub fn when(condition: Condition) -> Conditions {
         Conditions(vec![condition])
     }
@@ -113,6 +119,7 @@ pub type LawFn<O> = fn() -> Law<O>;
 /// A [`Law`] with its output type erased.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RawLaw {
+    /// What an input has to meet for the law to say something about it.
     pub conditions: Vec<Condition>,
     /// Required output in natural units and schema order.
     pub expected: Vec<f32>,

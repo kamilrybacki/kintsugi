@@ -35,6 +35,7 @@ pub struct TunedOutput<O> {
     pub dispatch: Dispatch,
 }
 
+/// Why there are no new weights to ship.
 #[derive(Debug)]
 pub enum FreezeError {
     /// There are no labels yet: the function was never called in shadow mode, or the teacher has not
@@ -44,6 +45,7 @@ pub enum FreezeError {
     NotReady {
         /// Eval cases the best attempt got wrong.
         failed_cases: usize,
+        /// All eval cases.
         cases: usize,
         /// Laws that could not be proven, with the reason.
         unproven_laws: Vec<String>,
@@ -99,6 +101,7 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
         }
     }
 
+    /// What the function was declared with.
     pub fn spec(&self) -> &FunctionSpec {
         &self.spec
     }

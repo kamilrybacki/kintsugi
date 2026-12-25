@@ -14,6 +14,8 @@
 //! binary. With the `online-tuning` feature, `is_urgent::unfreeze()` and `is_urgent::freeze()`
 //! appear next to it; see the `tuning` module.
 
+#![warn(missing_docs)]
+
 pub mod domain;
 pub mod encoding;
 pub mod inference;

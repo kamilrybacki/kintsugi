@@ -26,6 +26,8 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --workspace --all-targets ${{ matrix.flags }} -- -D warnings
       - run: cargo test --locked --workspace ${{ matrix.flags }}
+      - run: cargo doc --locked --no-deps -p kintsugi -p macros -p compiler ${{ matrix.flags }}
+        env: { RUSTDOCFLAGS: -D warnings }
 
   lifecycle:
     runs-on: ubuntu-latest

@@ -108,6 +108,7 @@ impl fmt::Debug for ApiKey {
     }
 }
 
+/// What is missing in the environment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ConfigError {
     #[error("set OPENAI_MODEL to the model that should act as teacher")]

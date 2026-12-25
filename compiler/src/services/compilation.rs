@@ -7,6 +7,7 @@ use crate::ports::{
     TeacherProvider,
 };
 
+/// How many labels to ask for, and when to give up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CompilationConfig {
     /// Labels requested before the first training round.
@@ -33,6 +34,7 @@ impl Default for CompilationConfig {
     }
 }
 
+/// Weights that passed everything, and what they took.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CompilationOutcome {
     pub weights: WeightArtifact,
@@ -42,6 +44,7 @@ pub struct CompilationOutcome {
     pub rounds: usize,
 }
 
+/// Why there are no weights.
 #[derive(Debug, thiserror::Error)]
 pub enum CompileError {
     #[error(transparent)]
@@ -81,6 +84,7 @@ where
     P: LawProver,
     S: ArtifactStore,
 {
+    /// Asks for labels and trains until everything passes, then stores the weights.
     pub async fn compile(&self, task: &Task) -> Result<CompilationOutcome, CompileError> {
         let spec = &task.spec;
         let builder = Builder {

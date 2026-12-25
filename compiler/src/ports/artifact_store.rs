@@ -5,6 +5,7 @@ use kintsugi::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{LabelSet, LabelsError, LockfileError, Progress};
 
+/// Why weights or labels could not be read or written.
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
     #[error("{}: {source}", path.display())]
@@ -39,6 +40,7 @@ pub trait ArtifactStore: Send + Sync + 'static {
     /// The weights frozen for exactly this spec, if there are any.
     fn load(&self, spec: &FunctionSpec) -> Result<Option<WeightArtifact>, StoreError>;
 
+    /// Keeps the labels of this spec in place of those that were there.
     fn save_labels(&self, spec: &FunctionSpec, labels: &LabelSet) -> Result<(), StoreError>;
 
     /// The labels recorded for this spec; empty if there are none.

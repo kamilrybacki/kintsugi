@@ -3,6 +3,7 @@ use super::{Activation, Feature, FeatureKind, Fnv1a, Shape, SpecHash};
 /// Everything there is to know about a neural function except its eval cases.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FunctionSpec {
+    /// Identity of this spec. Weights with another one do not fit.
     pub hash: SpecHash,
     /// Function name, e.g. `is_urgent`.
     pub name: &'static str,
@@ -10,9 +11,13 @@ pub struct FunctionSpec {
     pub module: &'static str,
     /// What the function should do, in natural language. This is what a teacher works from.
     pub behavior: &'static str,
+    /// Features of the input type, in the order in which the network gets them.
     pub inputs: &'static [Feature],
+    /// Features of the output type, in the same way.
     pub outputs: &'static [Feature],
+    /// What the output layer ends with.
     pub activation: Activation,
+    /// Neurons in the hidden layer.
     pub hidden: usize,
     /// Directory of the declaring crate; `.seams/` and `kintsugi.lock` live next to its manifest.
     pub crate_root: &'static str,
@@ -44,10 +49,12 @@ impl FunctionSpec {
         self
     }
 
+    /// Layer widths of its network.
     pub const fn shape(&self) -> Shape {
         Shape::new(self.inputs.len(), self.hidden, self.outputs.len())
     }
 
+    /// Fingerprint of its input and output features, see [`schema_fingerprint`].
     pub const fn schema_fingerprint(&self) -> u64 {
         schema_fingerprint(self.inputs, self.outputs)
     }

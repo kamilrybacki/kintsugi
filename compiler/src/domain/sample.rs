@@ -16,6 +16,7 @@ pub struct EncodedSample {
     pub target: Vec<f32>,
 }
 
+/// Why some values do not fit the features of a function.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 pub enum SampleError {
     #[error("expected {expected} {side} values, got {actual}")]

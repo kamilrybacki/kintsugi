@@ -39,6 +39,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
 cargo test --workspace --all-features
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p kintsugi -p macros -p compiler --all-features
 ```
 
 Both feature sets matter, because tuning code doesn't exist without its feature. Some more, if you touched

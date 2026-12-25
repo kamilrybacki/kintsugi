@@ -18,6 +18,7 @@ pub enum Verdict {
 
 /// Decides laws for all inputs at once instead of trying some.
 pub trait LawProver: Send + Sync + 'static {
+    /// Decides `law` for these weights. `region` has all inputs that the law is about.
     fn prove(
         &self,
         spec: &FunctionSpec,

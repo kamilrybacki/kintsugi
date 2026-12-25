@@ -11,6 +11,7 @@ pub struct Task {
     laws: Vec<(RawLaw, Region)>,
 }
 
+/// Why no network could ever do this task.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 pub enum TaskError {
     #[error(transparent)]
@@ -21,6 +22,7 @@ pub enum TaskError {
     Contradiction { index: usize, law: String },
 }
 
+/// Why a law makes no sense for this function.
 #[derive(Clone, Copy, Debug, PartialEq, thiserror::Error)]
 pub enum LawError {
     #[error("there is no input called `{0}`")]

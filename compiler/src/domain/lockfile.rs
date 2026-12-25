@@ -32,6 +32,7 @@ pub struct LockEntry {
     pub laws: usize,
 }
 
+/// Why `kintsugi.lock` could not be read.
 #[derive(Debug, thiserror::Error)]
 pub enum LockfileError {
     #[error("malformed kintsugi.lock: {0}")]

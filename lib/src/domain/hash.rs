@@ -28,15 +28,18 @@ impl Fnv1a {
 
 /// Content address of a [`FunctionSpec`](super::FunctionSpec).
 ///
-/// Changing the behavior text, signature, eval suites, laws or network size yields a new hash, so weights trained for an older spec are never picked up by a newer one.
+/// Changing the behavior text, signature, eval suites, laws or network size yields a new hash, so
+/// weights trained for an older spec are never picked up by a newer one.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SpecHash(u64);
 
 impl SpecHash {
+    /// The hash with this value, for example one that was read from a file.
     pub const fn from_raw(raw: u64) -> Self {
         Self(raw)
     }
 
+    /// The value that is written into files.
     pub const fn as_raw(self) -> u64 {
         self.0
     }

@@ -4,6 +4,7 @@ use kintsugi::{FunctionSpec, WeightArtifact};
 use crate::domain::{EncodedSample, Rng, TrainingSession, loss, loss_gradient};
 use crate::ports::{ModelTrainer, TrainError};
 
+/// How [`SimpleMlpTrainer`] trains. Other values give other weights for the same labels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TrainerConfig {
     pub learning_rate: f32,

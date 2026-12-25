@@ -2,6 +2,7 @@ use kintsugi::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{EncodedSample, Rng, TrainingSession};
 
+/// Why a training gave nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum TrainError {
     #[error("there is nothing to train on")]

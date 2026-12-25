@@ -22,6 +22,7 @@ use certificate::{Certificate, Tolerance};
 
 const LIBRARY: &str = include_str!("Kintsugi.lean");
 
+/// Why there is no proof that Lean accepts.
 #[derive(Debug, thiserror::Error)]
 pub enum LeanError {
     #[error("cannot run `{}`: {source}", command.display())]
@@ -36,7 +37,7 @@ pub enum LeanError {
 ///
 /// Lean works with exact fractions and only trusts its own small kernel. The theorem says that a law
 /// holds for every input, even if every neuron is a little off. How far off the 32-bit code can be
-/// is worked out by [`Tolerance`] and stated in the file; that number is not checked by Lean.
+/// is worked out by `Tolerance` and stated in the file; that number is not checked by Lean.
 #[derive(Clone, Debug)]
 pub struct LeanProver {
     command: PathBuf,

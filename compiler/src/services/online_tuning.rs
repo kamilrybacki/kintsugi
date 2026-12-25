@@ -19,6 +19,7 @@ const RECENT: usize = 500;
 /// Most live inputs two sets of weights are compared on.
 const MAX_HELD_OUT: usize = 500;
 
+/// How much shadow mode remembers, what it writes down, and when it freezes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OnlineTuningConfig {
     /// Labelled live inputs the network keeps training on between freezes.

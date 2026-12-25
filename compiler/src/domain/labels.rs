@@ -13,6 +13,7 @@ use super::{Dataset, RawSample, SampleError, feature_names};
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LabelSet(BTreeMap<Vec<i32>, RawSample>);
 
+/// What is wrong with a label file, and in which line.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 pub enum LabelsError {
     #[error("the header should be `{expected}`")]

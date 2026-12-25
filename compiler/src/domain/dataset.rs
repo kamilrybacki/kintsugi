@@ -34,6 +34,7 @@ impl Dataset {
     }
 }
 
+/// What is wrong with the eval cases.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 pub enum EvalSuiteError {
     #[error("the eval suite has no cases")]

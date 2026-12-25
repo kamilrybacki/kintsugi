@@ -10,6 +10,7 @@ use crate::domain::{Dataset, EvalFailure};
 pub struct TeacherError(#[source] pub Box<dyn std::error::Error + Send + Sync>);
 
 impl TeacherError {
+    /// Wraps any error, or a text.
     pub fn new(cause: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Self {
         Self(cause.into())
     }

@@ -4,11 +4,13 @@ use std::sync::{Arc, OnceLock};
 use super::FreezeError;
 use crate::domain::{FunctionSpec, RawCase, RawLaw, WeightArtifact};
 
+/// Whatever went wrong in a backend.
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
 /// What a backend needs to know to tune one function.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TuningTask {
+    /// What the function is for.
     pub spec: FunctionSpec,
     /// Held-out cases to judge the network by; not to be trained on.
     pub eval_suite: Vec<RawCase>,
@@ -19,8 +21,11 @@ pub struct TuningTask {
 /// Weights together with the scores measured for exactly these weights.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Checkpoint {
+    /// The network as it is now.
     pub weights: WeightArtifact,
+    /// Its loss on the eval cases. Smaller is better.
     pub eval_loss: f32,
+    /// Share of the eval cases that it gets right.
     pub pass_rate: f32,
     /// Share of recent live inputs answered like the teacher, before learning from them.
     pub agreement: Option<f32>,
@@ -62,6 +67,7 @@ pub(super) fn installed() -> Option<Arc<dyn TuningBackend>> {
     INSTALLED.get().cloned()
 }
 
+/// A process has one backend, and this one has it already.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AlreadyInstalled;
 

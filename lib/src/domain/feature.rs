@@ -5,7 +5,12 @@ pub enum FeatureKind {
     Flag,
     /// A number with a known range. The network sees it scaled to `[-1, 1]`; values outside the
     /// range are clamped, so the network never extrapolates.
-    Range { min: f32, max: f32 },
+    Range {
+        /// Smallest value, in natural units.
+        min: f32,
+        /// Largest value, in natural units.
+        max: f32,
+    },
     /// An unbounded number passed through as is. The caller keeps it at roughly unit scale.
     Real,
 }
@@ -15,11 +20,14 @@ pub enum FeatureKind {
 /// Names and ranges are what a teacher gets to see, so they should be meaningful to a reader.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Feature {
+    /// How teachers, laws and label files call it.
     pub name: &'static str,
+    /// What values it can have.
     pub kind: FeatureKind,
 }
 
 impl Feature {
+    /// A yes or no.
     pub const fn flag(name: &'static str) -> Self {
         Self {
             name,
@@ -27,6 +35,10 @@ impl Feature {
         }
     }
 
+    /// A number between `min` and `max`.
+    ///
+    /// # Panics
+    /// If `min` is not below `max`. In a `const` this is a compile error.
     pub const fn range(name: &'static str, min: f32, max: f32) -> Self {
         assert!(min < max, "a feature range needs min < max");
         Self {
@@ -35,6 +47,7 @@ impl Feature {
         }
     }
 
+    /// A number without a known range.
     pub const fn real(name: &'static str) -> Self {
         Self {
             name,
