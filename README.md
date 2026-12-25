@@ -15,6 +15,8 @@
 [Examples](https://kamilrybacki.github.io/kintsugi/#advanced) |
 [Limits](https://kamilrybacki.github.io/kintsugi/#limits)
 
+<a href="https://kamilrybacki.github.io/kintsugi/#film"><img src="docs/images/film-play.jpg" alt="Watch the film: Kintsugi in 65 seconds" width="100%"></a>
+
 Kintsugi is a Rust library for decisions that are too fuzzy for an `if` and too frequent for a language
 model. You describe a function and give it a few test cases. Kintsugi trains a tiny neural network to match,
 proves the rules you set, and compiles the weights into your binary.

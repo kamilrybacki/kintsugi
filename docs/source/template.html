@@ -97,6 +97,12 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 </div>
 </section>
 
+<style>.film{padding-block:0 clamp(40px,6vw,88px)}.film video{display:block;width:100%;aspect-ratio:16/9;background:#000}.film p{margin-top:12px;font-size:15px;color:var(--soft)}</style>
+<section class="wrap film" id="film" aria-label="Film">
+<video controls playsinline preload="none" poster="images/film.jpg" src="film.mp4" aria-label="Kintsugi in 65 seconds, with English narration and captions"></video>
+<p>Kintsugi in 65 seconds. The narrator's voice and the music are generated.</p>
+</section>
+
 <style>
 .lab{display:grid;grid-template:"map head" auto "map tools" 1fr/minmax(0,6fr) minmax(0,5fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
 .lab header{grid-area:head}.lab header p{margin-top:16px}.tools{grid-area:tools;display:grid;gap:22px;align-content:start}
