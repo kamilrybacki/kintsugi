@@ -185,7 +185,7 @@ dependencies = [
 [[package]]
 name = "compiler"
 version = "0.1.0"
-source = "git+https://github.com/kamilrybacki/kintsugi#c68f0ad8eefc9d20e3bc6a1361bb91222b0dc6e8"
+source = "git+https://github.com/kamilrybacki/kintsugi#9cddc6c2c21e1d8168e3887c11585b0b00fac423"
 dependencies = [
  "blocking",
  "kintsugi",
@@ -531,7 +531,7 @@ dependencies = [
 [[package]]
 name = "kintsugi"
 version = "0.1.0"
-source = "git+https://github.com/kamilrybacki/kintsugi#c68f0ad8eefc9d20e3bc6a1361bb91222b0dc6e8"
+source = "git+https://github.com/kamilrybacki/kintsugi#9cddc6c2c21e1d8168e3887c11585b0b00fac423"
 dependencies = [
  "arc-swap",
  "macros",
@@ -552,7 +552,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 [[package]]
 name = "macros"
 version = "0.1.0"
-source = "git+https://github.com/kamilrybacki/kintsugi#c68f0ad8eefc9d20e3bc6a1361bb91222b0dc6e8"
+source = "git+https://github.com/kamilrybacki/kintsugi#9cddc6c2c21e1d8168e3887c11585b0b00fac423"
 dependencies = [
  "proc-macro2",
  "quote",
