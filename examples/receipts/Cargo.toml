@@ -1,0 +1,23 @@
+[package]
+name = "receipts"
+description = "Reads scanned receipts with four neural functions. An example."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+default-run = "receipts"
+
+[features]
+tune = ["dep:compiler"]
+
+[dependencies]
+kintsugi.workspace = true
+compiler = { workspace = true, features = ["cli"], optional = true }
+
+[[bin]]
+name = "kintsugi"
+required-features = ["tune"]
+
+[lints]
+workspace = true

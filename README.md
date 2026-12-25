@@ -74,6 +74,9 @@ cargo run --release --example shadow_tuning --features online-tuning
 cargo run --release --example production --features frozen
 ```
 
+[`examples/receipts`](examples/receipts) is a larger program. Four functions with 2624 bytes of weights read scanned
+receipts, trained and measured on public data.
+
 ## Use it in your project
 
 The [quickstart](https://kamilrybacki.github.io/kintsugi/#quickstart) starts from an empty project. Once

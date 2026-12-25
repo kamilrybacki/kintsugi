@@ -6,6 +6,21 @@ However a network was trained or checked, the rest of your code only sees a func
 
 The numbers on this page were measured with the code you see. The complete programs are in [docs/source/example](https://github.com/kamilrybacki/kintsugi/tree/main/docs/source/example).
 
+## Several functions in one program
+
+[examples/receipts](https://github.com/kamilrybacki/kintsugi/tree/main/examples/receipts) reads scanned receipts. Ordinary code finds rows, dates and amounts. Four networks decide the rest:
+
+| Function | Question | Bytes |
+|---|---|---|
+| `names_the_shop` | Is this the name of the shop? | 660 |
+| `part_of_address` | Does this belong to its address? | 356 |
+| `looks_like_total` | Was this amount paid in the end? | 1332 |
+| `needs_a_look` | Should a person check the result? | 276 |
+
+They learned from 488 public receipts. On 138 receipts from shops they have never seen, the network finds the total on 128. Taking the last row that says "total" finds it on 92. For the name of the shop, the first row is as good as the network: 106 against 105.
+
+The last function builds on the others. It sees how sure they were, and two laws guarantee that a receipt without a date or total always goes to a person.
+
 ## Ask the model only when unsure
 
 ```rust

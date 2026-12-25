@@ -1044,6 +1044,41 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <h1>Advanced examples</h1>
 <p>However a network was trained or checked, the rest of your code only sees a function. That's why most of these examples start with the call.</p>
 <p>The numbers on this page were measured with the code you see. The complete programs are in <a href="https://github.com/kamilrybacki/kintsugi/tree/main/docs/source/example">docs/source/example</a>.</p>
+<h2 id="advanced-several-functions-in-one-program">Several functions in one program</h2>
+<p><a href="https://github.com/kamilrybacki/kintsugi/tree/main/examples/receipts">examples/receipts</a> reads scanned receipts. Ordinary code finds rows, dates and amounts. Four networks decide the rest:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Function</th>
+<th>Question</th>
+<th>Bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>names_the_shop</code></td>
+<td data-l="Question">Is this the name of the shop?</td>
+<td data-l="Bytes">660</td>
+</tr>
+<tr>
+<td><code>part_of_address</code></td>
+<td data-l="Question">Does this belong to its address?</td>
+<td data-l="Bytes">356</td>
+</tr>
+<tr>
+<td><code>looks_like_total</code></td>
+<td data-l="Question">Was this amount paid in the end?</td>
+<td data-l="Bytes">1332</td>
+</tr>
+<tr>
+<td><code>needs_a_look</code></td>
+<td data-l="Question">Should a person check the result?</td>
+<td data-l="Bytes">276</td>
+</tr>
+</tbody>
+</table>
+<p>They learned from 488 public receipts. On 138 receipts from shops they have never seen, the network finds the total on 128. Taking the last row that says "total" finds it on 92. For the name of the shop, the first row is as good as the network: 106 against 105.</p>
+<p>The last function builds on the others. It sees how sure they were, and two laws guarantee that a receipt without a date or total always goes to a person.</p>
 <h2 id="advanced-ask-the-model-only-when-unsure">Ask the model only when unsure</h2>
 <div class="code"><button type="button">Copy</button><pre><code><span class="k">let</span> urgent = is_urgent(ticket, ask_model);</code></pre></div>
 <p>A function that returns <code>bool</code> has to guess when a ticket is close to the boundary. Give it a third answer and it can pass those tickets on.</p>
