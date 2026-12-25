@@ -144,6 +144,13 @@ def article(page, text, previous, following):
         body,
     )
     body = re.sub(r"<table>.*?</table>", lambda m: label_cells(m[0]), body, flags=re.S)
+    # `![description](name.mp4)` is a film, with images/name.jpg as its first picture.
+    body = re.sub(
+        r'<img alt="(.*?)" src="(\w+)\.mp4" />',
+        r'<video controls playsinline preload="none" poster="images/\2.jpg" src="\2.mp4"'
+        r' aria-label="\1"></video>',
+        body,
+    )
     links = f'<a href="#{previous[0]}">Back: {previous[1]}</a>'
     if following:
         links += f'<a href="#{following[0]}">Next: {following[1]}</a>'
@@ -190,7 +197,7 @@ def localize(text, page_names, available):
 
     # Code may contain anything, so only text outside of it is touched.
     parts = re.split(r"(```.*?```)", text, flags=re.S)
-    text_only = (part.replace("](images/", f"]({SITE}/images/") for part in parts[::2])
+    text_only = (re.sub(r"\]\((images/|\w+\.mp4)", rf"]({SITE}/\1", part) for part in parts[::2])
     parts[::2] = [re.sub(r"\]\((#[\w-]+|llms[\w.-]*)\)", link, part) for part in text_only]
     return "".join(parts).strip() + "\n"
 

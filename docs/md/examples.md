@@ -2,6 +2,10 @@
 
 All of these compile and run against the current version.
 
+![Three examples in 54 seconds, with English narration and captions](https://kamilrybacki.github.io/kintsugi/live.mp4)
+
+The film shows [a pole on a cart](balance.md), [handwritten digits](notebook.md) and [learning while the program runs](shadow-mode.md#let-it-freeze-by-itself). Everything in it was recorded from the examples.
+
 ## Return a number
 
 Outputs can have a range too. This function returns seconds.

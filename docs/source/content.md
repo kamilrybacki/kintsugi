@@ -525,6 +525,10 @@ Anything that knows the answer can teach: a slow rule engine, an old service, a 
 
 All of these compile and run against the current version.
 
+![Three examples in 54 seconds, with English narration and captions](live.mp4)
+
+The film shows [a pole on a cart](#balance), [handwritten digits](#notebook) and [learning while the program runs](#shadow-mode-let-it-freeze-by-itself). Everything in it was recorded from the examples.
+
 ## Return a number
 
 Outputs can have a range too. This function returns seconds.
