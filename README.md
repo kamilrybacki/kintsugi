@@ -75,7 +75,7 @@ cargo run --release --example production --features frozen
 ```
 
 [`examples/receipts`](examples/receipts) is a larger program. Four functions with 2528 bytes of weights read scanned
-receipts, trained and measured on public data.
+receipts, trained and measured on public data. [Read how it works](https://kamilrybacki.github.io/kintsugi/#receipts).
 
 ## Use it in your project
 

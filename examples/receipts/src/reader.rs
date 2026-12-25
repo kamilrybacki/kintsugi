@@ -38,14 +38,17 @@ pub struct Record {
 /// the network thinks it more likely wrong than right.
 const DOUBT: f32 = 0.1;
 
+// docs:read
 pub fn read(page: &Page) -> Record {
     let (record, reading) = read_unchecked(page);
+    // What can be written down stays code, whatever the network thinks.
+    let incomplete = record.date.is_none() || record.total.is_none();
     Record {
-        // What can be written down stays code, whatever the network thinks.
-        check: record.date.is_none() || record.total.is_none() || needs_a_look(reading).0 > DOUBT,
+        check: incomplete || needs_a_look(reading).0 > DOUBT,
         ..record
     }
 }
+// docs:end
 
 /// Everything but the last decision, together with what it depends on.
 pub fn read_unchecked(page: &Page) -> (Record, Reading) {
@@ -94,10 +97,12 @@ pub fn read_unchecked(page: &Page) -> (Record, Reading) {
     dates.sort_unstable();
     dates.dedup();
 
+    // docs:choose
     let scored: Vec<_> = (amounts(page).into_iter())
         .map(|(cents, amount)| (cents, amount, looks_like_total(amount).0))
         .collect();
     let best = (scored.iter()).max_by(|a, b| a.2.total_cmp(&b.2));
+    // docs:end
     let runner_up = (scored.iter())
         .filter(|(cents, ..)| best.is_some_and(|best| best.0 != *cents))
         .map(|&(.., score)| score)

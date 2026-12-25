@@ -20,6 +20,7 @@
 - [Teachers](https://kamilrybacki.github.io/kintsugi/md/teachers.md): Where labels come from: language models, rules, your own service
 - [Examples](https://kamilrybacki.github.io/kintsugi/md/examples.md): Functions that return a number or pick one of several options, and compiling ahead of time
 - [Advanced examples](https://kamilrybacki.github.io/kintsugi/md/advanced.md): Answers with an "unsure", short texts, existing decisions as labels, a web service, CI, WebAssembly
+- [Reading receipts](https://kamilrybacki.github.io/kintsugi/md/receipts.md): A whole program with four neural functions, trained and measured on public data
 - [Coding agents](https://kamilrybacki.github.io/kintsugi/md/agents.md): Skills for coding agents and how to install them
 - [Reference](https://kamilrybacki.github.io/kintsugi/md/reference.md): The attribute, feature types, generated functions, errors, Cargo features and files
 - [Limits](https://kamilrybacki.github.io/kintsugi/md/limits.md): What Kintsugi is not good at

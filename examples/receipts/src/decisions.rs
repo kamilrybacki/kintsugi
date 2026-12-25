@@ -165,12 +165,16 @@ pub fn names_the_shop(heading: Heading) -> Score;
 )]
 pub fn part_of_address(heading: Heading) -> bool;
 
+// docs:total
 #[neural_fn(
-    behavior = "Whether an amount on a receipt is what the customer had to pay in the end, after \
-                tax, discount and rounding. Not the subtotal, the cash handed over or the change.",
+    behavior = "Whether an amount on a receipt is what the customer \
+                had to pay in the end, after tax, discount and \
+                rounding. Not the subtotal, the cash handed over or \
+                the change.",
     eval_suite = [totals]
 )]
 pub fn looks_like_total(amount: Amount) -> Score;
+// docs:end
 
 #[neural_fn(
     behavior = "Whether a person should check what was read from a receipt, because the shop, the \

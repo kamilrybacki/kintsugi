@@ -250,7 +250,7 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
-<nav class="side" aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
+<nav class="side" aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#receipts">Reading receipts</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
 <div>
 <article id="page-quickstart" data-page="quickstart" hidden>
 <h1>Quickstart</h1>
@@ -1044,62 +1044,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <h1>Advanced examples</h1>
 <p>However a network was trained or checked, the rest of your code only sees a function. That's why most of these examples start with the call.</p>
 <p>The numbers on this page were measured with the code you see. The complete programs are in <a href="https://github.com/kamilrybacki/kintsugi/tree/main/docs/source/example">docs/source/example</a>.</p>
-<h2 id="advanced-several-functions-in-one-program">Several functions in one program</h2>
-<p><a href="https://github.com/kamilrybacki/kintsugi/tree/main/examples/receipts">examples/receipts</a> reads scanned receipts. Ordinary code finds rows, dates and amounts. Four networks decide the rest:</p>
-<table class="stack">
-<thead>
-<tr>
-<th>Function</th>
-<th>Question</th>
-<th>Bytes</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>names_the_shop</code></td>
-<td data-l="Question">Is this the name of the shop?</td>
-<td data-l="Bytes">660</td>
-</tr>
-<tr>
-<td><code>part_of_address</code></td>
-<td data-l="Question">Does this belong to its address?</td>
-<td data-l="Bytes">356</td>
-</tr>
-<tr>
-<td><code>looks_like_total</code></td>
-<td data-l="Question">Was this amount paid in the end?</td>
-<td data-l="Bytes">1332</td>
-</tr>
-<tr>
-<td><code>needs_a_look</code></td>
-<td data-l="Question">Should a person check the result?</td>
-<td data-l="Bytes">180</td>
-</tr>
-</tbody>
-</table>
-<p>They learned from 488 public receipts. These are the results on 138 receipts from 46 shops they have never seen:</p>
-<table class="stack">
-<thead>
-<tr>
-<th></th>
-<th>Simple rule</th>
-<th>Network</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Total</td>
-<td data-l="Simple rule">92 (last row that says "total")</td>
-<td data-l="Network">134</td>
-</tr>
-<tr>
-<td>Name of the shop</td>
-<td data-l="Simple rule">113 (first row)</td>
-<td data-l="Network">126</td>
-</tr>
-</tbody>
-</table>
-<p>The last function builds on the others. It sees how sure they were and whether the simple rule agrees with them. Of the receipts it lets through, shop, date and total are right on 93%. A receipt without a date or total always goes to a person, but that's a line of ordinary code.</p>
+<p>Looking for several functions in one program? See <a href="#receipts">Reading receipts</a>.</p>
 <h2 id="advanced-ask-the-model-only-when-unsure">Ask the model only when unsure</h2>
 <div class="code"><button type="button">Copy</button><pre><code><span class="k">let</span> urgent = is_urgent(ticket, ask_model);</code></pre></div>
 <p>A function that returns <code>bool</code> has to guess when a ticket is close to the boundary. Give it a third answer and it can pass those tickets on.</p>
@@ -1342,7 +1287,134 @@ cargo build --release --target wasm32-unknown-unknown</code></pre></div>
 <span class="k">const</span> { instance } = <span class="k">await</span> WebAssembly.instantiate(<span class="k">await</span> file.arrayBuffer());
 <span class="k">const</span> { urgent } = instance.exports;</code></pre></div>
 <p>The file is 1.7 KB, weights included. The <a href="#playground">playground</a> brings the trainer and the prover along and takes 175 KB.</p>
-<div class="turn"><a href="#examples">Back: Examples</a><a href="#agents">Next: Coding agents</a></div>
+<div class="turn"><a href="#examples">Back: Examples</a><a href="#receipts">Next: Reading receipts</a></div>
+</article>
+<article id="page-receipts" data-page="receipts" hidden>
+<h1>Reading receipts</h1>
+<p><a href="https://github.com/kamilrybacki/kintsugi/tree/main/examples/receipts">examples/receipts</a> turns the text of a scanned receipt into a record: shop, address, date and total. Four neural functions take the decisions that are hard to write down. Together they take up 2528 bytes.</p>
+<div class="code"><button type="button">Copy</button><pre><code>git clone https://github.com/kamilrybacki/kintsugi &amp;&amp; cd kintsugi
+cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code>examples/receipts/samples/kiln.csv
+  shop     GOLDEN KILN CERAMICS SDN BHD
+  address  NO. 12, JALAN TEMBIKAR 3, TAMAN CONTOH, 40000 SHAH ALAM, SELANGOR
+  date     2026-03-14
+  total    150.00
+  ok</code></pre></div>
+<p>This receipt is made up. The networks learned from real ones.</p>
+<h2 id="receipts-who-decides-what">Who decides what</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Step</th>
+<th>Decided by</th>
+<th>Bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Find rows, dates and amounts</td>
+<td data-l="Decided by">ordinary code</td>
+<td data-l="Bytes"></td>
+</tr>
+<tr>
+<td>Is this the name of the shop?</td>
+<td data-l="Decided by"><code>names_the_shop</code></td>
+<td data-l="Bytes">660</td>
+</tr>
+<tr>
+<td>Does this belong to its address?</td>
+<td data-l="Decided by"><code>part_of_address</code></td>
+<td data-l="Bytes">356</td>
+</tr>
+<tr>
+<td>Was this amount paid in the end?</td>
+<td data-l="Decided by"><code>looks_like_total</code></td>
+<td data-l="Bytes">1332</td>
+</tr>
+<tr>
+<td>Should a person check the result?</td>
+<td data-l="Decided by"><code>needs_a_look</code></td>
+<td data-l="Bytes">180</td>
+</tr>
+</tbody>
+</table>
+<h2 id="receipts-one-of-the-four">One of the four</h2>
+<p>A receipt is full of amounts: prices, a subtotal, tax, cash, change. Rows say "total" in too many ways to list them, so a network decides:</p>
+<div class="code"><button type="button">Copy</button><pre><code>#[neural_fn(
+    behavior = <span class="s">"</span><span class="s">Whether an amount on a receipt is what the customer </span><span class="s">\</span><span class="s">
+                had to pay in the end, after tax, discount and </span><span class="s">\</span><span class="s">
+                rounding. Not the subtotal, the cash handed over or </span><span class="s">\</span><span class="s">
+                the change.</span><span class="s">"</span>,
+    eval_suite = [totals]
+)]
+<span class="k">pub</span> <span class="k">fn</span> looks_like_total(amount: Amount) -&gt; Score;</code></pre></div>
+<p>It sees 18 numbers and flags about an amount, such as its position on the page and whether the row mentions tax. The program scores every amount and takes the best one:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">let</span> scored: Vec&lt;_&gt; = (amounts(page).into_iter())
+    .map(|(cents, amount)| (cents, amount, looks_like_total(amount).0))
+    .collect();
+<span class="k">let</span> best = (scored.iter()).max_by(|a, b| a.2.total_cmp(&amp;b.2));</code></pre></div>
+<h2 id="receipts-a-function-that-watches-the-others">A function that watches the others</h2>
+<p><code>needs_a_look</code> sees how sure the other functions were, and whether the simplest rule comes to the same total. A missing date or total needs no network to notice:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">pub</span> <span class="k">fn</span> read(page: &amp;Page) -&gt; Record {
+    <span class="k">let</span> (record, reading) = read_unchecked(page);
+    <span class="c">// What can be written down stays code, whatever the network thinks.
+</span>    <span class="k">let</span> incomplete = record.date.is_none() || record.total.is_none();
+    Record {
+        check: incomplete || needs_a_look(reading).0 &gt; DOUBT,
+        ..record
+    }
+}</code></pre></div>
+<p>It has to learn from mistakes on shops that are new to the other functions. So those were trained five times, each time without a fifth of the shops, and read the receipts that were left out.</p>
+<h2 id="receipts-how-well-it-reads">How well it reads</h2>
+<p>People wrote down the answers for the 626 receipts of the <a href="https://arxiv.org/abs/2103.10213">SROIE</a> dataset. 488 were used for learning. The other 138 come from 46 shops that the networks have never seen:</p>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>Simple rule</th>
+<th>Program</th>
+<th>Every shop counted once</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total</td>
+<td data-l="Simple rule">92 (last row that says "total")</td>
+<td data-l="Program">134</td>
+<td data-l="Every shop counted once">96%</td>
+</tr>
+<tr>
+<td>Name of the shop</td>
+<td data-l="Simple rule">113 (first row)</td>
+<td data-l="Program">126</td>
+<td data-l="Every shop counted once">79%</td>
+</tr>
+<tr>
+<td>Date</td>
+<td data-l="Simple rule"></td>
+<td data-l="Program">138 (ordinary code)</td>
+<td data-l="Every shop counted once">100%</td>
+</tr>
+<tr>
+<td>All three</td>
+<td data-l="Simple rule"></td>
+<td data-l="Program">123</td>
+<td data-l="Every shop counted once"></td>
+</tr>
+</tbody>
+</table>
+<p>One shop has 42 of those receipts, which is why the last column is there.</p>
+<p><code>needs_a_look</code> sends 22 of the 138 to a person. Of the 116 it lets through, 108 are right, so eight mistakes get past it. That's too many for bookkeeping without anybody looking.</p>
+<h2 id="receipts-what-we-learned">What we learned</h2>
+<ul>
+<li><strong>Look at the labels first.</strong> "KILN SDN BHD (139386 X)" was marked as not being a name, because the answers leave out the registration number. Fixing that helped the name of the shop more than anything else.</li>
+<li><strong>What you can write down stays code.</strong> Dates have known formats, and all 138 were right without a network.</li>
+<li><strong>Smaller was better.</strong> With eight hidden units instead of two, <code>needs_a_look</code> let 26 mistakes through instead of 17 on the receipts used to choose its size.</li>
+</ul>
+<h2 id="receipts-train-it-yourself">Train it yourself</h2>
+<div class="code"><button type="button">Copy</button><pre><code>examples/receipts/teach.sh</code></pre></div>
+<p>It downloads the receipts, labels, trains, proves and measures in about three minutes. The receipts aren't in the repository, because real people's names are on them. The recorded labels only contain what the networks see.</p>
+<div class="turn"><a href="#advanced">Back: Advanced examples</a><a href="#agents">Next: Coding agents</a></div>
 </article>
 <article id="page-agents" data-page="agents" hidden>
 <h1>Coding agents</h1>
@@ -1422,7 +1494,7 @@ cargo build --release --target wasm32-unknown-unknown</code></pre></div>
 - Run <span class="s">`cargo kintsugi check`</span> afterwards.
 - Don't edit <span class="s">`.seams/artifacts/`</span> or <span class="s">`kintsugi.lock`</span> by hand.
 - Don't remove eval cases or laws to make a function pass.</code></pre></div>
-<div class="turn"><a href="#advanced">Back: Advanced examples</a><a href="#reference">Next: Reference</a></div>
+<div class="turn"><a href="#receipts">Back: Reading receipts</a><a href="#reference">Next: Reference</a></div>
 </article>
 <article id="page-reference" data-page="reference" hidden>
 <h1>Reference</h1>
