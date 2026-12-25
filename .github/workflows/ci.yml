@@ -39,14 +39,17 @@ jobs:
 
   receipts:
     runs-on: ubuntu-latest
-    name: example with four functions
+    name: examples with their own weights
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo run --locked --release -p receipts -- examples/receipts/samples/kiln.csv
-      - run: cargo kintsugi check
-        working-directory: examples/receipts
+      - run: cargo run --locked --release -p melting
+      - run: cargo run --locked --release -p concrete
+      - run: cd examples/receipts && cargo kintsugi check
+      - run: cd examples/melting && cargo kintsugi check
+      - run: cd examples/concrete && cargo kintsugi check
 
   browser:
     runs-on: ubuntu-latest

@@ -1,0 +1,13 @@
+# Records which weights each neural function is frozen to.
+# Generated; commit it together with `.seams/`.
+
+version = 2
+
+[[function]]
+function = "melting::order::in_crystal"
+spec_hash = "9da4c1d460671987"
+artifact = ".seams/artifacts/9da4c1d460671987.bin"
+shape = [6, 8, 1]
+labels = 5998
+eval_cases = 3
+laws = 1

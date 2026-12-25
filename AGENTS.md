@@ -10,7 +10,7 @@ the [skill](plugins/kintsugi/skills/kintsugi/SKILL.md) instead.
 | `lib/` | crate `kintsugi`, the only thing that ends up in production binaries |
 | `macros/` | `#[neural_fn]` |
 | `compiler/` | training, proofs, teachers and the command line. A development tool |
-| `examples/` | small programs for the README, and `receipts/`, a larger one with four functions |
+| `examples/` | small programs for the README, and packages of their own: `receipts/`, `melting/`, `concrete/` |
 | `docs/source/` | everything the website is made of |
 | `plugins/kintsugi/` | skills for coding agents, their templates and test cases |
 

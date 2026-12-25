@@ -250,7 +250,7 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
-<nav class="side" aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#receipts">Reading receipts</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
+<nav class="side" aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#receipts">Reading receipts</a><a href="#science">Atoms and concrete</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
 <div>
 <article id="page-quickstart" data-page="quickstart" hidden>
 <h1>Quickstart</h1>
@@ -1414,7 +1414,141 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <h2 id="receipts-train-it-yourself">Train it yourself</h2>
 <div class="code"><button type="button">Copy</button><pre><code>examples/receipts/teach.sh</code></pre></div>
 <p>It downloads the receipts, labels, trains, proves and measures in about three minutes. The receipts aren't in the repository, because real people's names are on them. The recorded labels only contain what the networks see.</p>
-<div class="turn"><a href="#advanced">Back: Advanced examples</a><a href="#agents">Next: Coding agents</a></div>
+<div class="turn"><a href="#advanced">Back: Advanced examples</a><a href="#science">Next: Atoms and concrete</a></div>
+</article>
+<article id="page-science" data-page="science" hidden>
+<h1>Atoms and concrete</h1>
+<p>Two small programs, one from physics and one from engineering. Both compare the network with rules that people already use.</p>
+<h2 id="science-physics-when-does-a-crystal-melt">Physics: when does a crystal melt?</h2>
+<p><a href="https://github.com/kamilrybacki/kintsugi/tree/main/examples/melting">examples/melting</a> simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal:</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo run --release -p melting</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code>temperature  atoms in the crystal
+       0.80  #########################################          82%
+       0.96  ######################################             77%
+       1.12  ################################                   64%
+       1.28  ######################                             45%
+       1.44  ##################                                 36%
+       1.60  #####                                              11%
+       1.76  ##                                                 4%</code></pre></div>
+<p>Atoms in a warm crystal jitter so much that their surroundings look a lot like a liquid. The network sees six numbers about the nearest neighbours:</p>
+<div class="code"><button type="button">Copy</button><pre><code>#[neural_fn(
+    behavior = <span class="s">"</span><span class="s">Whether an atom belongs to a crystal rather than to a liquid, </span><span class="s">\</span><span class="s">
+                judging by the distances and angles of its nearest neighbours.</span><span class="s">"</span>,
+    eval_suite = [textbook],
+    always = [lonely_atoms_are_no_crystal],
+    hidden = 8
+)]
+<span class="k">pub</span> <span class="k">fn</span> in_crystal(surroundings: Surroundings) -&gt; bool;
+
+<span class="c">/// A crystal without neighbours is no crystal.
+</span><span class="k">fn</span> lonely_atoms_are_no_crystal() -&gt; Law&lt;bool&gt; {
+    Law::when(at_most(<span class="s">"</span><span class="s">close</span><span class="s">"</span>, 6.0)).returns(<span class="k">false</span>)
+}</code></pre></div>
+<p>It learned from simulated crystals and liquids of the same density and temperature. These are new simulations at four other temperatures. Every simple rule is a threshold on one number, chosen on the same data:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Decided by</th>
+<th>0.65</th>
+<th>0.75</th>
+<th>0.90</th>
+<th>1.05</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Number of close neighbours</td>
+<td data-l="0.65">57.5%</td>
+<td data-l="0.75">55.9%</td>
+<td data-l="0.90">54.8%</td>
+<td data-l="1.05">52.1%</td>
+</tr>
+<tr>
+<td>Gap after the twelfth neighbour</td>
+<td data-l="0.65">71.5%</td>
+<td data-l="0.75">69.0%</td>
+<td data-l="0.90">63.6%</td>
+<td data-l="1.05">61.9%</td>
+</tr>
+<tr>
+<td>Odd angles</td>
+<td data-l="0.65">88.0%</td>
+<td data-l="0.75">85.3%</td>
+<td data-l="0.90">80.8%</td>
+<td data-l="1.05">77.4%</td>
+</tr>
+<tr>
+<td>Opposite neighbours</td>
+<td data-l="0.65">89.6%</td>
+<td data-l="0.75">86.0%</td>
+<td data-l="0.90">82.2%</td>
+<td data-l="1.05">77.7%</td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td data-l="0.65"><strong>90.8%</strong></td>
+<td data-l="0.75"><strong>89.2%</strong></td>
+<td data-l="0.90"><strong>85.4%</strong></td>
+<td data-l="1.05"><strong>81.6%</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="science-engineering-is-the-concrete-strong-enough">Engineering: is the concrete strong enough?</h2>
+<p><a href="https://github.com/kamilrybacki/kintsugi/tree/main/examples/concrete">examples/concrete</a> tells from the mix and the age whether concrete has reached 30 MPa. The network takes up 212 bytes and learned from laboratory tests published by <a href="https://archive.ics.uci.edu/dataset/165/concrete+compressive+strength">I-Cheng Yeh</a>.</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo run --release -p concrete</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code>days  ordinary mix      rich mix
+    3  0.01 Weak         0.15 TestIt
+    7  0.02 Weak         0.73 TestIt
+   14  0.04 Weak         0.97 Strong
+   28  0.13 TestIt       1.00 Strong
+   90  0.76 TestIt       1.00 Strong</code></pre></div>
+<p>It has three answers. If the network isn't sure, somebody should crush a sample:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">pub</span> <span class="k">fn</span> advice(mix: Mix) -&gt; Advice {
+    <span class="c">// Nobody should rely on concrete this young, whatever the network thinks.
+</span>    <span class="k">if</span> mix.days &lt; 3.0 {
+        <span class="k">return</span> Advice::Weak;
+    }
+    <span class="k">match</span> strong_enough(mix).0 {
+        0.9.. =&gt; Advice::Strong,
+        ..=0.1 =&gt; Advice::Weak,
+        _ =&gt; Advice::TestIt,
+    }
+}</code></pre></div>
+<p>On 308 tests of mixes it hadn't seen, compared with a formula from 1918 that was fitted to the same data:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Decided by</th>
+<th>Right, of 308</th>
+<th>Weak called strong</th>
+<th>Strong called weak</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Wait 28 days"</td>
+<td data-l="Right, of 308">229</td>
+<td data-l="Weak called strong">55</td>
+<td data-l="Strong called weak">24</td>
+</tr>
+<tr>
+<td>Abrams' law, fitted</td>
+<td data-l="Right, of 308">266</td>
+<td data-l="Weak called strong">15</td>
+<td data-l="Strong called weak">27</td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td data-l="Right, of 308"><strong>280</strong></td>
+<td data-l="Weak called strong">15</td>
+<td data-l="Strong called weak">13</td>
+</tr>
+</tbody>
+</table>
+<p>Where the network is sure, it's right on 200 of 207. It's still an example, not a way to decide when to remove formwork.</p>
+<h2 id="science-where-it-didn-t-help">Where it didn't help</h2>
+<p>We also tried the jet engines that NASA <a href="https://github.com/hankroark/Turbofan-Engine-Degradation">simulated</a> for research on maintenance (FD001). The question was whether an engine fails within 30 flights. A threshold on a single pressure sensor, chosen on the training data, was right for 90 of 100 engines. Small networks were right for 89 to 91. So there's no example with jet engines.</p>
+<div class="turn"><a href="#receipts">Back: Reading receipts</a><a href="#agents">Next: Coding agents</a></div>
 </article>
 <article id="page-agents" data-page="agents" hidden>
 <h1>Coding agents</h1>
@@ -1494,7 +1628,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 - Run <span class="s">`cargo kintsugi check`</span> afterwards.
 - Don't edit <span class="s">`.seams/artifacts/`</span> or <span class="s">`kintsugi.lock`</span> by hand.
 - Don't remove eval cases or laws to make a function pass.</code></pre></div>
-<div class="turn"><a href="#receipts">Back: Reading receipts</a><a href="#reference">Next: Reference</a></div>
+<div class="turn"><a href="#science">Back: Atoms and concrete</a><a href="#reference">Next: Reference</a></div>
 </article>
 <article id="page-reference" data-page="reference" hidden>
 <h1>Reference</h1>

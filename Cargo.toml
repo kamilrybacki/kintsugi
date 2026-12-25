@@ -1,5 +1,5 @@
 [workspace]
-members = ["macros", "lib", "compiler", "examples/receipts"]
+members = ["macros", "lib", "compiler", "examples/receipts", "examples/melting", "examples/concrete"]
 default-members = [".", "macros", "lib", "compiler"]
 resolver = "3"
 
