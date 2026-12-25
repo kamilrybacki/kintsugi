@@ -960,6 +960,7 @@ The [advanced examples](https://kamilrybacki.github.io/kintsugi/md/advanced.md) 
 
 - [shadow_tuning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/shadow_tuning.rs): the full cycle with progress output
 - [production.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/production.rs): the frozen build, with timing
+- [live_learning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/live_learning.rs): learns nonstop and swaps in better weights by itself, see [shadow mode](https://kamilrybacki.github.io/kintsugi/md/shadow-mode.md#watch-it-learn)
 - [llm_teacher.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/llm_teacher.rs): a language model as teacher, listing the cases it disagrees on
 
 # Advanced examples
@@ -1253,6 +1254,222 @@ const { urgent } = instance.exports;
 ```
 
 The file is 1.7 KB, weights included. The [playground](https://kamilrybacki.github.io/kintsugi/#playground) brings the trainer and the prover along and takes 175 KB.
+
+## Call it from Python
+
+```python
+from ctypes import CDLL, c_bool, c_float
+
+urgent = CDLL("target/release/libtriage_web.so").urgent
+urgent.argtypes = [c_float, c_float, c_bool, c_bool]
+urgent.restype = c_bool
+
+print(urgent(60, 500, False, False))  # True
+```
+
+This is the library from the last section, built for your own machine:
+
+```sh
+cargo build --release
+```
+
+Linux needs the `.so` file, macOS the `.dylib` and Windows the `.dll`. A call takes about 0.9 µs from Python 3.13. Nearly all of that is `ctypes`, because the function itself needs nanoseconds.
+
+# A notebook
+
+You can try things out in Jupyter before you put them in a program. [digits.ipynb](https://github.com/kamilrybacki/kintsugi/blob/main/examples/notebooks/digits.ipynb) teaches a network to read handwritten digits. GitHub shows it with all results, and this page has the main parts.
+
+![Twenty handwritten digits, 8 by 8 pixels each](https://kamilrybacki.github.io/kintsugi/images/digits-draw.svg)
+
+The images come from [E. Alpaydin and C. Kaynak](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits).
+
+## Set it up
+
+Install [Jupyter](https://jupyter.org/install) and a kernel for Rust. The kernel takes some minutes to compile.
+
+```sh
+cargo install evcxr_jupyter && evcxr_jupyter --install
+git clone https://github.com/kamilrybacki/kintsugi
+jupyter lab kintsugi/examples/notebooks/digits.ipynb
+```
+
+The first cell loads Kintsugi:
+
+```rust
+:dep kintsugi = { git = "https://github.com/kamilrybacki/kintsugi", features = ["online-tuning"] }
+:dep compiler = { git = "https://github.com/kamilrybacki/kintsugi", features = ["online-tuning"] }
+
+use compiler::{adapters::*, domain::*, services::*};
+use kintsugi::domain::Activation;
+use kintsugi::{EvalCase, Feature, FeatureDecode, FeatureEncode, WeightArtifact, neural_fn};
+```
+
+## Declare the function
+
+An image is 64 numbers and the answer is one of ten digits. The eval suite has a typical example of each, and weights that misread any of them are refused.
+
+```rust
+/// Rows of digits.csv, one for each digit from 0 to 9.
+pub const TYPICAL: [usize; 10] = [642, 1040, 310, 859, 1387, 1075, 360, 983, 148, 635];
+
+pub fn typical_digits() -> Vec<EvalCase<Image, Digit>> {
+    let all = load();
+    TYPICAL.iter().map(|&row| EvalCase::new(all[row].0, all[row].1)).collect()
+}
+
+#[neural_fn(
+    behavior = "Reads a handwritten digit.",
+    eval_suite = [typical_digits],
+    hidden = 32
+)]
+pub fn read_digit(image: Image) -> Digit;
+```
+
+## Train it
+
+The images are already labelled, so there's no teacher. This trains on 1,427 of them and tries the last 360:
+
+```text
+329 of 360 unseen digits read correctly
+9688 bytes of weights, trained in 39 ms
+```
+
+With fewer labels, the eval suite does its job:
+
+```text
+   50 labels: refused, 2 of 10 eval cases fail
+  100 labels: refused, 1 of 10 eval cases fail
+  200 labels: refused, 1 of 10 eval cases fail
+  400 labels: 87.2% right
+  800 labels: 89.7% right
+ 1427 labels: 91.4% right
+```
+
+A simpler method does better here. If you look for the most similar of the known images, you get 95.6% right. But you have to keep all of them around, and the network fits into 10 KB.
+
+## Look at the mistakes
+
+This is where a notebook helps. First the right answer, then what the network read:
+
+![The 31 digits the network misread. Eight of them are a 1 with a long hook](https://kamilrybacki.github.io/kintsugi/images/digits-mistakes.svg)
+
+Many are a 1 with a long hook, which looks like a 9 to the network. More examples of those would help.
+
+## Let it say "not sure"
+
+```rust
+pub fn sure(outputs: &[f32; 10]) -> Option<Digit> {
+    let digit = Digit::read(outputs);
+    let clear = (outputs.iter().enumerate())
+        .all(|(index, &value)| if index == digit.0 { value > 0.9 } else { value < 0.1 });
+    clear.then_some(digit)
+}
+
+let answers: Vec<_> = (unseen.iter())
+    .filter_map(|(image, digit)| Some((*digit, sure(&outputs(&weights, image))?)))
+    .collect();
+let wrong = answers.iter().filter(|(digit, read)| digit != read).count();
+println!("sure about {} of {}, {wrong} of them wrong", answers.len(), unseen.len());
+```
+
+```text
+sure about 263 of 360, 5 of them wrong
+```
+
+So 5 mistakes are left instead of 31, and 97 images go to a person.
+
+# A slow algorithm
+
+Sometimes you already have code that gives the right answer, but it's too slow to run every time. Then it can be the teacher.
+
+[examples/balance](https://github.com/kamilrybacki/kintsugi/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:
+
+```sh
+cargo run --release -p balance
+```
+
+## The slow way
+
+Try all 1024 ways to push during the next 0.8 seconds and take the best. Then do it again, 50 times a second.
+
+```rust
+/// Decisions to look ahead.
+const DEPTH: u32 = 10;
+/// Steps every one of them lasts in the simulation.
+const HOLD: usize = 4;
+
+const LOST: f32 = 1e6;
+
+/// Tries all 1024 ways to push during the next 0.8 seconds.
+pub fn push_right(cart: Cart) -> bool {
+    cost(cart, true, DEPTH) < cost(cart, false, DEPTH)
+}
+
+/// The lowest cost that can still be reached after pushing this way.
+fn cost(mut cart: Cart, right: bool, depth: u32) -> f32 {
+    let mut cost = 0.0;
+    for _ in 0..HOLD {
+        cart = cart.pushed(right);
+        if !cart.is_up() {
+            return LOST * depth as f32;
+        }
+    }
+    cost += (cart.lean / 12.0).powi(2) + (cart.position / 1.2).powi(2);
+    cost += 0.1 * (cart.falling / 60.0).powi(2) + 0.1 * cart.speed.powi(2);
+    if depth > 1 {
+        cost += self::cost(cart, true, depth - 1).min(self::cost(cart, false, depth - 1));
+    }
+    cost
+}
+```
+
+## The fast way
+
+```rust
+#[neural_fn(
+    behavior = "Decides which way to push a cart so that the pole on it stays up and the cart \
+                stays on its track. Returns true to push right and false to push left.",
+    eval_suite = [upright, near_the_end],
+    always = [catch_a_fall_to_the_right, catch_a_fall_to_the_left]
+)]
+pub fn push_right(cart: Cart) -> bool;
+```
+
+The laws cover the moment when a mistake costs most: when the pole leans far and keeps falling, the cart always goes the way it falls.
+
+```rust
+/// A pole that leans far to the right and doesn't come back needs the cart under it.
+fn catch_a_fall_to_the_right() -> Law<bool> {
+    Law::when(at_least("lean", 12.0))
+        .and(at_least("falling", 0.0))
+        .returns(true)
+}
+
+fn catch_a_fall_to_the_left() -> Law<bool> {
+    Law::when(at_most("lean", -12.0))
+        .and(at_most("falling", 0.0))
+        .returns(false)
+}
+```
+
+The network learned from 3,607 decisions of the planner and takes up 436 bytes.
+
+## How well it balances
+
+Each number is the share of 100 poles that stay up for a minute while someone shoves them every two seconds. Shoves are in degrees per second.
+
+| Decided by | Up to 40 | Up to 60 | Up to 80 | Time per decision |
+|---|---|---|---|---|
+| Where the pole leans | 0% | 0% | 0% | 2 ns |
+| Weighted sum of all four numbers | 100% | 95% | 34% | 2 ns |
+| Planner | 100% | 100% | 84% | 27 µs |
+| **Network** | 100% | 99% | 71% | 30 ns |
+
+The weights of the sum were fitted to the same decisions. If the shoves are gentle, use that. The network pays off when they aren't and the planner is too slow.
+
+## Leave out what can't be saved
+
+Some poles fall whatever you do. The planner still answers, but the answer means nothing. With those labels in the training data, one of the laws couldn't be proven. Without them it worked at the first attempt.
 
 # Reading receipts
 

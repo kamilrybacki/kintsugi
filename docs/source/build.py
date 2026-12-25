@@ -10,6 +10,10 @@ Code on the page comes from example/, which is a real project, so it can be comp
 `{{src/lib.rs#law}}` in content.md inserts what stands between `// docs:law` and `// docs:end`,
 without the lines marked `docs:skip`.
 
+Cells of a notebook work the same way: `{{digits.ipynb#train}}` inserts the code of the cell with
+that tag and `{{digits.ipynb#train:text}}` what it printed. `:image` writes its picture to
+docs/images/ and inserts the path.
+
 playground.wasm next to the page has its own instructions in playground/src/lib.rs.
 """
 
@@ -26,6 +30,7 @@ from pygments.token import Comment, Keyword, String
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parent / "index.html"
+NOTEBOOKS = HERE.parents[1] / "examples/notebooks"
 MARKDOWN = HERE.parent / "md"
 SITE = "https://kamilrybacki.github.io/kintsugi"
 # Pages that the `kintsugi` skill brings along, so that agents can read them offline.
@@ -35,6 +40,7 @@ LEXERS = {
     "js": "javascript",
     "lean": "lean4",
     "md": "markdown",
+    "python": "python",
     "rust": "rust",
     "sh": "bash",
     "text": "text",
@@ -42,9 +48,28 @@ LEXERS = {
 }
 
 
+def cell(notebook, tag):
+    """Returns the code of a cell, what it printed, or the path of the picture it drew."""
+    tag, _, part = tag.partition(":")
+    cells = json.loads((NOTEBOOKS / notebook).read_text(encoding="utf-8"))["cells"]
+    found = next(cell for cell in cells if tag in cell["metadata"].get("tags", []))
+    if not part:
+        return "".join(found["source"])
+    if part == "text":
+        texts = ("".join(output["text"]) for output in found["outputs"] if "text" in output)
+        return "".join(texts).rstrip()
+    pictures = (output.get("data", {}).get("image/svg+xml") for output in found["outputs"])
+    name = f"images/{Path(notebook).stem}-{tag}.svg"
+    picture = "".join(next(filter(None, pictures))).strip() + "\n"
+    (HERE.parent / name).write_text(picture, encoding="utf-8")
+    return name
+
+
 def snippet(reference):
     """Returns a file of the example, or the part of it named after the `#`."""
     file, _, region = reference.partition("#")
+    if file.endswith(".ipynb"):
+        return cell(file, region)
     source = (HERE / "example" / file).read_text(encoding="utf-8")
     if region == "theorem":
         return re.search(r"^theorem law_1 .*?(?= :=$)", source, re.S | re.M)[0]
@@ -78,7 +103,7 @@ def code_block(source, language):
         out += f'<span class="{name}">{escaped}</span>' if name and text.strip() else escaped
     return (
         '<div class="code"><button type="button">Copy</button>'
-        f"<pre><code>{out.strip()}</code></pre></div>"
+        f"<pre><code>{out.strip(chr(10))}</code></pre></div>"
     )
 
 
@@ -165,7 +190,8 @@ def localize(text, page_names, available):
 
     # Code may contain anything, so only text outside of it is touched.
     parts = re.split(r"(```.*?```)", text, flags=re.S)
-    parts[::2] = [re.sub(r"\]\((#[\w-]+|llms[\w.-]*)\)", link, part) for part in parts[::2]]
+    text_only = (part.replace("](images/", f"]({SITE}/images/") for part in parts[::2])
+    parts[::2] = [re.sub(r"\]\((#[\w-]+|llms[\w.-]*)\)", link, part) for part in text_only]
     return "".join(parts).strip() + "\n"
 
 

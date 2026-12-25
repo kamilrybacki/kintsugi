@@ -291,3 +291,23 @@ const { urgent } = instance.exports;
 ```
 
 The file is 1.7 KB, weights included. The [playground](https://kamilrybacki.github.io/kintsugi/#playground) brings the trainer and the prover along and takes 175 KB.
+
+## Call it from Python
+
+```python
+from ctypes import CDLL, c_bool, c_float
+
+urgent = CDLL("target/release/libtriage_web.so").urgent
+urgent.argtypes = [c_float, c_float, c_bool, c_bool]
+urgent.restype = c_bool
+
+print(urgent(60, 500, False, False))  # True
+```
+
+This is the library from the last section, built for your own machine:
+
+```sh
+cargo build --release
+```
+
+Linux needs the `.so` file, macOS the `.dylib` and Windows the `.dll`. A call takes about 0.9 µs from Python 3.13. Nearly all of that is `ctypes`, because the function itself needs nanoseconds.

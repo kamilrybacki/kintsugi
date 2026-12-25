@@ -73,6 +73,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "balance"
+version = "0.1.0"
+dependencies = [
+ "compiler",
+ "kintsugi",
+]
+
+[[package]]
 name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

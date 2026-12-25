@@ -561,9 +561,10 @@ The [advanced examples](#advanced) are a bit longer.
 
 - [shadow_tuning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/shadow_tuning.rs): the full cycle with progress output
 - [production.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/production.rs): the frozen build, with timing
+- [live_learning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/live_learning.rs): learns nonstop and swaps in better weights by itself, see [shadow mode](#shadow-mode-watch-it-learn)
 - [llm_teacher.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/llm_teacher.rs): a language model as teacher, listing the cases it disagrees on
 
-<!-- page: advanced | Advanced examples | Answers with an "unsure", short texts, existing decisions as labels, a web service, CI, WebAssembly -->
+<!-- page: advanced | Advanced examples | Answers with an "unsure", short texts, existing decisions as labels, a web service, CI, WebAssembly, Python -->
 
 # Advanced examples
 
@@ -677,6 +678,141 @@ const { urgent } = instance.exports;
 ```
 
 The file is 1.7 KB, weights included. The [playground](#playground) brings the trainer and the prover along and takes 175 KB.
+
+## Call it from Python
+
+```python
+{{../web/triage.py#python}}
+```
+
+This is the library from the last section, built for your own machine:
+
+```sh
+cargo build --release
+```
+
+Linux needs the `.so` file, macOS the `.dylib` and Windows the `.dll`. A call takes about 0.9 µs from Python 3.13. Nearly all of that is `ctypes`, because the function itself needs nanoseconds.
+
+<!-- page: notebook | A notebook | Reading handwritten digits in a Jupyter notebook, in Rust: training, mistakes, and saying "not sure" -->
+
+# A notebook
+
+You can try things out in Jupyter before you put them in a program. [digits.ipynb](https://github.com/kamilrybacki/kintsugi/blob/main/examples/notebooks/digits.ipynb) teaches a network to read handwritten digits. GitHub shows it with all results, and this page has the main parts.
+
+![Twenty handwritten digits, 8 by 8 pixels each]({{digits.ipynb#draw:image}})
+
+The images come from [E. Alpaydin and C. Kaynak](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits).
+
+## Set it up
+
+Install [Jupyter](https://jupyter.org/install) and a kernel for Rust. The kernel takes some minutes to compile.
+
+```sh
+cargo install evcxr_jupyter && evcxr_jupyter --install
+git clone https://github.com/kamilrybacki/kintsugi
+jupyter lab kintsugi/examples/notebooks/digits.ipynb
+```
+
+The first cell loads Kintsugi:
+
+```rust
+{{digits.ipynb#setup}}
+```
+
+## Declare the function
+
+An image is 64 numbers and the answer is one of ten digits. The eval suite has a typical example of each, and weights that misread any of them are refused.
+
+```rust
+{{digits.ipynb#declare}}
+```
+
+## Train it
+
+The images are already labelled, so there's no teacher. This trains on 1,427 of them and tries the last 360:
+
+```text
+{{digits.ipynb#train:text}}
+```
+
+With fewer labels, the eval suite does its job:
+
+```text
+{{digits.ipynb#curve:text}}
+```
+
+A simpler method does better here. If you look for the most similar of the known images, you get 95.6% right. But you have to keep all of them around, and the network fits into 10 KB.
+
+## Look at the mistakes
+
+This is where a notebook helps. First the right answer, then what the network read:
+
+![The 31 digits the network misread. Eight of them are a 1 with a long hook]({{digits.ipynb#mistakes:image}})
+
+Many are a 1 with a long hook, which looks like a 9 to the network. More examples of those would help.
+
+## Let it say "not sure"
+
+```rust
+{{digits.ipynb#sure}}
+```
+
+```text
+{{digits.ipynb#sure:text}}
+```
+
+So 5 mistakes are left instead of 31, and 97 images go to a person.
+
+<!-- page: balance | A slow algorithm | A network learns from a planner that looks ahead and does its job about 900 times faster -->
+
+# A slow algorithm
+
+Sometimes you already have code that gives the right answer, but it's too slow to run every time. Then it can be the teacher.
+
+[examples/balance](https://github.com/kamilrybacki/kintsugi/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:
+
+```sh
+cargo run --release -p balance
+```
+
+## The slow way
+
+Try all 1024 ways to push during the next 0.8 seconds and take the best. Then do it again, 50 times a second.
+
+```rust
+{{../../../examples/balance/src/planner.rs#planner}}
+```
+
+## The fast way
+
+```rust
+{{../../../examples/balance/src/lib.rs#declaration}}
+```
+
+The laws cover the moment when a mistake costs most: when the pole leans far and keeps falling, the cart always goes the way it falls.
+
+```rust
+{{../../../examples/balance/src/lib.rs#laws}}
+```
+
+The network learned from 3,607 decisions of the planner and takes up 436 bytes.
+
+## How well it balances
+
+Each number is the share of 100 poles that stay up for a minute while someone shoves them every two seconds. Shoves are in degrees per second.
+
+| Decided by | Up to 40 | Up to 60 | Up to 80 | Time per decision |
+|---|---|---|---|---|
+| Where the pole leans | 0% | 0% | 0% | 2 ns |
+| Weighted sum of all four numbers | 100% | 95% | 34% | 2 ns |
+| Planner | 100% | 100% | 84% | 27 µs |
+| **Network** | 100% | 99% | 71% | 30 ns |
+
+The weights of the sum were fitted to the same decisions. If the shoves are gentle, use that. The network pays off when they aren't and the planner is too slow.
+
+## Leave out what can't be saved
+
+Some poles fall whatever you do. The planner still answers, but the answer means nothing. With those labels in the training data, one of the laws couldn't be proven. Without them it worked at the first attempt.
 
 <!-- page: receipts | Reading receipts | A whole program with four neural functions, trained and measured on public data -->
 

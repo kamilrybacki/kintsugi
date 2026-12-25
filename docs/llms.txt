@@ -19,7 +19,9 @@
 - [Shadow mode](https://kamilrybacki.github.io/kintsugi/md/shadow-mode.md): Learn from live traffic while the program runs
 - [Teachers](https://kamilrybacki.github.io/kintsugi/md/teachers.md): Where labels come from: language models, rules, your own service
 - [Examples](https://kamilrybacki.github.io/kintsugi/md/examples.md): Functions that return a number or pick one of several options, and compiling ahead of time
-- [Advanced examples](https://kamilrybacki.github.io/kintsugi/md/advanced.md): Answers with an "unsure", short texts, existing decisions as labels, a web service, CI, WebAssembly
+- [Advanced examples](https://kamilrybacki.github.io/kintsugi/md/advanced.md): Answers with an "unsure", short texts, existing decisions as labels, a web service, CI, WebAssembly, Python
+- [A notebook](https://kamilrybacki.github.io/kintsugi/md/notebook.md): Reading handwritten digits in a Jupyter notebook, in Rust: training, mistakes, and saying "not sure"
+- [A slow algorithm](https://kamilrybacki.github.io/kintsugi/md/balance.md): A network learns from a planner that looks ahead and does its job about 900 times faster
 - [Reading receipts](https://kamilrybacki.github.io/kintsugi/md/receipts.md): A whole program with four neural functions, trained and measured on public data
 - [Atoms and concrete](https://kamilrybacki.github.io/kintsugi/md/science.md): Two small programs from physics and engineering, compared with the rules people use
 - [Coding agents](https://kamilrybacki.github.io/kintsugi/md/agents.md): Skills for coding agents and how to install them

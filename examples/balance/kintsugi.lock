@@ -1,0 +1,13 @@
+# Records which weights each neural function is frozen to.
+# Generated; commit it together with `.seams/`.
+
+version = 2
+
+[[function]]
+function = "balance::push_right"
+spec_hash = "7b49162117cacdc2"
+artifact = ".seams/artifacts/7b49162117cacdc2.bin"
+shape = [4, 16, 1]
+labels = 3607
+eval_cases = 6
+laws = 2

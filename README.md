@@ -82,8 +82,9 @@ cargo run --release --example production --features frozen
 
 [`examples/receipts`](examples/receipts) is a larger program. Four functions with 2528 bytes of weights read scanned
 receipts, trained and measured on public data. [Read how it works](https://kamilrybacki.github.io/kintsugi/#receipts).
-Two smaller ones watch a [crystal melt](examples/melting) and tell whether [concrete](examples/concrete) is strong
-enough.
+Smaller ones watch a [crystal melt](examples/melting), tell whether [concrete](examples/concrete) is strong enough and
+[balance a pole](examples/balance) 900 times faster than the algorithm they learned from. There's also a
+[notebook](examples/notebooks/digits.ipynb) that reads handwritten digits.
 
 ## Use it in your project
 

@@ -161,4 +161,5 @@ The [advanced examples](advanced.md) are a bit longer.
 
 - [shadow_tuning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/shadow_tuning.rs): the full cycle with progress output
 - [production.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/production.rs): the frozen build, with timing
+- [live_learning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/live_learning.rs): learns nonstop and swaps in better weights by itself, see [shadow mode](shadow-mode.md#watch-it-learn)
 - [llm_teacher.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/llm_teacher.rs): a language model as teacher, listing the cases it disagrees on

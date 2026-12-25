@@ -50,6 +50,7 @@ jobs:
       - run: cd examples/receipts && cargo kintsugi check
       - run: cd examples/melting && cargo kintsugi check
       - run: cd examples/concrete && cargo kintsugi check
+      - run: cd examples/balance && cargo kintsugi check
 
   browser:
     runs-on: ubuntu-latest
