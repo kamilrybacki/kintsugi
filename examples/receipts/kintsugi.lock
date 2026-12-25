@@ -8,7 +8,7 @@ function = "receipts::decisions::looks_like_total"
 spec_hash = "e8db74b0da123bd6"
 artifact = ".seams/artifacts/e8db74b0da123bd6.bin"
 shape = [18, 16, 1]
-labels = 3291
+labels = 5480
 eval_cases = 4
 laws = 0
 
@@ -17,24 +17,24 @@ function = "receipts::decisions::names_the_shop"
 spec_hash = "5609f124f0b2a1b0"
 artifact = ".seams/artifacts/5609f124f0b2a1b0.bin"
 shape = [17, 8, 1]
-labels = 3792
+labels = 6724
 eval_cases = 3
 laws = 1
 
 [[function]]
 function = "receipts::decisions::needs_a_look"
-spec_hash = "e1504e4c2a1e531d"
-artifact = ".seams/artifacts/e1504e4c2a1e531d.bin"
-shape = [12, 4, 1]
-labels = 836
-eval_cases = 3
-laws = 2
+spec_hash = "151ae3124b668e2f"
+artifact = ".seams/artifacts/151ae3124b668e2f.bin"
+shape = [14, 2, 1]
+labels = 488
+eval_cases = 2
+laws = 0
 
 [[function]]
 function = "receipts::decisions::part_of_address"
 spec_hash = "a8644907c414d313"
 artifact = ".seams/artifacts/a8644907c414d313.bin"
 shape = [17, 4, 1]
-labels = 3792
+labels = 6724
 eval_cases = 4
 laws = 1

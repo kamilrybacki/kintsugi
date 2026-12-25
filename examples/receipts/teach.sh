@@ -11,10 +11,31 @@ if [ ! -d "$data" ]; then
     rm -rf "$data.git"
 fi
 
-# `needs_a_look` comes last, because it learns from the mistakes of the others.
-for function in names_the_shop part_of_address looks_like_total needs_a_look; do
-    cargo run --quiet --release --features tune --bin sroie -- labels "$data" "$function" |
-        cargo kintsugi label "$function" -
-    cargo kintsugi freeze "$function"
+sroie() { cargo run --quiet --release --features tune --bin sroie -- "$@"; }
+
+# Trains the first three functions, without one group of shops if there is an argument.
+teach_readers() {
+    rm -rf .seams kintsugi.lock
+    for function in names_the_shop part_of_address looks_like_total; do
+        sroie labels "$data" "$function" "$@" | cargo kintsugi label "$function" - 2>/dev/null
+        cargo kintsugi freeze "$function"
+    done
+}
+
+# `needs_a_look` learns from mistakes on receipts that the others haven't seen.
+readings=$(mktemp -d)
+for group in 0 1 2 3 4; do
+    echo "== without group $group"
+    teach_readers "$group"
+    sroie labels "$data" needs_a_look "$group" > "$readings/$group.csv"
 done
-cargo run --quiet --release --bin sroie -- measure "$data"
+
+echo "== with all groups"
+teach_readers
+for group in 0 1 2 3 4; do
+    cargo kintsugi label needs_a_look "$readings/$group.csv" 2>/dev/null
+done
+rm -r "$readings"
+cargo kintsugi freeze needs_a_look
+
+sroie measure "$data"

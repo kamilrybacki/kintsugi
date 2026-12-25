@@ -1073,12 +1073,33 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <tr>
 <td><code>needs_a_look</code></td>
 <td data-l="Question">Should a person check the result?</td>
-<td data-l="Bytes">276</td>
+<td data-l="Bytes">180</td>
 </tr>
 </tbody>
 </table>
-<p>They learned from 488 public receipts. On 138 receipts from shops they have never seen, the network finds the total on 128. Taking the last row that says "total" finds it on 92. For the name of the shop, the first row is as good as the network: 106 against 105.</p>
-<p>The last function builds on the others. It sees how sure they were, and two laws guarantee that a receipt without a date or total always goes to a person.</p>
+<p>They learned from 488 public receipts. These are the results on 138 receipts from 46 shops they have never seen:</p>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>Simple rule</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total</td>
+<td data-l="Simple rule">92 (last row that says "total")</td>
+<td data-l="Network">134</td>
+</tr>
+<tr>
+<td>Name of the shop</td>
+<td data-l="Simple rule">113 (first row)</td>
+<td data-l="Network">126</td>
+</tr>
+</tbody>
+</table>
+<p>The last function builds on the others. It sees how sure they were and whether the simple rule agrees with them. Of the receipts it lets through, shop, date and total are right on 93%. A receipt without a date or total always goes to a person, but that's a line of ordinary code.</p>
 <h2 id="advanced-ask-the-model-only-when-unsure">Ask the model only when unsure</h2>
 <div class="code"><button type="button">Copy</button><pre><code><span class="k">let</span> urgent = is_urgent(ticket, ask_model);</code></pre></div>
 <p>A function that returns <code>bool</code> has to guess when a ticket is close to the boundary. Give it a third answer and it can pass those tickets on.</p>

@@ -1,6 +1,8 @@
 //! Learns from the SROIE receipts and measures the result, see the README.
 //!
-//! `sroie labels <data> <function>` prints labels as CSV for `cargo kintsugi label <function> -`.
+//! `sroie labels <data> <function> [group]` prints labels as CSV for `cargo kintsugi label <function> -`.
+//! They leave the group out, except for `needs_a_look`, which only learns from that group.
+//! `sroie mistakes <data> <group>` lists what goes wrong in a group.
 //! `sroie measure <data>` compares records with the answers people gave.
 
 use std::collections::BTreeMap;
@@ -10,20 +12,21 @@ use std::path::Path;
 
 use kintsugi::encoding::FeatureEncode;
 use receipts::decisions::{Amount, Heading, Reading};
-use receipts::reader::{Record, amounts, headings, read, read_unchecked};
+use receipts::reader::{Record, amounts, headings, last_total, read, read_unchecked};
 use receipts::scan::Page;
-use receipts::text::{Date, find_amounts, find_date, mentions, squeeze};
+use receipts::text::{Date, find_amounts, find_date, squeeze, without_registration};
 
 /// What a receipt is used for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Part {
-    /// The first three functions learn from these.
-    Teach,
-    /// `needs_a_look` learns from these. It has to see mistakes on receipts that are new to the others.
-    TeachCheck,
+    /// Four in five shops, in groups of about the same size. `needs_a_look` has to see mistakes on receipts
+    /// that are new to the other functions, so those take turns learning without one of the groups.
+    Teach { group: u64 },
     /// Only for measuring.
     Test,
 }
+
+const GROUPS: u64 = 5;
 
 impl Part {
     /// All receipts of a shop are in the same part. Otherwise the test would mostly show shops that the
@@ -31,10 +34,11 @@ impl Part {
     fn of(shop: &str) -> Self {
         let hash = (shop.bytes()).fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
             (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
-        });
-        match (hash >> 32) % 10 {
-            0..=4 => Self::Teach,
-            5..=7 => Self::TeachCheck,
+        }) >> 32;
+        match hash % 10 {
+            0..=7 => Self::Teach {
+                group: hash / 10 % GROUPS,
+            },
             _ => Self::Test,
         }
     }
@@ -59,6 +63,16 @@ impl Example {
             record.total == self.total,
         ]
     }
+}
+
+/// Everything to learn from, except one group.
+fn without(examples: &[Example], left_out: Option<u64>) -> Vec<&Example> {
+    (examples.iter())
+        .filter(|example| match example.part {
+            Part::Teach { group } => left_out != Some(group),
+            Part::Test => false,
+        })
+        .collect()
 }
 
 fn only(examples: &[Example], part: Part) -> Vec<&Example> {
@@ -128,9 +142,9 @@ impl Labels {
     }
 }
 
-fn labels(examples: &[Example], function: &str) -> Result<(), Box<dyn Error>> {
+fn labels(examples: &[Example], function: &str, group: Option<u64>) -> Result<(), Box<dyn Error>> {
     let mut labels = Labels::default();
-    let teach = only(examples, Part::Teach);
+    let teach = without(examples, group);
     match function {
         "names_the_shop" | "part_of_address" => {
             for example in &teach {
@@ -140,7 +154,7 @@ fn labels(examples: &[Example], function: &str) -> Result<(), Box<dyn Error>> {
                     &example.address
                 };
                 for (piece, heading) in headings(&example.page) {
-                    let text = squeeze(&piece.text);
+                    let text = squeeze(&without_registration(&piece.text));
                     labels.add(&heading, text.len() > 2 && answer.contains(&text));
                 }
             }
@@ -159,20 +173,13 @@ fn labels(examples: &[Example], function: &str) -> Result<(), Box<dyn Error>> {
             labels.print::<Amount>("yes");
         }
         "needs_a_look" => {
-            for example in only(examples, Part::TeachCheck) {
+            let group =
+                group.ok_or("`needs_a_look` learns from the group the others haven't seen")?;
+            for example in only(examples, Part::Teach { group }) {
                 let (record, reading) = read_unchecked(&example.page);
                 labels.add(&reading, example.agrees(&record) != [true; 3]);
-                // Hardly any receipt lacks a date or total, but the laws are about those.
-                for (has_total, has_date) in [(false, true), (true, false), (false, false)] {
-                    let incomplete = Reading {
-                        has_total,
-                        has_date,
-                        ..reading
-                    };
-                    labels.add(&incomplete, true);
-                }
             }
-            labels.print::<Reading>("value");
+            labels.print::<Reading>("yes");
         }
         _ => return Err(format!("no function called `{function}`").into()),
     }
@@ -181,18 +188,12 @@ fn labels(examples: &[Example], function: &str) -> Result<(), Box<dyn Error>> {
 
 /// What people write when they are asked for a quick solution.
 fn by_rules(page: &Page) -> (String, Option<u32>) {
-    let shop = page.rows.first().map(|row| row.text()).unwrap_or_default();
-    let total = (page.rows.iter())
-        .filter(|row| mentions(&row.text(), &["TOTAL"]))
-        .filter(|row| {
-            !mentions(
-                &row.text(),
-                &["SUB", "QTY", "GST", "TAX", "DISC*", "EXCL*", "ITEM*"],
-            )
-        })
-        .filter_map(|row| find_amounts(&row.text()).last().copied())
-        .next_back();
-    (shop, total)
+    let shop = page
+        .rows
+        .first()
+        .map(|row| without_registration(&row.text()))
+        .unwrap_or_default();
+    (shop, last_total(page))
 }
 
 fn measure(examples: &[Example]) {
@@ -226,6 +227,19 @@ fn measure(examples: &[Example]) {
     );
     share("total, network", right(2), unseen.len());
 
+    // One shop may have many receipts that all look the same. Here every shop counts once.
+    let mut shops = BTreeMap::<&str, Vec<[bool; 3]>>::new();
+    for (example, record) in &records {
+        (shops.entry(&example.shop).or_default()).push(example.agrees(record));
+    }
+    for (field, name) in ["shop", "date", "total"].iter().enumerate() {
+        let sum: f32 = (shops.values())
+            .map(|all| all.iter().filter(|right| right[field]).count() as f32 / all.len() as f32)
+            .sum();
+        let mean = 100.0 * sum / shops.len() as f32;
+        println!("{name:<6} average of {} shops {mean:>17.1}%", shops.len());
+    }
+
     let correct = |(e, r): &(&Example, Record)| e.agrees(r) == [true; 3];
     let (check, pass): (Vec<_>, Vec<_>) = records.iter().partition(|(_, r)| r.check);
     share(
@@ -234,7 +248,7 @@ fn measure(examples: &[Example]) {
         records.len(),
     );
     share(
-        "  if the network says ok",
+        "  if it goes through",
         pass.iter().filter(|r| correct(r)).count(),
         pass.len(),
     );
@@ -245,9 +259,9 @@ fn measure(examples: &[Example]) {
     );
 }
 
-/// What still goes wrong on the receipts that teach `needs_a_look`, for improving the inputs.
-fn mistakes(examples: &[Example]) {
-    let seen = only(examples, Part::TeachCheck);
+/// What goes wrong in a group that the networks haven't learned from, for improving the inputs.
+fn mistakes(examples: &[Example], group: u64) {
+    let seen = only(examples, Part::Teach { group });
     let mut right = [0; 3];
     for example in &seen {
         let number = &example.name;
@@ -293,15 +307,18 @@ fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
     match arguments.as_slice() {
-        ["labels", data, function] => labels(&load(Path::new(data))?, function),
-        ["mistakes", data] => {
-            mistakes(&load(Path::new(data))?);
+        ["labels", data, function] => labels(&load(Path::new(data))?, function, None),
+        ["labels", data, function, group] => {
+            labels(&load(Path::new(data))?, function, Some(group.parse()?))
+        }
+        ["mistakes", data, group] => {
+            mistakes(&load(Path::new(data))?, group.parse()?);
             Ok(())
         }
         ["measure", data] => {
             measure(&load(Path::new(data))?);
             Ok(())
         }
-        _ => Err("usage: sroie labels <data> <function> | sroie measure <data>".into()),
+        _ => Err("usage: sroie labels <data> <function> [group] | mistakes <data> <group> | measure <data>".into()),
     }
 }

@@ -1,7 +1,7 @@
 # Receipts
 
 A program that turns the text of a scanned receipt into a record: shop, address, date and total. Four neural
-functions take the decisions that are hard to write down. Together their weights take up 2624 bytes.
+functions take the decisions that are hard to write down. Together their weights take up 2528 bytes.
 
 ```sh
 cargo run --release -p receipts -- examples/receipts/samples/*.csv
@@ -32,7 +32,8 @@ Both samples are made up. The input is what text recognition returns: pieces of 
 | Which piece names the shop? | `names_the_shop` | 660 | a piece with a date never does |
 | Which pieces are its address? | `part_of_address` | 356 | a piece with a date never is |
 | Which amount was paid in the end? | `looks_like_total` | 1332 | |
-| Should a person check the result? | `needs_a_look` | 276 | yes, if the date or total is missing |
+| Should a person check the result? | `needs_a_look` | 180 | |
+| Is the date or total missing? Then a person checks | ordinary code | | |
 
 The functions are declared in [`decisions.rs`](src/decisions.rs) and called in [`reader.rs`](src/reader.rs), like
 any other function. The last one builds on the others: it sees how sure they were and learned from their mistakes.
@@ -43,24 +44,34 @@ The answers come from people who read 626 receipts for the
 [SROIE](https://rrc.cvc.uab.es/?ch=13) competition. All receipts of a shop are used either for training or
 for measuring, so these 138 come from 46 shops that the networks have never seen:
 
-| | Simple rule | This program |
-|---|---|---|
-| Total | 92 (the last row that says "total") | **128** |
-| Shop | 106 (the first row) | 105 |
-| Address | | 103 |
-| Date | | 138 (ordinary code) |
+| | Simple rule | This program | Every shop counted once |
+|---|---|---|---|
+| Total | 92 (the last row that says "total") | **134** | 96% |
+| Shop | 113 (the first row) | **126** | 79% |
+| Date | | 138 (ordinary code) | 100% |
+| Address | | 103 | |
+| Shop, date and total | | 123 | |
 
-Of the 114 receipts it calls ok, shop, date and total are right on 90. Of the 24 it wants checked, on 7.
+One shop has 42 of the 138 receipts, and they all look alike. That's what the last column corrects for.
 
-What that says:
+### Does it notice its mistakes?
 
-- **The total is where a network pays off.** Rows say "total" in too many ways to list them.
-- **The shop's name is a draw here.** On the 209 receipts used to choose the size of the networks, the network got
-  174 right and the rule 154.
-- **Dates need no network.** Their formats can be written down.
-- **Smaller was better.** With 12 hidden units instead of 4, `part_of_address` got 115 of those 209 addresses right
-  instead of 167. It had learned the shops by heart.
-- **It isn't ready for bookkeeping.** `needs_a_look` misses more than half of the wrong readings.
+| Receipts | Wrong | Shown to a person | Mistakes among those | Right among the rest |
+|---|---|---|---|---|
+| 488, by networks that hadn't seen the shop | 107 | 38% | 90 | 94% |
+| 138 from the 46 test shops | 15 | 16% | 7 | 93% |
+
+The first row was also used to choose the threshold and the size of the network, the second wasn't. What gets
+through is about as reliable in both. That's still not enough for bookkeeping without anybody looking.
+
+### What we learned
+
+- **Look at the labels first.** The first version marked "KILN SDN BHD (139386 X)" as not being a name, because
+  the answers leave out the registration number. Fixing that did more for the shop's name than anything else.
+- **What you can write down stays code.** Dates have known formats. A missing total always needs a person, which is
+  one `||` in [`reader.rs`](src/reader.rs). As a law, it made the network harder to train.
+- **Smaller was better.** `needs_a_look` has two hidden units. With eight, it let 26 mistakes through instead of 17.
+- **A second opinion helps.** One of its inputs is whether the simple rule agrees with the network.
 
 The rules are what you'd write in five minutes. With more time you'd write better ones.
 
@@ -70,7 +81,9 @@ The rules are what you'd write in five minutes. With more time you'd write bette
 examples/receipts/teach.sh
 ```
 
-This downloads the data, labels, trains, proves and measures. The result is the same, byte for byte.
+This downloads the data, labels, trains, proves and measures, which takes about three minutes. The result is the
+same, byte for byte. `needs_a_look` has to learn from mistakes on new shops, so the other three are trained five times
+without a fifth of the shops first.
 
 The receipts themselves aren't in this repository, because real people's names are on them. `.seams/labels/` only
 contains the numbers and flags that the networks see. They are derived from SROIE by Huang et al.

@@ -1,7 +1,7 @@
 //! The four decisions a network takes, and what it gets to see for each of them.
 
 use kintsugi::domain::Activation;
-use kintsugi::law::{Law, is, is_not};
+use kintsugi::law::{Law, is};
 use kintsugi::{EvalCase, Feature, FeatureDecode, FeatureEncode, neural_fn};
 
 /// Declares a struct of numbers (with their range) and flags as the input of a neural function.
@@ -102,20 +102,27 @@ input! {
     Reading
     numbers {
         shop_score: 0.0..1.0,
+        /// Score of the best piece that isn't part of the chosen name.
+        shop_runner_up: 0.0..1.0,
+        /// How many pieces stand above the name.
+        above_shop: 0.0..16.0,
+        /// Share of digits in the name.
+        shop_digits: 0.0..0.5,
         total_score: 0.0..1.0,
         /// Score of the best amount that isn't the chosen total.
         runner_up: 0.0..1.0,
         times_printed: 1.0..6.0,
         shop_pieces: 0.0..4.0,
-        address_pieces: 0.0..8.0,
         different_dates: 0.0..4.0,
     }
     flags {
-        has_total,
-        has_date,
-        fits_payment,
         shop_says_company,
+        /// The name ends with SDN BHD or the like, so it's probably complete.
+        shop_ends_as_company,
         address_has_postcode,
+        /// The last row that says "total" has the same amount.
+        rule_agrees,
+        total_is_largest,
     }
 }
 
@@ -169,10 +176,9 @@ pub fn looks_like_total(amount: Amount) -> Score;
     behavior = "Whether a person should check what was read from a receipt, because the shop, the \
                 date or the total is likely to be wrong.",
     eval_suite = [readings],
-    always = [without_total, without_date],
-    hidden = 4
+    hidden = 2
 )]
-pub fn needs_a_look(reading: Reading) -> bool;
+pub fn needs_a_look(reading: Reading) -> Score;
 
 fn dates_name_nobody() -> Law<Score> {
     Law::when(is("has_date")).returns(Score(0.0))
@@ -180,14 +186,6 @@ fn dates_name_nobody() -> Law<Score> {
 
 fn dates_are_no_address() -> Law<bool> {
     Law::when(is("has_date")).returns(false)
-}
-
-fn without_total() -> Law<bool> {
-    Law::when(is_not("has_total")).returns(true)
-}
-
-fn without_date() -> Law<bool> {
-    Law::when(is_not("has_date")).returns(true)
 }
 
 const NAME: Heading = Heading {
@@ -303,42 +301,39 @@ pub fn totals() -> Vec<EvalCase<Amount, Score>> {
     ]
 }
 
-pub fn readings() -> Vec<EvalCase<Reading, bool>> {
+pub fn readings() -> Vec<EvalCase<Reading, Score>> {
     let smooth = Reading {
         shop_score: 0.98,
+        shop_runner_up: 0.02,
+        above_shop: 0.0,
+        shop_digits: 0.0,
         total_score: 0.98,
         runner_up: 0.02,
         times_printed: 3.0,
         shop_pieces: 1.0,
-        address_pieces: 3.0,
         different_dates: 1.0,
-        has_total: true,
-        has_date: true,
-        fits_payment: true,
         shop_says_company: true,
+        shop_ends_as_company: true,
         address_has_postcode: true,
+        rule_agrees: true,
+        total_is_largest: false,
     };
     vec![
-        EvalCase::new(smooth, false),
+        EvalCase::new(smooth, Score(0.0)),
         EvalCase::new(
             Reading {
                 shop_score: 0.1,
+                shop_runner_up: 0.09,
+                above_shop: 8.0,
                 total_score: 0.3,
                 runner_up: 0.29,
                 times_printed: 1.0,
-                fits_payment: false,
                 shop_says_company: false,
+                shop_ends_as_company: false,
+                rule_agrees: false,
                 ..smooth
             },
-            true,
-        ),
-        EvalCase::new(
-            Reading {
-                has_date: false,
-                different_dates: 0.0,
-                ..smooth
-            },
-            true,
+            Score(1.0),
         ),
     ]
 }

@@ -189,6 +189,22 @@ pub fn mentions(text: &str, words: &[&str]) -> bool {
         })
 }
 
+/// Removes registration numbers: `KILN SDN BHD (139386 X)` becomes `KILN SDN BHD`.
+pub fn without_registration(text: &str) -> String {
+    let mut kept = String::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('(') {
+        let end = rest[open..]
+            .find(')')
+            .map_or(rest.len(), |close| open + close + 1);
+        let digits = rest[open..end].chars().filter(char::is_ascii_digit).count();
+        kept.push_str(&rest[..if digits >= 4 { open } else { end }]);
+        rest = &rest[end..];
+    }
+    kept.push_str(rest);
+    kept.trim().to_owned()
+}
+
 /// Letters and digits only, for comparing texts that differ in spaces and punctuation.
 pub fn squeeze(text: &str) -> String {
     text.chars()
@@ -234,6 +250,17 @@ mod tests {
     fn amounts_but_no_percentages() {
         assert_eq!(find_amounts("TOTAL RM1,234.50 9.00"), [123_450, 900]);
         assert_eq!(find_amounts("GST 6.00% 1.125 TEL 03.4"), []);
+    }
+
+    #[test]
+    fn registration_numbers_are_not_part_of_a_name() {
+        for (text, name) in [
+            ("KILN (KL) SDN BHD (139386 X)", "KILN (KL) SDN BHD"),
+            ("KILN (CO. NO. 113825-W", "KILN"),
+            ("KILN", "KILN"),
+        ] {
+            assert_eq!(without_registration(text), name);
+        }
     }
 
     #[test]

@@ -4,7 +4,23 @@ use crate::decisions::{
     Amount, Heading, Reading, looks_like_total, names_the_shop, needs_a_look, part_of_address,
 };
 use crate::scan::{Page, Piece};
-use crate::text::{Date, find_amounts, find_compact_date, find_date, mentions};
+use crate::text::{
+    Date, find_amounts, find_compact_date, find_date, mentions, without_registration,
+};
+
+const COMPANY: &[&str] = &[
+    "SDN",
+    "BHD",
+    "BND",
+    "SB",
+    "PLT",
+    "CO",
+    "COMPANY",
+    "ENTERPRISE*",
+    "TRADING",
+    "HOLDINGS",
+    "GROUP",
+];
 
 /// What a receipt says.
 #[derive(Clone, Debug, PartialEq)]
@@ -18,10 +34,15 @@ pub struct Record {
     pub check: bool,
 }
 
+/// Letting a mistake through is worse than one look too many, so a person gets to see a receipt long before
+/// the network thinks it more likely wrong than right.
+const DOUBT: f32 = 0.1;
+
 pub fn read(page: &Page) -> Record {
     let (record, reading) = read_unchecked(page);
     Record {
-        check: needs_a_look(reading),
+        // What can be written down stays code, whatever the network thinks.
+        check: record.date.is_none() || record.total.is_none() || needs_a_look(reading).0 > DOUBT,
         ..record
     }
 }
@@ -40,10 +61,16 @@ pub fn read_unchecked(page: &Page) -> (Record, Reading) {
         .map(|(_, heading)| names_the_shop(*heading).0)
         .collect();
     let best = (0..scores.len()).max_by(|&a, &b| scores[a].total_cmp(&scores[b]));
-    // Long names go on in the next piece.
-    let named =
-        |at: usize| best.is_some_and(|best| at == best || (at == best + 1 && scores[at] > 0.5));
+    // Long names take up two pieces.
+    let named = |at: usize| {
+        best.is_some_and(|best| at == best || (at.abs_diff(best) == 1 && scores[at] > 0.5))
+    };
     let shop_score = best.map_or(0.0, |best| scores[best]);
+    let shop_runner_up = (scores.iter().enumerate())
+        .filter(|&(at, _)| !named(at))
+        .map(|(_, &score)| score)
+        .fold(0.0, f32::max);
+    let above_shop = best.unwrap_or(0) as f32;
     let shop: Vec<_> = (headings.iter().enumerate())
         .filter(|&(at, _)| named(at))
         .map(|(_, heading)| heading)
@@ -76,22 +103,30 @@ pub fn read_unchecked(page: &Page) -> (Record, Reading) {
         .map(|&(.., score)| score)
         .fold(0.0, f32::max);
 
+    let name = without_registration(&join(&shop));
+    let words: Vec<_> = name.split_whitespace().collect();
+    let digits = name.chars().filter(char::is_ascii_digit).count() as f32;
+
     let reading = Reading {
         shop_score,
+        shop_runner_up,
+        above_shop,
+        shop_digits: tidy(digits / name.chars().count().max(1) as f32),
         total_score: best.map_or(0.0, |best| best.2),
         runner_up,
         times_printed: best.map_or(1.0, |best| best.1.times_printed),
         shop_pieces: shop.len() as f32,
-        address_pieces: address.len() as f32,
         different_dates: dates.len() as f32,
-        has_total: best.is_some(),
-        has_date: date.is_some(),
-        fits_payment: best.is_some_and(|best| best.1.fits_payment),
         shop_says_company: shop.iter().any(|(_, heading)| heading.says_company),
+        shop_ends_as_company: words
+            .last()
+            .is_some_and(|word| mentions(word, COMPANY) || word.contains("S/B")),
         address_has_postcode: address.iter().any(|(_, heading)| heading.has_postcode),
+        rule_agrees: best.is_some_and(|best| last_total(page) == Some(best.0)),
+        total_is_largest: best.is_some_and(|best| best.1.share_of_largest >= 1.0),
     };
     let record = Record {
-        shop: join(&shop),
+        shop: name,
         address: join(&address),
         date,
         total: best.map(|best| best.0),
@@ -100,21 +135,19 @@ pub fn read_unchecked(page: &Page) -> (Record, Reading) {
     (record, reading)
 }
 
+/// The amount in the last row that says "total", which is the simplest rule there is. It's often wrong,
+/// but it rarely agrees with the network by accident.
+pub fn last_total(page: &Page) -> Option<u32> {
+    const OTHER: &[&str] = &["SUB", "QTY", "GST", "TAX", "DISC*", "EXCL*", "ITEM*"];
+
+    (page.rows.iter().map(|row| row.text()))
+        .filter(|text| mentions(text, &["TOTAL"]) && !mentions(text, OTHER))
+        .filter_map(|text| find_amounts(&text).last().copied())
+        .next_back()
+}
+
 /// The top of the page, where receipts introduce themselves.
 pub fn headings(page: &Page) -> Vec<(&Piece, Heading)> {
-    const COMPANY: &[&str] = &[
-        "SDN",
-        "BHD",
-        "BND",
-        "SB",
-        "PLT",
-        "CO",
-        "COMPANY",
-        "ENTERPRISE*",
-        "TRADING",
-        "HOLDINGS",
-        "GROUP",
-    ];
     const TRADE: &[&str] = &[
         "RESTAURANT",
         "RESTORAN",
@@ -190,7 +223,8 @@ pub fn headings(page: &Page) -> Vec<(&Piece, Heading)> {
     const CONTACT: &[&str] = &[
         "TEL*", "FAX", "PHONE", "GST*", "SST", "REG*", "ROC", "ID", "INVOICE", "RECEIPT", "WWW",
         "COM", "EMAIL", "HOTLINE", "CASHIER", "CASH", "TAX", "BILL", "TABLE", "DATE", "TIME",
-        "MEMBER", "DOC*",
+        "MEMBER", "DOC*", "NOTE", "HOURS", "WELCOME", "THANK", "TQ", "ORDER", "SLIP", "USER",
+        "COUNTER", "POS",
     ];
 
     let pieces: Vec<_> = page.rows.iter().flat_map(|row| &row.0).take(17).collect();
@@ -213,7 +247,7 @@ pub fn headings(page: &Page) -> Vec<(&Piece, Heading)> {
                 letters: tidy(count(|c| c.is_alphabetic()) / length),
                 digits: tidy(count(char::is_ascii_digit) / length),
                 commas: count(|&c| c == ','),
-                says_company: mentions(text, COMPANY),
+                says_company: mentions(text, COMPANY) || text.contains("S/B"),
                 says_trade: mentions(text, TRADE),
                 says_place: mentions(text, PLACE),
                 has_postcode: (text.split(|c: char| !c.is_ascii_digit()))
