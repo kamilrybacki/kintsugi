@@ -25,7 +25,7 @@ impl<'a> Mlp<'a> {
         }
     }
 
-    /// Runs the network. `hidden` is scratch space for [`Shape::neurons`] values. It ends up holding
+    /// Runs the network. `hidden` is scratch space for [`Shape::hidden`] values. It ends up holding
     /// the activations of all hidden layers, one layer after the other.
     ///
     /// # Panics
@@ -44,11 +44,11 @@ impl<'a> Mlp<'a> {
     #[inline]
     pub fn logits(&self, input: &[f32], hidden: &mut [f32], output: &mut [f32]) {
         assert_eq!(input.len(), self.shape.inputs, "input width");
-        assert_eq!(hidden.len(), self.shape.neurons(), "hidden width");
+        assert_eq!(hidden.len(), self.shape.hidden, "hidden width");
         assert_eq!(output.len(), self.shape.outputs, "output width");
 
         let (mut from, mut params, mut ahead) = (input, self.params, hidden);
-        for &neurons in self.shape.hidden() {
+        for &neurons in self.shape.hidden_layers() {
             let (values, rest) = ahead.split_at_mut(neurons);
             params = layer(params, from, values);
             for value in values.iter_mut() {

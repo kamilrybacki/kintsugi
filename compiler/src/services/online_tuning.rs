@@ -709,7 +709,7 @@ mod tests {
             }),
         };
         let (initial, mut learner) = service.start(ring_task()).unwrap();
-        assert_eq!(initial.weights.shape.hidden(), [1]);
+        assert_eq!(initial.weights.shape.hidden_layers(), [1]);
 
         let mut rng = Rng::seeded(3);
         let mut latest = initial;
@@ -725,7 +725,7 @@ mod tests {
             }
         }
         assert!(shapes.len() > 3, "{shapes:?}");
-        assert!(latest.weights.shape.neurons() > 5, "{shapes:?}");
+        assert!(latest.weights.shape.hidden > 5, "{shapes:?}");
         assert!(latest.agreement.unwrap() > 0.93, "{latest:?}");
 
         // Anybody can read up on how it went.

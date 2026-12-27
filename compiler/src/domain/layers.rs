@@ -225,7 +225,7 @@ mod tests {
     }
 
     fn answer(weights: &WeightArtifact, input: &[f32]) -> f32 {
-        let (mut hidden, mut logits) = (vec![0.0; weights.shape.neurons()], [0.0]);
+        let (mut hidden, mut logits) = (vec![0.0; weights.shape.hidden], [0.0]);
         (weights.network()).logits(input, &mut hidden, &mut logits);
         logits[0]
     }
@@ -268,11 +268,11 @@ mod tests {
                 let input = [0.3, -0.2];
                 let grow = |layers: &mut Layers| layers.add_neuron(layer, Some(&input), &mut rng);
                 let (shape, change) = difference(&weights, grow);
-                assert_eq!(shape.neurons(), 6);
+                assert_eq!(shape.hidden, 6);
                 assert_eq!(change, 0.0);
             }
             let (shape, change) = difference(&weights, |layers| layers.add_layer(0));
-            assert_eq!((shape.hidden(), change), (&[3, 3, 2][..], 0.0));
+            assert_eq!((shape.hidden_layers(), change), (&[3, 3, 2][..], 0.0));
         }
     }
 
@@ -293,7 +293,7 @@ mod tests {
             let weights = network(&[4], seed);
             let split = |layers: &mut Layers| layers.split_neuron(0, 1, &mut Rng::seeded(seed));
             let (shape, change) = difference(&weights, split);
-            assert_eq!(shape.hidden(), [5]);
+            assert_eq!(shape.hidden_layers(), [5]);
             assert!(change > 0.0 && change < 0.2, "{change}");
         }
     }
@@ -329,7 +329,7 @@ mod tests {
             layers.remove_neuron(0, 3, layers.quietest(0, &samples).1);
             layers.remove_neuron(1, 1, layers.quietest(1, &samples).1);
         });
-        assert_eq!(shape.hidden(), [3, 2]);
+        assert_eq!(shape.hidden_layers(), [3, 2]);
         assert!(change < 1e-6, "{change}");
     }
 }

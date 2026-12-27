@@ -120,7 +120,7 @@ fn export(
     weights: &WeightArtifact,
     laws: &[(RawLaw, Region)],
 ) -> Result<String, LeanError> {
-    if weights.shape.hidden().len() > 1 {
+    if weights.shape.hidden_layers().len() > 1 {
         let shape = weights.shape;
         return Err(LeanError::TooDeep { shape });
     }

@@ -22,8 +22,10 @@ pub struct Shape {
     pub inputs: usize,
     /// Features of the output type.
     pub outputs: usize,
+    /// Neurons of all hidden layers together. A forward pass needs this much scratch space.
+    pub hidden: usize,
     /// Neurons per hidden layer. Zero stands for a layer that isn't there.
-    hidden: [usize; MAX_HIDDEN_LAYERS],
+    layers: [usize; MAX_HIDDEN_LAYERS],
 }
 
 impl Shape {
@@ -39,42 +41,33 @@ impl Shape {
     pub const fn deep(inputs: usize, hidden: &[usize], outputs: usize) -> Self {
         assert!(!hidden.is_empty(), "a network needs a hidden layer");
         assert!(hidden.len() <= MAX_HIDDEN_LAYERS, "too many hidden layers");
-        let mut widths = [0; MAX_HIDDEN_LAYERS];
-        let mut i = 0;
+        let mut layers = [0; MAX_HIDDEN_LAYERS];
+        let (mut all, mut i) = (0, 0);
         while i < hidden.len() {
-            widths[i] = hidden[i];
+            layers[i] = hidden[i];
+            all += hidden[i];
             i += 1;
         }
         Self {
             inputs,
             outputs,
-            hidden: widths,
+            hidden: all,
+            layers,
         }
     }
 
     /// Neurons of each hidden layer, from the input to the output.
-    pub const fn hidden(&self) -> &[usize] {
+    pub const fn hidden_layers(&self) -> &[usize] {
         let mut layers = 1;
-        while layers < MAX_HIDDEN_LAYERS && self.hidden[layers] > 0 {
+        while layers < MAX_HIDDEN_LAYERS && self.layers[layers] > 0 {
             layers += 1;
         }
-        self.hidden.split_at(layers).0
-    }
-
-    /// All hidden neurons together. A forward pass needs this much scratch space.
-    pub const fn neurons(&self) -> usize {
-        let mut neurons = 0;
-        let mut i = 0;
-        while i < MAX_HIDDEN_LAYERS {
-            neurons += self.hidden[i];
-            i += 1;
-        }
-        neurons
+        self.layers.split_at(layers).0
     }
 
     /// Number of `f32` parameters: weights and biases of all layers.
     pub const fn param_count(&self) -> usize {
-        let hidden = self.hidden();
+        let hidden = self.hidden_layers();
         let (mut params, mut from) = (0, self.inputs);
         let mut i = 0;
         while i < hidden.len() {
@@ -87,7 +80,7 @@ impl Shape {
 
     /// Widths of all layers in order: inputs, hidden layers, outputs.
     pub fn widths(&self) -> impl Iterator<Item = usize> + Clone + use<> {
-        let hidden = self.hidden.into_iter().filter(|&neurons| neurons > 0);
+        let hidden = self.layers.into_iter().filter(|&neurons| neurons > 0);
         (std::iter::once(self.inputs).chain(hidden)).chain(std::iter::once(self.outputs))
     }
 }
@@ -159,14 +152,14 @@ mod tests {
     #[test]
     fn shapes_know_their_layers() {
         const DEEP: Shape = Shape::deep(4, &[5, 3], 2);
-        const NEURONS: usize = DEEP.neurons();
-        assert_eq!((DEEP.hidden(), NEURONS), (&[5, 3][..], 8));
+        const NEURONS: usize = DEEP.hidden;
+        assert_eq!((DEEP.hidden_layers(), NEURONS), (&[5, 3][..], 8));
         assert_eq!(DEEP.param_count(), 5 * (4 + 1) + 3 * (5 + 1) + 2 * (3 + 1));
         assert_eq!(DEEP.to_string(), "4 → 5 → 3 → 2");
         assert!(DEEP.widths().eq([4, 5, 3, 2]));
 
         let flat = Shape::new(4, 16, 1);
-        assert_eq!((flat.hidden(), flat.param_count()), (&[16][..], 97));
+        assert_eq!((flat.hidden_layers(), flat.param_count()), (&[16][..], 97));
     }
 
     #[test]

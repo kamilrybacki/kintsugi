@@ -65,7 +65,7 @@ fn needs_help(signal: Signal) -> bool;
 #[test]
 fn a_function_can_be_compiled_without_a_size() {
     let weights = compile(needs_help::unfreeze().task());
-    assert!(weights.shape.neurons() < 16, "{}", weights.shape);
+    assert!(weights.shape.hidden < 16, "{}", weights.shape);
 }
 
 #[test]

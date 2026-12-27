@@ -101,7 +101,7 @@ fn generate(
 
             let __value: #input = #parameter;
             let mut __features = [0.0_f32; HEADER.shape.inputs];
-            let mut __hidden = [0.0_f32; HEADER.shape.neurons()];
+            let mut __hidden = [0.0_f32; HEADER.shape.hidden];
             let mut __output = [0.0_f32; HEADER.shape.outputs];
             ::kintsugi::encoding::encode(&__value, &mut __features);
             ::kintsugi::inference::Mlp::new(HEADER.shape, HEADER.activation, &PARAMS)

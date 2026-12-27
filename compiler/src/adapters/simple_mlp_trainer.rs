@@ -210,7 +210,7 @@ impl Backprop {
         Self {
             sweep,
             gradient: vec![0.0; shape.param_count()],
-            hidden: vec![0.0; shape.neurons()],
+            hidden: vec![0.0; shape.hidden],
             logits: vec![0.0; shape.outputs],
             output_delta: vec![0.0; shape.outputs],
             delta: Vec::new(),

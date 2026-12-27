@@ -188,7 +188,8 @@ impl WeightArtifact {
                 .expect("layer widths fit into 32 bits")
                 .to_le_bytes()
         };
-        let (&first, further) = (self.shape.hidden().split_first()).expect("there is a layer");
+        let (&first, further) =
+            (self.shape.hidden_layers().split_first()).expect("there is a layer");
         let version = if further.is_empty() { FLAT } else { DEEP };
         let mut bytes = Vec::with_capacity(HEADER_LEN + 4 * self.params.len());
         bytes.extend(MAGIC);

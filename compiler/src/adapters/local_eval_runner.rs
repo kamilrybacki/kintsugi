@@ -25,7 +25,7 @@ impl EvalRunner for LocalEvalRunner {
         suite: &EvalSuite,
     ) -> EvalReport {
         let network = weights.network();
-        let mut hidden = vec![0.0; weights.shape.neurons()];
+        let mut hidden = vec![0.0; weights.shape.hidden];
         let mut output = vec![0.0; weights.shape.outputs];
         let mut total_loss = 0.0;
         let mut failures = Vec::new();

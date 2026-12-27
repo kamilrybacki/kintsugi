@@ -212,9 +212,9 @@ impl<M: ModelTrainer> Grower<'_, M> {
         while waited < config.thrift {
             let chosen = &run.front.survivors[run.front.choice()];
             let (shape, size) = (chosen.shape(), chosen.size());
-            let depth = shape.hidden().len();
+            let depth = shape.hidden_layers().len();
             let layers = (0..config.offspring).map(|i| i % depth);
-            let children: Vec<_> = (layers.filter(|&layer| shape.hidden()[layer] > 1))
+            let children: Vec<_> = (layers.filter(|&layer| shape.hidden_layers()[layer] > 1))
                 .map(|layer| {
                     let cut = Mutation::cut(shape, layer, 2, &mut rng);
                     chosen.mutate(cut, &run.folds, &mut rng)
@@ -381,7 +381,7 @@ impl<M: ModelTrainer> Grower<'_, M> {
         });
         let networks: Vec<_> = networks.collect();
         let widths = networks[0].shape;
-        let fits = widths.hidden().iter().max() <= Some(&self.config.max_width);
+        let fits = widths.hidden_layers().iter().max() <= Some(&self.config.max_width);
         fits.then_some(networks)
     }
 }
@@ -520,7 +520,7 @@ mod tests {
         }
         let growth = grow(&samples, 1);
         let shape = growth.front[growth.choice].weights.shape;
-        assert!(shape.neurons() <= 3, "{shape}");
+        assert!(shape.hidden <= 3, "{shape}");
     }
 
     #[test]

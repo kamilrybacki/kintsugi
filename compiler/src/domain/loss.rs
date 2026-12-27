@@ -23,7 +23,7 @@ pub fn loss(activation: Activation, logits: &[f32], target: &[f32]) -> f32 {
 /// [`loss`] of a network for every sample.
 pub fn losses(weights: &WeightArtifact, samples: &[EncodedSample]) -> Vec<f32> {
     let network = weights.network();
-    let mut hidden = vec![0.0; weights.shape.neurons()];
+    let mut hidden = vec![0.0; weights.shape.hidden];
     let mut logits = vec![0.0; weights.shape.outputs];
     (samples.iter())
         .map(|sample| {

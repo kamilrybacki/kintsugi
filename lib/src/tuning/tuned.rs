@@ -221,7 +221,7 @@ impl<I, O> fmt::Debug for Tuned<I, O> {
 fn infer<I: FeatureEncode, O: FeatureDecode>(weights: &WeightArtifact, input: &I) -> O {
     let shape = weights.shape;
     let mut features = vec![0.0; shape.inputs];
-    let mut hidden = vec![0.0; shape.neurons()];
+    let mut hidden = vec![0.0; shape.hidden];
     let mut output = vec![0.0; shape.outputs];
     encode(input, &mut features);
     weights

@@ -335,7 +335,7 @@ fn is_wrong(
     let input: Vec<f32> = (spec.inputs.iter().zip(input))
         .map(|(feature, &value)| feature.normalize(value))
         .collect();
-    let mut hidden = vec![0.0; weights.shape.neurons()];
+    let mut hidden = vec![0.0; weights.shape.hidden];
     let mut outputs = vec![0.0; weights.shape.outputs];
     weights.network().forward(&input, &mut hidden, &mut outputs);
     (outputs[output] > 0.5) != (expected > 0.5)
@@ -422,7 +422,7 @@ mod tests {
             let [above, below] = [1.0, -1.0].map(|sign| network.bound(0, sign, &region).value);
             for _ in 0..500 {
                 let input = corner.map(|low| low + rng.unit() * size);
-                let (mut hidden, mut logit) = (vec![0.0; shape.neurons()], [0.0]);
+                let (mut hidden, mut logit) = (vec![0.0; shape.hidden], [0.0]);
                 (weights.network()).logits(&input, &mut hidden, &mut logit);
                 let logit = f64::from(logit[0]);
                 assert!(-below <= logit && logit <= above, "seed {seed}");
@@ -465,7 +465,7 @@ mod tests {
                     }
                     Verdict::Undecided { input } => {
                         // Untrained networks can be exactly on the fence somewhere.
-                        let mut hidden = vec![0.0; weights.shape.neurons()];
+                        let mut hidden = vec![0.0; weights.shape.hidden];
                         let mut logit = [0.0];
                         let encoded = [SPEC.inputs[0].normalize(input[0]), input[1]];
                         let network = weights.network();

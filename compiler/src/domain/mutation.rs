@@ -27,9 +27,9 @@ impl Mutation {
     /// Any change that a network of this shape can take. About half of them make a layer wider, and
     /// one in five each makes the network deeper or smaller.
     pub fn draw(shape: Shape, max_width: usize, rng: &mut Rng) -> Self {
-        let depth = shape.hidden().len();
+        let depth = shape.hidden_layers().len();
         let layer = rng.below(depth);
-        let width = shape.hidden()[layer];
+        let width = shape.hidden_layers()[layer];
         let room = max_width.saturating_sub(width);
         let dice = rng.below(100);
         match dice {
@@ -50,7 +50,7 @@ impl Mutation {
 
     /// Takes away some neurons of a layer that has at least two, at most one in `share`.
     pub fn cut(shape: Shape, layer: usize, share: usize, rng: &mut Rng) -> Self {
-        let most = (shape.hidden()[layer] / share).max(1);
+        let most = (shape.hidden_layers()[layer] / share).max(1);
         Self::Cut {
             layer,
             neurons: 1 + rng.below(most),
@@ -167,7 +167,7 @@ mod tests {
                 };
                 seen[kind] = true;
                 let changed = mutation.apply(&weights, &samples, &mut rng);
-                assert_eq!(changed.shape.hidden(), expected, "{mutation}");
+                assert_eq!(changed.shape.hidden_layers(), expected, "{mutation}");
                 assert!(expected.iter().all(|width| (1..=8).contains(width)));
             }
         }
