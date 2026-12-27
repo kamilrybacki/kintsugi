@@ -311,7 +311,7 @@ impl Session<'_> {
         let seen: Vec<f32> = (spec.inputs.iter().zip(&input))
             .map(|(feature, &value)| feature.normalize(value))
             .collect();
-        let mut hidden = vec![0.0; weights.shape.hidden];
+        let mut hidden = vec![0.0; weights.shape.neurons()];
         let mut output = vec![0.0; weights.shape.outputs];
         (weights.network()).forward(&seen, &mut hidden, &mut output);
         let output: Vec<f32> = (spec.outputs.iter().zip(&output))

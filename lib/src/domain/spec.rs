@@ -1,5 +1,15 @@
 use super::{Activation, Feature, FeatureKind, Fnv1a, Shape, SpecHash};
 
+/// How the network between inputs and outputs gets its size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hidden {
+    /// One layer with this many neurons.
+    Neurons(usize),
+    /// Starts with a single neuron and evolves: neurons and layers are added where they help and
+    /// taken away where they don't.
+    Grown,
+}
+
 /// Everything there is to know about a neural function except its eval cases.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FunctionSpec {
@@ -17,8 +27,8 @@ pub struct FunctionSpec {
     pub outputs: &'static [Feature],
     /// What the output layer ends with.
     pub activation: Activation,
-    /// Neurons in the hidden layer.
-    pub hidden: usize,
+    /// Size of the network in between.
+    pub hidden: Hidden,
     /// Directory of the declaring crate; `.seams/` and `kintsugi.lock` live next to its manifest.
     pub crate_root: &'static str,
 }
@@ -33,7 +43,7 @@ impl FunctionSpec {
         assert!(!self.inputs.is_empty(), "the input type has no features");
         assert!(!self.outputs.is_empty(), "the output type has no features");
         assert!(
-            self.hidden > 0,
+            !matches!(self.hidden, Hidden::Neurons(0)),
             "the hidden layer needs at least one neuron"
         );
         if matches!(self.activation, Activation::Sigmoid) {
@@ -49,9 +59,23 @@ impl FunctionSpec {
         self
     }
 
-    /// Layer widths of its network.
+    /// Layer widths of its network, or the ones it starts from if it is [grown](Hidden::Grown).
     pub const fn shape(&self) -> Shape {
-        Shape::new(self.inputs.len(), self.hidden, self.outputs.len())
+        let neurons = match self.hidden {
+            Hidden::Neurons(neurons) => neurons,
+            Hidden::Grown => 1,
+        };
+        Shape::new(self.inputs.len(), neurons, self.outputs.len())
+    }
+
+    /// Whether its network may have this shape.
+    pub fn allows(&self, shape: Shape) -> bool {
+        match self.hidden {
+            Hidden::Neurons(_) => shape == self.shape(),
+            Hidden::Grown => {
+                (shape.inputs, shape.outputs) == (self.inputs.len(), self.outputs.len())
+            }
+        }
     }
 
     /// Fingerprint of its input and output features, see [`schema_fingerprint`].

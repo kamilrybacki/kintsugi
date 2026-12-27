@@ -6,15 +6,24 @@ use syn::{
     Signature, Token, Type, Visibility, bracketed,
 };
 
-/// Neurons in the hidden layer unless a spec asks for something else.
-const DEFAULT_HIDDEN: usize = 16;
+/// Size of the network between inputs and outputs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Hidden {
+    /// `hidden = 16`
+    Neurons(usize),
+    /// `hidden = auto`
+    Auto,
+}
+
+/// Unless a spec asks for something else.
+const DEFAULT_HIDDEN: Hidden = Hidden::Neurons(16);
 
 /// The arguments of `#[neural_fn(..)]`.
 pub(crate) struct Args {
     pub(crate) behavior: String,
     pub(crate) eval_suite: Vec<Path>,
     pub(crate) always: Vec<Path>,
-    pub(crate) hidden: usize,
+    pub(crate) hidden: Hidden,
 }
 
 impl Parse for Args {
@@ -87,14 +96,23 @@ fn parse_paths(input: ParseStream<'_>) -> Result<(Span, Vec<Path>)> {
     Ok((brackets.span.join(), paths.into_iter().collect()))
 }
 
-fn parse_hidden(input: ParseStream<'_>) -> Result<usize> {
-    let literal: LitInt = input.parse()?;
+fn parse_hidden(input: ParseStream<'_>) -> Result<Hidden> {
+    let expected = "expected a number of neurons, or `auto` for a network that finds its own size";
+    if input.peek(Ident) {
+        let word: Ident = input.parse()?;
+        return if word == "auto" {
+            Ok(Hidden::Auto)
+        } else {
+            Err(Error::new(word.span(), expected))
+        };
+    }
+    let literal: LitInt = (input.parse()).map_err(|error| Error::new(error.span(), expected))?;
     match literal.base10_parse()? {
         0 => Err(Error::new(
             literal.span(),
             "the hidden layer needs at least one neuron",
         )),
-        neurons => Ok(neurons),
+        neurons => Ok(Hidden::Neurons(neurons)),
     }
 }
 
@@ -171,7 +189,10 @@ mod tests {
         assert_eq!(args.behavior, "Is it urgent?");
         assert_eq!(args.eval_suite.len(), 2);
         assert_eq!(args.always.len(), 1);
-        assert_eq!(args.hidden, 16);
+        assert_eq!(args.hidden, Hidden::Neurons(16));
+
+        let grown = r#"behavior = "x", eval_suite = [t], hidden = auto"#;
+        assert_eq!(parse_str::<Args>(grown).unwrap().hidden, Hidden::Auto);
 
         let declaration: Declaration =
             parse_str("pub fn is_urgent(input: TicketFeatures) -> bool;").unwrap();
@@ -188,6 +209,8 @@ mod tests {
             (r#"behaviour = "x""#.into(), "expected `behavior`"),
             (format!("{base}, hidden = 0"), "at least one neuron"),
             (format!("{base}, hidden = 4, hidden = 5"), "more than once"),
+            (format!("{base}, hidden = many"), "or `auto`"),
+            (format!("{base}, hidden = \"4\""), "a number of neurons"),
             (base.replace("[t]", "[]"), "at least one eval suite"),
             (
                 format!("{base}, acceptance = \"0.9\""),

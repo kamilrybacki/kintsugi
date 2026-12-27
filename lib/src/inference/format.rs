@@ -1,4 +1,4 @@
-//! Binary weight format, version 1. All integers and floats are little-endian.
+//! Binary weight format, versions 1 and 2. All integers and floats are little-endian.
 //!
 //! | offset | size | field                                              |
 //! |-------:|-----:|----------------------------------------------------|
@@ -6,25 +6,31 @@
 //! |      4 |    2 | version                                            |
 //! |      6 |    1 | output activation                                  |
 //! |      7 |    1 | reserved, zero                                     |
-//! |      8 |   12 | inputs, hidden, outputs as `u32`                   |
-//! |     20 |    4 | reserved, zero                                     |
+//! |      8 |   12 | inputs, first hidden layer, outputs as `u32`       |
+//! |     20 |    4 | second and third hidden layer as `u16`, or zero    |
 //! |     24 |    8 | spec hash                                          |
 //! |     32 |    8 | feature schema fingerprint                         |
 //! |     40 |    8 | FNV-1a checksum of everything but itself           |
 //! |     48 |  4*n | parameters as `f32`, see [`WeightArtifact::params`]|
+//!
+//! Weights with one hidden layer are written as version 1, which only knows these. Version 2 is the same
+//! with more of them.
 //!
 //! Parsing is `const`, so weights baked in with `include_bytes!` are validated by the compiler and
 //! a broken or outdated artifact cannot make it into a binary.
 
 use std::fmt;
 
-use crate::domain::{Activation, Fnv1a, Shape, SpecHash, WeightArtifact};
+use crate::domain::{Activation, Fnv1a, MAX_HIDDEN_LAYERS, Shape, SpecHash, WeightArtifact};
 
 /// Size of the fixed part in front of the parameters.
 pub const HEADER_LEN: usize = 48;
 
 const MAGIC: [u8; 4] = *b"NRLW";
-const VERSION: u16 = 1;
+/// Has one hidden layer.
+const FLAT: u16 = 1;
+/// Has several.
+const DEEP: u16 = 2;
 const CHECKSUM_AT: usize = 40;
 
 /// Why some bytes are not usable as weights.
@@ -91,32 +97,45 @@ impl Header {
         if read_u32(bytes, 0) != u32::from_le_bytes(MAGIC) {
             return Err(FormatError::BadMagic);
         }
-        if u16::from_le_bytes([bytes[4], bytes[5]]) != VERSION {
-            return Err(FormatError::UnsupportedVersion);
-        }
+        let further = match u16::from_le_bytes([bytes[4], bytes[5]]) {
+            FLAT => [0, 0],
+            DEEP => [read_u16(bytes, 20), read_u16(bytes, 22)],
+            _ => return Err(FormatError::UnsupportedVersion),
+        };
         let activation = match bytes[6] {
             0 => Activation::Identity,
             1 => Activation::Sigmoid,
             _ => return Err(FormatError::UnknownActivation),
         };
-        let shape = Shape::new(
+        let widths = [
             read_u32(bytes, 8) as usize,
             read_u32(bytes, 12) as usize,
+            further[0] as usize,
+            further[1] as usize,
             read_u32(bytes, 16) as usize,
-        );
-        if shape.inputs == 0 || shape.hidden == 0 || shape.outputs == 0 {
+        ];
+        let [inputs, first, second, third, outputs] = widths;
+        if inputs == 0 || first == 0 || outputs == 0 || (second == 0 && third > 0) {
             return Err(FormatError::EmptyLayer);
         }
         // In u128 the widths cannot overflow, no matter what a corrupt header claims.
-        let (inputs, hidden, outputs) = (
-            shape.inputs as u128,
-            shape.hidden as u128,
-            shape.outputs as u128,
-        );
-        let params = hidden * (inputs + 1) + outputs * (hidden + 1);
+        let (mut params, mut from) = (0, inputs as u128);
+        let mut i = 1;
+        while i < widths.len() {
+            if widths[i] > 0 {
+                params += widths[i] as u128 * (from + 1);
+                from = widths[i] as u128;
+            }
+            i += 1;
+        }
         if (bytes.len() - HEADER_LEN) as u128 != params * 4 {
             return Err(FormatError::WrongLength);
         }
+        let shape = match (second, third) {
+            (0, _) => Shape::new(inputs, first, outputs),
+            (_, 0) => Shape::deep(inputs, &[first, second], outputs),
+            _ => Shape::deep(inputs, &[first, second, third], outputs),
+        };
         if read_u64(bytes, CHECKSUM_AT) != checksum(bytes) {
             return Err(FormatError::ChecksumMismatch);
         }
@@ -159,20 +178,30 @@ impl WeightArtifact {
     }
 
     /// The complete weight file. The same weights always give the same bytes.
+    ///
+    /// # Panics
+    /// If a layer is wider than the format allows, which is billions of neurons in the first hidden
+    /// layer and 65,535 in the next ones.
     pub fn to_bytes(&self) -> Vec<u8> {
         let width = |neurons: usize| {
             u32::try_from(neurons)
                 .expect("layer widths fit into 32 bits")
                 .to_le_bytes()
         };
+        let (&first, further) = (self.shape.hidden().split_first()).expect("there is a layer");
+        let version = if further.is_empty() { FLAT } else { DEEP };
         let mut bytes = Vec::with_capacity(HEADER_LEN + 4 * self.params.len());
         bytes.extend(MAGIC);
-        bytes.extend(VERSION.to_le_bytes());
+        bytes.extend(version.to_le_bytes());
         bytes.extend([self.activation as u8, 0]);
         bytes.extend(width(self.shape.inputs));
-        bytes.extend(width(self.shape.hidden));
+        bytes.extend(width(first));
         bytes.extend(width(self.shape.outputs));
-        bytes.extend([0; 4]);
+        for layer in 0..MAX_HIDDEN_LAYERS - 1 {
+            let neurons = further.get(layer).copied().unwrap_or(0);
+            let neurons = u16::try_from(neurons).expect("further layers fit into 16 bits");
+            bytes.extend(neurons.to_le_bytes());
+        }
         bytes.extend(self.spec.as_raw().to_le_bytes());
         bytes.extend(self.schema.to_le_bytes());
         bytes.extend([0; 8]);
@@ -192,6 +221,10 @@ const fn checksum(bytes: &[u8]) -> u64 {
         .finish()
 }
 
+const fn read_u16(bytes: &[u8], at: usize) -> u16 {
+    u16::from_le_bytes([bytes[at], bytes[at + 1]])
+}
+
 const fn read_u32(bytes: &[u8], at: usize) -> u32 {
     u32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]])
 }
@@ -205,7 +238,15 @@ mod tests {
     use super::*;
 
     fn artifact() -> WeightArtifact {
-        let shape = Shape::new(3, 2, 1);
+        artifact_in(Shape::new(3, 2, 1))
+    }
+
+    /// One, two and three hidden layers.
+    fn artifacts() -> [WeightArtifact; 3] {
+        [&[2][..], &[2, 4], &[2, 4, 3]].map(|hidden| artifact_in(Shape::deep(3, hidden, 1)))
+    }
+
+    fn artifact_in(shape: Shape) -> WeightArtifact {
         WeightArtifact {
             spec: SpecHash::from_raw(0x0123_4567_89ab_cdef),
             schema: 0xfedc_ba98_7654_3210,
@@ -219,10 +260,19 @@ mod tests {
 
     #[test]
     fn round_trips() {
-        let artifact = artifact();
-        let bytes = artifact.to_bytes();
-        assert_eq!(bytes.len(), HEADER_LEN + 4 * artifact.params.len());
-        assert_eq!(WeightArtifact::from_bytes(&bytes), Ok(artifact));
+        for artifact in artifacts() {
+            let bytes = artifact.to_bytes();
+            assert_eq!(bytes.len(), HEADER_LEN + 4 * artifact.params.len());
+            assert_eq!(WeightArtifact::from_bytes(&bytes), Ok(artifact));
+        }
+    }
+
+    /// Everybody who has weights has them in version 1.
+    #[test]
+    fn one_hidden_layer_is_still_version_1() {
+        let [flat, deep, _] = artifacts().map(|artifact| artifact.to_bytes());
+        assert_eq!((flat[4], &flat[20..24]), (1, &[0; 4][..]));
+        assert_eq!((deep[4], &deep[20..24]), (2, &[4, 0, 0, 0][..]));
     }
 
     #[test]
@@ -240,19 +290,21 @@ mod tests {
 
     #[test]
     fn every_flipped_bit_is_detected() {
-        let bytes = artifact().to_bytes();
-        for i in 0..bytes.len() * 8 {
-            let mut corrupt = bytes.clone();
-            corrupt[i / 8] ^= 1 << (i % 8);
-            assert!(WeightArtifact::from_bytes(&corrupt).is_err(), "bit {i}");
+        for bytes in artifacts().map(|artifact| artifact.to_bytes()) {
+            for i in 0..bytes.len() * 8 {
+                let mut corrupt = bytes.clone();
+                corrupt[i / 8] ^= 1 << (i % 8);
+                assert!(WeightArtifact::from_bytes(&corrupt).is_err(), "bit {i}");
+            }
         }
     }
 
     #[test]
     fn every_truncation_is_detected() {
-        let bytes = artifact().to_bytes();
-        for len in 0..bytes.len() {
-            assert!(WeightArtifact::from_bytes(&bytes[..len]).is_err());
+        for bytes in artifacts().map(|artifact| artifact.to_bytes()) {
+            for len in 0..bytes.len() {
+                assert!(WeightArtifact::from_bytes(&bytes[..len]).is_err());
+            }
         }
     }
 
@@ -277,6 +329,12 @@ mod tests {
         assert_eq!(with(4, 9), FormatError::UnsupportedVersion);
         assert_eq!(with(6, 7), FormatError::UnknownActivation);
         assert_eq!(with(8, 0), FormatError::EmptyLayer);
+        let mut gap = artifact_in(Shape::deep(3, &[2, 4, 3], 1)).to_bytes();
+        gap[20] = 0; // no second hidden layer, but a third one
+        assert_eq!(
+            WeightArtifact::from_bytes(&gap),
+            Err(FormatError::EmptyLayer)
+        );
         assert_eq!(with(HEADER_LEN, 0xAA), FormatError::ChecksumMismatch);
         assert_eq!(
             WeightArtifact::from_bytes(b"NRLW"),

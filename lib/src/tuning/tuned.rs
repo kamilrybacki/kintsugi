@@ -221,7 +221,7 @@ impl<I, O> fmt::Debug for Tuned<I, O> {
 fn infer<I: FeatureEncode, O: FeatureDecode>(weights: &WeightArtifact, input: &I) -> O {
     let shape = weights.shape;
     let mut features = vec![0.0; shape.inputs];
-    let mut hidden = vec![0.0; shape.hidden];
+    let mut hidden = vec![0.0; shape.neurons()];
     let mut output = vec![0.0; shape.outputs];
     encode(input, &mut features);
     weights
@@ -237,7 +237,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::*;
-    use crate::domain::{EvalCase, SpecHash};
+    use crate::domain::{EvalCase, Hidden, SpecHash};
     use crate::tuning::{Checkpoint, Learner};
 
     const SPEC: FunctionSpec = FunctionSpec {
@@ -248,7 +248,7 @@ mod tests {
         inputs: <f32 as FeatureEncode>::FEATURES,
         outputs: <f32 as FeatureEncode>::FEATURES,
         activation: <f32 as FeatureDecode>::ACTIVATION,
-        hidden: 1,
+        hidden: Hidden::Neurons(1),
         crate_root: "",
     };
 

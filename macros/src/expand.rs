@@ -4,7 +4,7 @@ use proc_macro2::TokenStream;
 use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 
-use crate::args::{Args, Declaration};
+use crate::args::{Args, Declaration, Hidden};
 use crate::hash::hash;
 
 pub(crate) fn expand(args: &Args, declaration: &Declaration) -> TokenStream {
@@ -26,6 +26,10 @@ fn spec_hash(args: &Args, declaration: &Declaration) -> u64 {
         let paths: Vec<_> = paths.iter().map(source_text).collect();
         paths.join(",")
     };
+    let hidden = match args.hidden {
+        Hidden::Neurons(neurons) => neurons.to_string(),
+        Hidden::Auto => "auto".into(),
+    };
     hash(&[
         &declaration.name.unraw().to_string(),
         &source_text(&declaration.input),
@@ -33,7 +37,7 @@ fn spec_hash(args: &Args, declaration: &Declaration) -> u64 {
         &args.behavior,
         &list(&args.eval_suite),
         &list(&args.always),
-        &args.hidden.to_string(),
+        &hidden,
     ])
 }
 
@@ -64,6 +68,10 @@ fn generate(
         always,
         hidden,
     } = args;
+    let hidden = match hidden {
+        Hidden::Neurons(neurons) => quote!(::kintsugi::domain::Hidden::Neurons(#neurons)),
+        Hidden::Auto => quote!(::kintsugi::domain::Hidden::Grown),
+    };
     let hash = spec_hash(args, declaration);
     let plain_name = name.unraw().to_string();
     let handle = format_ident!("__KINTSUGI_{}", plain_name.to_uppercase());
@@ -93,7 +101,7 @@ fn generate(
 
             let __value: #input = #parameter;
             let mut __features = [0.0_f32; HEADER.shape.inputs];
-            let mut __hidden = [0.0_f32; HEADER.shape.hidden];
+            let mut __hidden = [0.0_f32; HEADER.shape.neurons()];
             let mut __output = [0.0_f32; HEADER.shape.outputs];
             ::kintsugi::encoding::encode(&__value, &mut __features);
             ::kintsugi::inference::Mlp::new(HEADER.shape, HEADER.activation, &PARAMS)
@@ -200,6 +208,7 @@ mod tests {
             hash_of(&format!("{ARGS}, always = [l]"), DECLARATION),
             hash_of(&ARGS.replace("[t]", "[t, u]"), DECLARATION),
             hash_of(&format!("{ARGS}, hidden = 8"), DECLARATION),
+            hash_of(&format!("{ARGS}, hidden = auto"), DECLARATION),
         ];
         assert!(different.iter().all(|other| *other != base));
     }

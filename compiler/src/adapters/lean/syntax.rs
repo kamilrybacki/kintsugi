@@ -20,7 +20,7 @@ pub(super) fn network(
         }
         FeatureKind::Real => ".real".to_owned(),
     });
-    let (hidden, output) = weights.params.split_at(shape.hidden * (shape.inputs + 1));
+    let (hidden, output) = weights.params.split_at(shape.neurons() * (shape.inputs + 1));
     let layer = |params: &[f32], inputs: usize, neurons: usize| {
         let (rows, biases) = params.split_at(inputs * neurons);
         let neurons = rows.chunks_exact(inputs).zip(biases).map(|(row, &bias)| {
@@ -34,8 +34,8 @@ pub(super) fn network(
          inputs := {}\n  hidden := {}\n  output := {}\n  \
          hiddenSlack := {}\n  outputSlack := {}\n",
         list(inputs),
-        layer(hidden, shape.inputs, shape.hidden),
-        layer(output, shape.hidden, shape.outputs),
+        layer(hidden, shape.inputs, shape.neurons()),
+        layer(output, shape.neurons(), shape.outputs),
         float(tolerance.hidden),
         float(tolerance.output),
     )

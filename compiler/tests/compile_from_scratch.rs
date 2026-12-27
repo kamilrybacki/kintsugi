@@ -6,7 +6,7 @@ use compiler::adapters::{
 use compiler::domain::Task;
 use compiler::ports::{ArtifactStore, EvalRunner};
 use compiler::services::{CompilationConfig, CompilationService, CompileError};
-use kintsugi::domain::{Activation, Feature, FunctionSpec, RawCase, SpecHash};
+use kintsugi::domain::{Activation, Feature, FunctionSpec, Hidden, RawCase, SpecHash};
 use pollster::block_on;
 
 /// The sign of `x * y`: XOR on a plane, which no linear model can represent.
@@ -18,7 +18,7 @@ const XOR: FunctionSpec = FunctionSpec {
     inputs: &[Feature::real("x"), Feature::real("y")],
     outputs: &[Feature::flag("result")],
     activation: Activation::Sigmoid,
-    hidden: 8,
+    hidden: Hidden::Neurons(8),
     crate_root: "",
 };
 
@@ -102,7 +102,10 @@ fn compiling_again_needs_no_teacher() {
 
 #[test]
 fn a_network_that_cannot_represent_the_task_is_rejected() {
-    let too_small = FunctionSpec { hidden: 1, ..XOR };
+    let too_small = FunctionSpec {
+        hidden: Hidden::Neurons(1),
+        ..XOR
+    };
     let dir = tempfile::tempdir().unwrap();
     let mut service = service(1, dir.path());
     service.config.max_rounds = 2;

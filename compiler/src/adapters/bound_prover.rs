@@ -59,10 +59,13 @@ impl LawProver for BoundProver {
 
 /// The network's parameters in `f64`, where rounding is negligible next to that of `f32`.
 struct Network {
-    /// Weights and bias of each hidden neuron.
-    hidden: Vec<(Vec<f64>, f64)>,
-    /// Weights and bias of each output neuron.
-    output: Vec<(Vec<f64>, f64)>,
+    /// From the first hidden layer to the output.
+    layers: Vec<Vec<Neuron>>,
+}
+
+struct Neuron {
+    weights: Vec<f64>,
+    bias: f64,
 }
 
 struct Bound {
@@ -74,88 +77,213 @@ struct Bound {
     influence: Vec<f64>,
 }
 
-impl Network {
-    fn new(weights: &WeightArtifact) -> Self {
-        let shape = weights.shape;
-        let (hidden, output) = weights.params.split_at(shape.hidden * (shape.inputs + 1));
-        let layer = |params: &[f32], inputs: usize, neurons: usize| {
-            let (rows, biases) = params.split_at(inputs * neurons);
-            rows.chunks_exact(inputs)
-                .zip(biases)
-                .map(|(row, &bias)| (row.iter().map(|&w| w.into()).collect(), bias.into()))
-                .collect()
-        };
+/// What is known about a hidden neuron as long as the input stays within a region.
+struct Range {
+    /// Bounds of what goes into the ReLU, in exact arithmetic.
+    low: f64,
+    high: f64,
+    /// How far the 32-bit code can be from the exact value.
+    error: f64,
+    /// Largest value that can come out of the ReLU, including that error.
+    top: f64,
+    /// Upper bound of how strongly each input can move this neuron.
+    reach: Vec<f64>,
+}
+
+/// A linear function of the inputs that is never smaller than what it stands in for.
+struct Linear {
+    slope: Vec<f64>,
+    constant: f64,
+}
+
+impl Linear {
+    /// The corner of a box at which it is largest, and its value there.
+    fn maximum(&self, corners: &[(f64, f64)]) -> (Vec<f64>, f64) {
+        let worst: Vec<f64> = (self.slope.iter().zip(corners))
+            .map(|(slope, (from, to))| if *slope > 0.0 { *to } else { *from })
+            .collect();
+        let linear: f64 = self.slope.iter().zip(&worst).map(|(a, b)| a * b).sum();
+        (worst, self.constant + linear)
+    }
+}
+
+/// Twice the unit roundoff per operation covers any order of summation.
+const ROUNDING: f64 = f32::EPSILON as f64;
+
+impl Neuron {
+    /// Rounding error of the sum over all inputs, if `size` is the sum of the absolute values.
+    fn rounding(&self, size: f64) -> f64 {
+        (self.weights.len() + 3) as f64 * ROUNDING * size
+    }
+
+    /// Bounds over a box of inputs, for the first layer.
+    fn over(&self, corners: &[(f64, f64)]) -> Range {
+        let (mut low, mut high, mut size) = (self.bias, self.bias, self.bias.abs());
+        for (w, (from, to)) in self.weights.iter().zip(corners) {
+            let (a, b) = (w * from, w * to);
+            low += a.min(b);
+            high += a.max(b);
+            size += a.abs().max(b.abs());
+        }
+        let reach = self.weights.iter().map(|weight| weight.abs()).collect();
+        Range::new(low, high, self.rounding(size), reach)
+    }
+
+    /// How far off the 32-bit code can be after a layer about which `below` is known: it starts from
+    /// values that are a little off already, and rounds again.
+    fn error(&self, below: &[Range]) -> f64 {
+        let (mut error, mut size) = (0.0, self.bias.abs());
+        for (weight, range) in self.weights.iter().zip(below) {
+            error += weight.abs() * range.error;
+            size += weight.abs() * range.top;
+        }
+        error + self.rounding(size)
+    }
+}
+
+impl Range {
+    fn new(low: f64, high: f64, error: f64, reach: Vec<f64>) -> Self {
         Self {
-            hidden: layer(hidden, shape.inputs, shape.hidden),
-            output: layer(output, shape.hidden, shape.outputs),
+            low,
+            high,
+            error,
+            top: high.max(0.0) + error,
+            reach,
         }
     }
 
-    /// Replaces every ReLU by a line above it (or below, where that is the bad direction), which
-    /// leaves a linear function of the inputs whose maximum over a box is easy to find.
+    /// Slope and offset of a line above the ReLU, or below it if `factor` is negative. Within the
+    /// range, `factor` times the line is never smaller than `factor` times the ReLU.
+    fn line(&self, factor: f64) -> (f64, f64) {
+        let (low, high) = (self.low, self.high);
+        if low >= 0.0 {
+            (1.0, 0.0)
+        } else if high <= 0.0 {
+            (0.0, 0.0)
+        } else if factor > 0.0 {
+            let line = high / (high - low);
+            (line, -line * low)
+        } else {
+            (f64::from(high > -low), 0.0)
+        }
+    }
+
+    fn is_open(&self) -> bool {
+        self.low < 0.0 && self.high > 0.0
+    }
+}
+
+impl Network {
+    fn new(weights: &WeightArtifact) -> Self {
+        let mut params = weights.params.as_slice();
+        let widths = weights.shape.widths();
+        let layers = (widths.clone().zip(widths.skip(1)))
+            .map(|(inputs, neurons)| {
+                let (rows, rest) = params.split_at(inputs * neurons);
+                let (biases, rest) = rest.split_at(neurons);
+                params = rest;
+                (rows.chunks_exact(inputs).zip(biases))
+                    .map(|(row, &bias)| Neuron {
+                        weights: row.iter().map(|&weight| weight.into()).collect(),
+                        bias: bias.into(),
+                    })
+                    .collect()
+            })
+            .collect();
+        Self { layers }
+    }
+
+    /// Bounds an output from above. The hidden layers come first, because how to replace a ReLU
+    /// depends on what goes into it.
     fn bound(&self, output: usize, sign: f64, region: &Region) -> Bound {
-        // Twice the unit roundoff per operation covers any order of summation.
-        const ROUNDING: f64 = f32::EPSILON as f64;
-        let inputs = region.low.len();
         let corners: Vec<(f64, f64)> = (region.low.iter().zip(&region.high))
             .map(|(&low, &high)| (low.into(), high.into()))
             .collect();
-        let (outgoing, bias) = &self.output[output];
-
-        let mut slope = vec![0.0; inputs];
-        let mut constant = sign * bias;
-        let mut influence = vec![0.0; inputs];
-        let mut error = 0.0;
-        let mut magnitude = bias.abs();
-        for ((row, bias), weight) in self.hidden.iter().zip(outgoing) {
-            let (mut low, mut high, mut size) = (*bias, *bias, bias.abs());
-            for (w, (from, to)) in row.iter().zip(&corners) {
-                let (a, b) = (w * from, w * to);
-                low += a.min(b);
-                high += a.max(b);
-                size += a.abs().max(b.abs());
-            }
-            let neuron_error = (inputs + 3) as f64 * ROUNDING * size;
-            error += weight.abs() * neuron_error;
-            magnitude += weight.abs() * (high.max(0.0) + neuron_error);
-
-            let factor = sign * weight;
-            let (line, offset) = if low >= 0.0 {
-                (1.0, 0.0)
-            } else if high <= 0.0 {
-                (0.0, 0.0)
-            } else if factor > 0.0 {
-                let line = high / (high - low);
-                (line, -line * low)
-            } else {
-                (f64::from(high > -low), 0.0)
-            };
-            constant += factor * (line * bias + offset);
-            for ((slope, influence), (w, (from, to))) in
-                (slope.iter_mut().zip(&mut influence)).zip(row.iter().zip(&corners))
-            {
-                *slope += factor * line * w;
-                if low < 0.0 && high > 0.0 {
-                    *influence += (factor * w).abs() * (to - from);
-                }
-            }
+        let (outputs, hidden) = self.layers.split_last().expect("there is an output layer");
+        let mut known: Vec<Vec<Range>> = Vec::with_capacity(hidden.len());
+        for layer in hidden {
+            let ranges = (layer.iter())
+                .map(|neuron| match known.last() {
+                    None => neuron.over(&corners),
+                    Some(below) => {
+                        let [high, negated] = [1.0, -1.0].map(|sign| {
+                            let (linear, _) = self.above(neuron, sign, &known, &corners);
+                            linear.maximum(&corners).1
+                        });
+                        let reach = combine(&neuron.weights, below, corners.len());
+                        Range::new(-negated, high, neuron.error(below), reach)
+                    }
+                })
+                .collect();
+            known.push(ranges);
         }
-        error += (outgoing.len() + 3) as f64 * ROUNDING * magnitude;
 
-        let worst: Vec<f64> = (slope.iter().zip(&corners))
-            .map(|(slope, (from, to))| if *slope > 0.0 { *to } else { *from })
-            .collect();
-        let linear: f64 = slope.iter().zip(&worst).map(|(a, b)| a * b).sum();
-        for ((influence, slope), (from, to)) in influence.iter_mut().zip(&slope).zip(&corners) {
+        let output = &outputs[output];
+        let error = output.error(known.last().expect("there is a hidden layer"));
+        let (linear, mut influence) = self.above(output, sign, &known, &corners);
+        let (worst, value) = linear.maximum(&corners);
+        for ((influence, slope), (from, to)) in
+            (influence.iter_mut().zip(&linear.slope)).zip(&corners)
+        {
             *influence += 1e-3 * (slope * (to - from)).abs();
         }
         Bound {
             // The last term keeps a safe distance from the point where a sigmoid rounds to 0.5.
-            value: constant + linear + 1.01 * error + 1e-6,
+            value: value + 1.01 * error + 1e-6,
             worst,
             influence,
         }
     }
+
+    /// Bounds `sign` times what goes into a neuron from above.
+    ///
+    /// Replaces every ReLU below it by a line above it (or below, where that is the bad direction),
+    /// layer by layer, which leaves a linear function of the inputs. Also says how much of the
+    /// uncertainty that brings in is due to each input.
+    fn above(
+        &self,
+        neuron: &Neuron,
+        sign: f64,
+        known: &[Vec<Range>],
+        corners: &[(f64, f64)],
+    ) -> (Linear, Vec<f64>) {
+        let mut factors: Vec<f64> = neuron.weights.iter().map(|weight| sign * weight).collect();
+        let mut constant = sign * neuron.bias;
+        let mut influence = vec![0.0; corners.len()];
+        for (layer, ranges) in self.layers.iter().zip(known).rev() {
+            let mut below = vec![0.0; layer[0].weights.len()];
+            for ((neuron, range), &factor) in layer.iter().zip(ranges).zip(&factors) {
+                let (line, offset) = range.line(factor);
+                constant += factor * (line * neuron.bias + offset);
+                for (slope, weight) in below.iter_mut().zip(&neuron.weights) {
+                    *slope += factor * line * weight;
+                }
+                if range.is_open() {
+                    for ((influence, reach), (from, to)) in
+                        (influence.iter_mut().zip(&range.reach)).zip(corners)
+                    {
+                        *influence += factor.abs() * reach * (to - from);
+                    }
+                }
+            }
+            factors = below;
+        }
+        let slope = factors;
+        (Linear { slope, constant }, influence)
+    }
+}
+
+/// How strongly each input of the network can move a neuron through the layer below it.
+fn combine(weights: &[f64], below: &[Range], inputs: usize) -> Vec<f64> {
+    let mut reach = vec![0.0; inputs];
+    for (weight, range) in weights.iter().zip(below) {
+        if range.high > 0.0 {
+            for (sum, reach) in reach.iter_mut().zip(&range.reach) {
+                *sum += weight.abs() * reach;
+            }
+        }
+    }
+    reach
 }
 
 /// Cuts a region in two along the input that matters most. Flags are cut into set and not set.
@@ -207,7 +335,7 @@ fn is_wrong(
     let input: Vec<f32> = (spec.inputs.iter().zip(input))
         .map(|(feature, &value)| feature.normalize(value))
         .collect();
-    let mut hidden = vec![0.0; weights.shape.hidden];
+    let mut hidden = vec![0.0; weights.shape.neurons()];
     let mut outputs = vec![0.0; weights.shape.outputs];
     weights.network().forward(&input, &mut hidden, &mut outputs);
     (outputs[output] > 0.5) != (expected > 0.5)
@@ -219,6 +347,7 @@ mod tests {
     use crate::adapters::SimpleMlpTrainer;
     use crate::domain::{Rng, SAMPLE_SPEC as SPEC};
     use crate::ports::ModelTrainer;
+    use kintsugi::domain::Shape;
     use kintsugi::law::{Law, at_least, is, is_not};
 
     fn prove(weights: &WeightArtifact, law: &RawLaw) -> Verdict {
@@ -257,6 +386,51 @@ mod tests {
     /// The prover must never claim something that trying many inputs disproves.
     #[test]
     fn verdicts_agree_with_brute_force() {
+        let trainer = SimpleMlpTrainer::default();
+        check_against_brute_force(|seed| trainer.initialize(&SPEC, &mut Rng::seeded(seed)));
+    }
+
+    #[test]
+    fn verdicts_about_deep_networks_agree_with_brute_force() {
+        for hidden in [&[5, 4][..], &[4, 5, 3]] {
+            check_against_brute_force(|seed| {
+                let shape = Shape::deep(2, hidden, 1);
+                let mut rng = Rng::seeded(seed);
+                let mut weights = WeightArtifact::zeroed_in(&SPEC, shape);
+                weights.params.fill_with(|| rng.between(-1.5, 1.5));
+                weights
+            });
+        }
+    }
+
+    /// Bounds have to hold for whatever the 32-bit code computes, not only for the exact result.
+    #[test]
+    fn no_logit_is_above_its_bound() {
+        for seed in 0..200 {
+            let mut rng = Rng::seeded(seed);
+            let shape = [&[6][..], &[5, 4], &[4, 5, 3]].map(|hidden| Shape::deep(2, hidden, 1))
+                [seed as usize % 3];
+            let mut weights = WeightArtifact::zeroed_in(&SPEC, shape);
+            weights.params.fill_with(|| rng.between(-2.0, 2.0));
+            let corner = [rng.between(-1.0, 0.8), rng.between(0.0, 0.8)];
+            let size = rng.between(0.001, 0.2);
+            let region = Region {
+                low: corner.to_vec(),
+                high: corner.map(|low| low + size).to_vec(),
+            };
+            let network = Network::new(&weights);
+            let [above, below] = [1.0, -1.0].map(|sign| network.bound(0, sign, &region).value);
+            for _ in 0..500 {
+                let input = corner.map(|low| low + rng.unit() * size);
+                let (mut hidden, mut logit) = (vec![0.0; shape.neurons()], [0.0]);
+                (weights.network()).logits(&input, &mut hidden, &mut logit);
+                let logit = f64::from(logit[0]);
+                assert!(-below <= logit && logit <= above, "seed {seed}");
+            }
+        }
+    }
+
+    fn check_against_brute_force(weights_for: impl Fn(u64) -> WeightArtifact) {
         let laws: [RawLaw; 4] = [
             Law::when(is("idle")).returns(false).into(),
             Law::when(is_not("idle")).returns(true).into(),
@@ -268,8 +442,7 @@ mod tests {
         ];
         let (mut proven, mut broken) = (0, 0);
         for seed in 0..300 {
-            let mut rng = Rng::seeded(seed);
-            let weights = SimpleMlpTrainer::default().initialize(&SPEC, &mut rng);
+            let weights = weights_for(seed);
             for law in &laws {
                 let region = Region::of(&SPEC, law).unwrap();
                 match prove(&weights, law) {
@@ -292,7 +465,8 @@ mod tests {
                     }
                     Verdict::Undecided { input } => {
                         // Untrained networks can be exactly on the fence somewhere.
-                        let [mut hidden, mut logit] = [vec![0.0; 8], vec![0.0]];
+                        let mut hidden = vec![0.0; weights.shape.neurons()];
+                        let mut logit = [0.0];
                         let encoded = [SPEC.inputs[0].normalize(input[0]), input[1]];
                         let network = weights.network();
                         network.logits(&encoded, &mut hidden, &mut logit);
