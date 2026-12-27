@@ -14,6 +14,7 @@
 - [Quickstart](https://kamilrybacki.github.io/kintsugi/md/quickstart.md): From an empty project to a frozen function, with a small program that does the training
 - [Command line](https://kamilrybacki.github.io/kintsugi/md/cli.md): Set up `cargo kintsugi`, label, freeze and check. All commands, exit codes and JSON output
 - [How it works](https://kamilrybacki.github.io/kintsugi/md/how-it-works.md): The two builds, how training and freezing work, and why weights are reproducible
+- [Growing networks](https://kamilrybacki.github.io/kintsugi/md/growing.md): A network that finds its own size the way evolution would, before it ships or while it runs
 - [Laws](https://kamilrybacki.github.io/kintsugi/md/laws.md): State what must hold for every input, and what laws can and cannot express
 - [Lean proofs](https://kamilrybacki.github.io/kintsugi/md/lean.md): Have the laws proven a second time by Lean, and what that covers
 - [Shadow mode](https://kamilrybacki.github.io/kintsugi/md/shadow-mode.md): Learn from live traffic while the program runs

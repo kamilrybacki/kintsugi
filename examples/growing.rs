@@ -37,6 +37,7 @@ impl FeatureEncode for Room {
     }
 }
 
+// docs:declare
 #[neural_fn(
     behavior = "True if a room feels comfortable to somebody dressed for the season. Too warm, too \
                 cold, too dry and too damp all make it false.",
@@ -44,6 +45,7 @@ impl FeatureEncode for Room {
     hidden = auto
 )]
 fn is_comfortable(room: Room) -> bool;
+// docs:end
 
 fn obvious() -> Vec<EvalCase<Room, bool>> {
     [

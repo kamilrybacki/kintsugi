@@ -153,7 +153,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
 
         // Laws that ask too much of a network make it forget other things. Then it does worse on labels
         // that it has seen than it used to do on labels that it hadn't.
-        let acceptable = growth.front[growth.choice].loss;
+        let acceptable = 1.05 * growth.front[growth.choice].loss;
         let mut fallback: Option<(f64, WeightArtifact)> = None;
         for grown in growth
             .front

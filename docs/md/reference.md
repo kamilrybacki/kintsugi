@@ -7,7 +7,7 @@
 | `behavior` | yes | `"Is this ticket urgent?"` |
 | `eval_suite` | yes | `[outages, billing]` |
 | `always` | no | `[never_for_billing]` |
-| `hidden` | no, default 16 | `32` |
+| `hidden` | no, default 16 | `32`, or `auto` to let the network [find its size](growing.md) |
 
 The function takes exactly one argument by value, returns something, has no body and sits at module level.
 

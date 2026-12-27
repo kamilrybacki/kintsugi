@@ -14,7 +14,7 @@ use syn::parse_macro_input;
 ///     behavior = "Determines whether a support ticket is an urgent infrastructure outage.",
 ///     eval_suite = [test_outages, test_billing],
 ///     always = [never_for_billing], // optional: laws to prove
-///     hidden = 16, // optional: neurons in the hidden layer, or `auto`
+///     hidden = 16, // optional: neurons in the hidden layer, or `auto` to let the network find out
 /// )]
 /// fn is_urgent(input: TicketFeatures) -> bool;
 /// ```

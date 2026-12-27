@@ -61,4 +61,4 @@ The declaration is hashed: name, types, description, names of the eval suites an
 
 ## The network
 
-It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. The forward pass is plain Rust without `unsafe`, and it doesn't allocate in a frozen build.
+It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. You can also let the network [find its own size](growing.md), and then it may have up to three hidden layers. The forward pass is plain Rust without `unsafe`, and it doesn't allocate in a frozen build.
