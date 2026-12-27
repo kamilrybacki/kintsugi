@@ -157,7 +157,7 @@ mod tests {
     use std::sync::Mutex;
 
     use kintsugi::FunctionSpec;
-    use kintsugi::domain::RawCase;
+    use kintsugi::domain::{RawCase, Shape};
     use pollster::block_on;
 
     use super::*;
@@ -226,8 +226,8 @@ mod tests {
     struct FakeTrainer(&'static Log);
 
     impl ModelTrainer for FakeTrainer {
-        fn initialize(&self, spec: &FunctionSpec, _: &mut Rng) -> WeightArtifact {
-            WeightArtifact::zeroed(spec)
+        fn initialize_in(&self, spec: &FunctionSpec, shape: Shape, _: &mut Rng) -> WeightArtifact {
+            WeightArtifact::zeroed_in(spec, shape)
         }
 
         fn fit(
@@ -241,6 +241,15 @@ mod tests {
 
         fn step(&self, _: &mut TrainingSession, _: &[EncodedSample]) -> Result<f32, TrainError> {
             unreachable!("only shadow mode trains in steps")
+        }
+
+        fn practise(
+            &self,
+            _: &mut TrainingSession,
+            _: &[EncodedSample],
+            _: usize,
+        ) -> Result<(), TrainError> {
+            unreachable!("only grown networks practise")
         }
     }
 

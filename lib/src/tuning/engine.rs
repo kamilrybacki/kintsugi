@@ -98,6 +98,7 @@ impl Engine {
 
     pub(super) fn stats(&self, checkpoint: &Checkpoint) -> TrainingStats {
         TrainingStats {
+            shape: checkpoint.weights.shape,
             eval_loss: checkpoint.eval_loss,
             pass_rate: checkpoint.pass_rate,
             agreement: checkpoint.agreement,

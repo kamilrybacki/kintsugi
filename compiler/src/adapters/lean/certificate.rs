@@ -147,7 +147,9 @@ struct Network {
 impl Network {
     fn new(weights: &WeightArtifact) -> Self {
         let shape = weights.shape;
-        let (hidden, output) = weights.params.split_at(shape.neurons() * (shape.inputs + 1));
+        let (hidden, output) = weights
+            .params
+            .split_at(shape.neurons() * (shape.inputs + 1));
         let layer = |params: &[f32], inputs: usize, neurons: usize| {
             let (rows, biases) = params.split_at(inputs * neurons);
             (rows.chunks_exact(inputs).zip(biases))

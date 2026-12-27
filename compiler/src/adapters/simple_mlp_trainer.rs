@@ -1,4 +1,4 @@
-use kintsugi::domain::Shape;
+use kintsugi::domain::{Activation, Shape};
 use kintsugi::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{EncodedSample, Rng, TrainingSession, loss, loss_gradient};
@@ -15,6 +15,9 @@ pub struct TrainerConfig {
     pub target_loss: f32,
     /// Mini-batches per [`ModelTrainer::step`].
     pub batches_per_step: usize,
+    /// How strongly [`ModelTrainer::practise`] prefers small weights. It counts like this many more
+    /// labels, so the more labels there are, the less it matters.
+    pub modesty: f32,
 }
 
 impl Default for TrainerConfig {
@@ -25,6 +28,7 @@ impl Default for TrainerConfig {
             max_epochs: 400,
             target_loss: 0.01,
             batches_per_step: 8,
+            modesty: 0.2,
         }
     }
 }
@@ -37,8 +41,8 @@ pub struct SimpleMlpTrainer {
 
 impl ModelTrainer for SimpleMlpTrainer {
     /// He initialization, which suits ReLU; biases start at zero.
-    fn initialize(&self, spec: &FunctionSpec, rng: &mut Rng) -> WeightArtifact {
-        let mut weights = WeightArtifact::zeroed(spec);
+    fn initialize_in(&self, spec: &FunctionSpec, shape: Shape, rng: &mut Rng) -> WeightArtifact {
+        let mut weights = WeightArtifact::zeroed_in(spec, shape);
         let mut params = weights.params.as_mut_slice();
         let widths = weights.shape.widths();
         for (inputs, neurons) in widths.clone().zip(widths.skip(1)) {
@@ -59,14 +63,15 @@ impl ModelTrainer for SimpleMlpTrainer {
             return Err(TrainError::NoData);
         }
         let mut order: Vec<usize> = (0..samples.len()).collect();
-        let mut backprop = Backprop::new(session.weights.shape);
+        let mut backprop = Backprop::new(session.weights.shape, Sweep::PerOutput);
         let mut epoch_loss = f32::INFINITY;
 
         for _ in 0..self.config.max_epochs {
             session.rng.shuffle(&mut order);
             let mut sum = 0.0;
             for batch in order.chunks(self.config.batch_size) {
-                let batch_loss = self.update(session, &mut backprop, samples, batch)?;
+                let rate = self.config.learning_rate;
+                let batch_loss = self.update(session, &mut backprop, samples, batch, rate, 0.0)?;
                 sum += batch_loss * batch.len() as f32;
             }
             epoch_loss = sum / samples.len() as f32;
@@ -85,31 +90,71 @@ impl ModelTrainer for SimpleMlpTrainer {
         if samples.is_empty() {
             return Err(TrainError::NoData);
         }
-        let mut backprop = Backprop::new(session.weights.shape);
+        let mut backprop = Backprop::new(session.weights.shape, Sweep::PerOutput);
         let mut batch = vec![0; self.config.batch_size];
         let mut sum = 0.0;
         for _ in 0..self.config.batches_per_step {
             batch.fill_with(|| session.rng.below(samples.len()));
-            sum += self.update(session, &mut backprop, samples, &batch)?;
+            let rate = self.config.learning_rate;
+            sum += self.update(session, &mut backprop, samples, &batch, rate, 0.0)?;
         }
         Ok(sum / self.config.batches_per_step as f32)
+    }
+
+    fn practise(
+        &self,
+        session: &mut TrainingSession,
+        samples: &[EncodedSample],
+        updates: usize,
+    ) -> Result<(), TrainError> {
+        if samples.is_empty() {
+            return Err(TrainError::NoData);
+        }
+        let mut backprop = Backprop::new(session.weights.shape, Sweep::Once);
+        let mut batch = vec![0; self.config.batch_size];
+        let modesty = self.config.modesty / samples.len() as f32;
+        // The loss of late, or 1 where a loss says by itself how likely the labels are.
+        let mut noise = 1.0;
+        for update in 0..updates {
+            // Full speed for the first half, then slower and slower.
+            let left = (updates - update) as f32 / updates as f32;
+            let rate = self.config.learning_rate * (2.0 * left).clamp(0.02, 1.0);
+            batch.fill_with(|| session.rng.below(samples.len()));
+            let pull = modesty * noise;
+            let loss = self.update(session, &mut backprop, samples, &batch, rate, pull)?;
+            if session.weights.activation == Activation::Identity {
+                noise = if update == 0 {
+                    loss
+                } else {
+                    0.95 * noise + 0.05 * loss
+                };
+            }
+        }
+        Ok(())
     }
 }
 
 impl SimpleMlpTrainer {
     /// One Adam update on the samples at the given indices. Returns their mean loss.
+    ///
+    /// `pull` is how much each weight wants to be zero, next to what the samples want.
     fn update(
         &self,
         session: &mut TrainingSession,
         backprop: &mut Backprop,
         samples: &[EncodedSample],
         batch: &[usize],
+        learning_rate: f32,
+        pull: f32,
     ) -> Result<f32, TrainError> {
         const BETA_1: f32 = 0.9;
         const BETA_2: f32 = 0.999;
         const EPSILON: f32 = 1e-8;
 
         let loss = backprop.run(&session.weights, batch.iter().map(|&i| &samples[i]));
+        if pull > 0.0 {
+            accumulate(&mut backprop.gradient, pull, &session.weights.params);
+        }
         if !loss.is_finite() || backprop.gradient.iter().any(|g| !g.is_finite()) {
             return Err(TrainError::Diverged);
         }
@@ -129,15 +174,27 @@ impl SimpleMlpTrainer {
             *m = BETA_1 * *m + (1.0 - BETA_1) * gradient;
             *v = BETA_2 * *v + (1.0 - BETA_2) * gradient * gradient;
             let step = (*m / correction_1) / ((*v / correction_2).sqrt() + EPSILON);
-            *param -= self.config.learning_rate * step;
+            *param -= learning_rate * step;
         }
         Ok(loss)
     }
 }
 
+/// How errors travel from the outputs down to the input. Both give the same gradient, except for
+/// rounding.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Sweep {
+    /// One output after the other. Slow for many of them, but that is how networks of a fixed size
+    /// have always been trained, down to the last bit.
+    PerOutput,
+    /// All outputs together.
+    Once,
+}
+
 /// Reusable buffers for computing gradients.
 #[derive(Debug)]
 struct Backprop {
+    sweep: Sweep,
     gradient: Vec<f32>,
     /// Activations of all hidden layers, one layer after the other.
     hidden: Vec<f32>,
@@ -149,8 +206,9 @@ struct Backprop {
 }
 
 impl Backprop {
-    fn new(shape: Shape) -> Self {
+    fn new(shape: Shape, sweep: Sweep) -> Self {
         Self {
+            sweep,
             gradient: vec![0.0; shape.param_count()],
             hidden: vec![0.0; shape.neurons()],
             logits: vec![0.0; shape.outputs],
@@ -183,34 +241,43 @@ impl Backprop {
                 &mut self.output_delta,
             );
 
-            // One output at a time, all the way down. The order of additions decides about the last
-            // bits of the gradient, and so about everybody's weights.
+            self.delta.clear();
             for (o, delta) in self.output_delta.iter().map(|d| d * scale).enumerate() {
                 output.accumulate(&mut self.gradient, o, delta, &sample.input, &self.hidden);
-                self.delta.clear();
                 let row = &weights.params[output.row(o)];
-                self.delta.extend(row.iter().map(|weight| delta * weight));
-
-                for layer in below.iter().rev() {
-                    self.delta_below.clear();
-                    self.delta_below.resize(layer.inputs, 0.0);
-                    for (neuron, &delta) in self.delta.iter().enumerate() {
-                        if self.hidden[layer.neurons_at + neuron] <= 0.0 {
-                            continue;
-                        }
-                        layer.accumulate(
-                            &mut self.gradient,
-                            neuron,
-                            delta,
-                            &sample.input,
-                            &self.hidden,
-                        );
-                        if layer.inputs_at.is_some() {
-                            let row = &weights.params[layer.row(neuron)];
-                            accumulate(&mut self.delta_below, delta, row);
+                match self.sweep {
+                    // The order of additions decides about the last bits of the gradient, and so about
+                    // everybody's weights.
+                    Sweep::PerOutput => {
+                        self.delta.clear();
+                        self.delta.extend(row.iter().map(|weight| delta * weight));
+                        for layer in below.iter().rev() {
+                            layer.descend(
+                                &mut self.gradient,
+                                &mut self.delta,
+                                &mut self.delta_below,
+                                weights,
+                                &sample.input,
+                                &self.hidden,
+                            );
                         }
                     }
-                    std::mem::swap(&mut self.delta, &mut self.delta_below);
+                    Sweep::Once => {
+                        self.delta.resize(row.len(), 0.0);
+                        accumulate(&mut self.delta, delta, row);
+                    }
+                }
+            }
+            if self.sweep == Sweep::Once {
+                for layer in below.iter().rev() {
+                    layer.descend(
+                        &mut self.gradient,
+                        &mut self.delta,
+                        &mut self.delta_below,
+                        weights,
+                        &sample.input,
+                        &self.hidden,
+                    );
                 }
             }
         }
@@ -257,6 +324,31 @@ impl Layer {
         start..start + self.inputs
     }
 
+    /// Passes errors on: `delta` says how the loss changes with the neurons of this layer, and
+    /// afterwards with those of the layer below.
+    fn descend(
+        &self,
+        gradient: &mut [f32],
+        delta: &mut Vec<f32>,
+        delta_below: &mut Vec<f32>,
+        weights: &WeightArtifact,
+        input: &[f32],
+        hidden: &[f32],
+    ) {
+        delta_below.clear();
+        delta_below.resize(self.inputs, 0.0);
+        for (neuron, &delta) in delta.iter().enumerate() {
+            if hidden[self.neurons_at + neuron] <= 0.0 {
+                continue;
+            }
+            self.accumulate(gradient, neuron, delta, input, hidden);
+            if self.inputs_at.is_some() {
+                accumulate(delta_below, delta, &weights.params[self.row(neuron)]);
+            }
+        }
+        std::mem::swap(delta, delta_below);
+    }
+
     /// Adds what a change of `delta` in one neuron means for its weights and bias.
     fn accumulate(
         &self,
@@ -286,7 +378,7 @@ fn accumulate(target: &mut [f32], factor: f32, values: &[f32]) {
 mod tests {
     use super::*;
     use crate::domain::RawSample;
-    use kintsugi::domain::{Activation, Feature, Hidden, SpecHash};
+    use kintsugi::domain::{Feature, Hidden, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::real("a"), Feature::real("b"), Feature::real("c")];
     const FLAGS: &[Feature] = &[Feature::flag("x"), Feature::flag("y")];
@@ -331,10 +423,15 @@ mod tests {
     }
 
     fn check_gradient_of(weights: &WeightArtifact, samples: &[EncodedSample]) {
+        check_sweep(Sweep::PerOutput, weights, samples);
+        check_sweep(Sweep::Once, weights, samples);
+    }
+
+    fn check_sweep(sweep: Sweep, weights: &WeightArtifact, samples: &[EncodedSample]) {
         let mean_loss = |weights: &WeightArtifact| {
-            Backprop::new(weights.shape).run(weights, samples.iter()) as f64
+            Backprop::new(weights.shape, sweep).run(weights, samples.iter()) as f64
         };
-        let mut backprop = Backprop::new(weights.shape);
+        let mut backprop = Backprop::new(weights.shape, sweep);
         backprop.run(weights, samples.iter());
 
         for i in 0..weights.params.len() {
@@ -392,6 +489,69 @@ mod tests {
             session.weights
         };
         assert_eq!(train(), train());
+    }
+
+    fn noisy_differences(spec: &FunctionSpec, count: usize) -> Vec<EncodedSample> {
+        let mut rng = Rng::seeded(8);
+        let mut sample = || {
+            let input = [(); 3].map(|()| rng.between(-1.0, 1.0));
+            let target = (input[0] - input[1]).abs() + rng.between(-0.3, 0.3);
+            RawSample::new(input, [target]).encode(spec).unwrap()
+        };
+        (0..count).map(|_| sample()).collect()
+    }
+
+    #[test]
+    fn practice_ends_calmer_than_steps() {
+        let spec = spec(Activation::Identity, NUMBER);
+        let samples = noisy_differences(&spec, 400);
+        let trainer = SimpleMlpTrainer::default();
+        // How much the loss still jumps around when training is over.
+        let unrest = |train: &dyn Fn(&mut TrainingSession, usize)| {
+            let losses: Vec<f64> = (0..20)
+                .map(|extra| {
+                    let mut session = session(&spec, 1);
+                    train(&mut session, extra);
+                    crate::domain::losses(&session.weights, &samples)
+                        .iter()
+                        .map(|&loss| f64::from(loss))
+                        .sum::<f64>()
+                        / samples.len() as f64
+                })
+                .collect();
+            let mean = losses.iter().sum::<f64>() / 20.0;
+            losses.iter().map(|loss| (loss - mean).abs()).sum::<f64>() / 20.0
+        };
+        let practice = unrest(&|session, extra| {
+            (trainer.practise(session, &samples, 800 + 8 * extra)).unwrap();
+        });
+        let steps = unrest(&|session, extra| {
+            for _ in 0..100 + extra {
+                trainer.step(session, &samples).unwrap();
+            }
+        });
+        assert!(practice < 0.5 * steps, "{practice} and {steps}");
+    }
+
+    #[test]
+    fn few_labels_give_small_weights() {
+        let spec = spec(Activation::Sigmoid, &FLAGS[..1]);
+        let size = |labels: usize| {
+            let samples: Vec<_> = (0..labels)
+                .map(|i| {
+                    let x = if i % 2 == 0 { 0.5 } else { -0.5 };
+                    let target = f32::from(u8::from(x > 0.0));
+                    (RawSample::new([x, 0.0, 0.0], [target]).encode(&spec)).unwrap()
+                })
+                .collect();
+            let mut session = session(&spec, 1);
+            let trainer = SimpleMlpTrainer::default();
+            trainer.practise(&mut session, &samples, 3000).unwrap();
+            crate::domain::losses(&session.weights, &samples)[0]
+        };
+        // The same two inputs over and over, so only their number differs.
+        let (few, many) = (size(4), size(400));
+        assert!(few > 5.0 * many, "{few} and {many}");
     }
 
     #[test]

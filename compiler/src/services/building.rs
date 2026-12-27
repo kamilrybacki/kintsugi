@@ -1,9 +1,15 @@
 use kintsugi::WeightArtifact;
+use kintsugi::domain::Hidden;
 
+use super::growing::{Generation, Grower, GrowthConfig};
 use crate::domain::{
-    EvalReport, LabelSet, RawSample, Region, Rng, SampleError, Task, TrainingSession,
+    EncodedSample, EvalReport, LabelSet, RawSample, Region, Rng, SampleError, Task,
+    TrainingSession, losses,
 };
 use crate::ports::{EvalRunner, LawProver, ModelTrainer, TrainError, Verdict};
+
+/// Shapes to try per attempt of a network that found its own.
+const CANDIDATES: usize = 4;
 
 /// How hard to try before calling the labels insufficient.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,6 +19,8 @@ pub struct BuildConfig {
     /// Rounds of learning from counterexamples per attempt.
     pub law_rounds: usize,
     pub seed: u64,
+    /// How networks of `hidden = auto` find their shape.
+    pub growth: GrowthConfig,
 }
 
 impl Default for BuildConfig {
@@ -21,6 +29,7 @@ impl Default for BuildConfig {
             attempts: 3,
             law_rounds: 10,
             seed: 0,
+            growth: GrowthConfig::default(),
         }
     }
 }
@@ -68,19 +77,30 @@ pub struct Builder<'a, M, E, P> {
 
 impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
     pub fn build(&self, task: &Task, labels: &LabelSet) -> Result<WeightArtifact, BuildError> {
-        let mut best: Option<Shortcomings> = None;
+        self.build_watched(task, labels, &mut |_| {})
+    }
+
+    /// Like [`build`](Self::build), and tells `watch` how a network of `hidden = auto` evolves.
+    pub fn build_watched(
+        &self,
+        task: &Task,
+        labels: &LabelSet,
+        watch: &mut dyn FnMut(Generation),
+    ) -> Result<WeightArtifact, BuildError> {
+        let spec = &task.spec;
+        let samples = labels
+            .samples()
+            .map(|sample| task.overrule(sample).encode(spec))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut best = None;
         for attempt in 0..self.config.attempts.max(1) {
-            let seed = self.config.seed ^ task.spec.hash.as_raw() ^ (attempt << 32);
-            let shortcomings = match self.attempt(task, labels, seed)? {
-                Ok(weights) => return Ok(weights),
-                Err(shortcomings) => shortcomings,
+            let seed = self.config.seed ^ spec.hash.as_raw() ^ (attempt << 32);
+            let found = match spec.hidden {
+                Hidden::Neurons(_) => self.attempt(task, samples.clone(), seed, &mut best)?,
+                Hidden::Grown => self.evolve(task, &samples, seed, &mut best, watch)?,
             };
-            let badness = |s: &Shortcomings| (s.report.failures.len(), s.unproven_laws.len());
-            if best
-                .as_ref()
-                .is_none_or(|best| badness(&shortcomings) < badness(best))
-            {
-                best = Some(shortcomings);
+            if let Some(weights) = found {
+                return Ok(weights);
             }
         }
         Err(BuildError::NotReady(best.expect("there was an attempt")))
@@ -90,62 +110,152 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
     fn attempt(
         &self,
         task: &Task,
-        labels: &LabelSet,
+        mut samples: Vec<EncodedSample>,
         seed: u64,
-    ) -> Result<Result<WeightArtifact, Shortcomings>, BuildError> {
-        let spec = &task.spec;
-        let mut samples = labels
-            .samples()
-            .map(|sample| task.overrule(sample).encode(spec))
-            .collect::<Result<Vec<_>, _>>()?;
-        // Enough of them to matter next to everything else.
-        let examples_per_break = (labels.len() / 20).max(8);
-
-        let mut round = 0;
-        loop {
+        best: &mut Option<Shortcomings>,
+    ) -> Result<Option<WeightArtifact>, BuildError> {
+        let labels = samples.len();
+        self.teach_laws(task, &mut samples, labels, seed, best, |samples| {
             let mut rng = Rng::seeded(seed);
-            let weights = self.trainer.initialize(spec, &mut rng);
+            let weights = self.trainer.initialize(&task.spec, &mut rng);
             let mut session = TrainingSession::new(weights, rng);
-            self.trainer.fit(&mut session, &samples)?;
-            let weights = session.weights;
+            self.trainer.fit(&mut session, samples)?;
+            Ok(session.weights)
+        })
+    }
 
-            let mut unproven_laws = Vec::new();
-            let mut examples = Vec::new();
-            for (law, region) in task.laws() {
-                let (input, problem) = match self.prover.prove(spec, &weights, law, region) {
-                    Verdict::Proven => continue,
-                    Verdict::Broken { input } => (input, "does not hold"),
-                    Verdict::Undecided { input } => (input, "could not be proven"),
-                    Verdict::Rejected { reason } => {
-                        unproven_laws.push(format!("`{law}`: {reason}"));
-                        continue;
-                    }
-                };
-                unproven_laws.push(format!("`{law}` {problem} for {input:?}"));
-                let mut rng = Rng::seeded(seed ^ round as u64);
-                examples.push(RawSample::new(input.clone(), law.expected.clone()));
-                examples.extend((1..examples_per_break).map(|_| {
-                    let nearby = nearby(task, region, &input, &mut rng);
-                    RawSample::new(nearby, law.expected.clone())
-                }));
+    /// Lets the network find its shape first, with the laws hunting for its weak spots from the
+    /// beginning. If the shape is still too small for the laws and the eval cases, the next bigger ones
+    /// have a try.
+    fn evolve(
+        &self,
+        task: &Task,
+        labels: &[EncodedSample],
+        seed: u64,
+        best: &mut Option<Shortcomings>,
+        watch: &mut dyn FnMut(Generation),
+    ) -> Result<Option<WeightArtifact>, BuildError> {
+        let grower = Grower {
+            trainer: self.trainer,
+            config: self.config.growth,
+        };
+        let mut samples = labels.to_vec();
+        let mut hunts = 0;
+        let mut hunt = |weights: &WeightArtifact| {
+            hunts += 1;
+            let found = self.breaks(task, weights, labels.len(), seed ^ hunts);
+            // Should there be an error, it comes up again when the network learns the laws for good.
+            let (_, examples) = found.unwrap_or_default();
+            samples.extend(examples.iter().cloned());
+            examples
+        };
+        let growth = grower.grow(&task.spec, labels, seed, &mut hunt, watch)?;
+
+        // Laws that ask too much of a network make it forget other things. Then it does worse on labels
+        // that it has seen than it used to do on labels that it hadn't.
+        let acceptable = growth.front[growth.choice].loss;
+        let mut fallback: Option<(f64, WeightArtifact)> = None;
+        for grown in growth
+            .front
+            .into_iter()
+            .skip(growth.choice)
+            .take(CANDIDATES)
+        {
+            // Until now it has not seen the labels it was graded on.
+            let mut session = TrainingSession::new(grown.weights, Rng::seeded(seed));
+            let mut samples = samples.clone();
+            let found =
+                self.teach_laws(task, &mut samples, labels.len(), seed, best, |samples| {
+                    let updates = self.config.growth.updates(samples.len());
+                    self.trainer.practise(&mut session, samples, updates)?;
+                    Ok(session.weights.clone())
+                })?;
+            let Some(weights) = found else { continue };
+            let loss = mean_loss(&weights, labels);
+            if loss <= acceptable {
+                return Ok(Some(weights));
             }
+            if (fallback.as_ref()).is_none_or(|(lowest, _)| loss < *lowest) {
+                fallback = Some((loss, weights));
+            }
+        }
+        Ok(fallback.map(|(_, weights)| weights))
+    }
 
-            if examples.is_empty() || round >= self.config.law_rounds {
-                let report = self.evaluator.evaluate(spec, &weights, &task.suite);
+    /// Trains until every law holds. What a law was broken by joins the samples.
+    ///
+    /// Returns weights only if they pass every eval case too. Otherwise `best` keeps what was missing.
+    fn teach_laws(
+        &self,
+        task: &Task,
+        samples: &mut Vec<EncodedSample>,
+        labels: usize,
+        seed: u64,
+        best: &mut Option<Shortcomings>,
+        mut train: impl FnMut(&[EncodedSample]) -> Result<WeightArtifact, TrainError>,
+    ) -> Result<Option<WeightArtifact>, BuildError> {
+        for round in 0.. {
+            let weights = train(samples)?;
+            let (unproven_laws, examples) = self.breaks(task, &weights, labels, seed ^ round)?;
+            if examples.is_empty() || round >= self.config.law_rounds as u64 {
+                let report = self.evaluator.evaluate(&task.spec, &weights, &task.suite);
                 if unproven_laws.is_empty() && report.is_perfect() {
-                    return Ok(Ok(weights));
+                    return Ok(Some(weights));
                 }
-                return Ok(Err(Shortcomings {
+                let new = Shortcomings {
                     report,
                     unproven_laws,
-                }));
+                };
+                let badness = |s: &Shortcomings| (s.report.failures.len(), s.unproven_laws.len());
+                if (best.as_ref()).is_none_or(|best| badness(&new) < badness(best)) {
+                    *best = Some(new);
+                }
+                return Ok(None);
             }
-            for example in examples {
-                samples.push(example.encode(spec)?);
-            }
-            round += 1;
+            samples.extend(examples);
         }
+        unreachable!("there is a last round")
     }
+
+    /// Laws these weights break or can't be proven to keep, and examples of what they should have
+    /// said there.
+    fn breaks(
+        &self,
+        task: &Task,
+        weights: &WeightArtifact,
+        labels: usize,
+        seed: u64,
+    ) -> Result<(Vec<String>, Vec<EncodedSample>), SampleError> {
+        let spec = &task.spec;
+        // Enough of them to matter next to everything else.
+        let examples_per_break = (labels / 20).max(8);
+        let mut unproven_laws = Vec::new();
+        let mut examples = Vec::new();
+        for (law, region) in task.laws() {
+            let (input, problem) = match self.prover.prove(spec, weights, law, region) {
+                Verdict::Proven => continue,
+                Verdict::Broken { input } => (input, "does not hold"),
+                Verdict::Undecided { input } => (input, "could not be proven"),
+                Verdict::Rejected { reason } => {
+                    unproven_laws.push(format!("`{law}`: {reason}"));
+                    continue;
+                }
+            };
+            unproven_laws.push(format!("`{law}` {problem} for {input:?}"));
+            let mut rng = Rng::seeded(seed);
+            let nearby = (1..examples_per_break).map(|_| nearby(task, region, &input, &mut rng));
+            let inputs = std::iter::once(input.clone()).chain(nearby);
+            for input in inputs {
+                examples.push(RawSample::new(input, law.expected.clone()).encode(spec)?);
+            }
+        }
+        Ok((unproven_laws, examples))
+    }
+}
+
+fn mean_loss(weights: &WeightArtifact, samples: &[EncodedSample]) -> f64 {
+    let losses = losses(weights, samples);
+    losses.iter().copied().map(f64::from).sum::<f64>() / samples.len() as f64
 }
 
 /// Another input the same law applies to, close to `input`.
@@ -174,6 +284,7 @@ mod tests {
     use crate::adapters::{BoundProver, LocalEvalRunner, MockTeacher, SimpleMlpTrainer};
     use crate::domain::SAMPLE_SPEC as SPEC;
     use crate::ports::TeacherProvider;
+    use kintsugi::FunctionSpec;
     use kintsugi::domain::RawCase;
     use kintsugi::law::{Law, at_least, is, is_not};
     use pollster::block_on;
@@ -189,6 +300,10 @@ mod tests {
     }
 
     fn task() -> Task {
+        task_with(SPEC.hidden)
+    }
+
+    fn task_with(hidden: Hidden) -> Task {
         let case = |load: f32, idle: f32, expected: f32| RawCase {
             input: vec![load, idle],
             expected: vec![expected],
@@ -205,7 +320,7 @@ mod tests {
                 .returns(true)
                 .into(),
         ];
-        Task::new(SPEC, cases, laws).unwrap()
+        Task::new(FunctionSpec { hidden, ..SPEC }, cases, laws).unwrap()
     }
 
     fn labels(seed: u64, count: usize) -> LabelSet {
@@ -262,5 +377,46 @@ mod tests {
             build(&task, &LabelSet::default()),
             Err(BuildError::Train(TrainError::NoData))
         ));
+    }
+
+    #[test]
+    fn laws_hold_for_networks_that_found_their_own_shape() {
+        let prover = BoundProver::default();
+        let task = task_with(Hidden::Grown);
+        for seed in 0..5 {
+            let labels = labels(seed, 60);
+            let weights = build(&task, &labels).unwrap();
+            for (law, region) in task.laws() {
+                let verdict = prover.prove(&task.spec, &weights, law, region);
+                assert_eq!(verdict, Verdict::Proven, "seed {seed}: {law}");
+            }
+        }
+    }
+
+    #[test]
+    fn growing_can_be_watched() {
+        let mut generations = Vec::new();
+        let builder = Builder {
+            trainer: &SimpleMlpTrainer::default(),
+            evaluator: &LocalEvalRunner::default(),
+            prover: &BoundProver::default(),
+            config: BuildConfig::default(),
+        };
+        let (task, labels) = (task_with(Hidden::Grown), labels(1, 200));
+        let watched = builder
+            .build_watched(&task, &labels, &mut |generation| {
+                generations.push(generation);
+            })
+            .unwrap();
+        assert_eq!(watched, build(&task, &labels).unwrap());
+        assert!(generations.len() > 2);
+        for (number, generation) in generations.iter().enumerate() {
+            assert_eq!(generation.number, number);
+        }
+        // Nothing to watch where the size is given.
+        let mut count = 0;
+        let fixed = task_with(Hidden::Neurons(8));
+        (builder.build_watched(&fixed, &labels, &mut |_| count += 1)).unwrap();
+        assert_eq!(count, 0);
     }
 }

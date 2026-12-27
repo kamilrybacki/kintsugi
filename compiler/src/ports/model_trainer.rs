@@ -1,3 +1,4 @@
+use kintsugi::domain::Shape;
 use kintsugi::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{EncodedSample, Rng, TrainingSession};
@@ -16,7 +17,12 @@ pub enum TrainError {
 /// On error the session keeps the last good weights.
 pub trait ModelTrainer: Send + Sync + 'static {
     /// Fresh, untrained weights in the shape `spec` asks for.
-    fn initialize(&self, spec: &FunctionSpec, rng: &mut Rng) -> WeightArtifact;
+    fn initialize(&self, spec: &FunctionSpec, rng: &mut Rng) -> WeightArtifact {
+        self.initialize_in(spec, spec.shape(), rng)
+    }
+
+    /// Fresh, untrained weights in any shape.
+    fn initialize_in(&self, spec: &FunctionSpec, shape: Shape, rng: &mut Rng) -> WeightArtifact;
 
     /// Trains until converged or out of budget and returns the final training loss.
     fn fit(
@@ -31,4 +37,13 @@ pub trait ModelTrainer: Send + Sync + 'static {
         session: &mut TrainingSession,
         samples: &[EncodedSample],
     ) -> Result<f32, TrainError>;
+
+    /// A fixed number of updates in steps that get smaller towards the end. What a network is worth
+    /// afterwards depends on the network and not on the last few samples it happened to see.
+    fn practise(
+        &self,
+        session: &mut TrainingSession,
+        samples: &[EncodedSample],
+        updates: usize,
+    ) -> Result<(), TrainError>;
 }

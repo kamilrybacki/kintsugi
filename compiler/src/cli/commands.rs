@@ -2,7 +2,7 @@ use std::fmt::Write as _;
 use std::io::Read;
 
 use kintsugi::WeightArtifact;
-use kintsugi::domain::{Feature, FeatureKind};
+use kintsugi::domain::{Feature, FeatureKind, Hidden, Shape};
 use serde_json::{Value, json};
 
 use super::arguments::Arguments;
@@ -13,7 +13,7 @@ use super::{Answer, Failure, Session};
 use crate::adapters::{BoundProver, LeanProver, LocalEvalRunner, SimpleMlpTrainer};
 use crate::domain::{EvalFailure, EvalReport, InputSampler, LabelSet, RawSample, Task};
 use crate::ports::{ArtifactStore, EvalRunner, LawProver, Provenance, StoreError, Verdict};
-use crate::services::{BuildConfig, BuildError, Builder, Shortcomings};
+use crate::services::{BuildConfig, BuildError, Builder, Generation, Shortcomings};
 
 /// Failing cases to print; `--json` has all of them.
 const SHOWN: usize = 5;
@@ -96,7 +96,8 @@ impl Session<'_> {
                 report.next = Some(format!("cargo kintsugi sample {}", task.spec.name));
                 return Ok(report);
             }
-            match build(task, &labels) {
+            let mut lineage = Lineage::default();
+            match build_watched(task, &labels, &mut |generation| lineage.add(generation)) {
                 Ok(weights) => {
                     let provenance = Provenance {
                         labels: labels.len(),
@@ -106,6 +107,7 @@ impl Session<'_> {
                     (self.store.save(&task.spec, &weights, provenance)).map_err(Failure::other)?;
                     let mut report = self.inspect(task)?;
                     report.next = Some("commit `.seams/` and `kintsugi.lock`".into());
+                    lineage.tell(&mut report, weights.shape);
                     Ok(report)
                 }
                 Err(BuildError::NotReady(shortcomings)) => {
@@ -383,7 +385,12 @@ impl Session<'_> {
             laws - unproven_laws.len(),
             plural(laws, "law"),
         ));
+        if spec.hidden == Hidden::Grown {
+            report.facts.push(format!("its shape is {}", weights.shape));
+        }
         report.count(labels, cases, laws);
+        let shape: Vec<_> = weights.shape.widths().collect();
+        (report.details).insert("shape".into(), json!(shape));
         (report.details).insert("bytes".into(), json!(bytes));
         (report.details).insert("artifact".into(), json!(artifact(task)));
         report.fall_short(
@@ -449,15 +456,72 @@ impl Report {
     }
 }
 
+/// How a network of `hidden = auto` came to its shape.
+#[derive(Default)]
+struct Lineage {
+    /// Shapes that would have been the choice at some point, without repetitions.
+    choices: Vec<Shape>,
+    last: Option<Generation>,
+}
+
+impl Lineage {
+    fn add(&mut self, generation: Generation) {
+        if generation.number == 0 {
+            // Another attempt.
+            self.choices.clear();
+        }
+        if self.choices.last() != Some(&generation.choice) {
+            self.choices.push(generation.choice);
+        }
+        self.last = Some(generation);
+    }
+
+    fn tell(mut self, report: &mut Report, shape: Shape) {
+        let Some(last) = self.last else { return };
+        // Laws and eval cases can ask for a bigger one than the labels did.
+        if self.choices.last() != Some(&shape) {
+            self.choices.push(shape);
+        }
+        let count = self.choices.len();
+        // Where it began and how it ended is enough.
+        let shapes = self.choices.iter().enumerate();
+        let mut shown: Vec<_> = shapes
+            .filter(|(i, _)| *i == 0 || i + SHOWN > count)
+            .map(|(_, shape)| shape.to_string())
+            .collect();
+        if shown.len() < count {
+            shown.insert(1, "…".into());
+        }
+        let (generations, networks) = (last.number + 1, last.networks);
+        report.facts.push(format!(
+            "found it in {} with {}: {}",
+            plural(generations, "generation"),
+            plural(networks, "network"),
+            shown.join(", ")
+        ));
+        let details = &mut report.details;
+        details.insert("generations".into(), json!(generations));
+        details.insert("networks_tried".into(), json!(networks));
+    }
+}
+
 /// Exactly what `freeze()` does.
 fn build(task: &Task, labels: &LabelSet) -> Result<WeightArtifact, BuildError> {
+    build_watched(task, labels, &mut |_| {})
+}
+
+fn build_watched(
+    task: &Task,
+    labels: &LabelSet,
+    watch: &mut dyn FnMut(Generation),
+) -> Result<WeightArtifact, BuildError> {
     Builder {
         trainer: &SimpleMlpTrainer::default(),
         evaluator: &LocalEvalRunner::default(),
         prover: &BoundProver::default(),
         config: BuildConfig::default(),
     }
-    .build(task, labels)
+    .build_watched(task, labels, watch)
 }
 
 fn functions(answer: &mut Value) -> impl Iterator<Item = &mut Value> {

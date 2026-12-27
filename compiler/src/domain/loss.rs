@@ -1,5 +1,8 @@
+use kintsugi::WeightArtifact;
 use kintsugi::domain::Activation;
 use kintsugi::inference::{exp, ln_1p, sigmoid};
+
+use super::EncodedSample;
 
 /// Mean loss over all outputs of one sample, computed from logits.
 ///
@@ -15,6 +18,19 @@ pub fn loss(activation: Activation, logits: &[f32], target: &[f32]) -> f32 {
         })
         .sum();
     sum / logits.len() as f32
+}
+
+/// [`loss`] of a network for every sample.
+pub fn losses(weights: &WeightArtifact, samples: &[EncodedSample]) -> Vec<f32> {
+    let network = weights.network();
+    let mut hidden = vec![0.0; weights.shape.neurons()];
+    let mut logits = vec![0.0; weights.shape.outputs];
+    (samples.iter())
+        .map(|sample| {
+            network.logits(&sample.input, &mut hidden, &mut logits);
+            loss(weights.activation, &logits, &sample.target)
+        })
+        .collect()
 }
 
 /// Derivative of [`loss`] with respect to each logit, written to `out`.

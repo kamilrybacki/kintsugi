@@ -87,6 +87,21 @@ fn weights_are_identical_on_every_platform() {
     assert_eq!(hex(&outcome.weights.to_bytes()[40..48]), "4f4edffde6e72c57");
 }
 
+/// The same promise for a network that looks for its own shape: the whole search is reproducible.
+#[test]
+fn grown_weights_are_identical_on_every_platform() {
+    let grown = FunctionSpec {
+        hidden: Hidden::Grown,
+        ..XOR
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let outcome = block_on(service(1, dir.path()).compile(&xor_task(grown))).unwrap();
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    let bytes = outcome.weights.to_bytes();
+    assert_eq!(outcome.weights.shape.to_string(), "2 → 4 → 3 → 3 → 1");
+    assert_eq!(hex(&bytes[40..48]), "06afcd3455e04d7a");
+}
+
 #[test]
 fn compiling_again_needs_no_teacher() {
     let dir = tempfile::tempdir().unwrap();
