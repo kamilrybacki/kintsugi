@@ -1,0 +1,13 @@
+[package]
+name = "bench"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+compiler = { workspace = true, features = ["online-tuning"] }
+nemalite.workspace = true
+
+[lints]
+workspace = true

@@ -11,6 +11,7 @@ the [skill](plugins/nemalite/skills/nemalite/SKILL.md) instead.
 | `macros/` | `#[nematic_fn]` |
 | `compiler/` | training, proofs, teachers and the command line. A development tool |
 | `examples/` | small programs for the README, and packages of their own: `worm/`, `receipts/`, `melting/`, `concrete/`, `balance/`. `notebooks/` has a Jupyter notebook in Rust |
+| `bench/` | the comparison with other methods, and [its rules](bench/README.md) |
 | `docs/source/` | everything the website is made of |
 | `plugins/nemalite/` | skills for coding agents, their templates and test cases |
 
@@ -30,6 +31,9 @@ there, it goes through the `TuningBackend` trait.
 - **Whoever knows better wins.** A label by a person beats feedback, that beats a metric, that beats a
   judge, and that beats a teacher. No command and no learner may turn that around. How much facts count
   next to opinions is measured, never set by hand.
+- **Nothing is forgotten without evidence.** What no longer holds is left out, never deleted, and only if the
+  program says how most of its decisions went. What a person has labelled always holds.
+- **The streams in `exam` are for measuring.** Improve how it learns on those in `tune`.
 - **`feedback` is for production.** It has no dependencies, can't train, and a decision never fails or
   waits because of what is said about it. `explore` never goes against a law.
 - **A proof is about the shipped code.** Bounds in `BoundProver` include 32-bit rounding. When in doubt
