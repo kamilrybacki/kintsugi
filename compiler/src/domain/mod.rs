@@ -4,8 +4,10 @@ mod dataset;
 mod eval_report;
 mod history;
 mod labels;
+mod layers;
 mod lockfile;
 mod loss;
+mod mutation;
 mod progress;
 mod replay;
 mod rng;
@@ -18,8 +20,10 @@ pub use dataset::{Dataset, EvalSuite, EvalSuiteError};
 pub use eval_report::{EvalFailure, EvalReport};
 pub use history::History;
 pub use labels::{LabelSet, LabelsError};
+pub use layers::Layers;
 pub use lockfile::{LockEntry, Lockfile, LockfileError};
-pub use loss::{loss, loss_gradient};
+pub use loss::{loss, loss_gradient, losses};
+pub use mutation::Mutation;
 pub use progress::{PROGRESS_HEADER, Progress};
 pub use replay::ReplayBuffer;
 pub use rng::Rng;
@@ -31,7 +35,7 @@ pub use task::{LawError, Region, Task, TaskError};
 /// Spec shared by unit tests across the crate.
 #[cfg(test)]
 pub(crate) const SAMPLE_SPEC: kintsugi::FunctionSpec = {
-    use kintsugi::domain::{Activation, Feature, FunctionSpec, SpecHash};
+    use kintsugi::domain::{Activation, Feature, FunctionSpec, Hidden, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::range("load", 0.0, 10.0), Feature::flag("idle")];
     const OUTPUTS: &[Feature] = &[Feature::flag("result")];
@@ -44,7 +48,7 @@ pub(crate) const SAMPLE_SPEC: kintsugi::FunctionSpec = {
         inputs: INPUTS,
         outputs: OUTPUTS,
         activation: Activation::Sigmoid,
-        hidden: 8,
+        hidden: Hidden::Neurons(8),
         crate_root: "/nonexistent",
     }
 };

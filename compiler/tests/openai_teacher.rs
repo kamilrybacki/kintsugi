@@ -15,7 +15,7 @@ use compiler::adapters::{
 use compiler::domain::{Dataset, Task};
 use compiler::ports::{TeacherError, TeacherProvider};
 use compiler::services::{CompilationConfig, CompilationService};
-use kintsugi::domain::{Activation, Feature, FunctionSpec, RawCase, SpecHash};
+use kintsugi::domain::{Activation, Feature, FunctionSpec, Hidden, RawCase, SpecHash};
 use pollster::block_on;
 use serde_json::{Map, Value, json};
 
@@ -27,7 +27,7 @@ const XOR: FunctionSpec = FunctionSpec {
     inputs: &[Feature::real("x"), Feature::real("y")],
     outputs: &[Feature::flag("result")],
     activation: Activation::Sigmoid,
-    hidden: 8,
+    hidden: Hidden::Neurons(8),
     crate_root: "",
 };
 

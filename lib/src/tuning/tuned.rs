@@ -237,7 +237,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::*;
-    use crate::domain::{EvalCase, SpecHash};
+    use crate::domain::{EvalCase, Hidden, SpecHash};
     use crate::tuning::{Checkpoint, Learner};
 
     const SPEC: FunctionSpec = FunctionSpec {
@@ -248,7 +248,7 @@ mod tests {
         inputs: <f32 as FeatureEncode>::FEATURES,
         outputs: <f32 as FeatureEncode>::FEATURES,
         activation: <f32 as FeatureDecode>::ACTIVATION,
-        hidden: 1,
+        hidden: Hidden::Neurons(1),
         crate_root: "",
     };
 

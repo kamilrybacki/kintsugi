@@ -70,7 +70,7 @@ impl EvalRunner for LocalEvalRunner {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kintsugi::domain::{Activation, Feature, RawCase, SpecHash};
+    use kintsugi::domain::{Activation, Feature, Hidden, RawCase, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::real("value")];
     const NUMBER: &[Feature] = &[Feature::real("result")];
@@ -89,7 +89,7 @@ mod tests {
             inputs: INPUTS,
             outputs,
             activation,
-            hidden: 1,
+            hidden: Hidden::Neurons(1),
             crate_root: "",
         };
         let mut weights = WeightArtifact::zeroed(&spec);

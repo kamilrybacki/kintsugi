@@ -1,6 +1,10 @@
+use super::Shape;
+
 /// How the network currently being tuned is doing. Always describes the weights it came with.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TrainingStats {
+    /// Layer widths. With `hidden = auto` they change while the network learns.
+    pub shape: Shape,
     /// Mean loss over the eval suite, which is never trained on.
     pub eval_loss: f32,
     /// Share of eval cases answered correctly, in `0.0..=1.0`.

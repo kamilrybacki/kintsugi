@@ -56,7 +56,7 @@ Record them with `cargo kintsugi label <function> sample.csv`. Labels from produ
 - Label more inputs around them: `cargo kintsugi sample <function> --near-failures -n 60`, then `label` and `freeze` again. Two or three rounds are normal.
 - Still the same case? Check whether the labels nearby agree with it. Often the behavior and the case mean different things.
 - No case fails but a law can't be proven? Look for eval cases that contradict it.
-- Many cases fail in different places? Raise `hidden` to 32 in the declaration, then label and freeze. Changing the declaration starts with an empty set of labels, so keep the CSV files until you are done.
+- Many cases fail in different places? Write `hidden = auto` in the declaration, so that the network finds its own size, then label and freeze. Freezing then takes seconds, not milliseconds. Changing the declaration starts with an empty set of labels, so keep the CSV files until you are done.
 
 Never delete a case, move a threshold or drop a law to get past this step. They are what the user asked for, and the refusal is the answer. If it can't be done, say which case fails and what the options are.
 

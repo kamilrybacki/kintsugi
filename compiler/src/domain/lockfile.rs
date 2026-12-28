@@ -22,8 +22,8 @@ pub struct LockEntry {
     pub spec_hash: String,
     /// Path of the weights, relative to the crate root.
     pub artifact: String,
-    /// `[inputs, hidden, outputs]`
-    pub shape: [usize; 3],
+    /// `[inputs, hidden, outputs]`, with as many numbers in the middle as there are hidden layers.
+    pub shape: Vec<usize>,
     /// Labelled inputs the weights were trained on.
     pub labels: usize,
     /// Eval cases, all of which pass.
@@ -93,7 +93,7 @@ mod tests {
             function: function.into(),
             spec_hash: spec_hash.into(),
             artifact: format!(".seams/artifacts/{spec_hash}.bin"),
-            shape: [2, 8, 1],
+            shape: vec![2, 8, 1],
             labels: 100,
             eval_cases: 14,
             laws: 1,

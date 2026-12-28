@@ -8,11 +8,11 @@ pub mod law;
 mod spec;
 mod stats;
 
-pub use artifact::{Activation, Shape, WeightArtifact};
+pub use artifact::{Activation, MAX_HIDDEN_LAYERS, Shape, WeightArtifact};
 pub use eval_case::{EvalCase, EvalSuiteFn, RawCase};
 pub use feature::{Feature, FeatureKind};
 pub(crate) use hash::Fnv1a;
 pub use hash::SpecHash;
 pub use law::{Condition, Law, LawFn, RawLaw};
-pub use spec::{FunctionSpec, schema_fingerprint};
+pub use spec::{FunctionSpec, Hidden, schema_fingerprint};
 pub use stats::TrainingStats;

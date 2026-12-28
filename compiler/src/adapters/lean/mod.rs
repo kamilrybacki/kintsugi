@@ -12,7 +12,7 @@ use std::io::{self, Write as _};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use kintsugi::domain::RawLaw;
+use kintsugi::domain::{RawLaw, Shape};
 use kintsugi::{FunctionSpec, WeightArtifact};
 
 use super::BoundProver;
@@ -31,6 +31,11 @@ pub enum LeanError {
     Rejected { output: String },
     #[error("found no proof that is simple enough for `{law}`")]
     NoProof { law: String },
+    #[error(
+        "Lean's part only knows networks with one hidden layer, and this one has the widths {shape}. \
+         The laws are proven without Lean all the same. For a proof in Lean, give `hidden` a number"
+    )]
+    TooDeep { shape: Shape },
 }
 
 /// Proves laws twice: first like [`BoundProver`], then with Lean, which has to accept the proof too.
@@ -115,6 +120,10 @@ fn export(
     weights: &WeightArtifact,
     laws: &[(RawLaw, Region)],
 ) -> Result<String, LeanError> {
+    if weights.shape.hidden_layers().len() > 1 {
+        let shape = weights.shape;
+        return Err(LeanError::TooDeep { shape });
+    }
     let tolerance = Tolerance::of(spec, weights, laws.iter().map(|(_, region)| region));
     let name = syntax::identifier(spec.name);
     let behavior = syntax::comment(spec.behavior);

@@ -47,6 +47,7 @@ match is_urgent::freeze() {
 | `samples` | Live inputs learned from |
 | `dropped` | Live inputs that were never learned from |
 | `errors` | Learning steps that failed |
+| `shape` | Layer widths. They only change with [`hidden = auto`](growing.md) |
 
 Look at `agreement` and `eval_loss` together. The eval suite never changes, so its loss can't tell you that your traffic has. Agreement can, but it only knows what came in lately.
 

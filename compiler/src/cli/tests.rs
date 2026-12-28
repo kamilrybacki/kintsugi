@@ -297,3 +297,21 @@ fn watch_draws_what_the_running_program_noted() {
     );
     assert_eq!(json["functions"][0]["progress"][2]["samples"], 80);
 }
+
+#[test]
+fn a_function_without_a_size_says_how_it_found_one() {
+    use kintsugi::domain::Hidden;
+
+    let mut lab = Lab::new();
+    lab.task.spec.hidden = Hidden::Grown;
+    lab.label(200);
+    let printed = lab.run("freeze", "");
+    assert_eq!(printed.code, 0, "{}", printed.out);
+    assert!(printed.out.contains("its shape is 2 → "), "{}", printed.out);
+    assert!(printed.out.contains("found it in "), "{}", printed.out);
+
+    let (code, checked) = lab.json("check");
+    assert_eq!(code, 0, "{checked:#}");
+    let shape = checked["functions"][0]["shape"].as_array().unwrap();
+    assert_eq!((&shape[0], shape.last().unwrap()), (&json!(2), &json!(1)));
+}

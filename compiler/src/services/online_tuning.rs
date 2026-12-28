@@ -1,12 +1,13 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use kintsugi::domain::RawCase;
+use kintsugi::domain::{Hidden, RawCase};
 use kintsugi::tuning::{BoxError, Checkpoint, FreezeError, Learner, TuningBackend, TuningTask};
 use kintsugi::{SpecHash, WeightArtifact};
 use pollster::block_on;
 
 use super::building::{BuildConfig, BuildError, Builder};
+use super::live_growth::LiveGrowth;
 use crate::domain::{
     EvalSuite, History, LabelSet, Progress, RawSample, ReplayBuffer, Rng, Task, TrainingSession,
 };
@@ -60,8 +61,9 @@ impl Default for OnlineTuningConfig {
 
 /// Does the learning for `kintsugi`'s shadow mode.
 ///
-/// The network that answers live inputs trains a little with every batch. What gets frozen is
-/// trained separately, from all labels at once, so it does not depend on timing.
+/// The network that answers live inputs trains a little with every batch. With `hidden = auto` it
+/// also grows, see [`LiveGrowth`]. What gets frozen is trained separately, from all labels at once, so
+/// it does not depend on timing.
 #[derive(Clone, Debug)]
 pub struct OnlineTuningService<T, M, E, P, S> {
     shared: Arc<Shared<T, M, E, P, S>>,
@@ -215,6 +217,10 @@ where
 
         let learner = OnlineLearner {
             shared: Arc::clone(&self.shared),
+            growth: match task.spec.hidden {
+                Hidden::Grown => Some((LiveGrowth::default(), Rng::seeded(rng.next_u64()))),
+                Hidden::Neurons(_) => None,
+            },
             task,
             session: TrainingSession::new(weights, rng),
             replay,
@@ -251,6 +257,8 @@ struct OnlineLearner<T, M, E, P, S> {
     shared: Arc<Shared<T, M, E, P, S>>,
     task: Task,
     session: TrainingSession,
+    /// Lets the network change shape, and what decides how. `None` if its size is fixed.
+    growth: Option<(LiveGrowth, Rng)>,
     replay: ReplayBuffer,
     samples: u64,
     /// Whether the network got the latest inputs right before it learned from them.
@@ -366,8 +374,14 @@ where
             }
             self.recent.push_back(agreement == 1.0);
         }
-        for sample in &dataset.samples {
-            self.replay.push(self.task.overrule(sample).encode(&spec)?);
+        let new = (dataset.samples.iter())
+            .map(|sample| self.task.overrule(sample).encode(&spec))
+            .collect::<Result<Vec<_>, _>>()?;
+        if let Some((growth, _)) = &mut self.growth {
+            growth.test(&self.session, &new);
+        }
+        for sample in new {
+            self.replay.push(sample);
         }
         if let Some(history) = shared.history().get_mut(&spec.hash) {
             for sample in dataset.samples {
@@ -377,16 +391,25 @@ where
         shared
             .trainer
             .step(&mut self.session, self.replay.samples())?;
+        let mut event = None;
+        if let Some((growth, rng)) = &mut self.growth {
+            let config = &shared.config.build.growth;
+            let known = self.replay.samples();
+            let takeover = growth.advance(&mut self.session, known, &shared.trainer, config, rng);
+            event = takeover.map(|takeover| takeover.to_string());
+        }
 
         let mut checkpoint = self.checkpoint();
-        let mut event = None;
         if (shared.config.freeze_every).is_some_and(|every| self.since_attempt >= every.max(1)) {
             let outcome = self.try_to_freeze();
             // Also after an error, or every single step would run into it.
             self.since_attempt = 0;
             let (frozen, what) = outcome?;
             checkpoint.frozen = frozen;
-            event = Some(what);
+            event = Some(match event {
+                Some(before) => format!("{before}; {what}"),
+                None => what,
+            });
         }
         if shared.config.record_progress && (event.is_some() || self.samples >= self.next_note) {
             // Less and less often, so that the file stays small.
@@ -641,5 +664,77 @@ mod tests {
         typo.laws = vec![Law::when(is("idel")).returns(false).into()];
         let error = service.start(typo).err().unwrap().to_string();
         assert!(error.contains("no input called `idel`"), "{error}");
+    }
+
+    /// Two rings, far too much for a single neuron.
+    fn in_ring(load: f32, wear: f32) -> bool {
+        let (x, y) = (load / 5.0 - 1.0, wear / 5.0 - 1.0);
+        (0.35..0.7).contains(&(x * x + y * y).sqrt())
+    }
+
+    fn ring_task() -> TuningTask {
+        use kintsugi::domain::{Feature, FunctionSpec};
+
+        const INPUTS: &[Feature] = &[
+            Feature::range("load", 0.0, 10.0),
+            Feature::range("wear", 0.0, 10.0),
+        ];
+        TuningTask {
+            spec: FunctionSpec {
+                inputs: INPUTS,
+                hidden: Hidden::Grown,
+                ..SAMPLE_SPEC
+            },
+            eval_suite: vec![RawCase {
+                input: vec![5.0, 5.0],
+                expected: vec![0.0],
+            }],
+            laws: vec![],
+        }
+    }
+
+    #[test]
+    fn a_network_grows_while_it_is_in_use() {
+        let dir = tempfile::tempdir().unwrap();
+        let teacher = MockTeacher::new(1).with_rule("overloaded", |row| {
+            in_ring(row.number("load"), row.number("wear"))
+        });
+        let service = OnlineTuningService {
+            shared: Arc::new(Shared {
+                config: OnlineTuningConfig {
+                    record_progress: true,
+                    ..OnlineTuningConfig::default()
+                },
+                ..Arc::into_inner(service(teacher, dir.path(), false).shared).unwrap()
+            }),
+        };
+        let (initial, mut learner) = service.start(ring_task()).unwrap();
+        assert_eq!(initial.weights.shape.hidden_layers(), [1]);
+
+        let mut rng = Rng::seeded(3);
+        let mut latest = initial;
+        let mut shapes = vec![latest.weights.shape];
+        for _ in 0..200 {
+            let inputs: Vec<_> = (0..10)
+                .map(|_| vec![rng.between(0.0, 10.0), rng.between(0.0, 10.0)])
+                .collect();
+            latest = learner.learn(&inputs).unwrap();
+            assert!(latest.weights.belongs_to(&ring_task().spec));
+            if latest.weights.shape != *shapes.last().unwrap() {
+                shapes.push(latest.weights.shape);
+            }
+        }
+        assert!(shapes.len() > 3, "{shapes:?}");
+        assert!(latest.weights.shape.hidden > 5, "{shapes:?}");
+        assert!(latest.agreement.unwrap() > 0.93, "{latest:?}");
+
+        // Anybody can read up on how it went.
+        let progress = std::fs::read_dir(dir.path().join(".seams/live")).unwrap();
+        let progress = progress.map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap());
+        assert!(
+            progress
+                .collect::<String>()
+                .contains("from 2 → 1 → 1 to 2 → ")
+        );
     }
 }

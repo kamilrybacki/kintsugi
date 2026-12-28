@@ -88,7 +88,7 @@ impl ArtifactStore for FsArtifactStore {
             function: spec.path(),
             spec_hash: spec.hash.to_string(),
             artifact: artifact.clone(),
-            shape: [shape.inputs, shape.hidden, shape.outputs],
+            shape: shape.widths().collect(),
             labels: provenance.labels,
             eval_cases: provenance.eval_cases,
             laws: provenance.laws,

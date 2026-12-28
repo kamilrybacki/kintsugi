@@ -1,18 +1,15 @@
 use super::math::sigmoid;
 use crate::domain::{Activation, Shape, WeightArtifact};
 
-/// A two-layer perceptron borrowing its parameters:
-/// `output = activation(W2 * relu(W1 * input + b1) + b2)`.
+/// A multilayer perceptron borrowing its parameters. With one hidden layer it computes
+/// `output = activation(W2 * relu(W1 * input + b1) + b2)`, and every further one works like the first.
 ///
 /// Weights are stored row by row, one row per neuron, so evaluating a neuron walks memory linearly.
 #[derive(Clone, Copy, Debug)]
 pub struct Mlp<'a> {
     shape: Shape,
     activation: Activation,
-    hidden_weights: &'a [f32],
-    hidden_biases: &'a [f32],
-    output_weights: &'a [f32],
-    output_biases: &'a [f32],
+    params: &'a [f32],
 }
 
 impl<'a> Mlp<'a> {
@@ -21,23 +18,18 @@ impl<'a> Mlp<'a> {
     #[inline]
     pub fn new(shape: Shape, activation: Activation, params: &'a [f32]) -> Self {
         assert_eq!(params.len(), shape.param_count(), "parameter count");
-        let (hidden_weights, rest) = params.split_at(shape.hidden * shape.inputs);
-        let (hidden_biases, rest) = rest.split_at(shape.hidden);
-        let (output_weights, output_biases) = rest.split_at(shape.outputs * shape.hidden);
         Self {
             shape,
             activation,
-            hidden_weights,
-            hidden_biases,
-            output_weights,
-            output_biases,
+            params,
         }
     }
 
-    /// Runs the network. `hidden` is scratch space that ends up holding the hidden activations.
+    /// Runs the network. `hidden` is scratch space for [`Shape::hidden`] values. It ends up holding
+    /// the activations of all hidden layers, one layer after the other.
     ///
     /// # Panics
-    /// If a slice does not match the width of its layer.
+    /// If a slice does not match the shape.
     #[inline]
     pub fn forward(&self, input: &[f32], hidden: &mut [f32], output: &mut [f32]) {
         self.logits(input, hidden, output);
@@ -55,11 +47,16 @@ impl<'a> Mlp<'a> {
         assert_eq!(hidden.len(), self.shape.hidden, "hidden width");
         assert_eq!(output.len(), self.shape.outputs, "output width");
 
-        layer(self.hidden_weights, self.hidden_biases, input, hidden);
-        for value in hidden.iter_mut() {
-            *value = value.max(0.0);
+        let (mut from, mut params, mut ahead) = (input, self.params, hidden);
+        for &neurons in self.shape.hidden_layers() {
+            let (values, rest) = ahead.split_at_mut(neurons);
+            params = layer(params, from, values);
+            for value in values.iter_mut() {
+                *value = value.max(0.0);
+            }
+            (from, ahead) = (values, rest);
         }
-        layer(self.output_weights, self.output_biases, hidden, output);
+        layer(params, from, output);
     }
 }
 
@@ -70,12 +67,16 @@ impl WeightArtifact {
     }
 }
 
+/// Computes one layer from the parameters at the start of `params` and returns the rest of them.
 #[inline]
-fn layer(weights: &[f32], biases: &[f32], input: &[f32], output: &mut [f32]) {
+fn layer<'a>(params: &'a [f32], input: &[f32], output: &mut [f32]) -> &'a [f32] {
+    let (weights, rest) = params.split_at(input.len() * output.len());
+    let (biases, rest) = rest.split_at(output.len());
     let rows = weights.chunks_exact(input.len());
     for ((value, row), bias) in output.iter_mut().zip(rows).zip(biases) {
         *value = dot(row, input) + bias;
     }
+    rest
 }
 
 /// Dot product with a fixed number of accumulators.
@@ -189,6 +190,25 @@ mod tests {
         );
         close(output[0], 2.1);
         close(output[1], -2.8);
+    }
+
+    #[test]
+    fn layers_feed_each_other() {
+        #[rustfmt::skip]
+        let params = [
+            1.0, 2.0,   // first layer, neuron 0
+            -1.0, 1.0,  // first layer, neuron 1
+            0.5, -3.0,  // its biases
+            2.0, 5.0,   // second layer, its only neuron
+            -20.0,      // its bias
+            10.0, 1.0,  // output neuron and its bias
+        ];
+        let (mut hidden, mut output) = ([0.0; 3], [0.0; 1]);
+        let network = Mlp::new(Shape::deep(2, &[2, 1], 1), Activation::Identity, &params);
+
+        // First: 11.5 and 0, as above. Second: relu(2*11.5 - 20) = 3. Output: 10*3 + 1 = 31.
+        network.forward(&[3.0, 4.0], &mut hidden, &mut output);
+        assert_eq!((hidden, output), ([11.5, 0.0, 3.0], [31.0]));
     }
 
     #[test]

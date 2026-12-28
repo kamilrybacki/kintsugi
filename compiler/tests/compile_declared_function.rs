@@ -8,7 +8,8 @@ use compiler::domain::Task;
 use compiler::ports::ArtifactStore;
 use compiler::services::{CompilationConfig, CompilationService};
 use kintsugi::law::{Law, at_least, is, is_not};
-use kintsugi::{EvalCase, Feature, FeatureEncode, neural_fn};
+use kintsugi::tuning::TuningTask;
+use kintsugi::{EvalCase, Feature, FeatureEncode, WeightArtifact, neural_fn};
 
 struct Signal {
     load: f32,
@@ -53,16 +54,33 @@ fn always_when_full() -> Law<bool> {
 )]
 fn needs_attention(signal: Signal) -> bool;
 
+#[neural_fn(
+    behavior = "True if the load is above 80 and there is no maintenance going on.",
+    eval_suite = [obvious],
+    always = [never_during_maintenance, always_when_full],
+    hidden = auto
+)]
+fn needs_help(signal: Signal) -> bool;
+
+#[test]
+fn a_function_can_be_compiled_without_a_size() {
+    let weights = compile(needs_help::unfreeze().task());
+    assert!(weights.shape.hidden < 16, "{}", weights.shape);
+}
+
 #[test]
 fn a_declared_function_can_be_compiled_ahead_of_time() {
-    let declared = needs_attention::unfreeze().task();
+    compile(needs_attention::unfreeze().task());
+}
+
+fn compile(declared: TuningTask) -> WeightArtifact {
     assert_eq!(declared.laws.len(), 2);
     let spec = declared.spec;
     let task = Task::new(spec, declared.eval_suite, declared.laws).unwrap();
 
     let dir = tempfile::tempdir().unwrap();
     let service = CompilationService {
-        teacher: MockTeacher::new(1).with_rule("needs_attention", |row| {
+        teacher: MockTeacher::new(1).with_rule(spec.name, |row| {
             row.number("load") > 80.0 && !row.flag("maintenance")
         }),
         trainer: SimpleMlpTrainer::default(),
@@ -72,7 +90,9 @@ fn a_declared_function_can_be_compiled_ahead_of_time() {
         config: CompilationConfig::default(),
     };
     let outcome = pollster::block_on(service.compile(&task)).unwrap();
-    assert_eq!(service.store.load(&spec).unwrap(), Some(outcome.weights));
+    let stored = service.store.load(&spec).unwrap();
+    assert_eq!(stored, Some(outcome.weights.clone()));
     let labels = service.store.load_labels(&spec).unwrap();
     assert_eq!(labels.len(), outcome.labels);
+    outcome.weights
 }

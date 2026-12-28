@@ -79,6 +79,9 @@ cargo run --release --example shadow_tuning --features online-tuning
 # terminal to see it live
 cargo run --release --example live_learning --features cli
 
+# Starts with a single neuron and grows while the program runs
+cargo run --release --example growing --features online-tuning
+
 # The same function in a build without any training code
 cargo run --release --example production --features frozen
 ```
@@ -123,6 +126,10 @@ flowchart LR
 
 Eval cases only score the network, it's never trained on them. If one fails or a law can't be proven, nothing is
 stored. Training code only exists in builds that ask for it with a Cargo feature.
+
+You don't have to guess how big a network should be. With `hidden = auto` it
+[evolves](https://kamilrybacki.github.io/kintsugi/#growing): neurons and layers come and go, and the smallest
+network that isn't measurably worse than the best one is what you get.
 
 ## Does it fit?
 

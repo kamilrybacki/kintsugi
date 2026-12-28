@@ -6,7 +6,7 @@ use compiler::adapters::{
 use compiler::domain::Task;
 use compiler::ports::{ArtifactStore, EvalRunner};
 use compiler::services::{CompilationConfig, CompilationService, CompileError};
-use kintsugi::domain::{Activation, Feature, FunctionSpec, RawCase, SpecHash};
+use kintsugi::domain::{Activation, Feature, FunctionSpec, Hidden, RawCase, SpecHash};
 use pollster::block_on;
 
 /// The sign of `x * y`: XOR on a plane, which no linear model can represent.
@@ -18,7 +18,7 @@ const XOR: FunctionSpec = FunctionSpec {
     inputs: &[Feature::real("x"), Feature::real("y")],
     outputs: &[Feature::flag("result")],
     activation: Activation::Sigmoid,
-    hidden: 8,
+    hidden: Hidden::Neurons(8),
     crate_root: "",
 };
 
@@ -87,6 +87,21 @@ fn weights_are_identical_on_every_platform() {
     assert_eq!(hex(&outcome.weights.to_bytes()[40..48]), "4f4edffde6e72c57");
 }
 
+/// The same promise for a network that looks for its own shape: the whole search is reproducible.
+#[test]
+fn grown_weights_are_identical_on_every_platform() {
+    let grown = FunctionSpec {
+        hidden: Hidden::Grown,
+        ..XOR
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let outcome = block_on(service(1, dir.path()).compile(&xor_task(grown))).unwrap();
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    let bytes = outcome.weights.to_bytes();
+    assert_eq!(outcome.weights.shape.to_string(), "2 → 4 → 3 → 3 → 1");
+    assert_eq!(hex(&bytes[40..48]), "06afcd3455e04d7a");
+}
+
 #[test]
 fn compiling_again_needs_no_teacher() {
     let dir = tempfile::tempdir().unwrap();
@@ -102,7 +117,10 @@ fn compiling_again_needs_no_teacher() {
 
 #[test]
 fn a_network_that_cannot_represent_the_task_is_rejected() {
-    let too_small = FunctionSpec { hidden: 1, ..XOR };
+    let too_small = FunctionSpec {
+        hidden: Hidden::Neurons(1),
+        ..XOR
+    };
     let dir = tempfile::tempdir().unwrap();
     let mut service = service(1, dir.path());
     service.config.max_rounds = 2;
