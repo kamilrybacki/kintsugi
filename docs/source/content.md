@@ -1,3 +1,99 @@
+<!-- page: worm | Start with a worm | What a nematic function does, learns and keeps, explained with a worm on a plate -->
+
+# Start with a worm
+
+The first brains belonged to small worms, and what they did was steer. It still works: *C. elegans* finds its food with 302 neurons, and a robot vacuum finds the dust with even less. Neither has a map. Both take the same small decision over and over: go on, or turn around?
+
+That makes a worm a good way to see what a nematic function is. [examples/worm](https://github.com/kamilrybacki/nemalite/tree/main/examples/worm) has one that crawls over a plate with salt on it:
+
+```sh
+cargo run --release -p worm
+```
+
+## It steers
+
+A worm doesn't know where it is. These three values are all it has:
+
+```rust
+{{../../../examples/worm/src/dish.rs#sensed}}
+```
+
+For a robot vacuum it would be dust, more or less of it than before, and the bumper. One answer comes out:
+
+```rust
+{{../../../examples/worm/src/lib.rs#declaration}}
+```
+
+Every five seconds the worm asks whether to turn around. It can't choose where it ends up when it does: it backs up, curls and leaves in any direction. If it does that more often when things get worse, it still arrives.
+
+## It learns
+
+What salt means depends on the life a worm has had. Where it has found food near salt, it looks for salt. Where it has starved in salt, [it stays away from it](https://pmc.ncbi.nlm.nih.gov/articles/PMC6744849). The nerves are the same, only the experience is different.
+
+Here, experience is a list of labels. Forty worms crawl about without knowing anything. After each step they look back: half a minute later, was there more to eat or less?
+
+```rust
+{{../../../examples/worm/src/bin/life.rs#experience}}
+```
+
+That gives 835 labels. One worm learns that food is where the salt is, and the other that it's where the salt isn't. Everything else is the same.
+
+![Two worms on the same plate for an hour. The one that has found food in salt before crawls to the salt and stays there. The one that has starved in salt leaves it and crawls everywhere else.](images/worm.svg)
+
+This is what happens to 2,000 worms in an hour, on plates that they have never seen:
+
+| | Mean salt | Time where the salt is |
+|---|---|---|
+| Never taught, turns around at random | 20 mmol/l | 15% |
+| **Has found food in salt** | 92 mmol/l | 95% |
+| **Has starved in salt** | 1.5 mmol/l | 0.4% |
+| An `if`: turn around when there's less salt | 94 mmol/l | 96% |
+
+The `if` in the last line is just as good. If you can write it, write it. The point is that nobody wrote the other two: they come from looking back. Most decisions worth a network are of the kind where you know afterwards whether it was right, but can't say the rule.
+
+## It has reflexes
+
+Some things aren't up for discussion. When something touches a worm's nose, it turns around, and no experience with salt changes that. In the forty lives above, a touch is rare. A network could well learn to ignore it.
+
+So it isn't learned. It's a law:
+
+```rust
+{{../../../examples/worm/src/lib.rs#law}}
+```
+
+Both worms have it. It is proven for every amount of salt and every change of it, and without the proof there are no weights. [How laws work](#laws)
+
+## It keeps what it has learned
+
+This is where the worm stops being a good example. It forgets, and what it has learned goes with it.
+
+A nematic keeps it. That's a liquid whose long molecules line up like threads. As long as you pull at them, they turn. But there are displays in which they [stay as they are when the power goes off](https://patents.google.com/patent/HK1069640B/en), so the picture stays as well.
+
+A nematic function has the same two states:
+
+| | Liquid | Solid |
+|---|---|---|
+| In code | `turn_when_fed::unfreeze()` | `turn_when_fed(sensed)` |
+| Labels | move it | can't reach it |
+| Training code | in the build | not in the build |
+| Where it is | in memory | in `.seams/`, 372 bytes |
+
+`freeze` turns one into the other, if every law is proven and every eval case passes. The same labels always give the same bytes. So you can look at what a function has learned, go back to what it knew last week, and be sure that nothing changes while nobody is looking.
+
+## The parts again
+
+| A worm, a robot vacuum | A nematic function |
+|---|---|
+| Salt at the nose, dust under the brush | [the input](#quickstart-describe-the-input) |
+| Go on or turn around | [what it returns](#examples) |
+| What came of it | [labels](#teachers), also [while the program runs](#shadow-mode) |
+| Nose touched, bumper pressed | [a law](#laws) |
+| — | [freezing](#how-it-works-freezing) |
+
+The [quickstart](#quickstart) does the same with support tickets.
+
+> The numbers of the worm are real: about 1 mm long, 0.2 mm per second, on a plate of 9 cm. The rest is a simulation in 150 lines. The idea to begin with steering comes from *A Brief History of Intelligence* by Max Bennett.
+
 <!-- page: quickstart | Quickstart | From an empty project to a frozen function, with a small program that does the training -->
 
 # Quickstart
@@ -627,13 +723,47 @@ Anything that knows the answer can teach: a slow rule engine, an old service, a 
 
 `InputSampler` draws the inputs, so you only add the label. If a teacher returns something that doesn't fit the declared features, it's rejected before training.
 
+<!-- page: large-models | Next to a large model | Why a tiny network is the better choice for some decisions, and how it helps a language model with the others -->
+
+# Next to a large model
+
+Your hand is off the hot stove before your brain knows about it. The brain isn't too stupid for that decision, it's too far away. The spinal cord takes it, with a few nerves, and the brain gets to hear about it later.
+
+Large networks are in the same position. They can answer nearly any question, and that is the wrong tool for one question with two answers that comes up all day.
+
+## Why not one large network
+
+- **It can be checked as a whole.** Showing that a network keeps a rule for every input is [an NP-complete problem](https://arxiv.org/abs/1702.01135). It gets hopeless with size, and it's a matter of microseconds for 16 neurons. That matters more than it seems. Of 200 small networks, 191 passed all tests, and 19 of those broke a rule for an input nobody had thought of.
+- **It's there right away.** A call takes about 35 nanoseconds and stays in your process. You can afford it at every request, every tool call or every token.
+- **It learns one thing.** Teaching a large model something new [can cost it what it knew before](https://arxiv.org/abs/2308.08747). Here the large model isn't touched. If the lesson was a bad one, you put a few hundred bytes back.
+- **You can read what it was taught.** The labels are a table in your repository, and the same table gives the same bytes. A change in behaviour is a diff.
+- **Nobody can talk it into anything.** It sees numbers and flags, never the text. An order that is hidden in a text is a few counts to it.
+
+## What a large network is for
+
+Everything else. A nematic function doesn't read a long text, knows nothing about the world and can't explain itself. It isn't a small language model. It's one decision that somebody has already understood well enough to say what goes in and what should come out.
+
+## Four places for a reflex
+
+**Before the model: is it needed at all?** Let the function answer what it's sure about and pass the rest on. With tickets, [a third answer for "not sure"](#advanced-ask-the-model-only-when-unsure) left 8.4% of them for the model, and none of the others was wrong. Asking cheaper models first is [an old trick](https://arxiv.org/abs/2305.05176), and it doesn't get much cheaper than this.
+
+**In front of it: what does it get to read?** [Splicedock](https://github.com/kamilrybacki/splicedock) shows reviewers which passage of an MCP server looks like a hidden order. A network with 43 weights goes through all passages, up to 3,346 of them for one server, and picks forty. Only those are read by a language model. On 485 poisoned descriptions by authors that neither had learned from, the network alone marks 48%, both together 74%, with one false alarm in a hundred tools.
+
+**Around it: what must never get in or out?** [sito](https://github.com/kamilrybacki/sito) takes passwords and keys out of everything that an agent reads. Most of that is fixed rules. The network decides about the strings that no rule knows.
+
+**Inside of it: is something going wrong right now?** In [odruch](https://github.com/kamilrybacki/odruch), a gate with 580 bytes reads the state of a small language model at every token. If somebody has slipped an order into a text and the model starts to follow it, the gate pushes back. After three lessons the model repeats 17 of 120 planted lies instead of 80. In plain chats it doesn't change a single answer out of 60. If you push all the time, without a gate, all 60 change.
+
+## When it isn't worth it
+
+If the large model is asked ten times a day, ask it. If the input is a text and no counts come to mind that would tell the answers apart, a small network won't find any either. And if you can write the rule in five lines, that's still the best network of all.
+
 <!-- page: examples | Examples | Functions that return a number or pick one of several options, and compiling ahead of time -->
 
 # Examples
 
 All of these compile and run against the current version.
 
-![Three examples in 54 seconds, with English narration and captions](live.mp4)
+![Three examples in 44 seconds, with English narration and captions](live.mp4)
 
 The film shows [a pole on a cart](#balance), [handwritten digits](#notebook) and [learning while the program runs](#shadow-mode-let-it-freeze-by-itself). Everything in it was recorded from the examples.
 
@@ -938,9 +1068,9 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv
 ```
 
 ```text
-examples/receipts/samples/kiln.csv
-  shop     GOLDEN KILN CERAMICS SDN BHD
-  address  NO. 12, JALAN TEMBIKAR 3, TAMAN CONTOH, 40000 SHAH ALAM, SELANGOR
+examples/receipts/samples/needle.csv
+  shop     NEEDLE AND THREAD SDN BHD
+  address  NO. 12, JALAN BENANG 3, TAMAN CONTOH, 40000 SHAH ALAM, SELANGOR
   date     2026-03-14
   total    150.00
   ok

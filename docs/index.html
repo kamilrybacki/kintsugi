@@ -8,23 +8,23 @@
 <meta property="og:title" content="Nemalite">
 <meta property="og:description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2027%2027%22%3E%3Cstyle%3Ecircle%7Bfill:%23000%7D%40media%28prefers-color-scheme:dark%29%7Bcircle%7Bfill:%23fff%7D%7D%3C/style%3E%3Ccircle%20cx=%2213.5%22%20cy=%2213.5%22%20r=%2213.5%22/%3E%3Cpath%20d=%22M9%20.8%2012.4%209l-3%204.4%205.2%203.4-1.4%209.9M14.6%2016.8l12-4.6%22%20fill=%22none%22%20stroke=%22%23b88a1e%22%20stroke-width=%222%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2027%2027'%3E%3Cstyle%3E.b%7Bstroke:%23000%7D@media(prefers-color-scheme:dark)%7B.b%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill='none'%20stroke-linecap='round'%3E%3Cpath%20class='b'%20d='M3.5%2017.5C6%208.5%2010%207%2013%2013s7%205%2010.5-3.5'%20stroke-width='6.5'/%3E%3Cpath%20d='M3.5%2017.5C6%208.5%2010%207%2013%2013s7%205%2010.5-3.5'%20stroke='%23b88a1e'%20stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Hanken+Grotesk:wght@400..700&family=Shippori+Mincho:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Hanken+Grotesk:wght@400..700&family=EB+Garamond:wght@400;500&display=swap">
 <style>
-/* White ground, black glaze, gold only where something was broken and is now mended. */
-:root{--serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#666,#a0a0a0);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f6,#141414);--gold:light-dark(#b88a1e,#d8b04a);--goldtext:light-dark(#83610c,#dcb95f);--g1:light-dark(#4a4a4a,#fff);--g2:light-dark(#161616,#ececec);--g3:light-dark(#000,#bdbdbd)}
+/* Ink on paper, like a plate in an old book about worms. One colour, for the thread that runs through all of it. */
+:root{--serif:"EB Garamond",Garamond,Georgia,serif;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#666,#a0a0a0);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f6,#141414);--thread:light-dark(#b88a1e,#d8b04a);--threadtext:light-dark(#83610c,#dcb95f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{scroll-padding-top:32px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.75 "Hanken Grotesk","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.75 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.012em}h1,h2,h3{text-wrap:balance;margin:0}
-h1{font-size:clamp(35px,4vw,50px);line-height:1.18}h2{font-size:clamp(27px,2.8vw,36px);line-height:1.28}h3{font-size:18px;font-weight:600;line-height:1.5}
-p{margin:0;text-wrap:pretty}a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.28em}a:hover{text-decoration-color:var(--gold)}a:active{color:var(--goldtext)}
-:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+h1{font-size:clamp(39px,4.5vw,57px);line-height:1.1}h2{font-size:clamp(30px,3.1vw,40px);line-height:1.2}h3{font-size:18px;font-weight:600;line-height:1.5}
+p{margin:0;text-wrap:pretty}a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.28em}a:hover{text-decoration-color:var(--thread)}a:active{color:var(--threadtext)}
+:focus-visible{outline:2px solid var(--thread);outline-offset:4px}
 pre,code{font-family:"Geist Mono",ui-monospace,monospace}code{font-size:.87em;overflow-wrap:anywhere}
 pre{margin:0;padding:22px 24px;font-size:13.5px;line-height:1.75;overflow-x:auto}pre code{font-size:inherit;overflow-wrap:normal}
-pre .c{color:var(--soft)}pre .s{color:var(--goldtext)}pre .k{font-weight:600}
+pre .c{color:var(--soft)}pre .s{color:var(--threadtext)}pre .k{font-weight:600}
 .wrap{max-width:1240px;margin-inline:auto;padding-inline:clamp(20px,5vw,72px)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -33,28 +33,28 @@ pre .c{color:var(--soft)}pre .s{color:var(--goldtext)}pre .k{font-weight:600}
 <style>
 /* What the browser draws by itself: scrollbars, selection, the end of a line that goes on. */
 html{scrollbar-gutter:stable;-webkit-tap-highlight-color:transparent}
-::selection{background:var(--gold);color:#000}
+::selection{background:var(--thread);color:#000}
 button{user-select:none;-webkit-user-select:none}
 ::-webkit-scrollbar{width:14px;height:14px;background:none}body::-webkit-scrollbar{background:var(--bg)}
 body::-webkit-scrollbar-track{background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat}
-::-webkit-scrollbar-thumb{border:5px solid transparent;border-radius:9px;background:var(--gold) padding-box}
+::-webkit-scrollbar-thumb{border:5px solid transparent;border-radius:9px;background:var(--thread) padding-box}
 ::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{border-width:3px}
-pre::-webkit-scrollbar-thumb{background-color:var(--soft)}pre::-webkit-scrollbar-thumb:hover,pre::-webkit-scrollbar-thumb:active{background-color:var(--gold)}
+pre::-webkit-scrollbar-thumb{background-color:var(--soft)}pre::-webkit-scrollbar-thumb:hover,pre::-webkit-scrollbar-thumb:active{background-color:var(--thread)}
 .side::-webkit-scrollbar{display:none}
-@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--gold) transparent}pre{scrollbar-color:var(--soft) transparent}}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--thread) transparent}pre{scrollbar-color:var(--soft) transparent}}
 @property --fade{syntax:"<length>";inherits:false;initial-value:0px}
 @keyframes more{0%,90%{--fade:44px}100%{--fade:0px}}
 @supports(animation-timeline:scroll()){pre,.side{mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:more linear both;animation-timeline:scroll(self inline)}}
 </style>
 <style>
 header .wrap{display:flex;align-items:center;gap:8px 28px;padding-block:22px}
-.mark{display:flex;align-items:center;gap:11px;margin-inline-end:auto;font:500 23px/1 var(--serif);letter-spacing:0;text-decoration:none;min-height:44px}
+.mark{display:flex;align-items:center;gap:11px;margin-inline-end:auto;font:500 27px/1 var(--serif);letter-spacing:0;text-decoration:none;min-height:44px}
 .mark svg{width:27px;height:27px;display:block}
-header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:15px}header nav a:hover,header nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--gold)}
+header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:15px}header nav a:hover,header nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--thread)}
 @media(max-width:560px){header nav{gap:4px 16px}header nav a{font-size:14px}header nav .opt{display:none}}
 </style>
 <header><div class="wrap">
-<a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><circle cx="13.5" cy="13.5" r="13.5" fill="currentColor"/><path d="M9 .8 12.4 9l-3 4.4 5.2 3.4-1.4 9.9M14.6 16.8l12-4.6" fill="none" stroke="var(--gold)" stroke-width="1.7" stroke-linejoin="round"/></svg>nemalite</a>
+<a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M3.5 17.5C6 8.5 10 7 13 13s7 5 10.5-3.5" stroke="currentColor" stroke-width="6.5"/><path d="M3.5 17.5C6 8.5 10 7 13 13s7 5 10.5-3.5" stroke="var(--thread)" stroke-width="1.6"/></g></svg>nemalite</a>
 <nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#advanced" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/nemalite">GitHub</a></nav>
 </div></header>
 
@@ -63,20 +63,24 @@ header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:cente
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,80px);align-items:center;padding-block:clamp(16px,3vw,40px) clamp(56px,8vw,110px)}
 .hero h1{margin-bottom:28px}.hero .lead{max-width:31em}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:36px}.go a{display:flex;align-items:center;min-height:48px}
-.solid{background:var(--ink);color:var(--bg);padding-inline:28px;text-decoration:none}.solid:hover{background:var(--gold);color:#000}
+.solid{background:var(--ink);color:var(--bg);padding-inline:28px;text-decoration:none}.solid:hover{background:var(--thread);color:#000}
 .plate{position:relative}.plate svg{display:block;width:100%;aspect-ratio:1;overflow:visible;touch-action:manipulation}
-.shard{fill:url(#glaze);cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .9s cubic-bezier(.3,.05,.15,1)}
-.shard.on{fill:var(--gold)}
-.seam{fill:none;stroke:var(--gold);stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .3s;pointer-events:none}.seam.set{opacity:1;transition:opacity .7s .65s}
-.jp{position:absolute;top:0;right:0;writing-mode:vertical-rl;font:400 21px/1 var(--serif);letter-spacing:.35em;color:var(--soft)}
+.plate svg{cursor:pointer}
+.thread{transform-box:fill-box;transform-origin:center;transition:transform 1s cubic-bezier(.3,.05,.15,1)}
+.thread path{stroke:var(--ink);stroke-width:5;stroke-linecap:round;transform-box:fill-box;transform-origin:center;transition:stroke 1s}
+.thread.cord path{stroke:var(--thread)}
+.thread.loose path{stroke:var(--soft);animation:swim 3s ease-in-out infinite alternate}
+.thread.on path{stroke:var(--thread);stroke-width:12}
+@keyframes swim{from{transform:translate(-5px,-4px) rotate(-9deg)}to{transform:translate(5px,4px) rotate(9deg)}}
+.greek{position:absolute;top:0;right:0;font:400 25px/1.1 var(--serif);text-align:right;color:var(--soft)}.greek small{display:block;font:400 13px/1.5 "Hanken Grotesk",system-ui,sans-serif}
 .dial{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px;align-items:center;margin-top:8px}
 .dial label{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
 .dial output{font-weight:600}
 .dial button{min-width:84px;min-height:44px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.dial button:hover{background:var(--ink);color:var(--bg)}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
-input[type=range]{--seam:linear-gradient(90deg,var(--gold) calc(11px + (100% - 22px)*var(--p,0)),var(--line) 0)}
-input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--seam)}input[type=range]::-moz-range-track{height:2px;background:var(--seam)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border:0;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}
+input[type=range]{--track:linear-gradient(90deg,var(--thread) calc(11px + (100% - 22px)*var(--p,0)),var(--line) 0)}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--track)}input[type=range]::-moz-range-track{height:2px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border:0;border-radius:50%;background:var(--thread);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--thread);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}
 input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=range]:hover::-moz-range-thumb{transform:scale(1.18)}
 .score{display:flex;flex-wrap:wrap;gap:0 32px;margin-top:4px}.score b{font-weight:600}
 .note{color:var(--soft);font-size:15px;line-height:1.7;margin-top:14px;min-height:5.1em}
@@ -89,18 +93,28 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 <div class="go"><a class="solid" href="#quickstart">Get started</a><a href="https://github.com/kamilrybacki/nemalite">View on GitHub</a></div>
 </div>
 <div class="plate">
-<svg id="plate" viewBox="-500 -500 1000 1000" role="img" aria-label="A black plate in 64 pieces. The more tickets the network learns from, the more pieces return to their place, joined with gold."><defs><radialGradient id="glaze" gradientUnits="userSpaceOnUse" cx="-130" cy="-170" r="540"><stop offset="0" stop-color="var(--g1)"/><stop offset=".42" stop-color="var(--g2)"/><stop offset="1" stop-color="var(--g3)"/></radialGradient></defs><g id="shards"></g><g id="seams"></g></svg>
-<span class="jp" lang="ja">金継ぎ</span>
+<svg id="plate" viewBox="-500 -500 1000 1000" role="img" aria-label="302 short threads, one for each neuron of the worm C. elegans. The more tickets the network learns from, the more of them line up, until together they are the worm."></svg>
+<p class="greek"><span lang="el">νῆμα</span><small>thread</small></p>
 <div class="dial"><label for="seen"><span>Tickets the network has learned from</span><output id="count" for="seen">0</output></label><button id="play" type="button">Replay</button><input id="seen" type="range" min="0" max="10" step="1" value="0"></div>
 <div class="score"><span>Eval cases passed <b id="evals"></b></span><span>Random tickets answered right <b id="right"></b></span></div>
 <p class="note" id="note"></p>
 </div>
 </section>
 
-<style>.film{padding-block:0 clamp(40px,6vw,88px)}.film video{display:block;width:100%;aspect-ratio:16/9;background:#000}.film p{margin-top:12px;font-size:15px;color:var(--soft)}</style>
-<section class="wrap film" id="film" aria-label="Film">
-<video controls playsinline preload="none" poster="images/film.jpg" src="film.mp4" aria-label="Nemalite in 65 seconds, with English narration and captions"></video>
-<p>Nemalite in 65 seconds. The narrator's voice and the music are generated.</p>
+<style>
+.fig{margin:40px 0 0}.fig img{display:block;width:100%;max-width:820px;height:auto}.fig figcaption{max-width:46em;margin-top:18px;font-size:15px;line-height:1.65;color:var(--soft)}
+</style>
+<section class="wrap row" id="small-brains" style="padding-bottom:clamp(20px,3vw,40px)">
+<h2>Start with a worm</h2>
+<div>
+<div class="text"><p>The worm <i>C. elegans</i> has 302 neurons and no idea where it is. It tastes whether the salt at its nose gets stronger or weaker, and then goes on or turns around. That is enough to find food on a plate. A robot vacuum gets by on the same: dust, a bumper, go on or turn around.</p></div>
+<ol class="steps" style="margin-top:40px">
+<li><h3>It steers</h3><p>A few senses go in, one decision comes out. This is all that a nematic function does.</p></li>
+<li><h3>It learns</h3><p>A worm that has found food near salt looks for salt. One that has starved there stays away from it. The worm is the same, only its experience is different. Here, experience is a list of labels.</p></li>
+<li><h3>It has reflexes</h3><p>When something touches its nose it turns around, whatever it has learned. Here, that is a law, and it is proven for every input there can be.</p></li>
+</ol>
+<figure class="fig"><img src="images/worm.svg" width="970" height="470" loading="lazy" alt="Two worms on the same plate for an hour. The one that has found food in salt before crawls to the salt and stays there. The one that has starved in salt leaves it and crawls everywhere else."><figcaption>An hour in the life of two worms, from the same spot on the same plate. The dotted lines are salt. The left one has found food in salt before, the right one has starved in it. Both are simulated, with 372 bytes of weights each. <a href="#worm">See how it's made</a></figcaption></figure>
+</div>
 </section>
 
 <style>
@@ -108,27 +122,27 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 .lab header{grid-area:head}.lab header p{margin-top:16px}.tools{grid-area:tools;display:grid;gap:22px;align-content:start}
 .bench{grid-area:map;align-self:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:14px;color:var(--soft)}
 .bench .axis{display:flex;justify-content:space-between}.bench .up{writing-mode:vertical-rl;transform:rotate(180deg)}.bench .across{grid-column:2}
-.map{--tile:light-dark(#000,#f1f1f1);--mark:light-dark(#fff,#000);--seam:light-dark(#c99a2c,#b88a1e);position:relative;aspect-ratio:1;background:var(--tile);color:var(--mark);cursor:crosshair;overflow:hidden}
+.map{--tile:light-dark(#000,#f1f1f1);--mark:light-dark(#fff,#000);--set:light-dark(#c99a2c,#b88a1e);position:relative;aspect-ratio:1;background:var(--tile);color:var(--mark);cursor:crosshair;overflow:hidden}
 .map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%;display:block}.map canvas{pointer-events:none}.map svg{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .map svg:focus-visible{outline-offset:-4px}.map .hair{stroke:var(--mark);stroke-width:1;opacity:0}.map svg:focus-visible .hair{opacity:.5}
-.vein{fill:none;stroke:var(--mark);stroke-width:1.6;stroke-linecap:round}.vein.gold{stroke:var(--seam);stroke-width:4}
+.border{fill:none;stroke:var(--mark);stroke-width:1.6;stroke-linecap:round}.border.set{stroke:var(--set);stroke-width:4}
 .call{grid-column:2;padding:14px 18px;background:var(--panel);color:var(--ink);white-space:pre-wrap;mask:none;animation:none}
 .lean{margin-top:-14px}.lean span{margin-inline-start:8px;font-size:14px;color:var(--soft)}
 @media(max-width:560px){.lean span{display:block;margin:0}}
 .limit{stroke:var(--mark);stroke-width:1;stroke-dasharray:3 5;opacity:.75}
-.dot{fill:var(--tile);stroke:var(--mark);stroke-width:2;cursor:grab}.dot.on{fill:var(--seam);stroke:var(--tile)}.dot.over{stroke-dasharray:3 3}.miss{fill:none;stroke:var(--mark);stroke-width:1.2}
+.dot{fill:var(--tile);stroke:var(--mark);stroke-width:2;cursor:grab}.dot.on{fill:var(--set);stroke:var(--tile)}.dot.over{stroke-dasharray:3 3}.miss{fill:none;stroke:var(--mark);stroke-width:1.2}
 .cross{stroke:var(--mark);stroke-width:2.4;stroke-linecap:round}
 .tag{position:absolute;padding:2px 8px;font-size:13px;line-height:1.5;background:var(--tile);pointer-events:none;white-space:nowrap}
 .pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:0;border:0}.pick>span{margin-inline-end:auto}
-.pick div{display:flex}.pick label{display:flex;align-items:center;gap:9px;min-height:44px;padding-inline:18px;border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--gold);outline-offset:3px}
-.pick i{width:13px;height:13px;border-radius:50%;border:2px solid}.pick .y i{background:var(--gold);border-color:var(--gold)}
+.pick div{display:flex}.pick label{display:flex;align-items:center;gap:9px;min-height:44px;padding-inline:18px;border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--thread);outline-offset:3px}
+.pick i{width:13px;height:13px;border-radius:50%;border:2px solid}.pick .y i{background:var(--thread);border-color:var(--thread)}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .rule{display:grid;gap:0}.rule label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
-.rule [type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1px solid var(--ink);background:none;cursor:pointer}.rule [type=checkbox]:checked{border-color:var(--gold);background:linear-gradient(var(--bg),var(--bg)) center/8px 8px no-repeat var(--gold)}
+.rule [type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1px solid var(--ink);background:none;cursor:pointer}.rule [type=checkbox]:checked{border-color:var(--thread);background:linear-gradient(var(--bg),var(--bg)) center/8px 8px no-repeat var(--thread)}
 .say{min-height:5.4em}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin:0;padding-block:16px;border-block:1px solid var(--line)}.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.facts .wide{grid-column:1/-1}.facts .wide dd{font:500 14px/1.6 "Geist Mono",ui-monospace,monospace}
 .acts{display:flex;flex-wrap:wrap;gap:10px}.acts button{min-height:44px;padding-inline:18px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.acts button:hover:not(:disabled){background:var(--ink);color:var(--bg)}.acts button:disabled{border-color:var(--line);color:var(--soft);cursor:default}
-.take{grid-column:1/-1}.take summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}.take summary span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}.take summary::-webkit-details-marker{display:none}.take summary:hover span{text-decoration-color:var(--gold)}.take[open]{max-width:860px}.take pre{max-height:520px}
+.take{grid-column:1/-1}.take summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}.take summary span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}.take summary::-webkit-details-marker{display:none}.take summary:hover span{text-decoration-color:var(--thread)}.take[open]{max-width:860px}.take pre{max-height:520px}
 @media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.map{max-width:620px}}
 </style>
 <section class="wrap lab" id="playground">
@@ -165,7 +179,7 @@ cargo run --release</code></pre></div>
 .row>*{grid-column:2}.row>h2{grid-column:1;grid-row:1}
 .row .text{max-width:42em}.row .text p+p{margin-top:1.1em}
 .steps{display:grid;gap:44px;margin:0;padding:0;list-style:none}.steps li{display:grid;gap:12px}.steps p{max-width:40em}
-.steps h3{display:flex;align-items:center;gap:14px}.steps h3::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gold)}
+.steps h3{display:flex;align-items:center;gap:14px}.steps h3::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--thread)}
 @media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>h2{grid-column:1;grid-row:auto}}
 </style>
 <section class="wrap row">
@@ -205,7 +219,7 @@ cargo run --release</code></pre></div>
 <style>
 .dark{background:light-dark(#000,#0f0f0f);color:#fff}
 .dots{display:block;width:100%;max-width:760px;height:auto;overflow:visible}
-.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;max-width:760px;margin:30px 0 0}.key div{display:grid;gap:2px;align-content:start}.key b{font:400 42px/1.15 var(--serif)}.key span{font-size:15px;line-height:1.6}.key .au{color:#dcb95f}
+.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;max-width:760px;margin:30px 0 0}.key div{display:grid;gap:2px;align-content:start}.key b{font:400 47px/1.1 var(--serif)}.key span{font-size:15px;line-height:1.6}.key .au{color:#dcb95f}
 @media(max-width:560px){.key{grid-template-columns:minmax(0,1fr);gap:14px}.key div{grid-template-columns:4em minmax(0,1fr);align-items:baseline}.key b{font-size:32px}}
 </style>
 <div class="dark"><section class="wrap row">
@@ -223,8 +237,22 @@ cargo run --release</code></pre></div>
 @media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="wrap row">
-<h2>What ends up in your binary</h2>
-<div class="text"><p>For the ticket function above, 436 bytes of weights and a short loop. One call takes about 35 nanoseconds on a 2-core cloud machine. The runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows, and in the browser.</p></div>
+<h2>It stays as you left it</h2>
+<div class="text"><p>A worm forgets. A nematic doesn't have to. It is a liquid whose molecules line up, and there are displays in which they <a href="https://patents.google.com/patent/HK1069640B/en">stay lined up without power</a>, and so does the picture.</p><p>That is what freezing is for. While a function learns, it's a liquid: every label moves it a little. Once it's frozen, nothing moves it. What ends up in your binary is 436 bytes of weights and a short loop. One call takes about 35 nanoseconds on a 2-core cloud machine, and the runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows, and in the browser.</p></div>
+</section>
+<section class="wrap row" style="padding-top:0">
+<h2>A reflex for a large brain</h2>
+<div>
+<div class="text"><p>Your hand is off the hot stove before your brain knows about it. A large model needs such reflexes too. It isn't worse than a small network, it's just the wrong size for a question that comes up a million times a day and has two answers.</p></div>
+<div class="table"><table><thead><tr><th></th><th>Nematic function</th><th>Large model</th></tr></thead><tbody>
+<tr><td>One decision</td><td>35 nanoseconds, in your process</td><td>a request, a queue and a bill</td></tr>
+<tr><td>“It must never …”</td><td>proven for every input</td><td>tested on some inputs</td></tr>
+<tr><td>Teach it one more thing</td><td>a few labels and a few milliseconds, and only this function changes</td><td>training that <a href="https://arxiv.org/abs/2308.08747">can cost it</a> something it knew</td></tr>
+<tr><td>Undo that</td><td>put the old 436 bytes back</td><td>load another model</td></tr>
+<tr><td>Long texts, knowledge, reasoning</td><td>no</td><td>yes</td></tr>
+</tbody></table></div>
+<div class="text" style="margin-top:28px"><p>So they work best together: the small one decides what the large one gets to see, whether it's asked at all, and when to step in. <a href="#large-models">What that looks like in real programs</a></p></div>
+</div>
 </section>
 <section class="wrap row" style="padding-top:0">
 <h2>Is it a fit?</h2>
@@ -235,29 +263,213 @@ cargo run --release</code></pre></div>
 </section>
 <section class="wrap row" style="padding-top:0">
 <h2>Why the name</h2>
-<div class="text"><p>Nemalite (金継ぎ) is a way of mending broken pottery with lacquer and gold, so that the repair stays visible. A new network is cracked all over: it gets half of its answers wrong. A teacher fills the cracks with labelled examples, and the finished weights go into a folder called <code>.seams</code>.</p></div>
+<div class="text"><p><i>Nema</i> is Greek for thread. It is in <i>nematode</i>, the worm that looks like one, and in <i>nematic</i>, the liquid crystal whose molecules line up like threads. Nemalite is a mineral that grows in threads.</p><p>A function here has something of all three. It's as small as the nerves of a worm, it lines up while it learns, and in the end it's solid. The finished weights go into a folder called <code>.seams</code>, because a seam is what a thread leaves behind.</p></div>
 </section>
 </main>
 
 <style>
 .docs{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(32px,6vw,96px);padding-block:clamp(16px,3vw,40px) 96px}
 .side{align-self:start;position:sticky;top:28px;display:grid}.side a{display:flex;align-items:center;min-height:40px;text-decoration:none;color:var(--soft);font-size:15.5px}.side a:hover{color:var(--ink)}.side a[aria-current]{color:var(--ink);font-weight:600}
-.side a[aria-current]::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gold);margin-inline-end:10px}
+.side a[aria-current]::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--thread);margin-inline-end:10px}
 article{max-width:760px}article h1{margin-bottom:26px}article h2{margin:68px 0 16px}article h3{margin:40px 0 12px}
 article video{display:block;width:100%;aspect-ratio:16/9;background:#000}article p img{display:block;width:100%;height:auto}article p,article ul,article ol{max-width:41em}article p+p,article ul+p,article ol+p{margin-top:1.1em}
-article ul,article ol{margin:1em 0;padding-inline-start:1.3em}article li{margin-block:.45em}article li::marker{color:var(--goldtext)}
+article ul,article ol{margin:1em 0;padding-inline-start:1.3em}article li{margin-block:.45em}article li::marker{color:var(--threadtext)}
 article strong{font-weight:700}
 .code{position:relative;margin:20px 0 26px;background:var(--panel)}.code button{position:absolute;inset-block-start:6px;inset-inline-end:6px;min-width:64px;min-height:36px;padding-inline:12px;font:inherit;font-size:13.5px;background:var(--panel);color:var(--soft);border:0;cursor:pointer}.code button:hover{color:var(--ink)}
 .steps .code{margin:10px 0 0}
-blockquote{margin:26px 0;padding:18px 24px;border:1px solid var(--gold)}
+blockquote{margin:26px 0;padding:18px 24px;border:1px solid var(--thread)}
 table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;line-height:1.65}th,td{text-align:start;vertical-align:top;padding:11px 20px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:600;border-color:var(--ink)}th:empty{border-color:var(--ink)}
 .turn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin-top:80px;padding-top:22px;border-top:1px solid var(--ink)}.turn a{min-height:44px;display:flex;align-items:center}
 @media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;scrollbar-width:none;display:flex;gap:4px 24px;overflow-x:auto;padding-bottom:6px}.side a{flex:none;min-height:44px}pre{padding:20px 18px;font-size:13px}.code pre{padding-top:42px}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
-<nav class="side" aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#growing">Growing networks</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#notebook">A notebook</a><a href="#balance">A slow algorithm</a><a href="#receipts">Reading receipts</a><a href="#science">Atoms and concrete</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
+<nav class="side" aria-label="Documentation"><a href="#worm">Start with a worm</a><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#growing">Growing networks</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#large-models">Next to a large model</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#notebook">A notebook</a><a href="#balance">A slow algorithm</a><a href="#receipts">Reading receipts</a><a href="#science">Atoms and concrete</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
 <div>
+<article id="page-worm" data-page="worm" hidden>
+<h1>Start with a worm</h1>
+<p>The first brains belonged to small worms, and what they did was steer. It still works: <em>C. elegans</em> finds its food with 302 neurons, and a robot vacuum finds the dust with even less. Neither has a map. Both take the same small decision over and over: go on, or turn around?</p>
+<p>That makes a worm a good way to see what a nematic function is. <a href="https://github.com/kamilrybacki/nemalite/tree/main/examples/worm">examples/worm</a> has one that crawls over a plate with salt on it:</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo run --release -p worm</code></pre></div>
+<h2 id="worm-it-steers">It steers</h2>
+<p>A worm doesn't know where it is. These three values are all it has:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c">/// All that the worm knows at the moment of a decision.
+</span>#[derive(Clone, Copy, Debug, Default, PartialEq)]
+<span class="k">pub</span> <span class="k">struct</span> Sensed {
+    <span class="c">/// Salt at the nose, in millimoles per litre.
+</span>    <span class="k">pub</span> salt: f32,
+    <span class="c">/// How much more or less that is than five seconds ago.
+</span>    <span class="k">pub</span> change: f32,
+    <span class="c">/// Something is in the way.
+</span>    <span class="k">pub</span> touched: bool,
+}
+
+<span class="k">impl</span> FeatureEncode <span class="k">for</span> Sensed {
+    <span class="k">const</span> FEATURES: &amp;'static [Feature] = &amp;[
+        Feature::range(<span class="s">"</span><span class="s">salt</span><span class="s">"</span>, 0.0, 100.0),
+        Feature::range(<span class="s">"</span><span class="s">change</span><span class="s">"</span>, -5.0, 5.0),
+        Feature::flag(<span class="s">"</span><span class="s">touched</span><span class="s">"</span>),
+    ];
+
+    <span class="k">fn</span> write(&amp;self, out: &amp;mut [f32]) {
+        out.copy_from_slice(&amp;[self.salt, self.change, f32::from(self.touched)]);
+    }
+}</code></pre></div>
+<p>For a robot vacuum it would be dust, more or less of it than before, and the bumper. One answer comes out:</p>
+<div class="code"><button type="button">Copy</button><pre><code>#[nematic_fn(
+    behavior = <span class="s">"</span><span class="s">Decides whether a worm turns around. It has found food where the salt was, so it </span><span class="s">\</span><span class="s">
+                goes on while things get saltier.</span><span class="s">"</span>,
+    eval_suite = [toward_salt],
+    always = [a_touch_turns_it_around]
+)]
+<span class="k">pub</span> <span class="k">fn</span> turn_when_fed(sensed: Sensed) -&gt; bool;</code></pre></div>
+<p>Every five seconds the worm asks whether to turn around. It can't choose where it ends up when it does: it backs up, curls and leaves in any direction. If it does that more often when things get worse, it still arrives.</p>
+<h2 id="worm-it-learns">It learns</h2>
+<p>What salt means depends on the life a worm has had. Where it has found food near salt, it looks for salt. Where it has starved in salt, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6744849">it stays away from it</a>. The nerves are the same, only the experience is different.</p>
+<p>Here, experience is a list of labels. Forty worms crawl about without knowing anything. After each step they look back: half a minute later, was there more to eat or less?</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c">/// Lets worms crawl about and prints what they sensed and whether they had better turned around: half a minute later, there was
+</span><span class="c">/// less to eat.
+</span><span class="k">fn</span> labels(food_is_where_the_salt_is: bool) {
+    println!(<span class="s">"</span><span class="s">salt,change,touched,=value</span><span class="s">"</span>);
+    <span class="k">let</span> (<span class="k">mut</span> chance, <span class="k">mut</span> seen) = (Chance(1), HashSet::new());
+    <span class="k">for</span> _ <span class="k">in</span> 0..40 {
+        <span class="k">let</span> dish = Dish::random(&amp;<span class="k">mut</span> chance);
+        <span class="k">let</span> <span class="k">mut</span> worm = Worm::new(&amp;dish, &amp;<span class="k">mut</span> chance);
+        <span class="k">for</span> _ <span class="k">in</span> 0..25 {
+            <span class="k">let</span> before = worm.sensed;
+            <span class="k">for</span> _ <span class="k">in</span> 0..6 {
+                worm.crawl(&amp;dish, <span class="k">false</span>, &amp;<span class="k">mut</span> chance);
+            }
+            <span class="k">let</span> less_salt = worm.sensed.salt &lt; before.salt;
+            <span class="k">let</span> regret = before.touched || less_salt == food_is_where_the_salt_is;
+            <span class="c">// Adding zero turns -0 into 0.
+</span>            <span class="k">let</span> change = (100.0 * before.change).round() / 100.0 + 0.0;
+            <span class="k">let</span> sensed = format!(<span class="s">"</span><span class="s">{:.1},{change},{}</span><span class="s">"</span>, before.salt, u8::from(before.touched));
+            <span class="c">// Where there is no salt, everything feels the same. Once is enough.
+</span>            <span class="k">if</span> seen.insert(sensed.clone()) {
+                println!(<span class="s">"</span><span class="s">{sensed},{}</span><span class="s">"</span>, u8::from(regret));
+            }
+            <span class="k">let</span> turn = before.touched || chance.unit() &lt; RESTLESS;
+            worm.crawl(&amp;dish, turn, &amp;<span class="k">mut</span> chance);
+        }
+    }
+}</code></pre></div>
+<p>That gives 835 labels. One worm learns that food is where the salt is, and the other that it's where the salt isn't. Everything else is the same.</p>
+<p><img alt="Two worms on the same plate for an hour. The one that has found food in salt before crawls to the salt and stays there. The one that has starved in salt leaves it and crawls everywhere else." src="images/worm.svg" /></p>
+<p>This is what happens to 2,000 worms in an hour, on plates that they have never seen:</p>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>Mean salt</th>
+<th>Time where the salt is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Never taught, turns around at random</td>
+<td data-l="Mean salt">20 mmol/l</td>
+<td data-l="Time where the salt is">15%</td>
+</tr>
+<tr>
+<td><strong>Has found food in salt</strong></td>
+<td data-l="Mean salt">92 mmol/l</td>
+<td data-l="Time where the salt is">95%</td>
+</tr>
+<tr>
+<td><strong>Has starved in salt</strong></td>
+<td data-l="Mean salt">1.5 mmol/l</td>
+<td data-l="Time where the salt is">0.4%</td>
+</tr>
+<tr>
+<td>An <code>if</code>: turn around when there's less salt</td>
+<td data-l="Mean salt">94 mmol/l</td>
+<td data-l="Time where the salt is">96%</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>if</code> in the last line is just as good. If you can write it, write it. The point is that nobody wrote the other two: they come from looking back. Most decisions worth a network are of the kind where you know afterwards whether it was right, but can't say the rule.</p>
+<h2 id="worm-it-has-reflexes">It has reflexes</h2>
+<p>Some things aren't up for discussion. When something touches a worm's nose, it turns around, and no experience with salt changes that. In the forty lives above, a touch is rare. A network could well learn to ignore it.</p>
+<p>So it isn't learned. It's a law:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="c">/// Whatever it has learned about salt.
+</span><span class="k">fn</span> a_touch_turns_it_around() -&gt; Law&lt;bool&gt; {
+    Law::when(is(<span class="s">"</span><span class="s">touched</span><span class="s">"</span>)).returns(<span class="k">true</span>)
+}</code></pre></div>
+<p>Both worms have it. It is proven for every amount of salt and every change of it, and without the proof there are no weights. <a href="#laws">How laws work</a></p>
+<h2 id="worm-it-keeps-what-it-has-learned">It keeps what it has learned</h2>
+<p>This is where the worm stops being a good example. It forgets, and what it has learned goes with it.</p>
+<p>A nematic keeps it. That's a liquid whose long molecules line up like threads. As long as you pull at them, they turn. But there are displays in which they <a href="https://patents.google.com/patent/HK1069640B/en">stay as they are when the power goes off</a>, so the picture stays as well.</p>
+<p>A nematic function has the same two states:</p>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>Liquid</th>
+<th>Solid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>In code</td>
+<td data-l="Liquid"><code>turn_when_fed::unfreeze()</code></td>
+<td data-l="Solid"><code>turn_when_fed(sensed)</code></td>
+</tr>
+<tr>
+<td>Labels</td>
+<td data-l="Liquid">move it</td>
+<td data-l="Solid">can't reach it</td>
+</tr>
+<tr>
+<td>Training code</td>
+<td data-l="Liquid">in the build</td>
+<td data-l="Solid">not in the build</td>
+</tr>
+<tr>
+<td>Where it is</td>
+<td data-l="Liquid">in memory</td>
+<td data-l="Solid">in <code>.seams/</code>, 372 bytes</td>
+</tr>
+</tbody>
+</table>
+<p><code>freeze</code> turns one into the other, if every law is proven and every eval case passes. The same labels always give the same bytes. So you can look at what a function has learned, go back to what it knew last week, and be sure that nothing changes while nobody is looking.</p>
+<h2 id="worm-the-parts-again">The parts again</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>A worm, a robot vacuum</th>
+<th>A nematic function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Salt at the nose, dust under the brush</td>
+<td data-l="A nematic function"><a href="#quickstart-describe-the-input">the input</a></td>
+</tr>
+<tr>
+<td>Go on or turn around</td>
+<td data-l="A nematic function"><a href="#examples">what it returns</a></td>
+</tr>
+<tr>
+<td>What came of it</td>
+<td data-l="A nematic function"><a href="#teachers">labels</a>, also <a href="#shadow-mode">while the program runs</a></td>
+</tr>
+<tr>
+<td>Nose touched, bumper pressed</td>
+<td data-l="A nematic function"><a href="#laws">a law</a></td>
+</tr>
+<tr>
+<td>—</td>
+<td data-l="A nematic function"><a href="#how-it-works-freezing">freezing</a></td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="#quickstart">quickstart</a> does the same with support tickets.</p>
+<blockquote>
+<p>The numbers of the worm are real: about 1 mm long, 0.2 mm per second, on a plate of 9 cm. The rest is a simulation in 150 lines. The idea to begin with steering comes from <em>A Brief History of Intelligence</em> by Max Bennett.</p>
+</blockquote>
+<div class="turn"><a href="#home">Back: Start</a><a href="#quickstart">Next: Quickstart</a></div>
+</article>
 <article id="page-quickstart" data-page="quickstart" hidden>
 <h1>Quickstart</h1>
 <p>By the end of this page you have a function that was tuned offline and a build that contains no tuning code. It takes one library, two small binaries and a build script.</p>
@@ -451,7 +663,7 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
         }
     }
 }</code></pre></div>
-<div class="turn"><a href="#home">Back: Start</a><a href="#cli">Next: Command line</a></div>
+<div class="turn"><a href="#worm">Back: Start with a worm</a><a href="#cli">Next: Command line</a></div>
 </article>
 <article id="page-cli" data-page="cli" hidden>
 <h1>Command line</h1>
@@ -1074,12 +1286,35 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
     }
 }</code></pre></div>
 <p><code>InputSampler</code> draws the inputs, so you only add the label. If a teacher returns something that doesn't fit the declared features, it's rejected before training.</p>
-<div class="turn"><a href="#shadow-mode">Back: Shadow mode</a><a href="#examples">Next: Examples</a></div>
+<div class="turn"><a href="#shadow-mode">Back: Shadow mode</a><a href="#large-models">Next: Next to a large model</a></div>
+</article>
+<article id="page-large-models" data-page="large-models" hidden>
+<h1>Next to a large model</h1>
+<p>Your hand is off the hot stove before your brain knows about it. The brain isn't too stupid for that decision, it's too far away. The spinal cord takes it, with a few nerves, and the brain gets to hear about it later.</p>
+<p>Large networks are in the same position. They can answer nearly any question, and that is the wrong tool for one question with two answers that comes up all day.</p>
+<h2 id="large-models-why-not-one-large-network">Why not one large network</h2>
+<ul>
+<li><strong>It can be checked as a whole.</strong> Showing that a network keeps a rule for every input is <a href="https://arxiv.org/abs/1702.01135">an NP-complete problem</a>. It gets hopeless with size, and it's a matter of microseconds for 16 neurons. That matters more than it seems. Of 200 small networks, 191 passed all tests, and 19 of those broke a rule for an input nobody had thought of.</li>
+<li><strong>It's there right away.</strong> A call takes about 35 nanoseconds and stays in your process. You can afford it at every request, every tool call or every token.</li>
+<li><strong>It learns one thing.</strong> Teaching a large model something new <a href="https://arxiv.org/abs/2308.08747">can cost it what it knew before</a>. Here the large model isn't touched. If the lesson was a bad one, you put a few hundred bytes back.</li>
+<li><strong>You can read what it was taught.</strong> The labels are a table in your repository, and the same table gives the same bytes. A change in behaviour is a diff.</li>
+<li><strong>Nobody can talk it into anything.</strong> It sees numbers and flags, never the text. An order that is hidden in a text is a few counts to it.</li>
+</ul>
+<h2 id="large-models-what-a-large-network-is-for">What a large network is for</h2>
+<p>Everything else. A nematic function doesn't read a long text, knows nothing about the world and can't explain itself. It isn't a small language model. It's one decision that somebody has already understood well enough to say what goes in and what should come out.</p>
+<h2 id="large-models-four-places-for-a-reflex">Four places for a reflex</h2>
+<p><strong>Before the model: is it needed at all?</strong> Let the function answer what it's sure about and pass the rest on. With tickets, <a href="#advanced-ask-the-model-only-when-unsure">a third answer for "not sure"</a> left 8.4% of them for the model, and none of the others was wrong. Asking cheaper models first is <a href="https://arxiv.org/abs/2305.05176">an old trick</a>, and it doesn't get much cheaper than this.</p>
+<p><strong>In front of it: what does it get to read?</strong> <a href="https://github.com/kamilrybacki/splicedock">Splicedock</a> shows reviewers which passage of an MCP server looks like a hidden order. A network with 43 weights goes through all passages, up to 3,346 of them for one server, and picks forty. Only those are read by a language model. On 485 poisoned descriptions by authors that neither had learned from, the network alone marks 48%, both together 74%, with one false alarm in a hundred tools.</p>
+<p><strong>Around it: what must never get in or out?</strong> <a href="https://github.com/kamilrybacki/sito">sito</a> takes passwords and keys out of everything that an agent reads. Most of that is fixed rules. The network decides about the strings that no rule knows.</p>
+<p><strong>Inside of it: is something going wrong right now?</strong> In <a href="https://github.com/kamilrybacki/odruch">odruch</a>, a gate with 580 bytes reads the state of a small language model at every token. If somebody has slipped an order into a text and the model starts to follow it, the gate pushes back. After three lessons the model repeats 17 of 120 planted lies instead of 80. In plain chats it doesn't change a single answer out of 60. If you push all the time, without a gate, all 60 change.</p>
+<h2 id="large-models-when-it-isn-t-worth-it">When it isn't worth it</h2>
+<p>If the large model is asked ten times a day, ask it. If the input is a text and no counts come to mind that would tell the answers apart, a small network won't find any either. And if you can write the rule in five lines, that's still the best network of all.</p>
+<div class="turn"><a href="#teachers">Back: Teachers</a><a href="#examples">Next: Examples</a></div>
 </article>
 <article id="page-examples" data-page="examples" hidden>
 <h1>Examples</h1>
 <p>All of these compile and run against the current version.</p>
-<p><video controls playsinline preload="none" poster="images/live.jpg" src="live.mp4" aria-label="Three examples in 54 seconds, with English narration and captions"></video></p>
+<p><video controls playsinline preload="none" poster="images/live.jpg" src="live.mp4" aria-label="Three examples in 44 seconds, with English narration and captions"></video></p>
 <p>The film shows <a href="#balance">a pole on a cart</a>, <a href="#notebook">handwritten digits</a> and <a href="#shadow-mode-let-it-freeze-by-itself">learning while the program runs</a>. Everything in it was recorded from the examples.</p>
 <h2 id="examples-return-a-number">Return a number</h2>
 <p>Outputs can have a range too. This function returns seconds.</p>
@@ -1224,7 +1459,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <li><a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/live_learning.rs">live_learning.rs</a>: learns nonstop and swaps in better weights by itself, see <a href="#shadow-mode-watch-it-learn">shadow mode</a></li>
 <li><a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/llm_teacher.rs">llm_teacher.rs</a>: a language model as teacher, listing the cases it disagrees on</li>
 </ul>
-<div class="turn"><a href="#teachers">Back: Teachers</a><a href="#advanced">Next: Advanced examples</a></div>
+<div class="turn"><a href="#large-models">Back: Next to a large model</a><a href="#advanced">Next: Advanced examples</a></div>
 </article>
 <article id="page-advanced" data-page="advanced" hidden>
 <h1>Advanced examples</h1>
@@ -1662,9 +1897,9 @@ println!(<span class="s">"</span><span class="s">sure about {} of {}, {wrong} of
 <p><a href="https://github.com/kamilrybacki/nemalite/tree/main/examples/receipts">examples/receipts</a> turns the text of a scanned receipt into a record: shop, address, date and total. Four nematic functions take the decisions that are hard to write down. Together they take up 2528 bytes.</p>
 <div class="code"><button type="button">Copy</button><pre><code>git clone https://github.com/kamilrybacki/nemalite &amp;&amp; cd nemalite
 cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre></div>
-<div class="code"><button type="button">Copy</button><pre><code>examples/receipts/samples/kiln.csv
-  shop     GOLDEN KILN CERAMICS SDN BHD
-  address  NO. 12, JALAN TEMBIKAR 3, TAMAN CONTOH, 40000 SHAH ALAM, SELANGOR
+<div class="code"><button type="button">Copy</button><pre><code>examples/receipts/samples/needle.csv
+  shop     NEEDLE AND THREAD SDN BHD
+  address  NO. 12, JALAN BENANG 3, TAMAN CONTOH, 40000 SHAH ALAM, SELANGOR
   date     2026-03-14
   total    150.00
   ok</code></pre></div>
@@ -2237,7 +2472,7 @@ function probability(p, t) {
 // What the teacher answers; the network never sees this rule.
 const teacher = t => !t.billing && ((t.outage && t.users > 2500) || t.errors > 40);
 
-// ---- the plate: one shard per random ticket
+// ---- the worm: one thread per random ticket. banner.mjs draws the same one.
 function random(seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -2246,93 +2481,76 @@ function random(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const RADIUS = 380, PIECES = 64, IMPACT = [-75, -95];
-const rnd = random(11);
-const rim = Array.from({length: 180}, (_, k) => {
-  const a = k / 180 * 2 * Math.PI;
-  return {x: RADIUS * Math.cos(a), y: RADIUS * Math.sin(a), edge: -1};
-});
-// Cuts away everything closer to site b than to site a. Each vertex knows what its next edge borders.
-function cut(shape, a, b, edge) {
-  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1];
-  const side = p => (p.x - mx) * dx + (p.y - my) * dy;
-  const out = [];
-  shape.forEach((p, k) => {
-    const q = shape[(k + 1) % shape.length], sp = side(p), sq = side(q);
-    if (sp <= 0) out.push(p);
-    if ((sp <= 0) !== (sq <= 0)) {
-      const f = sp / (sp - sq);
-      out.push({x: p.x + f * (q.x - p.x), y: p.y + f * (q.y - p.y), edge: sp <= 0 ? edge : p.edge});
+// As many as C. elegans has neurons.
+const THREADS = 302, LENGTH = 34, ROW = 16;
+// The line from head to tail, in steps of one unit.
+const spine = [];
+for (let k = 0, x = -1; k <= 4000; k++) {
+  const t = k / 4000, tilt = -.42, u = 965 * (t - .5), v = 128 * Math.sin(2 * Math.PI * (1.4 * t + .03));
+  const p = [u * Math.cos(tilt) - v * Math.sin(tilt), u * Math.sin(tilt) + v * Math.cos(tilt)];
+  const last = spine.at(-1);
+  if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= 1) spine.push(p);
+}
+// Half the width of the body: a blunt head, a long thin tail.
+const girth = t => 76 * Math.min(1, (t / .08) ** .5) * Math.min(1, ((1 - t) / .55) ** .8);
+function lineUp(step) {
+  const places = [];
+  for (let row = -4; row <= 4; row++) {
+    for (let at = (row & 1 ? .5 : 0) * step + LENGTH / 2; at < spine.length - LENGTH / 2; at += step) {
+      const t = at / spine.length;
+      if (Math.abs(row) * ROW > girth(t)) continue;
+      const i = Math.round(at), [a, b] = [spine[Math.max(0, i - 9)], spine[Math.min(spine.length - 1, i + 9)]];
+      const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      places.push({row, angle, skin: girth(t) - Math.abs(row) * ROW, x: spine[i][0] - row * ROW * Math.sin(angle), y: spine[i][1] + row * ROW * Math.cos(angle)});
     }
-  });
-  return out;
-}
-const center = s => [s.reduce((n, p) => n + p.x, 0) / s.length, s.reduce((n, p) => n + p.y, 0) / s.length];
-const break_ = sites => sites.map((a, i) => sites.reduce((s, b, j) => i === j ? s : cut(s, a, b, j), rim));
-let sites = Array.from({length: PIECES}, () => {
-  const a = rnd() * 2 * Math.PI, u = [Math.cos(a), Math.sin(a)];
-  const along = IMPACT[0] * u[0] + IMPACT[1] * u[1];
-  const reach = -along + Math.sqrt(along ** 2 + RADIUS ** 2 - IMPACT[0] ** 2 - IMPACT[1] ** 2);
-  const r = reach * rnd() ** .72;
-  return [IMPACT[0] + r * u[0], IMPACT[1] + r * u[1]];
-});
-sites = break_(sites).map((s, i) => { const c = center(s); return [(c[0] + sites[i][0]) / 2, (c[1] + sites[i][1]) / 2]; });
-const cells = break_(sites);
-
-// A jagged crack between two points, identical for both neighbours.
-function crack(p, q, i, j) {
-  const flip = Math.abs(p.x - q.x) > .01 ? p.x > q.x : p.y > q.y;
-  const [a, b] = flip ? [q, p] : [p, q];
-  const length = Math.hypot(b.x - a.x, b.y - a.y), steps = Math.max(1, Math.round(length / 26));
-  const r = random(Math.min(i, j) * 977 + Math.max(i, j));
-  const points = [[a.x, a.y]];
-  for (let k = 1; k < steps; k++) {
-    const f = k / steps, off = (r() - .5) * 13;
-    points.push([a.x + f * (b.x - a.x) - off * (b.y - a.y) / length, a.y + f * (b.y - a.y) + off * (b.x - a.x) / length]);
   }
-  points.push([b.x, b.y]);
-  return flip ? points.reverse() : points;
+  return places;
 }
-const line = points => points.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
-const svg = (name, set, parent) => {
-  const el = document.createElementNS('http://www.w3.org/2000/svg', name);
-  for (const k in set) el.setAttribute(k, set[k]);
-  return parent.appendChild(el);
-};
-const draw = random(20);
-const shards = cells.map((cell, i) => {
-  const outline = cell.flatMap((p, k) => {
-    const q = cell[(k + 1) % cell.length];
-    return p.edge < 0 ? [[p.x, p.y]] : crack(p, q, i, p.edge).slice(0, -1);
-  });
-  const el = svg('path', {class: 'shard', d: 'M' + line(outline) + 'Z'}, $('shards'));
-  const [cx, cy] = center(cell), a = Math.atan2(cy - IMPACT[1] / 2, cx - IMPACT[0] / 2) + (rnd() - .5) * .5, r = 448 + rnd() * 62;
-  const ticket = {errors: draw() * 100, users: draw() * 10000, outage: draw() < .5, billing: draw() < .3};
-  return {el, ticket, away: `translate(${r * Math.cos(a) - cx}px,${r * Math.sin(a) - cy}px) rotate(${(rnd() - .5) * 150}deg)`};
+let step = LENGTH;
+while (lineUp(step - .05).length < THREADS) step -= .05;
+step -= .05;
+const draw = random(20), drift = random(11);
+// If there are a few too many, those closest to the skin go.
+const threads = lineUp(step).sort((a, b) => b.skin - a.skin).slice(0, THREADS).map(place => {
+  const far = 485 * Math.sqrt(drift()), to = drift() * 2 * Math.PI;
+  return {
+    ...place,
+    ticket: {errors: draw() * 100, users: draw() * 10000, outage: draw() < .5, billing: draw() < .3},
+    // Where it swims while the network gets it wrong.
+    away: [far * Math.cos(to) - place.x, far * Math.sin(to) - place.y, (drift() - .5) * 180],
+  };
 });
-const seams = cells.flatMap((cell, i) => cell.flatMap((p, k) => {
-  if (p.edge <= i) return [];
-  const el = svg('path', {class: 'seam', d: 'M' + line(crack(p, cell[(k + 1) % cell.length], i, p.edge)), 'stroke-width': (3 + 4 * random(i * 31 + p.edge)()).toFixed(1)}, $('seams'));
-  return [{el, i, j: p.edge}];
-}));
+// ---- end of the worm
+const plate = $('plate');
+threads.forEach((thread, i) => {
+  const [el, line] = ['g', 'path'].map(name => document.createElementNS('http://www.w3.org/2000/svg', name));
+  const [c, s] = [Math.cos(thread.angle), Math.sin(thread.angle)].map(n => n * LENGTH / 2);
+  el.setAttribute('class', 'thread' + (thread.row ? '' : ' cord'));
+  line.setAttribute('d', `M${(thread.x - c).toFixed(1)} ${(thread.y - s).toFixed(1)}L${(thread.x + c).toFixed(1)} ${(thread.y + s).toFixed(1)}`);
+  line.style.animationDelay = -(i * 37 % 60) / 10 + 's';
+  line.style.animationDuration = 2.4 + i * 13 % 20 / 10 + 's';
+  el.append(line);
+  thread.el = plate.appendChild(el);
+});
 
 // ---- the dial
 const slider = $('seen');
 let chosen = -1, timer = 0;
 const percent = n => (n * 100).toFixed(1) + '%';
-function describe(shard) {
-  const {ticket: t} = shard, yes = teacher(t), says = shard.p > .5;
+function describe(thread) {
+  const {ticket: t} = thread, yes = teacher(t), says = thread.p > .5;
   const answer = b => b ? 'urgent' : 'not urgent';
-  return `This shard: ${t.billing ? 'a billing' : 'a'} ticket, ${t.errors.toFixed(0)}% of requests failing, ${Math.round(t.users).toLocaleString('en')} users affected, ${t.outage ? 'mentions an outage' : 'no mention of an outage'}. The network says ${answer(says)} (${shard.p.toFixed(2)}), the teacher says ${answer(yes)}.`;
+  return `This thread: ${t.billing ? 'a billing' : 'a'} ticket, ${t.errors.toFixed(0)}% of requests failing, ${Math.round(t.users).toLocaleString('en')} users affected, ${t.outage ? 'mentions an outage' : 'no mention of an outage'}. The network says ${answer(says)} (${thread.p.toFixed(2)}), the teacher says ${answer(yes)}.`;
 }
 function show() {
   const c = checkpoints[slider.value];
-  for (const s of shards) {
-    s.p = probability(c.params, s.ticket);
-    s.home = (s.p > .5) === teacher(s.ticket);
-    s.el.style.transform = s.home ? 'none' : s.away;
+  for (const thread of threads) {
+    thread.p = probability(c.params, thread.ticket);
+    thread.home = (thread.p > .5) === teacher(thread.ticket);
+    const [x, y, turned] = thread.away.map(n => n.toFixed(1));
+    thread.el.style.transform = thread.home ? 'none' : `translate(${x}px,${y}px) rotate(${turned}deg)`;
+    thread.el.classList.toggle('loose', !thread.home);
   }
-  for (const {el, i, j} of seams) el.classList.toggle('set', shards[i].home && shards[j].home);
   const n = c.samples.toLocaleString('en');
   $('count').textContent = n;
   slider.style.setProperty('--p', slider.value / slider.max);
@@ -2340,16 +2558,23 @@ function show() {
   $('evals').textContent = Math.round(c.passRate * 6) + ' of 6';
   $('right').textContent = percent(c.agreement);
   $('note').textContent = chosen < 0
-    ? 'Each shard is a random support ticket. It returns to its place once the network answers it the way its teacher does. The weights are real and run in your browser. Tap a shard to see its ticket.'
-    : describe(shards[chosen]);
+    ? 'Each thread is a random support ticket. It swims about until the network answers it the way its teacher does, then it lines up. There are 302 of them, as many as the worm C. elegans has neurons. The weights are real and run in your browser. Tap a thread to see its ticket.'
+    : describe(threads[chosen]);
 }
 function pick(i) {
-  if (chosen >= 0) shards[chosen].el.classList.remove('on');
+  if (chosen >= 0) threads[chosen].el.classList.remove('on');
   chosen = i;
-  if (i >= 0) shards[i].el.classList.add('on');
+  if (i >= 0) threads[i].el.classList.add('on');
   show();
 }
-shards.forEach((s, i) => s.el.addEventListener('click', () => { stop(); pick(chosen === i ? -1 : i); }));
+// Threads are thin, so the nearest one counts.
+plate.addEventListener('click', event => {
+  const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(plate.getScreenCTM().inverse());
+  const far = threads.map(({x, y, home, away}) => Math.hypot(x + (home ? 0 : away[0]) - at.x, y + (home ? 0 : away[1]) - at.y));
+  const nearest = far.indexOf(Math.min(...far));
+  stop();
+  pick(far[nearest] > 45 || nearest === chosen ? -1 : nearest);
+});
 const stop = () => clearInterval(timer);
 function play() {
   stop();
@@ -2440,8 +2665,8 @@ function report() {
   let text;
   if (empty) text = 'Without labels there is no network. Click the map to add one.';
   else if (!frozen) text = wrong.length
-    ? `The network gets ${wrong.length} of ${n} labels wrong, so Nemalite refuses to freeze it. The seam stays an open crack.`
-    : 'The network can\'t match every label and keep the rule, so Nemalite refuses to freeze it. The seam stays an open crack.';
+    ? `The network gets ${wrong.length} of ${n} labels wrong, so Nemalite refuses to freeze it. The border stays a thin line.`
+    : 'The network can\'t match every label and keep the rule, so Nemalite refuses to freeze it. The border stays a thin line.';
   else if (rule.checked) text = lost
     ? `The rule is proven: from ${heat} °C the fan runs at every load. It overrules ${plural(lost, 'label')}, the rest match.`
     : `${match} and the rule is proven. From ${heat} °C the fan runs at every load.`;
@@ -2466,8 +2691,8 @@ function call([load, heat] = pointed ?? state.cross ?? [50, 60]) {
   $('call').innerHTML = `fan_on(Rack { load: ${load.toFixed(1)}, temperature: ${heat.toFixed(1)} })\n<span class="c">// ${now}</span>`;
 }
 
-// Every grid cell the seam runs through contributes one short line.
-function seam(width, height) {
+// Every grid cell the border runs through contributes one short line.
+function border(width, height) {
   let path = '';
   const step = side - 1, px = x => (x / step * width).toFixed(1), py = y => ((1 - y / step) * height).toFixed(1);
   for (let y = 0; y < step; y++) for (let x = 0; x < step; x++) {
@@ -2496,7 +2721,7 @@ function draw() {
 
   const px = ([x, y]) => [x * width, (1 - y) * height];
   const [, line] = px(place([0, +limit.value]));
-  let art = state.empty ? '' : `<path class="vein${state.frozen ? ' gold' : ''}" d="${seam(width, height)}"/>`;
+  let art = state.empty ? '' : `<path class="border${state.frozen ? ' set' : ''}" d="${border(width, height)}"/>`;
   if (rule.checked) art += `<path class="limit" d="M0 ${line}H${width}"/>`;
   labels.forEach(label => {
     const [x, y] = px(place(label));

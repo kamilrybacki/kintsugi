@@ -5,20 +5,16 @@
   <img src="docs/images/banner-light.svg" alt="Describe a function in plain words. Ship it as 436 bytes." width="100%">
 </picture>
 
-<sub>Each piece is a support ticket. It returns to its place once the network answers it correctly, as recorded in a real training run.</sub>
+<sub>Each thread is a support ticket. It lines up once the network answers it correctly, as recorded in a real training run. There are 302, as many as the worm *C. elegans* has neurons.</sub>
 
 [![CI](https://github.com/kamilrybacki/nemalite/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kamilrybacki/nemalite/actions/workflows/ci.yml)
 
-**[Quickstart](https://kamilrybacki.github.io/nemalite/#quickstart)** |
+**[Start with a worm](https://kamilrybacki.github.io/nemalite/#worm)** |
+[Quickstart](https://kamilrybacki.github.io/nemalite/#quickstart) |
 [Playground](https://kamilrybacki.github.io/nemalite/#playground) |
 [Command line](https://kamilrybacki.github.io/nemalite/#cli) |
-[Examples](https://kamilrybacki.github.io/nemalite/#advanced) |
+[Examples](https://kamilrybacki.github.io/nemalite/#examples) |
 [Limits](https://kamilrybacki.github.io/nemalite/#limits)
-
-<a href="https://kamilrybacki.github.io/nemalite/#film"><img src="docs/images/film-play.jpg" alt="Watch the film: Nemalite in 65 seconds" width="100%"></a>
-
-There's also a [second film](https://kamilrybacki.github.io/nemalite/#examples) with a pole on a cart, handwritten digits and
-learning while the program runs.
 
 Nemalite is a Rust library for decisions that are too fuzzy for an `if` and too frequent for a language
 model. You describe a function and give it a few test cases. Nemalite trains a tiny neural network to match,
@@ -48,6 +44,28 @@ if is_urgent(ticket) {
 }
 ```
 
+## Like a worm, then like a nematic
+
+A worm with 302 neurons finds food with one small decision: go on or turn around. It has three things that a nematic
+function has as well.
+
+- **It steers.** A few senses go in, one decision comes out.
+- **It learns.** After it has found food in salt it looks for salt, after it has starved in salt it stays away. Same
+  worm, other experience.
+- **It has reflexes.** A touch at the nose turns it around, whatever it has learned. Here, that is a proven law.
+
+<a href="https://kamilrybacki.github.io/nemalite/#worm"><img src="docs/images/worm.svg" alt="Two worms on the same plate for an hour. The one that has found food in salt before crawls to the salt and stays there. The one that has starved in salt leaves it and crawls everywhere else." width="100%"></a>
+
+What it has learned, a worm forgets. A nematic, the liquid in your display, can line up and stay that way without power.
+So does a function once it's frozen: it's a few hundred bytes in your repository, and nothing moves them.
+
+## Why not one large network
+
+Because a small one can do what a large one can't: it can be proven for every input, it answers in nanoseconds, and it
+learns one thing without touching the rest. It's a reflex, not a brain, and it works best next to one: it decides
+whether a language model is asked, what it gets to read and when to step in.
+[More about that, with numbers](https://kamilrybacki.github.io/nemalite/#large-models)
+
 ## What you get
 
 - **Small and fast.** The weights of this function take up 436 bytes, and a call takes about 35 nanoseconds. By
@@ -60,7 +78,7 @@ if is_urgent(ticket) {
   message says what to do.
 
 > [!NOTE]
-> This is a proof of concept. It isn't on crates.io, and the `nemalite` there is an unrelated project.
+> This is a proof of concept, and it isn't on crates.io. It was called Kintsugi until December 2026.
 
 ## Try it
 
@@ -85,6 +103,8 @@ cargo run --release --example growing --features online-tuning
 # The same function in a build without any training code
 cargo run --release --example production --features frozen
 ```
+
+[`examples/worm`](examples/worm) is the worm from above, `cargo run --release -p worm` draws it in your terminal.
 
 [`examples/receipts`](examples/receipts) is a larger program. Four functions with 2528 bytes of weights read scanned
 receipts, trained and measured on public data. [Read how it works](https://kamilrybacki.github.io/nemalite/#receipts).
@@ -120,8 +140,8 @@ flowchart LR
     gate -- "no, label more" --> label
     gate -- yes --> seams["Weights<br>in .seams/"]
     seams --> binary["Function<br>in your binary"]
-    classDef gold stroke:#b88a1e,stroke-width:3px
-    class seams gold
+    classDef kept stroke:#b88a1e,stroke-width:3px
+    class seams kept
 ```
 
 Eval cases only score the network, it's never trained on them. If one fails or a law can't be proven, nothing is
@@ -169,8 +189,10 @@ Agents can also read the documentation [as Markdown](https://kamilrybacki.github
 
 ## The name
 
-Nemalite (金継ぎ) is the craft of mending broken pottery with lacquer and gold. A new network is cracked all over.
-Labels fill the cracks, and what remains are the seams, which is why the weights live in `.seams/`.
+*Nema* is Greek for thread. It is in *nematode*, the worm that looks like one, and in *nematic*, the liquid crystal whose
+molecules line up like threads. Nemalite is a mineral that grows in threads. A function here has something of all three: it's
+as small as the nerves of a worm, it lines up while it learns, and in the end it's solid. The weights live in `.seams/`,
+because a seam is what a thread leaves behind.
 
 ## License
 

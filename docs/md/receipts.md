@@ -8,9 +8,9 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv
 ```
 
 ```text
-examples/receipts/samples/kiln.csv
-  shop     GOLDEN KILN CERAMICS SDN BHD
-  address  NO. 12, JALAN TEMBIKAR 3, TAMAN CONTOH, 40000 SHAH ALAM, SELANGOR
+examples/receipts/samples/needle.csv
+  shop     NEEDLE AND THREAD SDN BHD
+  address  NO. 12, JALAN BENANG 3, TAMAN CONTOH, 40000 SHAH ALAM, SELANGOR
   date     2026-03-14
   total    150.00
   ok

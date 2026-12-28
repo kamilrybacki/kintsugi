@@ -3,7 +3,8 @@
 > A Rust library that turns a description, eval cases and laws into a neural network of a few hundred
 > bytes and compiles it into the binary. To the rest of the code it is an ordinary function.
 
-- `nemalite` on crates.io is an unrelated project. Depend on `https://github.com/kamilrybacki/nemalite`.
+- It isn't on crates.io. Depend on `https://github.com/kamilrybacki/nemalite`.
+- It was called Kintsugi before, with `#[neural_fn]` and `kintsugi.lock`.
 - It works on a few numbers and flags, not on long texts or images.
 - Training only exists in builds with the `tune` feature. `cargo nemalite` does it from the command line.
 - Skills for coding agents: `/plugin install nemalite --marketplace kamilrybacki/nemalite` in Claude Code,
@@ -11,6 +12,7 @@
 
 ## Pages
 
+- [Start with a worm](https://kamilrybacki.github.io/nemalite/md/worm.md): What a nematic function does, learns and keeps, explained with a worm on a plate
 - [Quickstart](https://kamilrybacki.github.io/nemalite/md/quickstart.md): From an empty project to a frozen function, with a small program that does the training
 - [Command line](https://kamilrybacki.github.io/nemalite/md/cli.md): Set up `cargo nemalite`, label, freeze and check. All commands, exit codes and JSON output
 - [How it works](https://kamilrybacki.github.io/nemalite/md/how-it-works.md): The two builds, how training and freezing work, and why weights are reproducible
@@ -19,6 +21,7 @@
 - [Lean proofs](https://kamilrybacki.github.io/nemalite/md/lean.md): Have the laws proven a second time by Lean, and what that covers
 - [Shadow mode](https://kamilrybacki.github.io/nemalite/md/shadow-mode.md): Learn from live traffic while the program runs
 - [Teachers](https://kamilrybacki.github.io/nemalite/md/teachers.md): Where labels come from: language models, rules, your own service
+- [Next to a large model](https://kamilrybacki.github.io/nemalite/md/large-models.md): Why a tiny network is the better choice for some decisions, and how it helps a language model with the others
 - [Examples](https://kamilrybacki.github.io/nemalite/md/examples.md): Functions that return a number or pick one of several options, and compiling ahead of time
 - [Advanced examples](https://kamilrybacki.github.io/nemalite/md/advanced.md): Answers with an "unsure", short texts, existing decisions as labels, a web service, CI, WebAssembly, Python
 - [A notebook](https://kamilrybacki.github.io/nemalite/md/notebook.md): Reading handwritten digits in a Jupyter notebook, in Rust: training, mistakes, and saying "not sure"

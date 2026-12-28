@@ -4,7 +4,7 @@
 
 All of these compile and run against the current version.
 
-![Three examples in 54 seconds, with English narration and captions](https://kamilrybacki.github.io/nemalite/live.mp4)
+![Three examples in 44 seconds, with English narration and captions](https://kamilrybacki.github.io/nemalite/live.mp4)
 
 The film shows [a pole on a cart](https://kamilrybacki.github.io/nemalite/md/balance.md), [handwritten digits](https://kamilrybacki.github.io/nemalite/md/notebook.md) and [learning while the program runs](https://kamilrybacki.github.io/nemalite/md/shadow-mode.md#let-it-freeze-by-itself). Everything in it was recorded from the examples.
 

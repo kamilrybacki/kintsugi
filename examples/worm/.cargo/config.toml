@@ -1,0 +1,2 @@
+[alias]
+nemalite = "run --quiet --release --package worm --features tune --bin nemalite --"

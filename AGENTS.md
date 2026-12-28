@@ -10,7 +10,7 @@ the [skill](plugins/nemalite/skills/nemalite/SKILL.md) instead.
 | `lib/` | crate `nemalite`, the only thing that ends up in production binaries |
 | `macros/` | `#[nematic_fn]` |
 | `compiler/` | training, proofs, teachers and the command line. A development tool |
-| `examples/` | small programs for the README, and packages of their own: `receipts/`, `melting/`, `concrete/`, `balance/`. `notebooks/` has a Jupyter notebook in Rust |
+| `examples/` | small programs for the README, and packages of their own: `worm/`, `receipts/`, `melting/`, `concrete/`, `balance/`. `notebooks/` has a Jupyter notebook in Rust |
 | `docs/source/` | everything the website is made of |
 | `plugins/nemalite/` | skills for coding agents, their templates and test cases |
 
