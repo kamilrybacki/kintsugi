@@ -1646,10 +1646,48 @@ next: cargo nemalite freeze is_urgent</code></pre></div>
 <p>It asks the same model as <a href="#teachers"><code>ask</code></a>, and it needs the feature <code>compiler/openai</code>. Three things keep it honest:</p>
 <ul>
 <li><strong>It has to pass an exam.</strong> Among the questions are all eval cases and up to 100 decisions that people have judged. Below 80% right answers nothing is recorded. <code>--pass</code> changes that.</li>
-<li><strong>It isn't told what the function said.</strong> Otherwise it would tend to agree.</li>
+<li><strong>It isn't told what the function said.</strong> Otherwise it can tend to agree, as you see below.</li>
 <li><strong>It never overrules anybody.</strong> What a person, your program or a metric has said about an input stays.</li>
 </ul>
-<p>How good your model is at this, you can find out with <a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/judge_check.rs"><code>examples/judge_check.rs</code></a>. It asks about tickets whose right answers are known, and also what the model says once it has heard a wrong answer.</p>
+<p>How good a judge is depends on your description. We asked DeepSeek's <code>deepseek-flash</code> about support tickets in December 2026:</p>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>The description says where the line is</th>
+<th>It leaves that open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Right answers, 200 tickets of all kinds</td>
+<td data-l="The description says where the line is">100%</td>
+<td data-l="It leaves that open">nobody can tell</td>
+</tr>
+<tr>
+<td>Right answers, 200 close calls</td>
+<td data-l="The description says where the line is">100%</td>
+<td data-l="It leaves that open">nobody can tell</td>
+</tr>
+<tr>
+<td>Answers that change if you ask again</td>
+<td data-l="The description says where the line is">not measured</td>
+<td data-l="It leaves that open">3.5%</td>
+</tr>
+<tr>
+<td>Answers that depend on what it hears the function said</td>
+<td data-l="The description says where the line is">none of 200</td>
+<td data-l="It leaves that open">12.5%</td>
+</tr>
+<tr>
+<td>Tokens it wrote per answer</td>
+<td data-l="The description says where the line is">about 20</td>
+<td data-l="It leaves that open">about 240</td>
+</tr>
+</tbody>
+</table>
+<p>So say in <code>behavior</code> where the line is. A judge then does it for next to nothing. If you can't say it, the judge has to make it up, and it's better to ask people.</p>
+<p>It's one model and one kind of question. Try yours with <a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/judge_check.rs"><code>examples/judge_check.rs</code></a>.</p>
 <p>A judge only knows the description, too. So its labels count like those of a teacher, until people's answers show that networks do better with it.</p>
 <h2 id="feedback-while-the-program-runs">While the program runs</h2>
 <p>A <a href="#self-learning">program that learns</a> needs one line. If you want a teacher as well, or weights next to your source code, set it up yourself:</p>
@@ -1758,7 +1796,7 @@ compiler::install_with(teacher, config)?;</code></pre></div>
 <div class="code"><button type="button">Copy</button><pre><code>compiler::install(OpenAiTeacher::new(OpenAiConfig::from_env()?))?;</code></pre></div>
 <p>The model only labels. Inputs are drawn locally, evenly across the ranges you declared, and sent 25 at a time. Labelling 500 inputs takes 20 requests and about 27,000 input tokens for a function with four features.</p>
 <blockquote>
-<p>The adapter has been run against a real llama.cpp server. Nobody has measured yet how good the labels of any particular model are, so look at the cases it gets wrong before you trust the result.</p>
+<p>The adapter has been run against a real llama.cpp server. With a description that says where the line is, <code>deepseek-flash</code> got <a href="#feedback-a-language-model-as-judge">400 of 400 tickets right</a>. Other models and vaguer descriptions can do worse, so look at the cases it gets wrong before you trust the result.</p>
 </blockquote>
 <h3 id="teachers-settings">Settings</h3>
 <div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::adapters::{
@@ -3033,7 +3071,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <p><strong>Editing a suite or a law doesn't invalidate weights.</strong> Nemalite only tracks their names. Add the unit test from the <a href="#quickstart">quickstart</a> or <a href="#advanced-catch-stale-weights-in-ci">rebuild the weights in CI</a> and you'll notice.</p>
 <p><strong>A small suite is easy to pass.</strong> The network on the start page passes all six cases after 40 tickets and still gets 5% of random ones wrong. Add cases close to your thresholds, where it's most likely to slip.</p>
 <p><strong>The network in shadow mode forgets.</strong> It practises on the latest 4,096 inputs. If one kind stops coming in, it gets worse at that kind. Frozen weights don't have this problem as long as your eval cases cover it. See <a href="#shadow-mode-watch-it-learn">shadow mode</a>.</p>
-<p><strong>Label quality is unmeasured.</strong> Language models make mistakes, and nobody has benchmarked them for this yet. The judge in the tables about <a href="#feedback">feedback</a> is made up.</p>
+<p><strong>Labels are only as good as the description.</strong> One language model has been measured, and it was perfect where the description says exactly where the line is. Where it doesn't, <a href="#feedback-a-language-model-as-judge">its answers changed</a> with what it was told. The judge in the comparison of <a href="#feedback-why-a-few-answers-are-enough">feedback</a> is made up.</p>
 <p><strong>Declarations need module level.</strong> <code>#[nematic_fn]</code> doesn't work inside another function.</p>
 <p><strong>It's not on crates.io.</strong> The <code>nemalite</code> crate there is an unrelated project, so use the Git dependency.</p>
 <h2 id="limits-license">License</h2>

@@ -1042,10 +1042,22 @@ cargo nemalite judge is_urgent decisions -n 200
 It asks the same model as [`ask`](#teachers), and it needs the feature `compiler/openai`. Three things keep it honest:
 
 - **It has to pass an exam.** Among the questions are all eval cases and up to 100 decisions that people have judged. Below 80% right answers nothing is recorded. `--pass` changes that.
-- **It isn't told what the function said.** Otherwise it would tend to agree.
+- **It isn't told what the function said.** Otherwise it can tend to agree, as you see below.
 - **It never overrules anybody.** What a person, your program or a metric has said about an input stays.
 
-How good your model is at this, you can find out with [`examples/judge_check.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/judge_check.rs). It asks about tickets whose right answers are known, and also what the model says once it has heard a wrong answer.
+How good a judge is depends on your description. We asked DeepSeek's `deepseek-flash` about support tickets in December 2026:
+
+| | The description says where the line is | It leaves that open |
+|---|---|---|
+| Right answers, 200 tickets of all kinds | 100% | nobody can tell |
+| Right answers, 200 close calls | 100% | nobody can tell |
+| Answers that change if you ask again | not measured | 3.5% |
+| Answers that depend on what it hears the function said | none of 200 | 12.5% |
+| Tokens it wrote per answer | about 20 | about 240 |
+
+So say in `behavior` where the line is. A judge then does it for next to nothing. If you can't say it, the judge has to make it up, and it's better to ask people.
+
+It's one model and one kind of question. Try yours with [`examples/judge_check.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/judge_check.rs).
 
 A judge only knows the description, too. So its labels count like those of a teacher, until people's answers show that networks do better with it.
 
@@ -1144,7 +1156,7 @@ compiler::install(OpenAiTeacher::new(OpenAiConfig::from_env()?))?;
 
 The model only labels. Inputs are drawn locally, evenly across the ranges you declared, and sent 25 at a time. Labelling 500 inputs takes 20 requests and about 27,000 input tokens for a function with four features.
 
-> The adapter has been run against a real llama.cpp server. Nobody has measured yet how good the labels of any particular model are, so look at the cases it gets wrong before you trust the result.
+> The adapter has been run against a real llama.cpp server. With a description that says where the line is, `deepseek-flash` got [400 of 400 tickets right](#feedback-a-language-model-as-judge). Other models and vaguer descriptions can do worse, so look at the cases it gets wrong before you trust the result.
 
 ### Settings
 
@@ -1841,7 +1853,7 @@ Nemalite is a proof of concept. You're most likely to run into these.
 
 **The network in shadow mode forgets.** It practises on the latest 4,096 inputs. If one kind stops coming in, it gets worse at that kind. Frozen weights don't have this problem as long as your eval cases cover it. See [shadow mode](#shadow-mode-watch-it-learn).
 
-**Label quality is unmeasured.** Language models make mistakes, and nobody has benchmarked them for this yet. The judge in the tables about [feedback](#feedback) is made up.
+**Labels are only as good as the description.** One language model has been measured, and it was perfect where the description says exactly where the line is. Where it doesn't, [its answers changed](#feedback-a-language-model-as-judge) with what it was told. The judge in the comparison of [feedback](#feedback-why-a-few-answers-are-enough) is made up.
 
 **Declarations need module level.** `#[nematic_fn]` doesn't work inside another function.
 

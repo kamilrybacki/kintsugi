@@ -1,4 +1,5 @@
 # How good is a language model as a judge? Needs the secret DEEPSEEK_API_KEY, and does nothing without it.
+# Only runs if somebody starts it, because it costs money: about 0.14 dollars in December 2026.
 name: judge
 
 on:
@@ -7,10 +8,6 @@ on:
       model:
         description: Model to ask
         default: deepseek-flash
-  push:
-    paths:
-      - examples/judge_check.rs
-      - .github/workflows/judge.yml
 
 permissions:
   contents: read

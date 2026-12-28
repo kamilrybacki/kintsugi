@@ -96,10 +96,22 @@ cargo nemalite judge is_urgent decisions -n 200
 It asks the same model as [`ask`](https://kamilrybacki.github.io/nemalite/md/teachers.md), and it needs the feature `compiler/openai`. Three things keep it honest:
 
 - **It has to pass an exam.** Among the questions are all eval cases and up to 100 decisions that people have judged. Below 80% right answers nothing is recorded. `--pass` changes that.
-- **It isn't told what the function said.** Otherwise it would tend to agree.
+- **It isn't told what the function said.** Otherwise it can tend to agree, as you see below.
 - **It never overrules anybody.** What a person, your program or a metric has said about an input stays.
 
-How good your model is at this, you can find out with [`examples/judge_check.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/judge_check.rs). It asks about tickets whose right answers are known, and also what the model says once it has heard a wrong answer.
+How good a judge is depends on your description. We asked DeepSeek's `deepseek-flash` about support tickets in December 2026:
+
+| | The description says where the line is | It leaves that open |
+|---|---|---|
+| Right answers, 200 tickets of all kinds | 100% | nobody can tell |
+| Right answers, 200 close calls | 100% | nobody can tell |
+| Answers that change if you ask again | not measured | 3.5% |
+| Answers that depend on what it hears the function said | none of 200 | 12.5% |
+| Tokens it wrote per answer | about 20 | about 240 |
+
+So say in `behavior` where the line is. A judge then does it for next to nothing. If you can't say it, the judge has to make it up, and it's better to ask people.
+
+It's one model and one kind of question. Try yours with [`examples/judge_check.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/judge_check.rs).
 
 A judge only knows the description, too. So its labels count like those of a teacher, until people's answers show that networks do better with it.
 

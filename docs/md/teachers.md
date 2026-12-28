@@ -18,7 +18,7 @@ compiler::install(OpenAiTeacher::new(OpenAiConfig::from_env()?))?;
 
 The model only labels. Inputs are drawn locally, evenly across the ranges you declared, and sent 25 at a time. Labelling 500 inputs takes 20 requests and about 27,000 input tokens for a function with four features.
 
-> The adapter has been run against a real llama.cpp server. Nobody has measured yet how good the labels of any particular model are, so look at the cases it gets wrong before you trust the result.
+> The adapter has been run against a real llama.cpp server. With a description that says where the line is, `deepseek-flash` got [400 of 400 tickets right](feedback.md#a-language-model-as-judge). Other models and vaguer descriptions can do worse, so look at the cases it gets wrong before you trust the result.
 
 ### Settings
 
