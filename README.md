@@ -60,7 +60,8 @@ if decision.answer {
 decision.should_have_been(true);
 ```
 
-New weights only take over if they do better, pass every eval case and keep every law, proven again each time.
+New weights only take over if they pass every eval case and keep every law, proven again each time. When the world
+changes, it lets go of what no longer holds.
 [Three steps to a program that learns](https://kamilrybacki.github.io/nemalite/#self-learning)
 
 ## Like a worm, then like a nematic
@@ -95,6 +96,9 @@ whether a language model is asked, what it gets to read and when to step in.
   the network is [trained for that](https://kamilrybacki.github.io/nemalite/#goals).
 - **It learns from what became of it.** Tell it what was right, what a decision cost, or let a language model
   judge. A hundred reviewed decisions can [outweigh a thousand outdated labels](https://kamilrybacki.github.io/nemalite/#feedback).
+- **As good as much bigger models.** On ten streams of decisions that it had never seen, it was wrong for 11.8%, a
+  random forest for 14.1% and LightGBM for 14.4%, because it notices when the world changes.
+  [Compared with others](https://kamilrybacki.github.io/nemalite/#compared), also where they win.
 - **Weights you can trace.** The same labels give the same bytes on Linux, macOS, Windows and in WebAssembly,
   so CI can train again and compare.
 - **Errors while you build.** If weights are missing, damaged or out of date, the code doesn't compile, and the

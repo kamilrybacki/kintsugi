@@ -26,6 +26,7 @@
 - [Feedback](https://kamilrybacki.github.io/nemalite/md/feedback.md): Tell a function what became of its decisions, so that it learns from people, metrics and a judge
 - [Teachers](https://kamilrybacki.github.io/nemalite/md/teachers.md): Where labels come from: language models, rules, your own service
 - [Next to a large model](https://kamilrybacki.github.io/nemalite/md/large-models.md): Why a tiny network is the better choice for some decisions, and how it helps a language model with the others
+- [Compared with others](https://kamilrybacki.github.io/nemalite/md/compared.md): Nemalite, random forests, boosting and online learners on the same streams of decisions, and when to take something else
 - [Examples](https://kamilrybacki.github.io/nemalite/md/examples.md): Functions that return a number or pick one of several options, and compiling ahead of time
 - [Advanced examples](https://kamilrybacki.github.io/nemalite/md/advanced.md): Answers with an "unsure", short texts, existing decisions as labels, a web service, CI, WebAssembly, Python
 - [A notebook](https://kamilrybacki.github.io/nemalite/md/notebook.md): Reading handwritten digits in a Jupyter notebook, in Rust: training, mistakes, and saying "not sure"

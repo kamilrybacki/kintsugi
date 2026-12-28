@@ -226,11 +226,11 @@ This is [`examples/self_learning.rs`](https://github.com/kamilrybacki/nemalite/b
 ```text
 Run 1
 decisions  wrong in the last 200
-      200                   6.5%
-      400                   4.0%
-      600                   0.0%
+      200                   8.0%
+      400                   5.0%
+      600                   2.0%
       800                   0.0%
-     1000                   0.5%
+     1000                   1.5%
 
 Run 2
 decisions  wrong in the last 200
@@ -242,11 +242,24 @@ The network it ends up with has 700 bytes. A payment was never repeated in betwe
 ## What happens in the background
 
 1. Each decision that was told how it went is written to the folder, and becomes a label.
-2. After the first ten, and then whenever there are a tenth more, a new network is trained on another thread. Your program doesn't wait for it.
-3. The new network takes over if it passes every eval case, if every law is proven for it, and if it does better on the newest decisions, or as well after hearing of more.
-4. After a restart, everything goes on from the folder. If the program is killed, it only loses what it was told in the last moment and hadn't written yet.
+2. After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. Your program doesn't wait for it.
+3. It learns from everything that still holds, see [below](#self-learning-when-the-world-changes).
+4. The new network takes over if it passes every eval case and if every law is proven for it.
+5. After a restart, everything goes on from the folder. If the program is killed, it only loses what it was told in the last moment and hadn't written yet.
 
 It remembers the last 20,000 decisions. `compiler::install_in` lets you change that and everything else, and add a [teacher](#teachers).
+
+## When the world changes
+
+What was right last month can be wrong today, and nobody says when that happened. So each time, Nemalite finds out how far back it's worth looking. It trains small networks on all decisions, on the newer half, the newer quarter and so on, and asks each about the very newest ones, which it hasn't seen. The longest memory wins that isn't measurably worse than the best.
+
+Nothing is deleted. If the old days come back, the next network remembers them.
+
+If you have labels by a [teacher](#teachers) as well, they can be out of date, too. Then they count less, up to 64 times less than what your program says, or not at all.
+
+**It only forgets if your program says how at least half of its decisions went.** Somebody who only reports mistakes, or only checks the alarms, doesn't mention what else is still right. Nemalite can't tell that from a changed world, so it plays safe and keeps everything. Only decisions made with `decide` are counted, so use it also where you won't have anything to say.
+
+How well that works is on the page [Compared with others](#compared).
 
 ## How light it is
 
@@ -254,7 +267,8 @@ It remembers the last 20,000 decisions. `compiler::install_in` lets you change t
 |---|---|
 | Libraries it brings along | 9 |
 | Added to the size of the program | 0.8 MB |
-| All of the learning above, 1,000 decisions | about 1.5 seconds of one CPU core |
+| All of the learning in run 1, 1,000 decisions | about 9 seconds of one CPU core |
+| Another 1,000 in run 2 | about 5 seconds |
 | A clean build of the libraries, on two cores | 10.5 seconds |
 
 ## Before you ship it
@@ -1069,16 +1083,16 @@ A [program that learns](#self-learning) needs one line. If you want a teacher as
 {{../../../examples/feedback.rs#install}}
 ```
 
-New weights go in if they do better on the newest feedback, or as well with more of it. They still have to pass every eval case, and every law is proven again. This is [`examples/feedback.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback.rs). Its description says 40% failed requests and 2,500 users, but by now it's 30% and 4,000:
+New weights learn from all feedback that [still holds](#self-learning-when-the-world-changes). They have to pass every eval case, and every law is proven again. With [goals](#goals), they also have to do better on the newest feedback, which is set aside for that. This is [`examples/feedback.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback.rs). Its description says 40% failed requests and 2,500 users, but by now it's 30% and 4,000:
 
 ```text
 decisions  looked at  wrong in the last 1000
-     1000        173                   4.1%
-     2000        381                   4.2%
-     3000        593                   0.9%
-     4000        803                   0.9%
-     5000        994                   0.6%
-     6000       1203                   0.2%
+     1000        173                   2.8%
+     2000        381                   2.3%
+     3000        593                   1.1%
+     4000        803                   0.6%
+     5000        994                   0.9%
+     6000       1203                   0.7%
 ```
 
 Decisions that nobody says anything about go to the teacher, as a judge with the same exam. If you don't want that, set `judge_passes_at: 101`. If there is no teacher at all, install `NoTeacher`.
@@ -1087,11 +1101,11 @@ Decisions that nobody says anything about go to the teacher, as a judge with the
 
 A teacher makes a thousand labels in no time. People look at a hundred decisions. If all labels counted the same, the hundred would be outvoted, even where the thousand are wrong.
 
-So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 16 or 64 times as much as other labels, and asks each about feedback that it hasn't seen. The smallest factor that gets most of it right is used. `freeze` prints it:
+So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 16 or 64 times as much as other labels, and asks each about feedback that it hasn't seen. The factor after which they know most about it is used. `freeze` prints it:
 
 ```text
   of the labels, 165 by feedback
-  165 labels are facts and count 64 times as much as the other 1000: wrong for 2.4% of those it hasn't seen, before 9.1%
+  165 labels are facts and count 16 times as much as the other 1000: wrong for 1.8% of those it hasn't seen, before 9.7%
 ```
 
 [`examples/feedback_sources.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback_sources.rs) compares the sources. The function has 1,000 labels that follow the outdated description. A false alarm costs 5 minutes, a missed outage 60. These are means of ten runs, on 50,000 new tickets:
@@ -1100,12 +1114,12 @@ So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 
 |---|---|---|
 | nothing | 4.26% | 1.98 |
 | 100 decisions, added like any other label | 2.90% | 1.38 |
-| 100 decisions that people have reviewed | 1.29% | 0.67 |
-| 400 decisions that people have reviewed | 0.91% | 0.46 |
-| 100 decisions with costs | 3.46% | 1.51 |
-| 400 decisions with costs | 1.40% | 0.31 |
+| 100 decisions that people have reviewed | 1.14% | 0.52 |
+| 400 decisions that people have reviewed | 0.73% | 0.36 |
+| 100 decisions with costs | 2.31% | 0.79 |
+| 400 decisions with costs | 1.56% | 0.18 |
 | 400 by a judge who is wrong about 1 in 20 | 1.89% | 0.97 |
-| 50 by people and those 400 by the judge | 1.43% | 0.73 |
+| 50 by people and those 400 by the judge | 1.10% | 0.50 |
 
 The reviewed ones are chosen as `review` does it. Those with costs are simply the next ones that came in, so there are fewer close calls among them.
 
@@ -1121,7 +1135,7 @@ decision.scored(-minutes_open);
 
 One in ten answers is the other one, on purpose. **Never where a law decides**, so say what must not happen before you turn this on.
 
-From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.22, although most of the score depended on other things. The wrong answers only went from 4.26% to 2.94%: the rest are false alarms, which are cheap.
+From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.22, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.70%: the rest are false alarms, which are cheap.
 
 It takes at least 20 decisions that tried the other answer. With fewer, chance decides, and in our tests that made functions much worse. `learn` refuses then. If you can say what both answers would have cost, use `cost`, which doesn't need any of this.
 
@@ -1132,7 +1146,8 @@ It takes at least 20 decisions that tried the other answer. With fewer, chance d
 - **What people look at is what it learns.** If they only check the alarms, nobody ever finds a missed outage. `review` helps, because half of its rows are random.
 - **Feedback can be wrong, too.** A click isn't always a judgement. If it's one person's opinion, use `label --by judge`.
 - **Goals need answers, not scores.** A single score is mostly chance, so a limit such as "at most 1% missed" can't be measured with them.
-- **Old feedback stays.** If the world changes a second time, what you were told before is as wrong as the description was. `label --replace` takes a list without it.
+- **On the command line, old feedback stays.** A [running program](#self-learning-when-the-world-changes) forgets what no longer holds. Labels in your repository are yours, so `freeze` uses all of them, and so does a program with `record_labels`. If the world has changed since, `label --replace` takes a list without the old ones.
+- **Contradictions are settled by majority.** If the same input was right five times and wrong once, the five win. What a person says with `label --by person` always wins.
 
 <!-- page: teachers | Teachers | Where labels come from: language models, rules, your own service -->
 
@@ -1217,6 +1232,86 @@ Everything else. A nematic function doesn't read a long text, knows nothing abou
 ## When it isn't worth it
 
 If the large model is asked ten times a day, ask it. If the input is a text and no counts come to mind that would tell the answers apart, a small network won't find any either. And if you can write the rule in five lines, that's still the best network of all.
+
+<!-- page: compared | Compared with others | Nemalite, random forests, boosting and online learners on the same streams of decisions, and when to take something else -->
+
+# Compared with others
+
+There are many ways to let a program learn a decision. Most of them are older than this one, and some are better at parts of it. Here are both.
+
+## Who gets more right
+
+Everybody decides about one row after the other. After each answer they hear what would have been right, and may learn from it. These are the shares of wrong answers, in percent:
+
+| | Nemalite | Random forest | LightGBM | Adaptive random forest, River | Network, scikit-learn | Logistic regression |
+|---|---|---|---|---|---|---|
+| **All ten** | **11.8** | 14.1 | 14.4 | 15.4 | 20.4 | 19.9 |
+| **The world changes halfway** | | | | | | |
+| sine | **4.0** | 5.6 | 6.6 | 5.6 | 11.6 | 10.9 |
+| mixed | **6.6** | 13.6 | 13.5 | 8.4 | 17.5 | 17.6 |
+| agrawal | 9.0 | 11.8 | **8.9** | 20.2 | 19.7 | 24.7 |
+| **It changes all the time** | | | | | | |
+| hyperplane | 9.4 | 13.7 | 14.8 | 15.6 | 14.4 | **8.5** |
+| electricity | 15.3 | 20.8 | 20.6 | **13.1** | 19.1 | 19.0 |
+| **It stays about the same** | | | | | | |
+| weather | **19.9** | 21.4 | 22.4 | 22.4 | 23.0 | 23.2 |
+| phishing | 11.3 | 10.2 | 11.0 | **9.5** | 10.9 | 10.7 |
+| bananas | **11.4** | 12.5 | 13.2 | 12.0 | 45.4 | 46.9 |
+| segments | 6.0 | **5.5** | 6.1 | 18.6 | 16.7 | 13.3 |
+| led | 25.1 | 25.9 | 26.8 | 28.7 | 26.0 | **23.9** |
+
+Nemalite is wrong least often on average. On six of the ten streams somebody else is better, by 2.2 points at most.
+
+**That's the memory, not the network.** We gave a random forest [the same memory](#self-learning-when-the-world-changes), and it was wrong for 11.5%. So a network of 16 neurons is about as good as a hundred trees, if both know what to forget. It takes 564 bytes and the forest takes a megabyte.
+
+**If nothing ever changes, forget nothing.** The others have learned from the newest 500 rows here, because that's better for all of them on average. A forest that learns from all rows beats everybody on four of the streams that stay about the same: 4.2% on segments, 9.4% on phishing, and just ahead of Nemalite on weather and bananas. On the three where the world changes halfway, it's wrong for 11%, 40% and 23%.
+
+The rules:
+
+- **These streams were set aside.** Nemalite was improved on seven other ones. After that, these were measured, and nothing was changed because of them. One generator, agrawal, is in both groups, with other functions.
+- **Everybody has default settings.** Nobody gets a law or an eval case. The network of scikit-learn has 16 neurons, like ours. With some tuning for each stream, all of them could do better.
+- **The others learn about as often.** River learns from every row. The rest is trained again whenever there is a twentieth more to learn from, and after 100 rows at the latest.
+- **Most of the streams are made up.** Electricity, weather, phishing and segments are recorded. Bananas is an artificial set of points. The other five come from generators that people use to test such methods, and their numbers are means of three runs.
+- **You can repeat it** with [`bench/`](https://github.com/kamilrybacki/nemalite/tree/main/bench).
+
+## What it takes
+
+| | Size | One answer |
+|---|---|---|
+| Nemalite | 564 bytes | about 35 nanoseconds, from Rust |
+| Logistic regression | 1.4 KB | 0.2 ms, from Python |
+| Network, scikit-learn | 18 KB | 0.2 ms |
+| Adaptive random forest, River | 105 KB | 0.02 ms |
+| LightGBM | 246 KB | 0.5 ms |
+| Random forest | 973 KB | 4 ms |
+
+The sizes are for electricity, as Python stores them after the newest 500 rows. River has learned from all of them. Most of the time goes to Python itself, and there are tools that turn some of these into C.
+
+Training is where Nemalite is slow. For 3,000 rows it kept a CPU core busy for 12 to 20 seconds, about as long as the forest. For the 5,000 of electricity it took 73, because prices kept surprising it and it tried 427 times. LightGBM took 4 seconds on average and River less than one.
+
+## What the others don't do
+
+The libraries above don't prove a rule for you. A forest with 99% right answers can still send the one refund that must never go out, and you find out when it does. Here you write that down as a [law](#laws), and until it's proven for every input there are no new weights, however good they are. The same goes for [goals](#goals) and [eval cases](#cli).
+
+It's also one crate instead of a second language, a model server and a pipeline between them. The function is declared in the code that calls it, and if it doesn't fit any more, that code doesn't compile.
+
+## Others with a similar idea
+
+| | What it does | Take it if |
+|---|---|---|
+| [Program-as-Weights](https://arxiv.org/abs/2607.02512) | Turns a description into a small neural program that runs next to a language model with 0.6 billion weights | the input is text |
+| [SmartChoices](https://arxiv.org/abs/2304.13033) | Google's way to put a learned choice into ordinary software, trained from feedback | you want to read how that works in a large company |
+| [Vehicle](https://github.com/vehicle-lang/vehicle) | A language for what a network has to fulfil, with a prover behind it and a bridge to Agda | you have a network already, or need to prove more than Nemalite's laws can say |
+| [emlearn](https://github.com/emlearn/emlearn) | Turns models from scikit-learn and Keras into C | it's for a microcontroller and never learns there |
+
+## When to take something else
+
+- **Your data sits in a table and stays the same.** A random forest or LightGBM in Python is less work, and often better.
+- **You have hundreds of columns.** Nothing here was measured with more than 18.
+- **You need to know why.** You can read a small decision tree. You can't read this.
+- **The input is a text, a picture or a sound.** Ask a [large model](#large-models).
+- **You can write the rule down.** Then do that.
+- **It has to be mature.** scikit-learn has been in use for well over a decade. This is a proof of concept.
 
 <!-- page: examples | Examples | Functions that return a number or pick one of several options, and compiling ahead of time -->
 
@@ -1852,6 +1947,8 @@ Nemalite is a proof of concept. You're most likely to run into these.
 **A small suite is easy to pass.** The network on the start page passes all six cases after 40 tickets and still gets 5% of random ones wrong. Add cases close to your thresholds, where it's most likely to slip.
 
 **The network in shadow mode forgets.** It practises on the latest 4,096 inputs. If one kind stops coming in, it gets worse at that kind. Frozen weights don't have this problem as long as your eval cases cover it. See [shadow mode](#shadow-mode-watch-it-learn).
+
+**Learning while it runs takes seconds, not milliseconds.** It happens on another thread, but it keeps a CPU core busy for about 9 seconds in the first 1,000 decisions. With `hidden = auto` it's several times as much, and the smaller networks it finds were wrong more often in our tests.
 
 **Labels are only as good as the description.** One language model has been measured, and it was perfect where the description says exactly where the line is. Where it doesn't, [its answers changed](#feedback-a-language-model-as-judge) with what it was told. The judge in the comparison of [feedback](#feedback-why-a-few-answers-are-enough) is made up.
 
