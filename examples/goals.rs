@@ -12,32 +12,20 @@ use compiler::services::{BuildConfig, Builder};
 use nemalite::domain::RawGoal;
 use nemalite::goal::{Goal, false_alarms, mean, misses, mistakes};
 use nemalite::law::{Law, is};
-use nemalite::{EvalCase, Feature, FeatureEncode, WeightArtifact, encoding, nematic_fn};
+use nemalite::{EvalCase, Features, WeightArtifact, encoding, nematic_fn};
 
 const LABELS: usize = 3_000;
 const FRESH: usize = 100_000;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Features)]
 struct Ticket {
     /// In percent.
+    #[range(0.0..=100.0)]
     error_rate: f32,
+    #[range(0.0..=10_000.0)]
     affected_users: f32,
     mentions_outage: bool,
     is_billing: bool,
-}
-
-impl FeatureEncode for Ticket {
-    const FEATURES: &'static [Feature] = &[
-        Feature::range("error_rate", 0.0, 100.0),
-        Feature::range("affected_users", 0.0, 10_000.0),
-        Feature::flag("mentions_outage"),
-        Feature::flag("is_billing"),
-    ];
-
-    fn write(&self, out: &mut [f32]) {
-        let [outage, billing] = [self.mentions_outage, self.is_billing].map(f32::from);
-        out.copy_from_slice(&[self.error_rate, self.affected_users, outage, billing]);
-    }
 }
 
 // docs:declare

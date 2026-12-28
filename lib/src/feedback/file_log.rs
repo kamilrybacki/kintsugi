@@ -58,14 +58,7 @@ fn create(path: &Path, text: &str) -> io::Result<()> {
 
 impl Listener for FileLog {
     fn hear(&self, spec: &FunctionSpec, report: &Report) -> Result<(), BoxError> {
-        let row = row(report);
-        #[cfg(feature = "sealed")]
-        let row = if spec.sealed {
-            let sealed = crate::sealed::key()?.seal_labels(spec.hash, &row);
-            sealed.iter().map(|byte| format!("{byte:02x}")).collect()
-        } else {
-            row
-        };
+        let row = log_row(spec, report)?;
         let mut files = self.files.lock().unwrap_or_else(PoisonError::into_inner);
         let file = match files.entry(spec.hash.as_raw()) {
             Entry::Occupied(entry) => entry.into_mut(),
@@ -86,6 +79,20 @@ pub fn log_header(spec: &FunctionSpec) -> String {
     names.extend(outputs.iter().map(|name| format!("={name}")));
     names.extend(["cost of no", "cost of yes", "score", "chance"].map(str::to_owned));
     names.join(",")
+}
+
+/// One line of a log, without its end. Encrypted if the function is sealed.
+pub fn log_row(spec: &FunctionSpec, report: &Report) -> Result<String, BoxError> {
+    let row = row(report);
+    #[cfg(feature = "sealed")]
+    if spec.sealed {
+        let sealed = crate::sealed::key()?.seal_labels(spec.hash, &row);
+        return Ok(sealed.iter().map(|byte| format!("{byte:02x}")).collect());
+    }
+    if spec.sealed {
+        return Err("sealed functions need the feature `sealed` of `nemalite`".into());
+    }
+    Ok(row)
 }
 
 fn row(report: &Report) -> String {

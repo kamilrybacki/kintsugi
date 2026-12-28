@@ -32,7 +32,7 @@ use std::{error, fmt};
 
 pub use decider::Decider;
 pub use decision::{Decision, RecallError};
-pub use file_log::{FileLog, log_header};
+pub use file_log::{FileLog, log_header, log_row};
 
 pub(crate) use decision::Origin;
 

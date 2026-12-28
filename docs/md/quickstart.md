@@ -43,31 +43,17 @@ The teacher sees these names and ranges, so pick names a colleague would underst
 
 ```rust
 // src/lib.rs
-use nemalite::{Feature, FeatureEncode};
+use nemalite::Features;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Features)]
 pub struct Ticket {
     /// Failed requests, in percent.
+    #[range(0.0..=100.0)]
     pub error_rate: f32,
+    #[range(0.0..=10_000.0)]
     pub affected_users: f32,
     pub mentions_outage: bool,
     pub is_billing: bool,
-}
-
-impl FeatureEncode for Ticket {
-    const FEATURES: &'static [Feature] = &[
-        Feature::range("error_rate", 0.0, 100.0),
-        Feature::range("affected_users", 0.0, 10_000.0),
-        Feature::flag("mentions_outage"),
-        Feature::flag("is_billing"),
-    ];
-
-    fn write(&self, out: &mut [f32]) {
-        out[0] = self.error_rate;
-        out[1] = self.affected_users;
-        out[2] = f32::from(self.mentions_outage);
-        out[3] = f32::from(self.is_billing);
-    }
 }
 ```
 

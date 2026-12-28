@@ -14,6 +14,7 @@
 
 - [Start with a worm](https://kamilrybacki.github.io/nemalite/md/worm.md): What a nematic function does, learns and keeps, explained with a worm on a plate
 - [Quickstart](https://kamilrybacki.github.io/nemalite/md/quickstart.md): From an empty project to a frozen function, with a small program that does the training
+- [A program that learns](https://kamilrybacki.github.io/nemalite/md/self-learning.md): Start with a function that knows nothing, tell it how it went, and let it remember. In three steps
 - [Command line](https://kamilrybacki.github.io/nemalite/md/cli.md): Set up `cargo nemalite`, label, freeze and check. All commands, exit codes and JSON output
 - [How it works](https://kamilrybacki.github.io/nemalite/md/how-it-works.md): The two builds, how training and freezing work, and why weights are reproducible
 - [Growing networks](https://kamilrybacki.github.io/nemalite/md/growing.md): A network that finds its own size the way evolution would, before it ships or while it runs

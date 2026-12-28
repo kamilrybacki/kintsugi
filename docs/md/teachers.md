@@ -37,7 +37,9 @@ config.api_key = Some(ApiKey::new(secret)); // only if the server wants one
 compiler::install(OpenAiTeacher::new(config))?;
 ```
 
-Nothing like `temperature` is sent unless you add it, because some models reject it.
+Nothing like `temperature` is sent unless you add it, because some models reject it. `OPENAI_EXTRA_BODY` adds fields without code, such as `{"temperature": 0}`.
+
+If a server doesn't know JSON schemas, the teacher notices and asks for plain JSON.
 
 Rate limits, server errors and malformed replies are retried, and `Retry-After` is respected. A wrong key or an empty account is reported right away.
 

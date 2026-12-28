@@ -1,6 +1,8 @@
 use std::io;
 use std::path::PathBuf;
 
+#[cfg(feature = "online-tuning")]
+use nemalite::feedback::Report;
 use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{LabelSet, LabelsError, LockedError, LockfileError, Measured, Progress};
@@ -18,6 +20,12 @@ pub enum StoreError {
     Corrupt { path: PathBuf, reason: String },
     #[error("{}: {source}", path.display())]
     Locked { path: PathBuf, source: LockedError },
+    #[cfg(feature = "online-tuning")]
+    #[error("{}: {source}", path.display())]
+    Decisions {
+        path: PathBuf,
+        source: Box<dyn std::error::Error + Send + Sync>,
+    },
     #[error("the proof isn't kept, because it contains the weights and the function is sealed")]
     TellingProof,
 }
@@ -54,6 +62,19 @@ pub trait ArtifactStore: Send + Sync + 'static {
 
     /// The labels recorded for this spec; empty if there are none.
     fn load_labels(&self, spec: &FunctionSpec) -> Result<LabelSet, StoreError>;
+
+    /// Remembers what somebody has said about a decision, so that a program can go on learning after a
+    /// restart.
+    #[cfg(feature = "online-tuning")]
+    fn remember(&self, _spec: &FunctionSpec, _report: &Report) -> Result<(), StoreError> {
+        Ok(())
+    }
+
+    /// The newest `count` of those reports, oldest first. Older ones may be gone for good afterwards.
+    #[cfg(feature = "online-tuning")]
+    fn recall(&self, _spec: &FunctionSpec, _count: usize) -> Result<Vec<Report>, StoreError> {
+        Ok(Vec::new())
+    }
 
     /// Notes how shadow mode is going, for `cargo nemalite watch`. With `restart`, everything noted
     /// before is forgotten.

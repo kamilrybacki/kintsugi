@@ -97,11 +97,13 @@ It asks the same model as [`ask`](teachers.md), and it needs the feature `compil
 - **It isn't told what the function said.** Otherwise it would tend to agree.
 - **It never overrules anybody.** What a person, your program or a metric has said about an input stays.
 
+How good your model is at this, you can find out with [`examples/judge_check.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/judge_check.rs). It asks about tickets whose right answers are known, and also what the model says once it has heard a wrong answer.
+
 A judge only knows the description, too. So its labels count like those of a teacher, until people's answers show that networks do better with it.
 
 ## While the program runs
 
-Where the program can train, it learns from every `decide` right away. `freeze_every` closes the loop:
+A [program that learns](self-learning.md) needs one line. If you want a teacher as well, or weights next to your source code, set it up yourself:
 
 ```rust
 let config = OnlineTuningConfig {

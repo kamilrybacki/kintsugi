@@ -47,11 +47,19 @@ name = "growing"
 required-features = ["online-tuning"]
 
 [[example]]
+name = "self_learning"
+required-features = ["online-tuning"]
+
+[[example]]
 name = "live_learning"
 required-features = ["cli"]
 
 [[example]]
 name = "llm_teacher"
+required-features = ["openai"]
+
+[[example]]
+name = "judge_check"
 required-features = ["openai"]
 
 [[example]]

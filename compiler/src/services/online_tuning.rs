@@ -48,6 +48,12 @@ pub struct OnlineTuningConfig {
     /// learned from new feedback, agreeing as often is enough. From then on they answer calls of the
     /// plain function.
     pub freeze_every: Option<usize>,
+    /// Wait until so many percent of all labels are new, if that is more than `freeze_every`. A function
+    /// that knows little learns fast that way, and one that knows a lot doesn't keep the machine busy.
+    pub freeze_after_growth: usize,
+    /// Write down what becomes of decisions, and go on from there after a restart. As many as
+    /// `label_capacity` are kept, in `.seams/decisions/`, which Git ignores. They contain live inputs.
+    pub remember_decisions: bool,
     /// Percent of the questions that the teacher has to answer like people do before anybody listens to
     /// it as a judge of decisions that nobody else has said anything about. 101 for no judge at all.
     ///
@@ -65,9 +71,24 @@ impl Default for OnlineTuningConfig {
             record_labels: false,
             label_capacity: 20_000,
             freeze_every: None,
+            freeze_after_growth: 0,
+            remember_decisions: false,
             judge_passes_at: 80,
             record_progress: false,
             build: BuildConfig::default(),
+        }
+    }
+}
+
+impl OnlineTuningConfig {
+    /// For a program that learns wherever it runs: it remembers what it was told, and swaps in better
+    /// weights by itself, often at first and more rarely the more it knows.
+    pub fn self_learning() -> Self {
+        Self {
+            freeze_every: Some(10),
+            freeze_after_growth: 10,
+            remember_decisions: true,
+            ..Self::default()
         }
     }
 }
@@ -231,7 +252,20 @@ where
         for sample in labels.samples() {
             replay.push(task.overrule(sample).encode(&task.spec)?);
         }
-        let history = History::new(labels, config.label_capacity);
+        let mut known = labels.len();
+        let mut history = History::new(labels, config.label_capacity);
+        if config.remember_decisions {
+            for report in store.recall(&task.spec, config.label_capacity)? {
+                if let Some(label) = label_of(&report) {
+                    replay.push(task.overrule(&label).encode(&task.spec)?);
+                    history.push(label);
+                    known += 1;
+                } else if matches!(report.verdict, Outcome::Score(_)) {
+                    history.push_score(report);
+                    known += 1;
+                }
+            }
+        }
         self.shared.history().insert(task.spec.hash, history);
         let frozen = match config.freeze_every {
             // They may be newer than the ones this binary was built with.
@@ -239,6 +273,8 @@ where
             None => None,
         };
 
+        // What it was told before it was stopped may be enough for better weights.
+        let since_attempt = if frozen.is_none() { known } else { 0 };
         let learner = OnlineLearner {
             shared: Arc::clone(&self.shared),
             growth: match task.spec.hidden {
@@ -250,8 +286,9 @@ where
             replay,
             samples: 0,
             recent: VecDeque::new(),
-            since_attempt: 0,
-            facts_since_attempt: 0,
+            known,
+            since_attempt,
+            facts_since_attempt: since_attempt,
             scores_since_attempt: 0,
             judge: Judge::default(),
             next_note: 0,
@@ -296,6 +333,8 @@ struct OnlineLearner<T, M, E, P, S> {
     samples: u64,
     /// Whether the network got the latest inputs right before it learned from them.
     recent: VecDeque<bool>,
+    /// Labels and scores that it can learn from.
+    known: usize,
     /// Labels that came in since it last tried to freeze.
     since_attempt: usize,
     /// Those of them that are facts.
@@ -455,6 +494,11 @@ where
     fn hear(&mut self, reports: &[Report]) -> Result<Checkpoint, BoxError> {
         let mut labels: Vec<_> = reports.iter().filter_map(label_of).collect();
         (labels.iter()).try_for_each(|one| one.encode(&self.task.spec).map(|_| ()))?;
+        if self.shared.config.remember_decisions {
+            for report in reports.iter().filter(|one| one.verdict != Outcome::Unknown) {
+                self.shared.store.remember(&self.task.spec, report)?;
+            }
+        }
         self.judge.told += (labels.iter().filter(|one| one.source >= Source::Feedback)).count();
 
         let is_score = |report: &&Report| matches!(report.verdict, Outcome::Score(_));
@@ -521,6 +565,7 @@ impl<T: TeacherProvider, M: ModelTrainer, E: EvalRunner, P: LawProver, S: Artifa
         let shared = Arc::clone(&self.shared);
         let spec = self.task.spec;
         self.samples += (labels.len() + scores) as u64;
+        self.known = (self.known + labels.len() + scores).min(shared.config.label_capacity);
         self.since_attempt += labels.len();
         self.facts_since_attempt += labels.iter().filter(|one| one.source.is_fact()).count();
         self.scores_since_attempt += scores;
@@ -569,7 +614,9 @@ impl<T: TeacherProvider, M: ModelTrainer, E: EvalRunner, P: LawProver, S: Artifa
 
         let mut checkpoint = self.checkpoint();
         let since_attempt = self.since_attempt + self.scores_since_attempt;
-        if (shared.config.freeze_every).is_some_and(|every| since_attempt >= every.max(1)) {
+        let enough = (shared.config.freeze_every)
+            .map(|every| every.max(self.known * shared.config.freeze_after_growth / 100));
+        if enough.is_some_and(|enough| since_attempt >= enough.max(1)) {
             let outcome = self.try_to_freeze();
             // Also after an error, or every single step would run into it.
             (self.since_attempt, self.scores_since_attempt) = (0, 0);
@@ -957,6 +1004,66 @@ mod tests {
             };
             assert!(said.contains(verdict), "{said}");
         }
+    }
+
+    fn self_taught(
+        root: &std::path::Path,
+    ) -> OnlineTuningService<
+        crate::adapters::NoTeacher,
+        SimpleMlpTrainer,
+        LocalEvalRunner,
+        BoundProver,
+        FsArtifactStore,
+    > {
+        OnlineTuningService::new(
+            crate::adapters::NoTeacher,
+            SimpleMlpTrainer::default(),
+            LocalEvalRunner::default(),
+            BoundProver::default(),
+            FsArtifactStore::rooted_at(root),
+            OnlineTuningConfig::self_learning(),
+        )
+    }
+
+    #[test]
+    fn a_program_remembers_what_it_was_told() {
+        let dir = tempfile::tempdir().unwrap();
+        let told = |input: Vec<f32>| {
+            let right = Outcome::Right(flag(input[0] > 5.0 && input[1] == 0.0));
+            report(input, false, 1.0, right)
+        };
+        // Every run is stopped after 25 decisions, in the middle of whatever it was doing.
+        let mut frozen = Vec::new();
+        for inputs in live_inputs(200).chunks(25) {
+            let (before, mut learner) = self_taught(dir.path()).start(task()).unwrap();
+            assert_eq!(before.frozen, frozen.last().cloned());
+            for input in inputs {
+                let checkpoint = learner.hear(&[told(input.clone())]).unwrap();
+                frozen.extend(checkpoint.frozen);
+            }
+        }
+        assert!(frozen.len() > 5, "{}", frozen.len());
+        assert!(wrong(frozen.last().unwrap(), 5.0) < 0.03);
+        let store = FsArtifactStore::rooted_at(dir.path());
+        assert_eq!(store.recall(&SAMPLE_SPEC, 1_000).unwrap().len(), 200);
+
+        // Killed while it was writing the last line.
+        let logs = std::fs::read_dir(dir.path().join(".seams/decisions")).unwrap();
+        let log = logs.map(|file| file.unwrap().path());
+        let log = log
+            .into_iter()
+            .find(|path| path.extension().is_some())
+            .unwrap();
+        let text = std::fs::read_to_string(&log).unwrap();
+        std::fs::write(&log, &text[..text.len() - 4]).unwrap();
+        assert_eq!(store.recall(&SAMPLE_SPEC, 1_000).unwrap().len(), 199);
+        store.remember(&SAMPLE_SPEC, &told(vec![1.0, 0.0])).unwrap();
+        assert_eq!(store.recall(&SAMPLE_SPEC, 1_000).unwrap().len(), 200);
+
+        // Old ones are forgotten, and the file doesn't grow forever.
+        let newest = store.recall(&SAMPLE_SPEC, 50).unwrap();
+        assert_eq!((newest.len(), newest[49].input[0]), (50, 1.0));
+        assert_eq!(std::fs::read_to_string(&log).unwrap().lines().count(), 51);
     }
 
     #[test]

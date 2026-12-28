@@ -44,6 +44,25 @@ if is_urgent(ticket) {
 }
 ```
 
+## It learns by itself
+
+One line, and the function learns from what becomes of its decisions. It can start out knowing nothing, and it
+remembers after a restart:
+
+```rust
+compiler::learn_in("state")?;
+
+let decision = is_urgent::decide(ticket);
+if decision.answer {
+    page_someone(ticket);
+}
+// Later, when somebody knows.
+decision.should_have_been(true);
+```
+
+New weights only take over if they do better, pass every eval case and keep every law, proven again each time.
+[Three steps to a program that learns](https://kamilrybacki.github.io/nemalite/#self-learning)
+
 ## Like a worm, then like a nematic
 
 A worm with 302 neurons finds food with one small decision: go on or turn around. It has three things that a nematic
@@ -103,6 +122,9 @@ cargo run --release --example live_learning --features cli
 
 # Starts with a single neuron and grows while the program runs
 cargo run --release --example growing --features online-tuning
+
+# Starts out knowing nothing and learns from what it's told. Run it twice, it remembers
+cargo run --release --example self_learning --features online-tuning
 
 # Is told how its decisions went, and corrects a description that has become wrong
 cargo run --release --example feedback --features online-tuning

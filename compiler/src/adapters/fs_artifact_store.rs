@@ -3,8 +3,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
+#[cfg(feature = "online-tuning")]
+use nemalite::feedback::{FileLog, Listener, Report, log_header, log_row};
 use nemalite::{FunctionSpec, WeightArtifact};
 
+#[cfg(feature = "online-tuning")]
+use crate::domain::read_log;
 use crate::domain::{
     LabelSet, LockEntry, LockedError, Lockfile, Measured, PROGRESS_HEADER, Progress, seal,
 };
@@ -18,6 +22,9 @@ const LABEL_DIR: &str = ".seams/labels";
 const PROOF_DIR: &str = ".seams/proofs";
 /// Relative to the crate root. Not for the repository.
 const PROGRESS_DIR: &str = ".seams/live";
+/// Relative to the crate root. Not for the repository either.
+#[cfg(feature = "online-tuning")]
+const DECISION_DIR: &str = ".seams/decisions";
 const LOCKFILE: &str = "nemalite.lock";
 
 /// Serializes the read-modify-write of lockfiles within this process.
@@ -238,6 +245,46 @@ impl ArtifactStore for FsArtifactStore {
             }
         };
         LabelSet::from_csv(spec, &text).map_err(|source| StoreError::Labels { path, source })
+    }
+
+    #[cfg(feature = "online-tuning")]
+    fn remember(&self, spec: &FunctionSpec, report: &Report) -> Result<(), StoreError> {
+        let log = FileLog::in_folder(self.root(spec).join(DECISION_DIR));
+        log.hear(spec, report)
+            .map_err(|source| StoreError::Decisions {
+                path: log.path(spec),
+                source,
+            })
+    }
+
+    #[cfg(feature = "online-tuning")]
+    fn recall(&self, spec: &FunctionSpec, count: usize) -> Result<Vec<Report>, StoreError> {
+        let log = FileLog::in_folder(self.root(spec).join(DECISION_DIR));
+        let path = log.path(spec);
+        let decisions = |source| StoreError::Decisions {
+            path: path.clone(),
+            source,
+        };
+        let text = match fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(source) => return Err(io_error(&path, source)),
+        };
+        let mut reports = read_log(spec, &text).map_err(|error| decisions(error.into()))?;
+        let forgotten = reports.len().saturating_sub(count);
+        reports.drain(..forgotten);
+        // A program that died while it was writing leaves half a line, and the next one would be glued to
+        // it. Apart from that, a file is only written again once half of it is of no use anymore.
+        if forgotten > count || !text.ends_with('\n') {
+            let mut kept = log_header(spec);
+            for report in &reports {
+                kept.push('\n');
+                kept += &log_row(spec, report).map_err(decisions)?;
+            }
+            kept.push('\n');
+            write_atomically(&path, kept.as_bytes())?;
+        }
+        Ok(reports)
     }
 
     fn note_progress(

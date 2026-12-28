@@ -78,6 +78,8 @@ If the program finds out later whether an answer was right, or what it cost, let
 - If you label open decisions yourself, record them with `label --by judge`, never `--by person`. Go by the behavior and don't look at what the function said.
 - `learn` prints how often the function is right out there. Tell the user, also if it's worse than on the eval cases.
 
+If the program should learn where it runs, without anybody training it, use `compiler::learn_in(folder)` (`references/self-learning.md`). Say plainly what that means: weights that nobody has reviewed, and a folder with live inputs. State the laws first.
+
 ## When something changes later
 
 | Change | What to do |

@@ -39,6 +39,9 @@ jobs:
       - run: cargo run --locked --release --example shadow_tuning --features online-tuning
       - run: cargo run --locked --release --example production --features frozen
       - run: cargo run --locked --release --example goals --features online-tuning
+      # The second run goes on where the first one was.
+      - run: cargo run --locked --release --example self_learning --features online-tuning
+      - run: cargo run --locked --release --example self_learning --features online-tuning
       - run: cargo run --locked --release --example feedback --features online-tuning
       - run: cargo run --locked --release --example feedback_sources --features online-tuning
 

@@ -189,6 +189,83 @@ If you add cases to a suite later, nothing forces you to retrain. This unit test
 {{src/lib.rs#test}}
 ```
 
+<!-- page: self-learning | A program that learns | Start with a function that knows nothing, tell it how it went, and let it remember. In three steps -->
+
+# A program that learns
+
+You don't need labels, a teacher or a build with weights to begin with. A function can start out knowing nothing but its laws, and learn while it works.
+
+## 1. Declare what goes in and what comes out
+
+```rust
+{{../../../examples/self_learning.rs#program}}
+```
+
+`#[derive(Features)]` makes both types readable for a network. A number needs its range. An enum is one option out of several.
+
+## 2. Say where it may remember things
+
+```rust
+{{../../../examples/self_learning.rs#learn}}
+```
+
+That's all the setup there is. The program needs `nemalite` and `compiler`, both with the feature `online-tuning`. No `build.rs`, no other binary, no source code next to it.
+
+## 3. Decide, and say what would have been right
+
+```rust
+{{../../../examples/self_learning.rs#decide}}
+```
+
+If you only know what an answer has cost, or if somebody says it hours later, there's [a way for that](#feedback), too.
+
+## What becomes of it
+
+This is [`examples/self_learning.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/self_learning.rs), started twice. Nobody has written down what works. It only shows in what it's told:
+
+```text
+Run 1
+decisions  wrong in the last 200
+      200                   6.5%
+      400                   4.0%
+      600                   0.0%
+      800                   0.0%
+     1000                   0.5%
+
+Run 2
+decisions  wrong in the last 200
+      200                   0.0%
+```
+
+The network it ends up with has 700 bytes. A payment was never repeated in between, not even at the start: until there are weights with a proof, the law answers in place of the network.
+
+## What happens in the background
+
+1. Each decision that was told how it went is written to the folder, and becomes a label.
+2. After the first ten, and then whenever there are a tenth more, a new network is trained on another thread. Your program doesn't wait for it.
+3. The new network takes over if it passes every eval case, if every law is proven for it, and if it does better on the newest decisions, or as well after hearing of more.
+4. After a restart, everything goes on from the folder. If the program is killed, it only loses what it was told in the last moment and hadn't written yet.
+
+It remembers the last 20,000 decisions. `compiler::install_in` lets you change that and everything else, and add a [teacher](#teachers).
+
+## How light it is
+
+| | |
+|---|---|
+| Libraries it brings along | 9 |
+| Added to the size of the program | 0.8 MB |
+| All of the learning above, 1,000 decisions | about 1.5 seconds of one CPU core |
+| A clean build of the libraries, on two cores | 10.5 seconds |
+
+## Before you ship it
+
+- **Laws first.** Whoever tells it how a decision went can change what it does. Laws hold anyway, so state everything that must never happen.
+- **At first it guesses.** Until the first network has passed the eval cases, answers come from one that has just begun. If that's too risky, start with [labels](#cli) or keep your old code next to it.
+- **The folder contains live inputs.** Treat it like a log. For a [sealed](#sealed) function it's encrypted.
+- **One program per folder.** Two that write to the same one don't hear of each other.
+- **Another declaration starts anew.** What it knows belongs to the exact description, types, eval suites and laws. To take old decisions along, use `cargo nemalite learn`.
+- **Nobody can review it.** Weights that learn in production aren't in your repository. If that matters, let production only [keep a log](#feedback-in-production), and train where the source code is.
+
 <!-- page: cli | Command line | Set up `cargo nemalite`, label, freeze and check. All commands, exit codes and JSON output -->
 
 # Command line
@@ -968,11 +1045,13 @@ It asks the same model as [`ask`](#teachers), and it needs the feature `compiler
 - **It isn't told what the function said.** Otherwise it would tend to agree.
 - **It never overrules anybody.** What a person, your program or a metric has said about an input stays.
 
+How good your model is at this, you can find out with [`examples/judge_check.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/judge_check.rs). It asks about tickets whose right answers are known, and also what the model says once it has heard a wrong answer.
+
 A judge only knows the description, too. So its labels count like those of a teacher, until people's answers show that networks do better with it.
 
 ## While the program runs
 
-Where the program can train, it learns from every `decide` right away. `freeze_every` closes the loop:
+A [program that learns](#self-learning) needs one line. If you want a teacher as well, or weights next to your source code, set it up yourself:
 
 ```rust
 {{../../../examples/feedback.rs#install}}
@@ -1073,7 +1152,9 @@ The model only labels. Inputs are drawn locally, evenly across the ranges you de
 {{src/bin/llm.rs#llm}}
 ```
 
-Nothing like `temperature` is sent unless you add it, because some models reject it.
+Nothing like `temperature` is sent unless you add it, because some models reject it. `OPENAI_EXTRA_BODY` adds fields without code, such as `{"temperature": 0}`.
+
+If a server doesn't know JSON schemas, the teacher notices and asks for plain JSON.
 
 Rate limits, server errors and malformed replies are retried, and `Retry-After` is respected. A wrong key or an empty account is reported right away.
 
@@ -1147,7 +1228,7 @@ A number counts as correct if it's off by at most 2.5% of the range, which is 1.
 
 ## Pick one of several
 
-One flag per option, and the highest wins. Laws work here as well.
+One flag per option, and the likeliest wins. Laws work here as well.
 
 ```rust
 {{src/bin/route.rs#route}}
@@ -1680,6 +1761,18 @@ The function takes exactly one argument by value, returns something, has no body
 | `Feature::range(name, min, max)` | numbers with known limits | scaled to -1..1, clamped |
 | `Feature::real(name)` | numbers you scale yourself | the value as it is |
 
+`#[derive(Features)]` picks them for you:
+
+| Field or type | Becomes |
+|---|---|
+| `bool` | a flag |
+| any number with `#[range(0.0..=100.0)]` | a range. Values beyond it count as the end |
+| any number with `#[unscaled]` | a real |
+| an enum without data | one flag per option, named like it in lower case: `is("infrastructure")` |
+| a type with features of its own | those features, in place of the field |
+
+Enums also work as outputs, and so do structs with nothing but `bool`s or nothing but `f32`s. For anything else, implement `FeatureEncode` and `FeatureDecode` yourself.
+
 `bool`, `f32` and `[f32; N]` work as inputs without any code. `bool` and `f32` also work as outputs.
 
 ## Generated functions
@@ -1728,10 +1821,11 @@ The function takes exactly one argument by value, returns something, has no body
 | `.seams/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](#feedback) |
 | `.seams/*/<hash>.sealed` | the same two for a [sealed](#sealed) function, encrypted |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](#lean), if you save them |
+| `.seams/decisions/` | what a [learning program](#self-learning) was told, ignored by Git |
 | `nemalite.lock` | which weights each function uses, and what became of its goals |
 | `.seams/live/<hash>.csv` | scores for `watch`, ignored by Git |
 
-Commit all of them but the last. They live next to the `Cargo.toml` of the crate that declares the function.
+Commit all of them but those that Git ignores. They live next to the `Cargo.toml` of the crate that declares the function.
 
 <!-- page: limits | Limits | What Nemalite is not good at -->
 

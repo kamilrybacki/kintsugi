@@ -1,6 +1,6 @@
 //! Used by the code `#[nematic_fn]` generates. Not part of the public API.
 
-use crate::domain::{SpecHash, schema_fingerprint};
+use crate::domain::{Feature, SpecHash, schema_fingerprint};
 use crate::encoding::FeatureDecode;
 use crate::encoding::FeatureEncode;
 use crate::inference::Header;
@@ -85,4 +85,36 @@ const fn fitting<I: FeatureEncode, O: FeatureDecode>(header: Header, spec: SpecH
          tune and freeze the function again"
     );
     header
+}
+
+/// Number of features in all parts.
+pub const fn total(parts: &[&[Feature]]) -> usize {
+    let (mut total, mut part) = (0, 0);
+    while part < parts.len() {
+        total += parts[part].len();
+        part += 1;
+    }
+    total
+}
+
+/// The features of all parts in a row.
+pub const fn joined<const N: usize>(parts: &[&[Feature]]) -> [Feature; N] {
+    let mut joined = [Feature::flag(""); N];
+    let (mut at, mut part) = (0, 0);
+    while part < parts.len() {
+        let mut i = 0;
+        while i < parts[part].len() {
+            joined[at] = parts[part][i];
+            at += 1;
+            i += 1;
+        }
+        part += 1;
+    }
+    joined
+}
+
+/// Position of the largest number, the first one if there are several.
+pub fn likeliest(out: &[f32]) -> usize {
+    let better = |best, next| if out[next] > out[best] { next } else { best };
+    (1..out.len()).fold(0, better)
 }

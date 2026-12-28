@@ -23,6 +23,18 @@ The function takes exactly one argument by value, returns something, has no body
 | `Feature::range(name, min, max)` | numbers with known limits | scaled to -1..1, clamped |
 | `Feature::real(name)` | numbers you scale yourself | the value as it is |
 
+`#[derive(Features)]` picks them for you:
+
+| Field or type | Becomes |
+|---|---|
+| `bool` | a flag |
+| any number with `#[range(0.0..=100.0)]` | a range. Values beyond it count as the end |
+| any number with `#[unscaled]` | a real |
+| an enum without data | one flag per option, named like it in lower case: `is("infrastructure")` |
+| a type with features of its own | those features, in place of the field |
+
+Enums also work as outputs, and so do structs with nothing but `bool`s or nothing but `f32`s. For anything else, implement `FeatureEncode` and `FeatureDecode` yourself.
+
 `bool`, `f32` and `[f32; N]` work as inputs without any code. `bool` and `f32` also work as outputs.
 
 ## Generated functions
@@ -71,7 +83,8 @@ The function takes exactly one argument by value, returns something, has no body
 | `.seams/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](feedback.md) |
 | `.seams/*/<hash>.sealed` | the same two for a [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) function, encrypted |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](https://kamilrybacki.github.io/nemalite/md/lean.md), if you save them |
+| `.seams/decisions/` | what a [learning program](self-learning.md) was told, ignored by Git |
 | `nemalite.lock` | which weights each function uses, and what became of its goals |
 | `.seams/live/<hash>.csv` | scores for `watch`, ignored by Git |
 
-Commit all of them but the last. They live next to the `Cargo.toml` of the crate that declares the function.
+Commit all of them but those that Git ignores. They live next to the `Cargo.toml` of the crate that declares the function.
