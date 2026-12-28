@@ -59,7 +59,7 @@ The compiler checks frozen weights. Your build fails if:
 - the weights belong to an older version of the declaration
 - an input or output feature was renamed, reordered or rescaled
 
-The declaration is hashed: name, types, description, names of the eval suites and laws, and network size. Change any of them and you need new weights. You can move the function to another module without retraining.
+The declaration is hashed: name, types, description, names of the eval suites, laws and goals, and network size. Change any of them and you need new weights. You can move the function to another module without retraining.
 
 ## The network
 

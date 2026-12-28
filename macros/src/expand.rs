@@ -32,15 +32,20 @@ fn spec_hash(args: &Args, declaration: &Declaration) -> u64 {
         Hidden::Neurons(neurons) => neurons.to_string(),
         Hidden::Auto => "auto".into(),
     };
-    hash(&[
-        &declaration.name.unraw().to_string(),
-        &source_text(&declaration.input),
-        &source_text(&declaration.output),
-        &args.behavior,
-        &list(&args.eval_suite),
-        &list(&args.always),
-        &hidden,
-    ])
+    let mut parts = vec![
+        declaration.name.unraw().to_string(),
+        source_text(&declaration.input),
+        source_text(&declaration.output),
+        args.behavior.clone(),
+        list(&args.eval_suite),
+        list(&args.always),
+        hidden,
+    ];
+    // Without goals the hash is what it was before there were any, and so are everybody's weights.
+    if !args.goals.is_empty() {
+        parts.push(list(&args.goals));
+    }
+    hash(&parts.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
 /// Token text without whitespace, whose placement is up to the compiler version.
@@ -68,6 +73,7 @@ fn generate(
         behavior,
         eval_suite,
         always,
+        goals,
         hidden,
         sealed,
     } = args;
@@ -82,6 +88,12 @@ fn generate(
     let suite_type = quote!(&'static [::nemalite::domain::EvalSuiteFn<#input, #output>]);
 
     let law_type = quote!(&'static [::nemalite::domain::LawFn<#output>]);
+    let goal_type = quote!(&'static [(&'static str, ::nemalite::domain::GoalFn<#output>)]);
+    let goal_names = goals.iter().map(|path| {
+        let last = path.segments.last().expect("a path has a last segment");
+        last.ident.unraw().to_string()
+    });
+    let goals = quote!(&[#((#goal_names, #goals)),*]);
 
     let embedded = quote!(::core::include_bytes!(::core::concat!(
         ::core::env!("CARGO_MANIFEST_DIR"),
@@ -172,9 +184,10 @@ fn generate(
             )
         }
 
-        // Keeps eval suites and laws type-checked in builds that have no other use for them.
+        // Keeps eval suites, laws and goals type-checked in builds that have no other use for them.
         const _: #suite_type = &[#(#eval_suite),*];
         const _: #law_type = &[#(#always),*];
+        const _: #goal_type = #goals;
 
         ::nemalite::__if_online_tuning! {
             {
@@ -197,6 +210,7 @@ fn generate(
                     .validated(),
                     &[#(#eval_suite),*],
                     &[#(#always),*],
+                    #goals,
                     #baked,
                 );
 
@@ -258,6 +272,7 @@ mod tests {
             hash_of(ARGS, "fn f(x: Vec<A>) -> f32;"),
             hash_of(&ARGS.replace("\"b\"", "\"c\""), DECLARATION),
             hash_of(&format!("{ARGS}, always = [l]"), DECLARATION),
+            hash_of(&format!("{ARGS}, goals = [l]"), DECLARATION),
             hash_of(&ARGS.replace("[t]", "[t, u]"), DECLARATION),
             hash_of(&format!("{ARGS}, hidden = 8"), DECLARATION),
             hash_of(&format!("{ARGS}, hidden = auto"), DECLARATION),

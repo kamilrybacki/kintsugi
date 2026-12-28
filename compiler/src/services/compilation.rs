@@ -1,6 +1,6 @@
 use nemalite::WeightArtifact;
 
-use super::building::{BuildConfig, BuildError, Builder, Shortcomings};
+use super::building::{BuildConfig, BuildError, Builder, Built, Shortcomings};
 use crate::domain::{LabelSet, SampleError, Task};
 use crate::ports::{
     ArtifactStore, EvalRunner, LawProver, ModelTrainer, Provenance, StoreError, TeacherError,
@@ -104,14 +104,15 @@ where
 
         let mut round = 1;
         loop {
-            let shortcomings = match builder.build(task, &labels) {
-                Ok(weights) => {
+            let shortcomings = match builder.build_watched(task, &labels, &mut |_| {}) {
+                Ok(Built { weights, goals, .. }) => {
                     let provenance = Provenance {
                         labels: labels.len(),
                         eval_cases: task.suite.cases().len(),
                         laws: task.laws().len(),
                     };
                     self.store.save(spec, &weights, provenance)?;
+                    self.store.note_goals(spec, &goals)?;
                     return Ok(CompilationOutcome {
                         weights,
                         labels: labels.len(),

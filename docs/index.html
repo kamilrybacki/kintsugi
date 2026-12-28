@@ -286,7 +286,7 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
-<nav class="side" aria-label="Documentation"><a href="#worm">Start with a worm</a><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#growing">Growing networks</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#sealed">Sealed weights</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#large-models">Next to a large model</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#notebook">A notebook</a><a href="#balance">A slow algorithm</a><a href="#receipts">Reading receipts</a><a href="#science">Atoms and concrete</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
+<nav class="side" aria-label="Documentation"><a href="#worm">Start with a worm</a><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#growing">Growing networks</a><a href="#laws">Laws</a><a href="#goals">Goals</a><a href="#lean">Lean proofs</a><a href="#sealed">Sealed weights</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#large-models">Next to a large model</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#notebook">A notebook</a><a href="#balance">A slow algorithm</a><a href="#receipts">Reading receipts</a><a href="#science">Atoms and concrete</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
 <div>
 <article id="page-worm" data-page="worm" hidden>
 <h1>Start with a worm</h1>
@@ -846,7 +846,7 @@ cargo nemalite freeze needs_attention</code></pre></div>
 <li>the weights belong to an older version of the declaration</li>
 <li>an input or output feature was renamed, reordered or rescaled</li>
 </ul>
-<p>The declaration is hashed: name, types, description, names of the eval suites and laws, and network size. Change any of them and you need new weights. You can move the function to another module without retraining.</p>
+<p>The declaration is hashed: name, types, description, names of the eval suites, laws and goals, and network size. Change any of them and you need new weights. You can move the function to another module without retraining.</p>
 <h2 id="how-it-works-the-network">The network</h2>
 <p>It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. You can also let the network <a href="#growing">find its own size</a>, and then it may have up to three hidden layers. The forward pass is plain Rust without <code>unsafe</code>, and it doesn't allocate in a frozen build.</p>
 <div class="turn"><a href="#cli">Back: Command line</a><a href="#growing">Next: Growing networks</a></div>
@@ -1030,7 +1030,185 @@ winter                                  summer
 <li>A <code>Feature::real</code> has no declared range, so a law has to give both <code>at_least</code> and <code>at_most</code> for it.</li>
 <li>Proofs get harder with every feature. If one can't be finished, <code>freeze()</code> tells you which law it was.</li>
 </ul>
-<div class="turn"><a href="#growing">Back: Growing networks</a><a href="#lean">Next: Lean proofs</a></div>
+<div class="turn"><a href="#growing">Back: Growing networks</a><a href="#goals">Next: Goals</a></div>
+</article>
+<article id="page-goals" data-page="goals" hidden>
+<h1>Goals</h1>
+<p>Without anything else, a network makes as few mistakes as it can, and all mistakes are equal. Often they aren't. Overlooking an outage is worse than a false alarm, and an outage with 9,000 users is worse than one with 20.</p>
+<p>A goal is a metric and what should become of it. You list goals next to the laws:</p>
+<div class="code"><button type="button">Copy</button><pre><code>#[nematic_fn(
+    behavior = <span class="s">"</span><span class="s">Is this ticket an urgent outage?</span><span class="s">"</span>,
+    eval_suite = [clear_cases],
+    always = [never_for_billing],
+    goals = [few_overlooked, little_trouble]
+)]
+<span class="k">fn</span> is_urgent(ticket: Ticket) -&gt; bool;
+
+<span class="c">/// Of all people hit by an urgent outage, we overlook at most one in a hundred.
+</span><span class="k">fn</span> few_overlooked() -&gt; Goal&lt;bool&gt; {
+    misses().weighted_by(<span class="s">"</span><span class="s">affected_users</span><span class="s">"</span>).at_most(0.01)
+}
+
+<span class="c">/// Apart from that, we wake up as few people for nothing as possible.
+</span><span class="k">fn</span> little_trouble() -&gt; Goal&lt;bool&gt; {
+    mean(minutes_lost).minimize()
+}
+
+<span class="k">fn</span> minutes_lost(ticket: FeatureRow&lt;'_&gt;, urgent: bool, answer: bool) -&gt; f32 {
+    <span class="k">match</span> (urgent, answer) {
+        <span class="c">// It takes longer to find out if the ticket says that there is an outage.
+</span>        (<span class="k">false</span>, <span class="k">true</span>) <span class="k">if</span> ticket.flag(<span class="s">"</span><span class="s">mentions_outage</span><span class="s">"</span>) =&gt; 30.0,
+        (<span class="k">false</span>, <span class="k">true</span>) =&gt; 10.0,
+        _ =&gt; 0.0,
+    }
+}</code></pre></div>
+<p><code>freeze</code> looks for a network that keeps all limits. Within them, it makes the sum of everything that you minimize as small as it can. If it can't keep a limit, it refuses and says by how much it missed.</p>
+<h2 id="goals-metrics">Metrics</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Metric</th>
+<th>What it measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>misses()</code></td>
+<td data-l="What it measures">of the inputs that deserve a yes, the share that gets a no</td>
+</tr>
+<tr>
+<td><code>false_alarms()</code></td>
+<td data-l="What it measures">of the inputs that deserve a no, the share that gets a yes</td>
+</tr>
+<tr>
+<td><code>mistakes()</code></td>
+<td data-l="What it measures">the share of wrong answers, for every kind of flag or option</td>
+</tr>
+<tr>
+<td><code>error()</code></td>
+<td data-l="What it measures">how far a number is off, on average</td>
+</tr>
+<tr>
+<td><code>share(f)</code></td>
+<td data-l="What it measures">the share of answers for which your function says yes</td>
+</tr>
+<tr>
+<td><code>mean(f)</code></td>
+<td data-l="What it measures">the mean of what your function returns for each answer</td>
+</tr>
+<tr>
+<td><code>bytes()</code></td>
+<td data-l="What it measures">the size of the weights, for networks with <a href="#growing"><code>hidden = auto</code></a></td>
+</tr>
+</tbody>
+</table>
+<p>Your functions get the input, the right answer and the given one. They read the input by the names of its features, as in <code>ticket.flag("mentions_outage")</code>.</p>
+<p>You can narrow a metric down and combine it with others:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Write</th>
+<th>And</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.weighted_by("affected_users")</code></td>
+<td data-l="And">each input counts as much as this feature says</td>
+</tr>
+<tr>
+<td><code>.when(at_least("affected_users", 1000.0))</code></td>
+<td data-l="And">only these inputs count, with the conditions of a <a href="#laws">law</a></td>
+</tr>
+<tr>
+<td><code>share(f).among(g)</code></td>
+<td data-l="And">only answers for which <code>g</code> says yes count</td>
+</tr>
+<tr>
+<td><code>misses() * 10.0 + false_alarms()</code></td>
+<td data-l="And">a miss is ten times as bad</td>
+</tr>
+</tbody>
+</table>
+<p>This is the share of alarms that are for nothing:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">fn</span> few_for_nothing() -&gt; Goal&lt;bool&gt; {
+    share(|_, urgent: bool, _| !urgent)
+        .among(|_, _, answer: bool| answer)
+        .at_most(0.1)
+}</code></pre></div>
+<p>A metric becomes a goal with <code>at_most(0.01)</code>, <code>at_least(0.95)</code>, <code>minimize()</code> or <code>maximize()</code>.</p>
+<h2 id="goals-what-a-goal-changes">What a goal changes</h2>
+<p><a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/goals.rs"><code>examples/goals.rs</code></a> trains the same function with different goals. The labels come from operators who agree on clear tickets, but not on those close to the line. These are the results on 100,000 tickets that nobody had seen:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Goals</th>
+<th>Affected users missed</th>
+<th>Tickets missed</th>
+<th>False alarms</th>
+<th>Minutes lost per ticket</th>
+<th>Wrong answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td data-l="Affected users missed">2.74%</td>
+<td data-l="Tickets missed">3.45%</td>
+<td data-l="False alarms">2.11%</td>
+<td data-l="Minutes lost per ticket">0.21</td>
+<td data-l="Wrong answers">2.61%</td>
+</tr>
+<tr>
+<td>at most 1% of tickets missed</td>
+<td data-l="Affected users missed">0.79%</td>
+<td data-l="Tickets missed">1.11%</td>
+<td data-l="False alarms">4.44%</td>
+<td data-l="Minutes lost per ticket">0.46</td>
+<td data-l="Wrong answers">3.19%</td>
+</tr>
+<tr>
+<td>a miss is ten times as bad</td>
+<td data-l="Affected users missed">0.49%</td>
+<td data-l="Tickets missed">0.69%</td>
+<td data-l="False alarms">5.27%</td>
+<td data-l="Minutes lost per ticket">0.55</td>
+<td data-l="Wrong answers">3.55%</td>
+</tr>
+<tr>
+<td>the two of <code>is_urgent</code> above</td>
+<td data-l="Affected users missed">0.47%</td>
+<td data-l="Tickets missed">1.72%</td>
+<td data-l="False alarms">4.95%</td>
+<td data-l="Minutes lost per ticket">0.39</td>
+<td data-l="Wrong answers">3.73%</td>
+</tr>
+</tbody>
+</table>
+<p>Nothing is free. Fewer misses mean more false alarms. The last network overlooks more tickets than the one before, but they're the small ones, and it wastes less time.</p>
+<p><code>freeze</code> tells you what you pay, and <code>nemalite.lock</code> keeps the results. So a diff shows what new labels did to them:</p>
+<div class="code"><button type="button">Copy</button><pre><code>  few_overlooked: 0.77%, at most 1%
+  little_trouble: 0.3433
+  wrong answers to labels it hasn't seen: 3.0%, without the goals 2.6%</code></pre></div>
+<h2 id="goals-how-it-works">How it works</h2>
+<ol>
+<li>Five networks learn from four fifths of the labels each, and are graded on the rest. So every label is graded by a network that hasn't seen it. All metrics are measured there.</li>
+<li>For each label Nemalite works out what a wrong yes and a wrong no would do to each goal. That is what is at stake.</li>
+<li>The networks learn again and lean away from the more expensive mistake. A limit that isn't kept gets more expensive, until it is.</li>
+<li>After four rounds, the stakes that worked best are used to train the network that ships, on all labels.</li>
+</ol>
+<p>With <code>hidden = auto</code>, the stakes also decide which networks survive. If a network of a fixed size meets all goals anyway, it comes out exactly as it would without them.</p>
+<p>The same labels still give the same bytes. It takes longer, though: 2.8 seconds in place of 0.1 for 3,000 labels.</p>
+<h2 id="goals-what-to-watch-out-for">What to watch out for</h2>
+<ul>
+<li><strong>A limit is about your labels.</strong> In the table above, the limit of 1% was kept with 0.98% on the labels, and it became 1.11% on new tickets. If a limit really matters, ask for a little more than you need.</li>
+<li><strong>Few labels can't prove much.</strong> If none of 40 outages is missed, the real share can still be 7%. Look at the counts that <code>freeze</code> prints, as in <code>1 of 120</code>, and label more of what the limit is about.</li>
+<li><strong>Labels that contradict each other cost a lot.</strong> If 3% of your outages are labelled at random, no network can miss fewer than that, except by saying yes to almost everything. <code>freeze</code> would do it. That's why it prints the wrong answers with and without the goals, and why eval cases should have both answers.</li>
+<li><strong>What must never happen is a <a href="#laws">law</a>.</strong> A goal is about most inputs, a law about all of them. Laws and eval cases always come first.</li>
+<li><strong>Numbers don't lean.</strong> For a function that returns a number, goals decide how much each label counts and whether the result is good enough. They don't make it guess higher or lower.</li>
+<li><strong>Keep your functions simple.</strong> If they use <code>ln</code>, <code>exp</code> or the like, round the result, or <a href="#how-it-works-same-labels-same-bytes">other machines may get other weights</a>.</li>
+</ul>
+<div class="turn"><a href="#laws">Back: Laws</a><a href="#lean">Next: Lean proofs</a></div>
 </article>
 <article id="page-lean" data-page="lean" hidden>
 <h1>Lean proofs</h1>
@@ -1078,7 +1256,7 @@ winter                                  summer
 <li><strong>The copy.</strong> Nemalite writes the weights into the file. It copies them exactly, but you have to take its word for it.</li>
 <li><strong>NaN.</strong> It isn't a number, so the theorem says nothing about it.</li>
 </ul>
-<div class="turn"><a href="#laws">Back: Laws</a><a href="#sealed">Next: Sealed weights</a></div>
+<div class="turn"><a href="#goals">Back: Goals</a><a href="#sealed">Next: Sealed weights</a></div>
 </article>
 <article id="page-sealed" data-page="sealed" hidden>
 <h1>Sealed weights</h1>
@@ -1144,7 +1322,7 @@ cargo nemalite freeze</code></pre></div>
 <h2 id="sealed-what-it-can-t-protect">What it can't protect</h2>
 <ul>
 <li><strong>The source code.</strong> Description, eval cases and laws are in there. Somebody who can read them can teach a similar network. So can somebody who has your labels, even if it won't be byte for byte the same.</li>
-<li><strong>A few facts.</strong> The number of labels, neurons and laws stays readable in <code>nemalite.lock</code>.</li>
+<li><strong>A few facts.</strong> The number of labels, neurons and laws stays readable in <code>nemalite.lock</code>, and so do the results for your <a href="#goals">goals</a>.</li>
 <li><strong>A program on somebody else's computer.</strong> To work, it needs the key and the weights in memory. Whoever owns the computer can get them out. Sealing makes that harder, but not impossible.</li>
 <li><strong>What the function does.</strong> On your own server nobody sees the weights, but people see the answers, and those are enough to copy a small network.</li>
 </ul>
@@ -2366,6 +2544,11 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <td data-l="Example"><code>[never_for_billing]</code></td>
 </tr>
 <tr>
+<td><code>goals</code></td>
+<td data-l="Required">no</td>
+<td data-l="Example"><code>[few_overlooked, little_trouble]</code>, see <a href="#goals">goals</a></td>
+</tr>
+<tr>
 <td><code>hidden</code></td>
 <td data-l="Required">no, default 16</td>
 <td data-l="Example"><code>32</code>, or <code>auto</code> to let the network <a href="#growing">find its size</a></td>
@@ -2448,7 +2631,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 </tr>
 <tr>
 <td><code>NotReady</code></td>
-<td data-l="When">eval cases fail or a law can't be proven</td>
+<td data-l="When">eval cases fail, a law can't be proven or a <a href="#goals">goal</a> isn't reached</td>
 </tr>
 <tr>
 <td><code>Failed</code></td>
@@ -2543,7 +2726,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 </tr>
 <tr>
 <td><code>nemalite.lock</code></td>
-<td data-l="Contents">which weights each function uses</td>
+<td data-l="Contents">which weights each function uses, and what became of its goals</td>
 </tr>
 <tr>
 <td><code>.seams/live/&lt;hash&gt;.csv</code></td>

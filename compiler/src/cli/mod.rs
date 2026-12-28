@@ -204,8 +204,10 @@ fn task(declared: &TuningTask) -> Result<Task, Failure> {
         spec,
         eval_suite,
         laws,
+        goals,
     } = declared.clone();
     Task::new(spec, eval_suite, laws)
+        .and_then(|task| task.with_goals(goals))
         .map_err(|error| Failure::Other(format!("`{}`: {error}", spec.path()).into()))
 }
 

@@ -8,5 +8,5 @@ mod mlp;
 #[cfg(feature = "sealed")]
 pub(crate) use format::SEALED_MAGIC;
 pub use format::{FormatError, HEADER_LEN, Header};
-pub use math::{exp, ln_1p, sigmoid};
+pub use math::{exp, ln, ln_1p, sigmoid};
 pub use mlp::{Mlp, dot};

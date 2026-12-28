@@ -18,6 +18,7 @@
 - [How it works](https://kamilrybacki.github.io/nemalite/md/how-it-works.md): The two builds, how training and freezing work, and why weights are reproducible
 - [Growing networks](https://kamilrybacki.github.io/nemalite/md/growing.md): A network that finds its own size the way evolution would, before it ships or while it runs
 - [Laws](https://kamilrybacki.github.io/nemalite/md/laws.md): State what must hold for every input, and what laws can and cannot express
+- [Goals](https://kamilrybacki.github.io/nemalite/md/goals.md): Say what a network should be good at: metrics, limits for them, and what to make as small as possible
 - [Lean proofs](https://kamilrybacki.github.io/nemalite/md/lean.md): Have the laws proven a second time by Lean, and what that covers
 - [Sealed weights](https://kamilrybacki.github.io/nemalite/md/sealed.md): Encrypt weights and labels with a key of your own, and what that can't protect
 - [Shadow mode](https://kamilrybacki.github.io/nemalite/md/shadow-mode.md): Learn from live traffic while the program runs

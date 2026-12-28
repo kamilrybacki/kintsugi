@@ -6,7 +6,8 @@ use nemalite::tuning::{BoxError, Checkpoint, FreezeError, Learner, TuningBackend
 use nemalite::{SpecHash, WeightArtifact};
 use pollster::block_on;
 
-use super::building::{BuildConfig, BuildError, Builder};
+use super::balancing::standing;
+use super::building::{BuildConfig, BuildError, Builder, Built};
 use super::live_growth::LiveGrowth;
 use crate::domain::{
     EvalSuite, History, LabelSet, Progress, RawSample, ReplayBuffer, Rng, Task, TrainingSession,
@@ -111,30 +112,26 @@ impl<T, M, E, P, S> Shared<T, M, E, P, S> {
 }
 
 impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T, M, E, P, S> {
-    fn build(&self, task: &Task, labels: &LabelSet) -> Result<WeightArtifact, FreezeError> {
+    fn build(&self, task: &Task, labels: &LabelSet) -> Result<Built, FreezeError> {
         let builder = Builder {
             trainer: &self.trainer,
             evaluator: &self.evaluator,
             prover: &self.prover,
             config: self.config.build,
         };
-        builder.build(task, labels).map_err(|error| match error {
+        (builder.build_watched(task, labels, &mut |_| {})).map_err(|error| match error {
             BuildError::NotReady(shortcomings) => FreezeError::NotReady {
                 failed_cases: shortcomings.report.failures.len(),
                 cases: shortcomings.report.cases,
                 unproven_laws: shortcomings.unproven_laws,
+                unmet_goals: shortcomings.unmet_goals,
             },
             other => FreezeError::Failed(other.into()),
         })
     }
 
     /// Stores weights that were built from exactly these labels.
-    fn keep(
-        &self,
-        task: &Task,
-        weights: &WeightArtifact,
-        labels: &LabelSet,
-    ) -> Result<(), BoxError> {
+    fn keep(&self, task: &Task, built: &Built, labels: &LabelSet) -> Result<(), BoxError> {
         if self.config.record_labels {
             self.store.save_labels(&task.spec, labels)?;
         }
@@ -143,7 +140,8 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T
             eval_cases: task.suite.cases().len(),
             laws: task.laws().len(),
         };
-        self.store.save(&task.spec, weights, provenance)?;
+        self.store.save(&task.spec, &built.weights, provenance)?;
+        self.store.note_goals(&task.spec, &built.goals)?;
         Ok(())
     }
 
@@ -190,7 +188,7 @@ where
 {
     /// Continues from frozen weights and recorded labels, if there are any.
     fn start(&self, task: TuningTask) -> Result<(Checkpoint, Box<dyn Learner>), BoxError> {
-        let task = Task::new(task.spec, task.eval_suite, task.laws)?;
+        let task = Task::new(task.spec, task.eval_suite, task.laws)?.with_goals(task.goals)?;
         let Shared {
             trainer,
             store,
@@ -242,14 +240,15 @@ where
 
     fn freeze(&self, task: &TuningTask) -> Result<WeightArtifact, FreezeError> {
         let task = Task::new(task.spec, task.eval_suite.clone(), task.laws.clone())
+            .and_then(|new| new.with_goals(task.goals.clone()))
             .map_err(|error| FreezeError::Failed(error.into()))?;
         let labels = (self.shared.history().get(&task.spec.hash)).map(History::labels);
         let labels = labels.filter(|labels| !labels.is_empty());
         let labels = labels.ok_or(FreezeError::NotStarted)?;
-        let weights = self.shared.build(&task, &labels)?;
-        let kept = self.shared.keep(&task, &weights, &labels);
+        let built = self.shared.build(&task, &labels)?;
+        let kept = self.shared.keep(&task, &built, &labels);
         kept.map_err(FreezeError::Failed)?;
-        Ok(weights)
+        Ok(built.weights)
     }
 }
 
@@ -320,23 +319,31 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
             let event = "not frozen: too few new inputs to compare weights on";
             return Ok((None, event.into()));
         }
-        let weights = match shared.build(task, &labels) {
-            Ok(weights) => weights,
+        let built = match shared.build(task, &labels) {
+            Ok(built) => built,
             Err(refused @ FreezeError::NotReady { .. }) => {
                 let event = refused.to_string().replacen("not ready", "not frozen", 1);
                 return Ok((None, event));
             }
             Err(error) => return Err(error.into()),
         };
-        let new = shared.agreement(task, &weights, &newest)?;
+        let new = shared.agreement(task, &built.weights, &newest)?;
+        let mut is_better = true;
         let old = match shared.sound_weights(task)? {
-            Some(old) => Some(shared.agreement(task, &old, &newest)?),
+            Some(old) => {
+                let agreement = shared.agreement(task, &old, &newest)?;
+                // Goals come first. Without any, both stand the same.
+                let [ours, theirs] =
+                    [&built.weights, &old].map(|weights| standing(task, weights, &newest));
+                is_better = ours < theirs || (ours == theirs && new > agreement);
+                Some(agreement)
+            }
             None => None,
         };
         let count = newest.len();
         let new_score = format!("{:.1}%", new * 100.0);
         if let Some(old) = old
-            && new <= old
+            && !is_better
         {
             let event = format!(
                 "kept the frozen weights: {:.1}% right on the newest {count}, new ones {new_score}",
@@ -344,10 +351,10 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
             );
             return Ok((None, event));
         }
-        shared.keep(task, &weights, &labels)?;
+        shared.keep(task, &built, &labels)?;
         let before = old.map_or_else(String::new, |old| format!(", before {:.1}%", old * 100.0));
         let event = format!("froze new weights: {new_score} right on the newest {count}{before}");
-        Ok((Some(weights), event))
+        Ok((Some(built.weights), event))
     }
 }
 
@@ -475,6 +482,7 @@ mod tests {
                 case(1.0, 1.0, 0.0),
             ],
             laws: vec![Law::when(is("idle")).returns(false).into()],
+            goals: vec![],
         }
     }
 
@@ -690,6 +698,7 @@ mod tests {
                 expected: vec![0.0],
             }],
             laws: vec![],
+            goals: vec![],
         }
     }
 

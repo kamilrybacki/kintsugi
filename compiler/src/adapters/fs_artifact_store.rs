@@ -5,7 +5,9 @@ use std::sync::{Mutex, PoisonError};
 
 use nemalite::{FunctionSpec, WeightArtifact};
 
-use crate::domain::{LabelSet, LockEntry, LockedError, Lockfile, PROGRESS_HEADER, Progress, seal};
+use crate::domain::{
+    LabelSet, LockEntry, LockedError, Lockfile, Measured, PROGRESS_HEADER, Progress, seal,
+};
 use crate::ports::{ArtifactStore, Provenance, StoreError};
 
 /// Relative to the crate root. `#[nematic_fn]` looks for weights in the same place.
@@ -65,6 +67,16 @@ impl FsArtifactStore {
             Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
             Err(source) => Err(io_error(&path, source)),
         }
+    }
+
+    /// What `nemalite.lock` says about the goals of this function, if its weights are the ones for this
+    /// spec.
+    pub fn load_goals(&self, spec: &FunctionSpec) -> Result<Vec<String>, StoreError> {
+        let lockfile = read_lockfile(&self.root(spec).join(LOCKFILE))?;
+        let (path, hash) = (spec.path(), spec.hash.to_string());
+        let entry = (lockfile.functions().iter())
+            .find(|entry| entry.function == path && entry.spec_hash == hash);
+        Ok(entry.map(|entry| entry.goals.clone()).unwrap_or_default())
     }
 
     /// Files of a sealed function that anybody can read. The next [`save`](ArtifactStore::save) takes
@@ -131,17 +143,14 @@ impl ArtifactStore for FsArtifactStore {
             labels: provenance.labels,
             eval_cases: provenance.eval_cases,
             laws: provenance.laws,
+            goals: Vec::new(),
         };
 
         let _guard = LOCKFILE_ACCESS
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         let lock_path = root.join(LOCKFILE);
-        let mut lockfile = match fs::read_to_string(&lock_path) {
-            Ok(text) => Lockfile::parse(&text)?,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Lockfile::default(),
-            Err(source) => return Err(io_error(&lock_path, source)),
-        };
+        let mut lockfile = read_lockfile(&lock_path)?;
         lockfile.upsert(entry);
 
         // Weights first: a lockfile must never point to a file that does not exist.
@@ -152,6 +161,22 @@ impl ArtifactStore for FsArtifactStore {
             remove(&self.proof_path(spec))?;
         }
         Ok(())
+    }
+
+    fn note_goals(&self, spec: &FunctionSpec, goals: &[Measured]) -> Result<(), StoreError> {
+        if goals.is_empty() {
+            return Ok(());
+        }
+        let _guard = LOCKFILE_ACCESS
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let lock_path = self.root(spec).join(LOCKFILE);
+        let mut lockfile = read_lockfile(&lock_path)?;
+        lockfile.note_goals(
+            &spec.path(),
+            goals.iter().map(Measured::to_string).collect(),
+        );
+        write_atomically(&lock_path, lockfile.render().as_bytes())
     }
 
     fn load(&self, spec: &FunctionSpec) -> Result<Option<WeightArtifact>, StoreError> {
@@ -229,6 +254,14 @@ impl ArtifactStore for FsArtifactStore {
             return write_atomically(&path, format!("{PROGRESS_HEADER}\n{line}\n").as_bytes());
         }
         append(&path, &line).map_err(|source| io_error(&path, source))
+    }
+}
+
+fn read_lockfile(path: &Path) -> Result<Lockfile, StoreError> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(Lockfile::parse(&text)?),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Lockfile::default()),
+        Err(source) => Err(io_error(path, source)),
     }
 }
 

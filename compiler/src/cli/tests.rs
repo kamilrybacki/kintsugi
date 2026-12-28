@@ -28,6 +28,7 @@ impl Lab {
                 spec: SPEC,
                 eval_suite: vec![case(9.0, 0.0, 1.0), case(5.0, 0.0, 0.0)],
                 laws: vec![Law::when(is("idle")).returns(false).into()],
+                goals: vec![],
             },
         }
     }
@@ -332,6 +333,46 @@ fn a_table_that_was_edited_replaces_the_labels() {
     assert_eq!(first, "1 label added, 1 changed, 1 removed, 3 in total");
     let table = lab.run("labels overloaded", "").out;
     assert_eq!(table, "load,idle,=result\n1,0,0\n7,0,1\n9,0,1\n");
+}
+
+#[test]
+fn goals_are_reported_and_noted() {
+    use nemalite::goal::{false_alarms, misses};
+
+    let mut lab = Lab::new();
+    lab.task.goals = vec![
+        misses().at_most(0.2).named("few_misses"),
+        false_alarms().minimize().named("few_alarms"),
+    ];
+    lab.label(200);
+    let printed = lab.run("freeze", "");
+    assert_eq!(printed.code, 0, "{}", printed.out);
+    for text in [
+        "few_misses: ",
+        ", at most 20%",
+        "few_alarms: ",
+        "without the goals ",
+    ] {
+        assert!(printed.out.contains(text), "{text}: {}", printed.out);
+    }
+    let lockfile = std::fs::read_to_string(lab.folder.path().join("nemalite.lock")).unwrap();
+    assert!(lockfile.contains("few_alarms: "), "{lockfile}");
+    let (code, json) = lab.json("status");
+    assert_eq!(
+        (
+            code,
+            json["functions"][0]["goals"].as_array().unwrap().len()
+        ),
+        (0, 2)
+    );
+    assert_eq!(lab.run("check", "").code, 0);
+
+    // Half of the machines would have to be overloaded for that.
+    lab.task.goals = vec![misses().at_least(0.9).named("strange")];
+    let (code, json) = lab.json("freeze");
+    let problem = json["functions"][0]["problems"][0].as_str().unwrap();
+    assert!(problem.starts_with("goal strange: "), "{problem}");
+    assert_eq!(code, 1);
 }
 
 #[cfg(not(feature = "sealed"))]

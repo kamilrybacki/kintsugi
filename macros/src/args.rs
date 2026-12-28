@@ -23,6 +23,7 @@ pub(crate) struct Args {
     pub(crate) behavior: String,
     pub(crate) eval_suite: Vec<Path>,
     pub(crate) always: Vec<Path>,
+    pub(crate) goals: Vec<Path>,
     pub(crate) hidden: Hidden,
     /// Whether its files are encrypted.
     pub(crate) sealed: bool,
@@ -31,7 +32,7 @@ pub(crate) struct Args {
 impl Parse for Args {
     fn parse(input: ParseStream<'_>) -> Result<Self> {
         let (mut behavior, mut eval_suite, mut always, mut hidden) = (None, None, None, None);
-        let mut sealed = false;
+        let (mut goals, mut sealed) = (None, false);
         while !input.is_empty() {
             let key: Ident = input.parse()?;
             if key != "sealed" {
@@ -48,11 +49,12 @@ impl Parse for Args {
                 }
                 "eval_suite" => eval_suite.replace(parse_eval_suite(input)?).is_some(),
                 "always" => always.replace(parse_paths(input)?.1).is_some(),
+                "goals" => goals.replace(parse_paths(input)?.1).is_some(),
                 "hidden" => hidden.replace(parse_hidden(input)?).is_some(),
                 _ => {
                     return Err(Error::new(
                         key.span(),
-                        "expected `behavior`, `eval_suite`, `always`, `hidden` or `sealed`",
+                        "expected `behavior`, `eval_suite`, `always`, `goals`, `hidden` or `sealed`",
                     ));
                 }
             };
@@ -71,6 +73,7 @@ impl Parse for Args {
             behavior: behavior.ok_or_else(|| missing("behavior"))?,
             eval_suite: eval_suite.ok_or_else(|| missing("eval_suite"))?,
             always: always.unwrap_or_default(),
+            goals: goals.unwrap_or_default(),
             hidden: hidden.unwrap_or(DEFAULT_HIDDEN),
             sealed,
         })

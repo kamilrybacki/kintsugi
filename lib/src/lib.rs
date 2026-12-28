@@ -26,7 +26,7 @@ pub mod sealed;
 #[cfg(feature = "online-tuning")]
 pub mod tuning;
 
-pub use domain::law;
 pub use domain::{EvalCase, Feature, FunctionSpec, SpecHash, WeightArtifact};
+pub use domain::{goal, law};
 pub use encoding::{FeatureDecode, FeatureEncode};
 pub use macros::nematic_fn;

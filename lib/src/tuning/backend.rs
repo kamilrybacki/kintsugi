@@ -2,7 +2,7 @@ use std::fmt;
 use std::sync::{Arc, OnceLock};
 
 use super::FreezeError;
-use crate::domain::{FunctionSpec, RawCase, RawLaw, WeightArtifact};
+use crate::domain::{FunctionSpec, RawCase, RawGoal, RawLaw, WeightArtifact};
 
 /// Whatever went wrong in a backend.
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
@@ -16,6 +16,8 @@ pub struct TuningTask {
     pub eval_suite: Vec<RawCase>,
     /// What has to be proven before weights can be frozen.
     pub laws: Vec<RawLaw>,
+    /// What to optimize for, and which limits to keep.
+    pub goals: Vec<RawGoal>,
 }
 
 /// Weights together with the scores measured for exactly these weights.

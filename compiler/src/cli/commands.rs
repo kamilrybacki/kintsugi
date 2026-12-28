@@ -13,7 +13,9 @@ use super::{Answer, Failure, Session};
 use crate::adapters::{BoundProver, LeanProver, LocalEvalRunner, SimpleMlpTrainer};
 use crate::domain::{EvalFailure, EvalReport, InputSampler, LabelSet, RawSample, Task};
 use crate::ports::{ArtifactStore, EvalRunner, LawProver, Provenance, StoreError, Verdict};
-use crate::services::{BuildConfig, BuildError, Builder, Generation, Shortcomings};
+use crate::services::{
+    BuildConfig, BuildError, Builder, Built, Generation, Mistakes, Shortcomings,
+};
 
 /// Failing cases to print; `--json` has all of them.
 const SHOWN: usize = 5;
@@ -61,10 +63,9 @@ impl Session<'_> {
                 return Ok(report);
             }
             match build(task, &labels) {
-                Ok(rebuilt) if rebuilt == weights => {
-                    report
-                        .facts
-                        .push("the labels give exactly these weights".into());
+                Ok(rebuilt) if rebuilt.weights == weights => {
+                    let fact = "the labels give exactly these weights";
+                    report.facts.push(fact.into());
                 }
                 Ok(_) => report.problems.push(
                     "the recorded labels give other weights than the ones in `.seams/artifacts/`"
@@ -99,7 +100,11 @@ impl Session<'_> {
             }
             let mut lineage = Lineage::default();
             match build_watched(task, &labels, &mut |generation| lineage.add(generation)) {
-                Ok(weights) => {
+                Ok(Built {
+                    weights,
+                    goals,
+                    mistakes,
+                }) => {
                     let provenance = Provenance {
                         labels: labels.len(),
                         eval_cases: task.suite.cases().len(),
@@ -107,7 +112,11 @@ impl Session<'_> {
                     };
                     let readable = !self.store.readable(&task.spec).is_empty();
                     (self.store.save(&task.spec, &weights, provenance)).map_err(Failure::other)?;
+                    (self.store.note_goals(&task.spec, &goals)).map_err(Failure::other)?;
                     let mut report = self.inspect(task)?;
+                    if let Some(mistakes) = mistakes {
+                        report.pay(mistakes);
+                    }
                     if readable {
                         let fact = "it's sealed now, but what was readable before is still in the \
                                     history of your repository";
@@ -435,6 +444,7 @@ impl Session<'_> {
         }
 
         let mut report = Report::new(task, "frozen");
+        let noted = self.store.load_goals(spec).map_err(Failure::other)?;
         let bytes = weights.to_bytes().len();
         let sealed = if spec.sealed { " before sealing" } else { "" };
         report.facts.push(format!(
@@ -445,6 +455,7 @@ impl Session<'_> {
             laws - unproven_laws.len(),
             plural(laws, "law"),
         ));
+        report.goals(&noted);
         if spec.hidden == Hidden::Grown {
             report.facts.push(format!("its shape is {}", weights.shape));
         }
@@ -459,6 +470,7 @@ impl Session<'_> {
             &Shortcomings {
                 report: evaluation,
                 unproven_laws,
+                unmet_goals: Vec::new(),
             },
         );
         if !report.problems.is_empty() {
@@ -499,6 +511,35 @@ impl Report {
         self.details.insert("laws".into(), json!(laws));
     }
 
+    /// What became of the goals when the weights were frozen.
+    fn goals(&mut self, goals: &[String]) {
+        self.facts.extend(goals.iter().cloned());
+        if !goals.is_empty() {
+            self.details.insert("goals".into(), json!(goals));
+        }
+    }
+
+    /// What the goals cost.
+    fn pay(&mut self, mistakes: Mistakes) {
+        let Mistakes {
+            count,
+            without_goals,
+            labels,
+        } = mistakes;
+        let percent = |count: usize| format!("{:.1}%", 100.0 * count as f64 / labels as f64);
+        self.facts.push(format!(
+            "wrong answers to labels it hasn't seen: {}, without the goals {}",
+            percent(count),
+            percent(without_goals)
+        ));
+        let details = json!({
+            "count": count,
+            "without_goals": without_goals,
+            "labels": labels,
+        });
+        (self.details).insert("mistakes".into(), details);
+    }
+
     fn fall_short(&mut self, task: &Task, shortcomings: &Shortcomings) {
         let EvalReport {
             cases, failures, ..
@@ -514,6 +555,9 @@ impl Report {
                 .collect();
         }
         self.problems.extend(shortcomings.unproven_laws.clone());
+        let goals = shortcomings.unmet_goals.iter();
+        self.problems
+            .extend(goals.map(|goal| format!("goal {goal}")));
     }
 }
 
@@ -567,7 +611,7 @@ impl Lineage {
 }
 
 /// Exactly what `freeze()` does.
-fn build(task: &Task, labels: &LabelSet) -> Result<WeightArtifact, BuildError> {
+fn build(task: &Task, labels: &LabelSet) -> Result<Built, BuildError> {
     build_watched(task, labels, &mut |_| {})
 }
 
@@ -575,7 +619,7 @@ fn build_watched(
     task: &Task,
     labels: &LabelSet,
     watch: &mut dyn FnMut(Generation),
-) -> Result<WeightArtifact, BuildError> {
+) -> Result<Built, BuildError> {
     Builder {
         trainer: &SimpleMlpTrainer::default(),
         evaluator: &LocalEvalRunner::default(),

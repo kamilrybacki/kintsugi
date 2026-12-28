@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use nemalite::{FunctionSpec, WeightArtifact};
 
-use crate::domain::{LabelSet, LabelsError, LockedError, LockfileError, Progress};
+use crate::domain::{LabelSet, LabelsError, LockedError, LockfileError, Measured, Progress};
 
 /// Why weights or labels could not be read or written.
 #[derive(Debug, thiserror::Error)]
@@ -40,6 +40,11 @@ pub trait ArtifactStore: Send + Sync + 'static {
         weights: &WeightArtifact,
         provenance: Provenance,
     ) -> Result<(), StoreError>;
+
+    /// Keeps what became of the goals next to the weights that were saved last, for people to compare.
+    fn note_goals(&self, _spec: &FunctionSpec, _goals: &[Measured]) -> Result<(), StoreError> {
+        Ok(())
+    }
 
     /// The weights frozen for exactly this spec, if there are any.
     fn load(&self, spec: &FunctionSpec) -> Result<Option<WeightArtifact>, StoreError>;

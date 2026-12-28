@@ -30,6 +30,9 @@ pub struct LockEntry {
     pub eval_cases: usize,
     /// Laws, all of which are proven.
     pub laws: usize,
+    /// What became of the goals, as in `few_missed: 0.83% (1 of 120), at most 1%`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub goals: Vec<String>,
 }
 
 /// Why `nemalite.lock` could not be read.
@@ -79,6 +82,13 @@ impl Lockfile {
         }
     }
 
+    /// Puts these goals in place of those that were noted for the function before.
+    pub fn note_goals(&mut self, function: &str, goals: Vec<String>) {
+        if let Some(entry) = (self.functions.iter_mut()).find(|entry| entry.function == function) {
+            entry.goals = goals;
+        }
+    }
+
     pub fn functions(&self) -> &[LockEntry] {
         &self.functions
     }
@@ -97,6 +107,7 @@ mod tests {
             labels: 100,
             eval_cases: 14,
             laws: 1,
+            goals: Vec::new(),
         }
     }
 
@@ -104,6 +115,10 @@ mod tests {
     fn round_trips_through_toml() {
         let mut lockfile = Lockfile::default();
         lockfile.upsert(entry("app::is_urgent", "ab"));
+        lockfile.upsert(entry("app::other", "cd"));
+        assert!(!lockfile.render().contains("goals"));
+        let goal = "few_missed: 0.83% (1 of 120), at most 1%";
+        lockfile.note_goals("app::is_urgent", vec![goal.into()]);
         assert_eq!(Lockfile::parse(&lockfile.render()).unwrap(), lockfile);
     }
 

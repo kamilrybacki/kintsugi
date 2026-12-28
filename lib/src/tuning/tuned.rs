@@ -4,7 +4,8 @@ use std::sync::{Arc, OnceLock};
 use super::backend::{BoxError, TuningBackend, TuningTask, installed};
 use super::engine::{Dispatch, Engine};
 use crate::domain::{
-    EvalSuiteFn, FunctionSpec, LawFn, RawCase, RawLaw, TrainingStats, WeightArtifact,
+    EvalSuiteFn, FunctionSpec, GoalFn, LawFn, RawCase, RawGoal, RawLaw, TrainingStats,
+    WeightArtifact,
 };
 use crate::encoding::{FeatureDecode, FeatureEncode, decode, encode, natural};
 
@@ -17,6 +18,8 @@ pub struct Tuned<I: 'static, O: 'static> {
     spec: FunctionSpec,
     eval_suite: &'static [EvalSuiteFn<I, O>],
     laws: &'static [LawFn<O>],
+    /// With their names.
+    goals: &'static [(&'static str, GoalFn<O>)],
     /// Weights that were frozen when this binary was built.
     baked: Option<&'static [u8]>,
     /// `baked`, decoded on first use. `None` if there are none for the current feature layout.
@@ -49,6 +52,8 @@ pub enum FreezeError {
         cases: usize,
         /// Laws that could not be proven, with the reason.
         unproven_laws: Vec<String>,
+        /// Goals whose limits were missed, and by how much.
+        unmet_goals: Vec<String>,
     },
     /// Something else went wrong, for example the weights could not be written.
     Failed(BoxError),
@@ -62,10 +67,11 @@ impl fmt::Display for FreezeError {
                 failed_cases,
                 cases,
                 unproven_laws,
+                unmet_goals,
             } => {
                 write!(f, "not ready: {failed_cases} of {cases} eval cases fail")?;
-                for law in unproven_laws {
-                    write!(f, "; {law}")?;
+                for problem in unproven_laws.iter().chain(unmet_goals) {
+                    write!(f, "; {problem}")?;
                 }
                 Ok(())
             }
@@ -89,12 +95,14 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
         spec: FunctionSpec,
         eval_suite: &'static [EvalSuiteFn<I, O>],
         laws: &'static [LawFn<O>],
+        goals: &'static [(&'static str, GoalFn<O>)],
         baked: Option<&'static [u8]>,
     ) -> Self {
         Self {
             spec,
             eval_suite,
             laws,
+            goals,
             baked,
             baked_weights: OnceLock::new(),
             engine: OnceLock::new(),
@@ -123,12 +131,19 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
         self.laws.iter().map(|law| law().into()).collect()
     }
 
+    /// All goals of the function, with their output type erased.
+    pub fn goals(&self) -> Vec<RawGoal> {
+        let goals = self.goals.iter();
+        goals.map(|(name, goal)| goal().named(name)).collect()
+    }
+
     /// Everything a [`TuningBackend`] needs to know about this function.
     pub fn task(&self) -> TuningTask {
         TuningTask {
             spec: self.spec,
             eval_suite: self.eval_suite(),
             laws: self.laws(),
+            goals: self.goals(),
         }
     }
 
@@ -333,7 +348,7 @@ mod tests {
     fn fixture() -> Fixture {
         let (teach, lessons) = channel();
         let (seen_sender, seen) = channel();
-        let tuned = Tuned::new(SPEC, &[cases], &[], None);
+        let tuned = Tuned::new(SPEC, &[cases], &[], &[], None);
         let backend = ScriptedBackend {
             learner: Mutex::new(Some(ScriptedLearner {
                 lessons,
@@ -346,6 +361,7 @@ mod tests {
                     failed_cases: 1,
                     cases: 1,
                     unproven_laws: vec![],
+                    unmet_goals: vec![],
                 }),
             ]),
         };
@@ -462,7 +478,7 @@ mod tests {
     #[test]
     fn baked_weights_are_served_unless_they_are_outdated() {
         let serve = |bytes: Vec<u8>| {
-            let tuned = Tuned::<f32, f32>::new(SPEC, &[cases], &[], Some(bytes.leak()));
+            let tuned = Tuned::<f32, f32>::new(SPEC, &[cases], &[], &[], Some(bytes.leak()));
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| tuned.call_frozen(&1.5)))
         };
         let mut weights = checkpoint(2.0, 1.0, 0).weights;
@@ -473,7 +489,7 @@ mod tests {
 
     #[test]
     fn nothing_to_freeze_before_the_first_call() {
-        let tuned = Tuned::<f32, f32>::new(SPEC, &[cases], &[], None);
+        let tuned = Tuned::<f32, f32>::new(SPEC, &[cases], &[], &[], None);
         assert!(matches!(tuned.freeze(), Err(FreezeError::NotStarted)));
         assert_eq!(tuned.stats(), None);
     }

@@ -1,7 +1,7 @@
 use nemalite::domain::{Activation, Shape};
 use nemalite::{FunctionSpec, WeightArtifact};
 
-use crate::domain::{EncodedSample, Rng, TrainingSession, loss, loss_gradient};
+use crate::domain::{EncodedSample, Rng, TrainingSession, loss_gradient, sample_loss};
 use crate::ports::{ModelTrainer, TrainError};
 
 /// How [`SimpleMlpTrainer`] trains. Other values give other weights for the same labels.
@@ -233,11 +233,11 @@ impl Backprop {
 
         for sample in batch {
             network.logits(&sample.input, &mut self.hidden, &mut self.logits);
-            total += loss(weights.activation, &self.logits, &sample.target);
+            total += sample_loss(weights.activation, &self.logits, sample);
             loss_gradient(
                 weights.activation,
                 &self.logits,
-                &sample.target,
+                sample,
                 &mut self.output_delta,
             );
 
@@ -377,7 +377,7 @@ fn accumulate(target: &mut [f32], factor: f32, values: &[f32]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::RawSample;
+    use crate::domain::{RawSample, Stake};
     use nemalite::domain::{Feature, Hidden, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::real("a"), Feature::real("b"), Feature::real("c")];
@@ -463,6 +463,10 @@ mod tests {
                 sample([-0.6, 0.2, 0.9], [0.0, 0.0]),
             ],
         );
+        let stakes = [(2.5, 1.5), (0.3, -4.0)].map(|(weight, lean)| Stake { weight, lean });
+        let mut staked = sample([0.3, -0.8, 0.5], [1.0, 0.0]);
+        staked.stakes = stakes.to_vec();
+        check_gradient(&flags, &[staked, sample([-0.6, 0.2, 0.9], [0.0, 0.0])]);
 
         let number = spec(Activation::Identity, NUMBER);
         let sample =
@@ -585,6 +589,7 @@ mod tests {
         let poison = [EncodedSample {
             input: vec![1.0; 3],
             target: vec![f32::INFINITY],
+            stakes: vec![],
         }];
         let trainer = SimpleMlpTrainer::default();
         assert_eq!(

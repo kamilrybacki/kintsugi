@@ -72,6 +72,8 @@ whether a language model is asked, what it gets to read and when to step in.
   default the library has no runtime dependencies. There is no model server to run.
 - **Rules that always hold.** A law is proven for every possible input before the function can ship.
   [Lean](https://kamilrybacki.github.io/nemalite/#lean) can check that proof a second time.
+- **Goals of your own.** Say that at most 1% may be missed, or that a miss is ten times as bad as a false alarm, and
+  the network is [trained for that](https://kamilrybacki.github.io/nemalite/#goals).
 - **Weights you can trace.** The same labels give the same bytes on Linux, macOS, Windows and in WebAssembly,
   so CI can train again and compare.
 - **Errors while you build.** If weights are missing, damaged or out of date, the code doesn't compile, and the

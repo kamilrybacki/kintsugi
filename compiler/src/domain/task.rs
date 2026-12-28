@@ -1,5 +1,5 @@
 use nemalite::FunctionSpec;
-use nemalite::domain::{Condition, FeatureKind, RawCase, RawLaw};
+use nemalite::domain::{Condition, FeatureKind, RawCase, RawGoal, RawLaw};
 
 use super::{EvalSuite, EvalSuiteError, RawSample};
 
@@ -9,6 +9,7 @@ pub struct Task {
     pub spec: FunctionSpec,
     pub suite: EvalSuite,
     laws: Vec<(RawLaw, Region)>,
+    goals: Vec<RawGoal>,
 }
 
 /// Why no network could ever do this task.
@@ -18,6 +19,11 @@ pub enum TaskError {
     EvalSuite(#[from] EvalSuiteError),
     #[error("law `{law}`: {source}")]
     Law { law: String, source: LawError },
+    #[error("goal `{goal}`: {source}")]
+    Goal {
+        goal: &'static str,
+        source: GoalError,
+    },
     #[error("eval case #{index} contradicts the law `{law}`")]
     Contradiction { index: usize, law: String },
 }
@@ -37,6 +43,17 @@ pub enum LawError {
     Impossible,
     #[error("laws can only be stated for functions that return flags")]
     NumericOutput,
+}
+
+/// Why a goal makes no sense for this function.
+#[derive(Clone, Copy, Debug, PartialEq, thiserror::Error)]
+pub enum GoalError {
+    #[error(transparent)]
+    Condition(LawError),
+    #[error("there is no input called `{0}` to weigh the labels by")]
+    UnknownWeight(&'static str),
+    #[error("a limit or a factor has to be a finite number")]
+    NotFinite,
 }
 
 /// The part of the input space a law talks about: lower and upper bound of every feature, in
@@ -134,7 +151,32 @@ impl Task {
                 }
             }
         }
-        Ok(Self { spec, suite, laws })
+        Ok(Self {
+            spec,
+            suite,
+            laws,
+            goals: Vec::new(),
+        })
+    }
+
+    /// The same task with something to optimize for.
+    pub fn with_goals(
+        mut self,
+        goals: impl IntoIterator<Item = RawGoal>,
+    ) -> Result<Self, TaskError> {
+        for goal in goals {
+            if let Err(source) = check_goal(&self.spec, &goal) {
+                let goal = goal.name;
+                return Err(TaskError::Goal { goal, source });
+            }
+            self.goals.push(goal);
+        }
+        Ok(self)
+    }
+
+    /// Everything to optimize for, and the limits to keep.
+    pub fn goals(&self) -> &[RawGoal] {
+        &self.goals
     }
 
     /// Every law with the inputs it applies to.
@@ -156,6 +198,39 @@ impl Task {
         }
         sample
     }
+}
+
+fn check_goal(spec: &FunctionSpec, goal: &RawGoal) -> Result<(), GoalError> {
+    use nemalite::goal::Aim;
+
+    if let Aim::AtMost(limit) | Aim::AtLeast(limit) = goal.aim
+        && !limit.is_finite()
+    {
+        return Err(GoalError::NotFinite);
+    }
+    for term in &goal.terms {
+        if !term.factor.is_finite() {
+            return Err(GoalError::NotFinite);
+        }
+        if let Some(name) = term.weighted_by
+            && !spec.inputs.iter().any(|feature| feature.name == name)
+        {
+            return Err(GoalError::UnknownWeight(name));
+        }
+        for condition in &term.conditions {
+            let name = condition.feature();
+            let feature = (spec.inputs.iter())
+                .find(|feature| feature.name == name)
+                .ok_or(GoalError::Condition(LawError::UnknownFeature(name)))?;
+            let wants_flag = matches!(condition, Condition::Is(_) | Condition::IsNot(_));
+            match (wants_flag, feature.kind == FeatureKind::Flag) {
+                (true, false) => return Err(GoalError::Condition(LawError::IsANumber(name))),
+                (false, true) => return Err(GoalError::Condition(LawError::IsAFlag(name))),
+                _ => {}
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -234,5 +309,33 @@ mod tests {
         assert_eq!(task.overrule(&mislabelled).target, [0.0]);
         let unrelated = RawSample::new([9.0, 0.0], [1.0]);
         assert_eq!(task.overrule(&unrelated), unrelated);
+    }
+
+    #[test]
+    fn goals_that_make_no_sense_are_refused() {
+        use nemalite::goal::{Goal, misses};
+
+        let refused = |goal: Goal<bool>| {
+            let task = Task::new(SPEC, [case(1.0, 0.0, 0.0)], []).unwrap();
+            match task.with_goals([goal.named("g")]) {
+                Err(TaskError::Goal { goal: "g", source }) => source,
+                other => panic!("expected an error, got {other:?}"),
+            }
+        };
+        let limit = || misses().at_most(0.1);
+        assert!(
+            Task::new(SPEC, [case(1.0, 0.0, 0.0)], [])
+                .and_then(|task| task.with_goals([limit().named("g")]))
+                .is_ok()
+        );
+        assert_eq!(
+            refused(misses().weighted_by("lod").minimize()),
+            GoalError::UnknownWeight("lod")
+        );
+        assert_eq!(
+            refused(misses().when(is("load")).minimize()),
+            GoalError::Condition(LawError::IsANumber("load"))
+        );
+        assert_eq!(refused(misses().at_most(f32::NAN)), GoalError::NotFinite);
     }
 }

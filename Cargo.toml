@@ -31,6 +31,10 @@ name = "shadow_tuning"
 required-features = ["online-tuning"]
 
 [[example]]
+name = "goals"
+required-features = ["online-tuning"]
+
+[[example]]
 name = "growing"
 required-features = ["online-tuning"]
 

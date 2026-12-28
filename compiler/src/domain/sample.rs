@@ -1,5 +1,3 @@
-use std::fmt;
-
 use nemalite::domain::{Feature, FeatureKind, FunctionSpec, RawCase};
 
 /// A labelled example in natural units, as a teacher produces it. Untrusted until encoded.
@@ -14,6 +12,18 @@ pub struct RawSample {
 pub struct EncodedSample {
     pub input: Vec<f32>,
     pub target: Vec<f32>,
+    /// What is at stake with each output, or nothing if no goal has a say. See [`Stake`].
+    pub stakes: Vec<Stake>,
+}
+
+/// How much an answer matters, and to which side it should lean if in doubt.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stake {
+    /// Next to 1 for an ordinary sample.
+    pub weight: f32,
+    /// Comes on top of the logit that the labels alone would give. Positive if a wrong no is more
+    /// expensive than a wrong yes.
+    pub lean: f32,
 }
 
 /// Why some values do not fit the features of a function.
@@ -51,6 +61,7 @@ impl RawSample {
         Ok(EncodedSample {
             input: encode_side("input", spec.inputs, &self.input)?,
             target: encode_side("output", spec.outputs, &self.target)?,
+            stakes: Vec::new(),
         })
     }
 }
@@ -115,57 +126,6 @@ pub fn feature_names(features: &[Feature]) -> Vec<String> {
         .collect()
 }
 
-/// Read access to feature values by name.
-#[derive(Clone, Copy, Debug)]
-pub struct FeatureRow<'a> {
-    features: &'a [Feature],
-    values: &'a [f32],
-}
-
-impl<'a> FeatureRow<'a> {
-    /// # Panics
-    /// If there is not exactly one value per feature.
-    pub fn new(features: &'a [Feature], values: &'a [f32]) -> Self {
-        assert_eq!(features.len(), values.len(), "one value per feature");
-        Self { features, values }
-    }
-
-    pub fn values(&self) -> &'a [f32] {
-        self.values
-    }
-
-    /// # Panics
-    /// If there is no feature called `name`.
-    pub fn number(&self, name: &str) -> f32 {
-        self.features
-            .iter()
-            .position(|feature| feature.name == name)
-            .map(|slot| self.values[slot])
-            .unwrap_or_else(|| panic!("no feature called `{name}`"))
-    }
-
-    /// # Panics
-    /// If there is no feature called `name`.
-    pub fn flag(&self, name: &str) -> bool {
-        self.number(name) > 0.5
-    }
-}
-
-/// `name = value` pairs, for people to read.
-impl fmt::Display for FeatureRow<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (slot, (feature, value)) in self.features.iter().zip(self.values).enumerate() {
-            let separator = if slot == 0 { "" } else { ", " };
-            write!(f, "{separator}{} = ", feature.name)?;
-            match feature.kind {
-                FeatureKind::Flag => write!(f, "{}", *value > 0.5)?,
-                FeatureKind::Range { .. } | FeatureKind::Real => write!(f, "{value}")?,
-            }
-        }
-        Ok(())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::SAMPLE_SPEC as SPEC;
@@ -203,13 +163,5 @@ mod tests {
                 ..
             })
         ));
-    }
-
-    #[test]
-    fn rows_are_readable_by_name() {
-        let row = FeatureRow::new(SPEC.inputs, &[7.5, 1.0]);
-        assert_eq!(row.number("load"), 7.5);
-        assert!(row.flag("idle"));
-        assert_eq!(row.to_string(), "load = 7.5, idle = true");
     }
 }

@@ -43,6 +43,20 @@ pub fn ln_1p(x: f32) -> f32 {
     2.0 * s * series
 }
 
+/// `ln(x)` for positive, finite `x`.
+pub fn ln(x: f32) -> f32 {
+    debug_assert!(x > 0.0 && x.is_finite());
+    // x = 2^k * m with m between 1 and 2. Tiny numbers have no such m until they are scaled up.
+    let (x, scaled) = if x < f32::MIN_POSITIVE {
+        (x * power_of_two(24), 24)
+    } else {
+        (x, 0)
+    };
+    let k = (x.to_bits() >> 23) as i32 - 127;
+    let m = f32::from_bits(x.to_bits() & 0x007f_ffff | 0x3f80_0000);
+    (k - scaled) as f32 * std::f32::consts::LN_2 + ln_1p(m - 1.0)
+}
+
 /// `1 / (1 + e^-x)`
 #[inline]
 pub fn sigmoid(x: f32) -> f32 {
@@ -56,6 +70,16 @@ fn power_of_two(exponent: i32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ln_undoes_exp() {
+        for i in -870..=880 {
+            let x = i as f32 / 10.0;
+            assert!((ln(exp(x)) - x).abs() < 1e-4, "{x}");
+        }
+        assert_eq!(ln(1.0), 0.0);
+        assert!((ln(1e-42) - 1e-42_f32.ln()).abs() < 1e-3);
+    }
 
     #[test]
     fn close_to_the_real_thing() {

@@ -7,6 +7,7 @@ mod labels;
 mod layers;
 mod lockfile;
 mod loss;
+pub(crate) mod measured;
 mod mutation;
 mod progress;
 mod replay;
@@ -23,16 +24,18 @@ pub use history::History;
 pub use labels::{LabelSet, LabelsError};
 pub use layers::Layers;
 pub use lockfile::{LockEntry, Lockfile, LockfileError};
-pub use loss::{loss, loss_gradient, losses};
+pub use loss::{loss, loss_gradient, losses, sample_loss};
+pub use measured::Measured;
 pub use mutation::Mutation;
+pub use nemalite::domain::FeatureRow;
 pub use progress::{PROGRESS_HEADER, Progress};
 pub use replay::ReplayBuffer;
 pub use rng::Rng;
-pub use sample::{EncodedSample, FeatureRow, RawSample, SampleError, feature_names};
+pub use sample::{EncodedSample, RawSample, SampleError, Stake, feature_names};
 pub use sampler::InputSampler;
 pub use seal::LockedError;
 pub use session::TrainingSession;
-pub use task::{LawError, Region, Task, TaskError};
+pub use task::{GoalError, LawError, Region, Task, TaskError};
 
 /// Spec shared by unit tests across the crate.
 #[cfg(test)]

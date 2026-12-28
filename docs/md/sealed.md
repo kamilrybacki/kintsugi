@@ -75,7 +75,7 @@ Unlocking took 84 µs for a network of 372 bytes. It happens once, and calls are
 ## What it can't protect
 
 - **The source code.** Description, eval cases and laws are in there. Somebody who can read them can teach a similar network. So can somebody who has your labels, even if it won't be byte for byte the same.
-- **A few facts.** The number of labels, neurons and laws stays readable in `nemalite.lock`.
+- **A few facts.** The number of labels, neurons and laws stays readable in `nemalite.lock`, and so do the results for your [goals](goals.md).
 - **A program on somebody else's computer.** To work, it needs the key and the weights in memory. Whoever owns the computer can get them out. Sealing makes that harder, but not impossible.
 - **What the function does.** On your own server nobody sees the weights, but people see the answers, and those are enough to copy a small network.
 

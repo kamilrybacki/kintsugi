@@ -7,6 +7,7 @@
 | `behavior` | yes | `"Is this ticket urgent?"` |
 | `eval_suite` | yes | `[outages, billing]` |
 | `always` | no | `[never_for_billing]` |
+| `goals` | no | `[few_overlooked, little_trouble]`, see [goals](goals.md) |
 | `hidden` | no, default 16 | `32`, or `auto` to let the network [find its size](growing.md) |
 | `sealed` | no | no value, [encrypts](sealed.md) weights and labels |
 
@@ -35,7 +36,7 @@ The function takes exactly one argument by value, returns something, has no body
 | Variant | When |
 |---|---|
 | `NotStarted` | there are no labels yet |
-| `NotReady` | eval cases fail or a law can't be proven |
+| `NotReady` | eval cases fail, a law can't be proven or a [goal](goals.md) isn't reached |
 | `Failed` | something else went wrong, such as writing the file |
 
 ## Dispatch
@@ -64,7 +65,7 @@ The function takes exactly one argument by value, returns something, has no body
 | `.seams/labels/<hash>.csv` | labels, if you record them |
 | `.seams/*/<hash>.sealed` | the same two for a [sealed](sealed.md) function, encrypted |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](lean.md), if you save them |
-| `nemalite.lock` | which weights each function uses |
+| `nemalite.lock` | which weights each function uses, and what became of its goals |
 | `.seams/live/<hash>.csv` | scores for `watch`, ignored by Git |
 
 Commit all of them but the last. They live next to the `Cargo.toml` of the crate that declares the function.
