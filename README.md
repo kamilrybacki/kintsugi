@@ -5,7 +5,7 @@
   <img src="docs/images/banner-light.svg" alt="Describe a function in plain words. Ship it as 436 bytes." width="100%">
 </picture>
 
-<sub>Each thread is a support ticket. It lines up once the network answers it correctly, as recorded in a real training run. There are 302, as many as the worm *C. elegans* has neurons.</sub>
+<sub>Each thread is a support ticket. It lines up once the network answers it correctly, as recorded in a real training run. There are 302, as many as the worm *C. elegans* has neurons. One still swims at the end: its ticket is right at the limit, and the network gets it wrong.</sub>
 
 [![CI](https://github.com/kamilrybacki/nemalite/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kamilrybacki/nemalite/actions/workflows/ci.yml)
 

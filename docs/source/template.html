@@ -369,6 +369,12 @@ function describe(thread) {
   const answer = b => b ? 'urgent' : 'not urgent';
   return `This thread: ${t.billing ? 'a billing' : 'a'} ticket, ${t.errors.toFixed(0)}% of requests failing, ${Math.round(t.users).toLocaleString('en')} users affected, ${t.outage ? 'mentions an outage' : 'no mention of an outage'}. The network says ${answer(says)} (${thread.p.toFixed(2)}), the teacher says ${answer(yes)}.`;
 }
+// At the end, one thread may be left. Without a word about it, it looks like a mistake in the picture.
+function farewell() {
+  const left = threads.filter(thread => !thread.home), [{ticket} = {}] = left;
+  if (slider.value !== slider.max || left.length !== 1 || !ticket.outage || Math.abs(ticket.users - 2500) > 100) return '';
+  return `${threads.length - 1} of ${threads.length} threads have lined up. The one that still swims is a close call: an outage that affects ${Math.round(ticket.users).toLocaleString('en')} users. The teacher calls that urgent from 2,500, the network doesn't yet. Every thread is a random support ticket. Tap one to see it.`;
+}
 function show() {
   const c = checkpoints[slider.value];
   for (const thread of threads) {
@@ -385,7 +391,7 @@ function show() {
   $('evals').textContent = Math.round(c.passRate * 6) + ' of 6';
   $('right').textContent = percent(c.agreement);
   $('note').textContent = chosen < 0
-    ? 'Each thread is a random support ticket. It swims about until the network answers it the way its teacher does, then it lines up. There are 302 of them, as many as the worm C. elegans has neurons. The weights are real and run in your browser. Tap a thread to see its ticket.'
+    ? farewell() || 'Each thread is a random support ticket. It swims about until the network answers it the way its teacher does, then it lines up. There are 302 of them, as many as the worm C. elegans has neurons. The weights are real and run in your browser. Tap a thread to see its ticket.'
     : describe(threads[chosen]);
 }
 function pick(i) {
