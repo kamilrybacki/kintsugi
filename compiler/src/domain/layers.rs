@@ -1,5 +1,5 @@
-use kintsugi::WeightArtifact;
-use kintsugi::domain::Shape;
+use nemalite::WeightArtifact;
+use nemalite::domain::Shape;
 
 use super::{EncodedSample, Rng};
 

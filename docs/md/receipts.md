@@ -1,16 +1,16 @@
 # Reading receipts
 
-[examples/receipts](https://github.com/kamilrybacki/kintsugi/tree/main/examples/receipts) turns the text of a scanned receipt into a record: shop, address, date and total. Four neural functions take the decisions that are hard to write down. Together they take up 2528 bytes.
+[examples/receipts](https://github.com/kamilrybacki/nemalite/tree/main/examples/receipts) turns the text of a scanned receipt into a record: shop, address, date and total. Four nematic functions take the decisions that are hard to write down. Together they take up 2528 bytes.
 
 ```sh
-git clone https://github.com/kamilrybacki/kintsugi && cd kintsugi
+git clone https://github.com/kamilrybacki/nemalite && cd nemalite
 cargo run --release -p receipts -- examples/receipts/samples/*.csv
 ```
 
 ```text
-examples/receipts/samples/kiln.csv
-  shop     GOLDEN KILN CERAMICS SDN BHD
-  address  NO. 12, JALAN TEMBIKAR 3, TAMAN CONTOH, 40000 SHAH ALAM, SELANGOR
+examples/receipts/samples/needle.csv
+  shop     NEEDLE AND THREAD SDN BHD
+  address  NO. 12, JALAN BENANG 3, TAMAN CONTOH, 40000 SHAH ALAM, SELANGOR
   date     2026-03-14
   total    150.00
   ok
@@ -33,7 +33,7 @@ This receipt is made up. The networks learned from real ones.
 A receipt is full of amounts: prices, a subtotal, tax, cash, change. Rows say "total" in too many ways to list them, so a network decides:
 
 ```rust
-#[neural_fn(
+#[nematic_fn(
     behavior = "Whether an amount on a receipt is what the customer \
                 had to pay in the end, after tax, discount and \
                 rounding. Not the subtotal, the cash handed over or \

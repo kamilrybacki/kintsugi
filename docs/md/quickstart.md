@@ -2,11 +2,11 @@
 
 By the end of this page you have a function that was tuned offline and a build that contains no tuning code. It takes one library, two small binaries and a build script.
 
-> Kintsugi is a proof of concept and isn't on crates.io. Depend on the repository instead.
+> Nemalite is a proof of concept and isn't on crates.io. Depend on the repository instead.
 
 ## Add the dependencies
 
-`kintsugi` goes into every build. `compiler` does the training and only comes along with the `tune` feature.
+`nemalite` goes into every build. `compiler` does the training and only comes along with the `tune` feature.
 
 ```toml
 # Cargo.toml
@@ -20,8 +20,8 @@ default-run = "triage"
 tune = ["compiler/online-tuning", "compiler/openai", "dep:compiler"]
 
 [dependencies]
-kintsugi = { git = "https://github.com/kamilrybacki/kintsugi" }
-compiler = { git = "https://github.com/kamilrybacki/kintsugi", optional = true }
+nemalite = { git = "https://github.com/kamilrybacki/nemalite" }
+compiler = { git = "https://github.com/kamilrybacki/nemalite", optional = true }
 
 [[bin]]
 name = "tune"
@@ -43,7 +43,7 @@ The teacher sees these names and ranges, so pick names a colleague would underst
 
 ```rust
 // src/lib.rs
-use kintsugi::{Feature, FeatureEncode};
+use nemalite::{Feature, FeatureEncode};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Ticket {
@@ -74,10 +74,10 @@ impl FeatureEncode for Ticket {
 ## Declare the function
 
 ```rust
-use kintsugi::law::{Law, is};
-use kintsugi::neural_fn;
+use nemalite::law::{Law, is};
+use nemalite::nematic_fn;
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Determines whether a support ticket is an urgent outage. \
                 Billing tickets are never urgent. Any other ticket is urgent \
                 if more than 40% of requests fail, or if it mentions an \
@@ -92,7 +92,7 @@ A language model only knows what the description says. If your eval cases expect
 
 ## Write a law
 
-A law has to hold for every ticket there could ever be, including the ones your tests don't cover. Kintsugi proves it before it lets you ship.
+A law has to hold for every ticket there could ever be, including the ones your tests don't cover. Nemalite proves it before it lets you ship.
 
 ```rust
 fn never_for_billing() -> Law<bool> {
@@ -105,7 +105,7 @@ fn never_for_billing() -> Law<bool> {
 An eval suite is a normal function that returns cases. They're only used to score the network, never to train it. All of them have to pass.
 
 ```rust
-use kintsugi::EvalCase;
+use nemalite::EvalCase;
 
 const fn ticket(
     error_rate: f32,
@@ -189,7 +189,7 @@ cargo run --release --bin tune --features tune
 # learned from 175 tickets
 ```
 
-You now have a weight file in `.seams/artifacts/` and an entry in `kintsugi.lock`. Commit both.
+You now have a weight file in `.seams/artifacts/` and an entry in `nemalite.lock`. Commit both.
 
 ## Use it
 

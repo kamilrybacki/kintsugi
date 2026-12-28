@@ -1,8 +1,8 @@
 # A notebook
 
-You can try things out in Jupyter before you put them in a program. [digits.ipynb](https://github.com/kamilrybacki/kintsugi/blob/main/examples/notebooks/digits.ipynb) teaches a network to read handwritten digits. GitHub shows it with all results, and this page has the main parts.
+You can try things out in Jupyter before you put them in a program. [digits.ipynb](https://github.com/kamilrybacki/nemalite/blob/main/examples/notebooks/digits.ipynb) teaches a network to read handwritten digits. GitHub shows it with all results, and this page has the main parts.
 
-![Twenty handwritten digits, 8 by 8 pixels each](https://kamilrybacki.github.io/kintsugi/images/digits-draw.svg)
+![Twenty handwritten digits, 8 by 8 pixels each](https://kamilrybacki.github.io/nemalite/images/digits-draw.svg)
 
 The images come from [E. Alpaydin and C. Kaynak](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits).
 
@@ -12,19 +12,19 @@ Install [Jupyter](https://jupyter.org/install) and a kernel for Rust. The kernel
 
 ```sh
 cargo install evcxr_jupyter && evcxr_jupyter --install
-git clone https://github.com/kamilrybacki/kintsugi
-jupyter lab kintsugi/examples/notebooks/digits.ipynb
+git clone https://github.com/kamilrybacki/nemalite
+jupyter lab nemalite/examples/notebooks/digits.ipynb
 ```
 
-The first cell loads Kintsugi:
+The first cell loads Nemalite:
 
 ```rust
-:dep kintsugi = { git = "https://github.com/kamilrybacki/kintsugi", features = ["online-tuning"] }
-:dep compiler = { git = "https://github.com/kamilrybacki/kintsugi", features = ["online-tuning"] }
+:dep nemalite = { git = "https://github.com/kamilrybacki/nemalite", features = ["online-tuning"] }
+:dep compiler = { git = "https://github.com/kamilrybacki/nemalite", features = ["online-tuning"] }
 
 use compiler::{adapters::*, domain::*, services::*};
-use kintsugi::domain::Activation;
-use kintsugi::{EvalCase, Feature, FeatureDecode, FeatureEncode, WeightArtifact, neural_fn};
+use nemalite::domain::Activation;
+use nemalite::{EvalCase, Feature, FeatureDecode, FeatureEncode, WeightArtifact, nematic_fn};
 ```
 
 ## Declare the function
@@ -40,7 +40,7 @@ pub fn typical_digits() -> Vec<EvalCase<Image, Digit>> {
     TYPICAL.iter().map(|&row| EvalCase::new(all[row].0, all[row].1)).collect()
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Reads a handwritten digit.",
     eval_suite = [typical_digits],
     hidden = 32
@@ -74,7 +74,7 @@ A simpler method does better here. If you look for the most similar of the known
 
 This is where a notebook helps. First the right answer, then what the network read:
 
-![The 31 digits the network misread. Eight of them are a 1 with a long hook](https://kamilrybacki.github.io/kintsugi/images/digits-mistakes.svg)
+![The 31 digits the network misread. Eight of them are a 1 with a long hook](https://kamilrybacki.github.io/nemalite/images/digits-mistakes.svg)
 
 Many are a 1 with a long hook, which looks like a 9 to the network. More examples of those would help.
 

@@ -1,6 +1,6 @@
 //! Where the labels come from, and a comparison.
 //!
-//! `race labels` prints labels as CSV for `cargo kintsugi label push_right -`.
+//! `race labels` prints labels as CSV for `cargo nemalite label push_right -`.
 //! `race measure` lets the planner, the network and simple rules balance the same poles.
 //! `race record` prints one run of the network as CSV.
 
@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use balance::cart::{Cart, RATE};
 use balance::{planner, push_right};
-use kintsugi::encoding::{FeatureEncode, natural};
+use nemalite::encoding::{FeatureEncode, natural};
 
 /// Small and repeatable, good enough to shove poles.
 struct Dice(u64);

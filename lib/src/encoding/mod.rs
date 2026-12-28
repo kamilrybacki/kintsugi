@@ -7,7 +7,7 @@ use crate::domain::{Activation, Feature};
 /// A type that can be fed to a network (and, for outputs, be learned from).
 ///
 /// ```
-/// use kintsugi::{Feature, FeatureEncode};
+/// use nemalite::{Feature, FeatureEncode};
 ///
 /// struct Reading {
 ///     celsius: f32,

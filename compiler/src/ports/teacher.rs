@@ -1,6 +1,6 @@
 use std::future::Future;
 
-use kintsugi::FunctionSpec;
+use nemalite::FunctionSpec;
 
 use crate::domain::{Dataset, EvalFailure};
 

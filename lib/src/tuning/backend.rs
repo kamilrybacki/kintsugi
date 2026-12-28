@@ -48,7 +48,7 @@ pub trait TuningBackend: Send + Sync + 'static {
     fn start(&self, task: TuningTask) -> Result<(Checkpoint, Box<dyn Learner>), BoxError>;
 
     /// Trains the weights to ship from everything labelled so far, checks them against the eval
-    /// suite and the laws, and stores them where `#[neural_fn]` finds them at the next build.
+    /// suite and the laws, and stores them where `#[nematic_fn]` finds them at the next build.
     ///
     /// The result depends on the labels only, not on the order or the pace in which they arrived.
     fn freeze(&self, task: &TuningTask) -> Result<WeightArtifact, FreezeError>;
@@ -56,7 +56,7 @@ pub trait TuningBackend: Send + Sync + 'static {
 
 static INSTALLED: OnceLock<Arc<dyn TuningBackend>> = OnceLock::new();
 
-/// Installs the backend used by all neural functions of this process. Call it once at startup.
+/// Installs the backend used by all nematic functions of this process. Call it once at startup.
 pub fn install(backend: impl TuningBackend) -> Result<(), AlreadyInstalled> {
     INSTALLED
         .set(Arc::new(backend))

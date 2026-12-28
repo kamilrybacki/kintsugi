@@ -1,32 +1,32 @@
 # Coding agents
 
-Kintsugi suits coding agents, because every step is a command that says what went wrong and what to do next. The repository comes with skills that teach an agent the rest.
+Nemalite suits coding agents, because every step is a command that says what went wrong and what to do next. The repository comes with skills that teach an agent the rest.
 
 ## Install the skills
 
 In Claude Code:
 
 ```text
-/plugin install kintsugi --marketplace kamilrybacki/kintsugi
+/plugin install nemalite --marketplace kamilrybacki/nemalite
 ```
 
 In Codex, Cursor and other agents that read `SKILL.md` files:
 
 ```sh
-npx skills add kamilrybacki/kintsugi
+npx skills add kamilrybacki/nemalite
 ```
 
 | Skill | What it does |
 |---|---|
-| `kintsugi` | adds or changes a neural function, from the declaration to the commit |
-| `kintsugi-candidates` | looks for decisions in your code that a network could take over, and says so if there are none |
-| `kintsugi-review` | reviews changes to functions, labels and weights |
+| `nemalite` | adds or changes a nematic function, from the declaration to the commit |
+| `nemalite-candidates` | looks for decisions in your code that a network could take over, and says so if there are none |
+| `nemalite-review` | reviews changes to functions, labels and weights |
 
 ## Ask for it
 
-- "decisions.csv has what our operators decided. Replace the model call in alerting.rs with a neural function."
-- "Where in this repository would Kintsugi save us model calls?"
-- "Review the Kintsugi changes on this branch."
+- "decisions.csv has what our operators decided. Replace the model call in alerting.rs with a nematic function."
+- "Where in this repository would Nemalite save us model calls?"
+- "Review the Nemalite changes on this branch."
 
 ## What the skills insist on
 
@@ -37,7 +37,7 @@ npx skills add kamilrybacki/kintsugi
 
 ## How well it works
 
-CI runs the steps of the `kintsugi` skill in an empty project. The repository also has three [test cases](https://github.com/kamilrybacki/kintsugi/tree/main/plugins/kintsugi/evals) for agents. On 25 December 2026, a Claude agent went through each of them once:
+CI runs the steps of the `nemalite` skill in an empty project. The repository also has three [test cases](https://github.com/kamilrybacki/nemalite/tree/main/plugins/nemalite/evals) for agents. On 25 December 2026, a Claude agent went through each of them once:
 
 | Task | What the agent did |
 |---|---|
@@ -49,17 +49,17 @@ The decisions in the first task are made up. The pull request in the third has b
 
 ## Read the documentation as Markdown
 
-[llms.txt](https://kamilrybacki.github.io/kintsugi/llms.txt) lists every page of this website as a Markdown file, and [llms-full.txt](https://kamilrybacki.github.io/kintsugi/llms-full.txt) has all of them in one.
+[llms.txt](https://kamilrybacki.github.io/nemalite/llms.txt) lists every page of this website as a Markdown file, and [llms-full.txt](https://kamilrybacki.github.io/nemalite/llms-full.txt) has all of them in one.
 
 ## Tell agents about your functions
 
 If your repository has an `AGENTS.md` or `CLAUDE.md`, add this:
 
 ```md
-Functions with `#[neural_fn]` are small neural networks.
+Functions with `#[nematic_fn]` are small neural networks.
 
-- Run `cargo kintsugi status` before you change one.
-- Run `cargo kintsugi check` afterwards.
-- Don't edit `.seams/artifacts/` or `kintsugi.lock` by hand.
+- Run `cargo nemalite status` before you change one.
+- Run `cargo nemalite check` afterwards.
+- Don't edit `.seams/artifacts/` or `nemalite.lock` by hand.
 - Don't remove eval cases or laws to make a function pass.
 ```

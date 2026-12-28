@@ -1,5 +1,5 @@
-use kintsugi::domain::RawCase;
-use kintsugi::law::{Law, at_least, is};
+use nemalite::domain::RawCase;
+use nemalite::law::{Law, at_least, is};
 
 use super::*;
 use crate::domain::{LabelSet, RawSample, SAMPLE_SPEC as SPEC};
@@ -89,7 +89,7 @@ fn the_commands_lead_from_nothing_to_frozen_weights() {
     assert_eq!(status["functions"][0]["state"], "not frozen");
     assert_eq!(
         status["functions"][0]["next"],
-        "cargo kintsugi sample overloaded"
+        "cargo nemalite sample overloaded"
     );
     assert_eq!(status["functions"][0]["inputs"][0]["max"], 10);
     assert_eq!(lab.run("freeze", "").code, 1);
@@ -150,7 +150,7 @@ fn check_notices_what_changed_after_freezing() {
     assert_eq!(lab.run("check", "").code, 0);
 
     // Somebody adds a law the network doesn't know about.
-    let law = Law::when(at_least("load", 3.0)).and(kintsugi::law::is_not("idle"));
+    let law = Law::when(at_least("load", 3.0)).and(nemalite::law::is_not("idle"));
     lab.task.laws.push(law.returns(false).into());
     lab.task.eval_suite.remove(0);
     let (code, answer) = lab.json("check");
@@ -300,7 +300,7 @@ fn watch_draws_what_the_running_program_noted() {
 
 #[test]
 fn a_function_without_a_size_says_how_it_found_one() {
-    use kintsugi::domain::Hidden;
+    use nemalite::domain::Hidden;
 
     let mut lab = Lab::new();
     lab.task.spec.hidden = Hidden::Grown;

@@ -1,5 +1,5 @@
-use kintsugi::domain::{Activation, Shape};
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::domain::{Activation, Shape};
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{EncodedSample, Rng, TrainingSession, loss, loss_gradient};
 use crate::ports::{ModelTrainer, TrainError};
@@ -378,7 +378,7 @@ fn accumulate(target: &mut [f32], factor: f32, values: &[f32]) {
 mod tests {
     use super::*;
     use crate::domain::RawSample;
-    use kintsugi::domain::{Feature, Hidden, SpecHash};
+    use nemalite::domain::{Feature, Hidden, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::real("a"), Feature::real("b"), Feature::real("c")];
     const FLAGS: &[Feature] = &[Feature::flag("x"), Feature::flag("y")];

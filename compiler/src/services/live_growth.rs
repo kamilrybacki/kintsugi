@@ -1,6 +1,6 @@
 use std::fmt;
 
-use kintsugi::domain::Shape;
+use nemalite::domain::Shape;
 
 use super::GrowthConfig;
 use crate::domain::{EncodedSample, Mutation, Rng, TrainingSession, losses};

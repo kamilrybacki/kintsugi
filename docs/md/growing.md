@@ -3,7 +3,7 @@
 A network has one hidden layer with 16 neurons unless you say something else. If you'd rather not guess, say `auto`:
 
 ```rust
-#[neural_fn(
+#[nematic_fn(
     behavior = "True if a room feels comfortable to somebody dressed for the season. Too warm, too \
                 cold, too dry and too damp all make it false.",
     eval_suite = [obvious],
@@ -61,7 +61,7 @@ In [shadow mode](shadow-mode.md), a network with `hidden = auto` starts with a s
 
 It never experiments on your callers. Next to the network in use, four rivals learn from the same labels, each with one mutation. Every new label is a test for all of them before it is a lesson. A rival takes over once it has done better on them, and a bigger one has to be clearly better. The rest go, and the next four come.
 
-This is [`examples/growing.rs`](https://github.com/kamilrybacki/kintsugi/blob/main/examples/growing.rs), shortened. It learns which rooms are comfortable, first in winter and then in summer too:
+This is [`examples/growing.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/growing.rs), shortened. It learns which rooms are comfortable, first in winter and then in summer too:
 
 ```text
 readings  right  network
@@ -95,15 +95,15 @@ Temperature goes from left to right and humidity from bottom to top. `#` is what
 
 Ten tasks were streamed one label after the other. For the first 200, a network that starts with one neuron got 24.9% wrong and one with 16 neurons 24.0%. From label 2,000 to 4,000 it was 3.8% against 6.9%, with about the same number of weights.
 
-The `stats` that come with an answer have the current `shape`, and `cargo kintsugi watch` lists what changed and when. `freeze()` doesn't take over the network that grew while the program ran. It starts over from the labels, so that the result doesn't depend on timing.
+The `stats` that come with an answer have the current `shape`, and `cargo nemalite watch` lists what changed and when. `freeze()` doesn't take over the network that grew while the program ran. It starts over from the labels, so that the result doesn't depend on timing.
 
 ## What it costs
 
-**Time.** For the seven functions, `freeze` took 2 to 22 seconds on a 2-core cloud machine, not a fraction of one. `cargo kintsugi check` builds the weights again and takes just as long. Nothing changes for a build that only embeds them.
+**Time.** For the seven functions, `freeze` took 2 to 22 seconds on a 2-core cloud machine, not a fraction of one. `cargo nemalite check` builds the weights again and takes just as long. Nothing changes for a build that only embeds them.
 
 **Speed, if it goes deep.** More layers take longer to compute. For the [pole](balance.md), a shape of 4 → 3 → 5 → 6 → 1 takes 109 ns per decision, and one layer with 16 neurons 73 ns.
 
-**Lean.** [Lean proofs](lean.md) only cover networks with one hidden layer so far. Kintsugi's own proofs cover all of them.
+**Lean.** [Lean proofs](lean.md) only cover networks with one hidden layer so far. Nemalite's own proofs cover all of them.
 
 **It trusts your labels.** The pole shows what that means. Its labels come from a few long runs, so the exam asks about situations that are much like those in the lessons. Of 30 networks that found their own size, the average one kept the pole up for 99.3% of the runs with shoves of 60°/s, and with 16 neurons it was 99.5%. At 80°/s it was 62% against 66%. If what counts happens after the answer, test for that and set the size yourself.
 

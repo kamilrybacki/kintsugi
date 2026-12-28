@@ -1,5 +1,5 @@
-use kintsugi::domain::{Condition, Feature, FeatureKind, RawLaw};
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::domain::{Condition, Feature, FeatureKind, RawLaw};
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::Region;
 
@@ -70,7 +70,7 @@ pub(super) struct Line {
     pub(super) offset: f64,
 }
 
-/// How to convince the checker in `Kintsugi.lean`.
+/// How to convince the checker in `Nemalite.lean`.
 #[derive(Clone, Debug)]
 pub(super) enum Certificate {
     Lines(Vec<Line>),

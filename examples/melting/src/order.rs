@@ -1,7 +1,7 @@
 //! What an atom sees around it, and what a network makes of that.
 
-use kintsugi::law::{Law, at_most};
-use kintsugi::{EvalCase, Feature, FeatureEncode, neural_fn};
+use nemalite::law::{Law, at_most};
+use nemalite::{EvalCase, Feature, FeatureEncode, nematic_fn};
 
 use crate::atoms::Atoms;
 
@@ -80,7 +80,7 @@ fn tidy(value: f64) -> f32 {
 }
 
 // docs:declaration
-#[neural_fn(
+#[nematic_fn(
     behavior = "Whether an atom belongs to a crystal rather than to a liquid, \
                 judging by the distances and angles of its nearest neighbours.",
     eval_suite = [textbook],

@@ -1,4 +1,4 @@
-//! Compiles a function declared with `#[neural_fn]` ahead of time, without any live traffic.
+//! Compiles a function declared with `#[nematic_fn]` ahead of time, without any live traffic.
 #![cfg(feature = "online-tuning")]
 
 use compiler::adapters::{
@@ -7,9 +7,9 @@ use compiler::adapters::{
 use compiler::domain::Task;
 use compiler::ports::ArtifactStore;
 use compiler::services::{CompilationConfig, CompilationService};
-use kintsugi::law::{Law, at_least, is, is_not};
-use kintsugi::tuning::TuningTask;
-use kintsugi::{EvalCase, Feature, FeatureEncode, WeightArtifact, neural_fn};
+use nemalite::law::{Law, at_least, is, is_not};
+use nemalite::tuning::TuningTask;
+use nemalite::{EvalCase, Feature, FeatureEncode, WeightArtifact, nematic_fn};
 
 struct Signal {
     load: f32,
@@ -47,14 +47,14 @@ fn always_when_full() -> Law<bool> {
         .returns(true)
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "True if the load is above 80 and there is no maintenance going on.",
     eval_suite = [obvious],
     always = [never_during_maintenance, always_when_full]
 )]
 fn needs_attention(signal: Signal) -> bool;
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "True if the load is above 80 and there is no maintenance going on.",
     eval_suite = [obvious],
     always = [never_during_maintenance, always_when_full],

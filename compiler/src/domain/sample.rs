@@ -1,6 +1,6 @@
 use std::fmt;
 
-use kintsugi::domain::{Feature, FeatureKind, FunctionSpec, RawCase};
+use nemalite::domain::{Feature, FeatureKind, FunctionSpec, RawCase};
 
 /// A labelled example in natural units, as a teacher produces it. Untrusted until encoded.
 #[derive(Clone, Debug, PartialEq)]

@@ -1,6 +1,6 @@
-use kintsugi::WeightArtifact;
-use kintsugi::domain::Activation;
-use kintsugi::inference::{exp, ln_1p, sigmoid};
+use nemalite::WeightArtifact;
+use nemalite::domain::Activation;
+use nemalite::inference::{exp, ln_1p, sigmoid};
 
 use super::EncodedSample;
 

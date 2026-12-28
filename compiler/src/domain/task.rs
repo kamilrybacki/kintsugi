@@ -1,5 +1,5 @@
-use kintsugi::FunctionSpec;
-use kintsugi::domain::{Condition, FeatureKind, RawCase, RawLaw};
+use nemalite::FunctionSpec;
+use nemalite::domain::{Condition, FeatureKind, RawCase, RawLaw};
 
 use super::{EvalSuite, EvalSuiteError, RawSample};
 
@@ -56,7 +56,7 @@ impl Region {
         {
             return Err(LawError::NumericOutput);
         }
-        let bounds = |feature: &kintsugi::Feature| match feature.kind {
+        let bounds = |feature: &nemalite::Feature| match feature.kind {
             FeatureKind::Flag => (0.0, 1.0),
             FeatureKind::Range { .. } => (-1.0, 1.0),
             FeatureKind::Real => (f32::NEG_INFINITY, f32::INFINITY),
@@ -162,8 +162,8 @@ impl Task {
 mod tests {
     use super::super::SAMPLE_SPEC as SPEC;
     use super::*;
-    use kintsugi::Feature;
-    use kintsugi::law::{Conditions, Law, at_least, at_most, is, is_not};
+    use nemalite::Feature;
+    use nemalite::law::{Conditions, Law, at_least, at_most, is, is_not};
 
     fn region(conditions: Conditions) -> Result<Region, LawError> {
         Region::of(&SPEC, &conditions.returns(true).into())

@@ -1,4 +1,4 @@
-//! Compiles a neural function ahead of time, with a language model as teacher.
+//! Compiles a nematic function ahead of time, with a language model as teacher.
 //!
 //! Works with every server that offers `/v1/chat/completions`:
 //!
@@ -20,13 +20,13 @@ use compiler::adapters::{
 };
 use compiler::domain::{FeatureRow, Task};
 use compiler::services::{CompilationConfig, CompilationService, CompileError};
-use kintsugi::neural_fn;
+use nemalite::nematic_fn;
 use pollster::block_on;
 use support::{TicketFeatures, never_for_billing, test_billing, test_outages};
 
 // More explicit than `support::is_urgent`: the description is all the model has to go by, so
 // whatever the eval suite expects has to follow from it.
-#[neural_fn(
+#[nematic_fn(
     behavior = "Determines whether a support ticket is an urgent infrastructure outage. \
                 Billing tickets are never urgent. Any other ticket is urgent if more than 40% of \
                 requests fail (error_rate is in percent), or if it mentions an outage and affects \

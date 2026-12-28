@@ -4,7 +4,7 @@ Two small programs, one from physics and one from engineering. Both compare the 
 
 ## Physics: when does a crystal melt?
 
-[examples/melting](https://github.com/kamilrybacki/kintsugi/tree/main/examples/melting) simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal:
+[examples/melting](https://github.com/kamilrybacki/nemalite/tree/main/examples/melting) simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal:
 
 ```sh
 cargo run --release -p melting
@@ -24,7 +24,7 @@ temperature  atoms in the crystal
 Atoms in a warm crystal jitter so much that their surroundings look a lot like a liquid. The network sees six numbers about the nearest neighbours:
 
 ```rust
-#[neural_fn(
+#[nematic_fn(
     behavior = "Whether an atom belongs to a crystal rather than to a liquid, \
                 judging by the distances and angles of its nearest neighbours.",
     eval_suite = [textbook],
@@ -51,7 +51,7 @@ It learned from simulated crystals and liquids of the same density and temperatu
 
 ## Engineering: is the concrete strong enough?
 
-[examples/concrete](https://github.com/kamilrybacki/kintsugi/tree/main/examples/concrete) tells from the mix and the age whether concrete has reached 30 MPa. The network takes up 212 bytes and learned from laboratory tests published by [I-Cheng Yeh](https://archive.ics.uci.edu/dataset/165/concrete+compressive+strength).
+[examples/concrete](https://github.com/kamilrybacki/nemalite/tree/main/examples/concrete) tells from the mix and the age whether concrete has reached 30 MPa. The network takes up 212 bytes and learned from laboratory tests published by [I-Cheng Yeh](https://archive.ics.uci.edu/dataset/165/concrete+compressive+strength).
 
 ```sh
 cargo run --release -p concrete

@@ -15,7 +15,7 @@ dependencies = [
 name = "compiler"
 version = "0.1.0"
 dependencies = [
- "kintsugi",
+ "nemalite",
  "pollster",
  "serde",
  "thiserror",
@@ -45,14 +45,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kintsugi"
-version = "0.1.0"
-dependencies = [
- "arc-swap",
- "macros",
-]
-
-[[package]]
 name = "macros"
 version = "0.1.0"
 dependencies = [
@@ -62,11 +54,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "nemalite"
+version = "0.1.0"
+dependencies = [
+ "arc-swap",
+ "macros",
+]
+
+[[package]]
 name = "playground"
 version = "0.1.0"
 dependencies = [
  "compiler",
- "kintsugi",
+ "nemalite",
 ]
 
 [[package]]

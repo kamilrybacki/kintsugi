@@ -1,13 +1,13 @@
 //! Learns from measured concrete and compares the network with a well-known formula.
 //!
-//! `strength labels <file>` prints labels as CSV for `cargo kintsugi label strong_enough -`.
+//! `strength labels <file>` prints labels as CSV for `cargo nemalite label strong_enough -`.
 //! `strength measure <file>` measures on mixes that weren't used for that.
 
 use std::collections::BTreeMap;
 use std::error::Error;
 
 use concrete::mix::{Advice, Mix, REQUIRED, advice, strong_enough};
-use kintsugi::encoding::{FeatureEncode, natural};
+use nemalite::encoding::{FeatureEncode, natural};
 
 struct Test {
     mix: Mix,

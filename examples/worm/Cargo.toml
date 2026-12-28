@@ -1,0 +1,23 @@
+[package]
+name = "worm"
+description = "A worm that learns what salt means and never loses a reflex. An example."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+default-run = "worm"
+
+[features]
+tune = ["dep:compiler"]
+
+[dependencies]
+nemalite.workspace = true
+compiler = { workspace = true, features = ["cli"], optional = true }
+
+[[bin]]
+name = "nemalite"
+required-features = ["tune"]
+
+[lints]
+workspace = true

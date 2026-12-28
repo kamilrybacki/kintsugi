@@ -1,6 +1,6 @@
 //! Learns from the SROIE receipts and measures the result, see the README.
 //!
-//! `sroie labels <data> <function> [group]` prints labels as CSV for `cargo kintsugi label <function> -`.
+//! `sroie labels <data> <function> [group]` prints labels as CSV for `cargo nemalite label <function> -`.
 //! They leave the group out, except for `needs_a_look`, which only learns from that group.
 //! `sroie mistakes <data> <group>` lists what goes wrong in a group.
 //! `sroie measure <data>` compares records with the answers people gave.
@@ -10,7 +10,7 @@ use std::error::Error;
 use std::fs;
 use std::path::Path;
 
-use kintsugi::encoding::FeatureEncode;
+use nemalite::encoding::FeatureEncode;
 use receipts::decisions::{Amount, Heading, Reading};
 use receipts::reader::{Record, amounts, headings, last_total, read, read_unchecked};
 use receipts::scan::Page;
@@ -127,7 +127,7 @@ struct Labels(BTreeMap<String, [usize; 2]>);
 
 impl Labels {
     fn add<T: FeatureEncode>(&mut self, input: &T, answer: bool) {
-        let values: Vec<_> = (kintsugi::encoding::natural(input).iter())
+        let values: Vec<_> = (nemalite::encoding::natural(input).iter())
             .map(f32::to_string)
             .collect();
         self.0.entry(values.join(",")).or_default()[usize::from(answer)] += 1;

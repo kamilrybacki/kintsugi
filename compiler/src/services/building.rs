@@ -1,5 +1,5 @@
-use kintsugi::WeightArtifact;
-use kintsugi::domain::Hidden;
+use nemalite::WeightArtifact;
+use nemalite::domain::Hidden;
 
 use super::growing::{Generation, Grower, GrowthConfig};
 use crate::domain::{
@@ -260,7 +260,7 @@ fn mean_loss(weights: &WeightArtifact, samples: &[EncodedSample]) -> f64 {
 
 /// Another input the same law applies to, close to `input`.
 fn nearby(task: &Task, region: &Region, input: &[f32], rng: &mut Rng) -> Vec<f32> {
-    use kintsugi::domain::FeatureKind;
+    use nemalite::domain::FeatureKind;
 
     (task.spec.inputs.iter().zip(input).enumerate())
         .map(|(slot, (feature, &value))| {
@@ -284,9 +284,9 @@ mod tests {
     use crate::adapters::{BoundProver, LocalEvalRunner, MockTeacher, SimpleMlpTrainer};
     use crate::domain::SAMPLE_SPEC as SPEC;
     use crate::ports::TeacherProvider;
-    use kintsugi::FunctionSpec;
-    use kintsugi::domain::RawCase;
-    use kintsugi::law::{Law, at_least, is, is_not};
+    use nemalite::FunctionSpec;
+    use nemalite::domain::RawCase;
+    use nemalite::law::{Law, at_least, is, is_not};
     use pollster::block_on;
 
     fn build(task: &Task, labels: &LabelSet) -> Result<WeightArtifact, BuildError> {

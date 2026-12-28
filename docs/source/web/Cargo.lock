@@ -3,9 +3,9 @@
 version = 4
 
 [[package]]
-name = "kintsugi"
+name = "nemalite"
 version = "0.1.0"
-source = "git+https://github.com/kamilrybacki/kintsugi#a5fb93b95960b06fcca043307133a685bcf6ed5d"
+source = "git+https://github.com/kamilrybacki/nemalite#a5fb93b95960b06fcca043307133a685bcf6ed5d"
 dependencies = [
  "macros",
 ]
@@ -13,7 +13,7 @@ dependencies = [
 [[package]]
 name = "macros"
 version = "0.1.0"
-source = "git+https://github.com/kamilrybacki/kintsugi#a5fb93b95960b06fcca043307133a685bcf6ed5d"
+source = "git+https://github.com/kamilrybacki/nemalite#a5fb93b95960b06fcca043307133a685bcf6ed5d"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -59,7 +59,7 @@ dependencies = [
 name = "triage"
 version = "0.1.0"
 dependencies = [
- "kintsugi",
+ "nemalite",
  "pollster",
 ]
 

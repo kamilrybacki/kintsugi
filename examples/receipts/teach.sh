@@ -15,10 +15,10 @@ sroie() { cargo run --quiet --release --features tune --bin sroie -- "$@"; }
 
 # Trains the first three functions, without one group of shops if there is an argument.
 teach_readers() {
-    rm -rf .seams kintsugi.lock
+    rm -rf .seams nemalite.lock
     for function in names_the_shop part_of_address looks_like_total; do
-        sroie labels "$data" "$function" "$@" | cargo kintsugi label "$function" - 2>/dev/null
-        cargo kintsugi freeze "$function"
+        sroie labels "$data" "$function" "$@" | cargo nemalite label "$function" - 2>/dev/null
+        cargo nemalite freeze "$function"
     done
 }
 
@@ -33,9 +33,9 @@ done
 echo "== with all groups"
 teach_readers
 for group in 0 1 2 3 4; do
-    cargo kintsugi label needs_a_look "$readings/$group.csv" 2>/dev/null
+    cargo nemalite label needs_a_look "$readings/$group.csv" 2>/dev/null
 done
 rm -r "$readings"
-cargo kintsugi freeze needs_a_look
+cargo nemalite freeze needs_a_look
 
 sroie measure "$data"

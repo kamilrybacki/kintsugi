@@ -3,12 +3,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{LabelSet, LockEntry, Lockfile, PROGRESS_HEADER, Progress};
 use crate::ports::{ArtifactStore, Provenance, StoreError};
 
-/// Relative to the crate root. `#[neural_fn]` looks for weights in the same place.
+/// Relative to the crate root. `#[nematic_fn]` looks for weights in the same place.
 const ARTIFACT_DIR: &str = ".seams/artifacts";
 /// Relative to the crate root.
 const LABEL_DIR: &str = ".seams/labels";
@@ -16,13 +16,13 @@ const LABEL_DIR: &str = ".seams/labels";
 const PROOF_DIR: &str = ".seams/proofs";
 /// Relative to the crate root. Not for the repository.
 const PROGRESS_DIR: &str = ".seams/live";
-const LOCKFILE: &str = "kintsugi.lock";
+const LOCKFILE: &str = "nemalite.lock";
 
 /// Serializes the read-modify-write of lockfiles within this process.
 static LOCKFILE_ACCESS: Mutex<()> = Mutex::new(());
 
 /// Stores weights as `.seams/artifacts/<spec hash>.bin`, labels as `.seams/labels/<spec hash>.csv`,
-/// and records what is frozen in `kintsugi.lock`.
+/// and records what is frozen in `nemalite.lock`.
 #[derive(Clone, Debug, Default)]
 pub struct FsArtifactStore {
     root: Option<PathBuf>,
@@ -196,7 +196,7 @@ fn io_error(path: &Path, source: io::Error) -> StoreError {
 mod tests {
     use super::*;
     use crate::domain::SAMPLE_SPEC;
-    use kintsugi::SpecHash;
+    use nemalite::SpecHash;
 
     const PROVENANCE: Provenance = Provenance {
         labels: 10,

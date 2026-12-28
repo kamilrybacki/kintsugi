@@ -8,7 +8,7 @@ use crate::domain::{
 };
 use crate::encoding::{FeatureDecode, FeatureEncode, decode, encode, natural};
 
-/// A neural function in shadow mode. `#[neural_fn]` generates one per function; get it with
+/// A nematic function in shadow mode. `#[nematic_fn]` generates one per function; get it with
 /// `f::unfreeze()`.
 ///
 /// Tuning starts with the first [`call`](Self::call) and goes on in the background for as long as
@@ -195,7 +195,7 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
         self.engine.get_or_init(|| {
             let backend = installed().unwrap_or_else(|| {
                 panic!(
-                    "`{}` cannot be tuned: no backend, call `kintsugi::tuning::install` at startup",
+                    "`{}` cannot be tuned: no backend, call `nemalite::tuning::install` at startup",
                     self.spec.name
                 )
             });

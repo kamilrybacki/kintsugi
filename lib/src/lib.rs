@@ -2,7 +2,7 @@
 //! networks.
 //!
 //! ```ignore
-//! #[neural_fn(
+//! #[nematic_fn(
 //!     behavior = "Determines whether a support ticket is an urgent infrastructure outage.",
 //!     eval_suite = [test_outages, test_billing],
 //!     always = [never_for_billing],
@@ -27,4 +27,4 @@ pub mod tuning;
 pub use domain::law;
 pub use domain::{EvalCase, Feature, FunctionSpec, SpecHash, WeightArtifact};
 pub use encoding::{FeatureDecode, FeatureEncode};
-pub use macros::neural_fn;
+pub use macros::nematic_fn;

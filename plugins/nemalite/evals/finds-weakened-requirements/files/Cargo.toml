@@ -1,0 +1,16 @@
+[package]
+name = "alerting"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+tune = ["dep:compiler"]
+
+[dependencies]
+nemalite = { git = "https://github.com/kamilrybacki/nemalite" }
+compiler = { git = "https://github.com/kamilrybacki/nemalite", features = ["cli"], optional = true }
+
+[[bin]]
+name = "nemalite"
+required-features = ["tune"]
+

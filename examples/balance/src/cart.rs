@@ -1,7 +1,7 @@
 //! The usual cart and pole: 1 kg, a 1 m pole of 100 g, and a motor that only knows full left and
 //! full right.
 
-use kintsugi::{Feature, FeatureEncode};
+use nemalite::{Feature, FeatureEncode};
 
 /// The cart may go this far from the middle, in metres.
 pub const TRACK: f32 = 2.4;

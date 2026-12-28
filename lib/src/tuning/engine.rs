@@ -47,7 +47,7 @@ impl Engine {
         backend: Arc<dyn TuningBackend>,
         task: TuningTask,
     ) -> Result<Self, BoxError> {
-        let name = format!("kintsugi:{}", task.spec.name);
+        let name = format!("nemalite:{}", task.spec.name);
         let (mut checkpoint, learner) = backend.start(task)?;
         let frozen = checkpoint.frozen.take().map(Arc::new);
         let progress = Arc::new(Progress {

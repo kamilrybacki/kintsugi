@@ -9,8 +9,8 @@ if [ ! -d "$data" ]; then
     git -C "$data" sparse-checkout set --no-cone /concrete.csv
 fi
 
-rm -rf .seams kintsugi.lock
+rm -rf .seams nemalite.lock
 cargo run --quiet --release --features tune --bin strength -- labels "$data/concrete.csv" |
-    cargo kintsugi label strong_enough -
-cargo kintsugi freeze strong_enough
+    cargo nemalite label strong_enough -
+cargo nemalite freeze strong_enough
 cargo run --quiet --release --bin strength -- measure "$data/concrete.csv"

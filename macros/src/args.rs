@@ -18,7 +18,7 @@ pub(crate) enum Hidden {
 /// Unless a spec asks for something else.
 const DEFAULT_HIDDEN: Hidden = Hidden::Neurons(16);
 
-/// The arguments of `#[neural_fn(..)]`.
+/// The arguments of `#[nematic_fn(..)]`.
 pub(crate) struct Args {
     pub(crate) behavior: String,
     pub(crate) eval_suite: Vec<Path>,
@@ -132,8 +132,9 @@ impl Parse for Declaration {
         let visibility = input.parse()?;
         let signature: Signature = input.parse()?;
         if !input.peek(Token![;]) {
-            return Err(input
-                .error("a neural function has no body, its behavior is learned; end it with `;`"));
+            return Err(input.error(
+                "a nematic function has no body, its behavior is learned; end it with `;`",
+            ));
         }
         input.parse::<Token![;]>()?;
 
@@ -145,22 +146,22 @@ impl Parse for Declaration {
             || !signature.generics.params.is_empty()
             || signature.generics.where_clause.is_some()
         {
-            return error("a neural function is a plain `fn` without qualifiers or generics");
+            return error("a nematic function is a plain `fn` without qualifiers or generics");
         }
         let ReturnType::Type(_, output) = &signature.output else {
-            return error("a neural function has to return something");
+            return error("a nematic function has to return something");
         };
         let mut parameters = signature.inputs.iter();
         let (Some(FnArg::Typed(parameter)), None) = (parameters.next(), parameters.next()) else {
             return error(
-                "a neural function takes exactly one argument; combine several in a struct",
+                "a nematic function takes exactly one argument; combine several in a struct",
             );
         };
         let Pat::Ident(name) = &*parameter.pat else {
             return error("the argument needs a plain name");
         };
         if matches!(*parameter.ty, Type::Reference(_)) {
-            return error("a neural function takes its argument by value");
+            return error("a nematic function takes its argument by value");
         }
         Ok(Self {
             attributes,

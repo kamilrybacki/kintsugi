@@ -1,5 +1,5 @@
-use kintsugi::domain::{FeatureKind, RawLaw};
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::domain::{FeatureKind, RawLaw};
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::Region;
 use crate::ports::{LawProver, Verdict};
@@ -305,7 +305,7 @@ fn split(spec: &FunctionSpec, region: &Region, influence: &[f64]) -> Option<(Reg
 
 /// The point in natural units, moved back into the law's conditions if rounding pushed it out.
 fn natural(spec: &FunctionSpec, law: &RawLaw, region: &Region, point: &[f64]) -> Vec<f32> {
-    use kintsugi::domain::Condition;
+    use nemalite::domain::Condition;
 
     let mut input: Vec<f32> = (spec.inputs.iter().zip(point))
         .map(|(feature, &value)| feature.denormalize(value as f32))
@@ -347,8 +347,8 @@ mod tests {
     use crate::adapters::SimpleMlpTrainer;
     use crate::domain::{Rng, SAMPLE_SPEC as SPEC};
     use crate::ports::ModelTrainer;
-    use kintsugi::domain::Shape;
-    use kintsugi::law::{Law, at_least, is, is_not};
+    use nemalite::domain::Shape;
+    use nemalite::law::{Law, at_least, is, is_not};
 
     fn prove(weights: &WeightArtifact, law: &RawLaw) -> Verdict {
         let region = Region::of(&SPEC, law).unwrap();

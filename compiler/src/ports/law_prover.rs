@@ -1,5 +1,5 @@
-use kintsugi::domain::RawLaw;
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::domain::RawLaw;
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::Region;
 

@@ -1,6 +1,6 @@
 # Teachers
 
-The teacher supplies the right answers. Two come with Kintsugi, and you can write your own.
+The teacher supplies the right answers. Two come with Nemalite, and you can write your own.
 
 ## A language model
 
@@ -54,7 +54,7 @@ use compiler::domain::{
     Dataset, EvalFailure, FeatureRow, InputSampler, RawSample,
 };
 use compiler::ports::{TeacherError, TeacherProvider};
-use kintsugi::FunctionSpec;
+use nemalite::FunctionSpec;
 
 /// Learns from a rule engine that is correct but too slow for the hot path.
 struct LegacyRules {

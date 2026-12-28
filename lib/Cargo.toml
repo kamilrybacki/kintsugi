@@ -1,5 +1,5 @@
 [package]
-name = "kintsugi"
+name = "nemalite"
 description = "Runtime for behavioral specs compiled into micro neural networks."
 version.workspace = true
 edition.workspace = true

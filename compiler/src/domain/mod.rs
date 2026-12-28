@@ -34,8 +34,8 @@ pub use task::{LawError, Region, Task, TaskError};
 
 /// Spec shared by unit tests across the crate.
 #[cfg(test)]
-pub(crate) const SAMPLE_SPEC: kintsugi::FunctionSpec = {
-    use kintsugi::domain::{Activation, Feature, FunctionSpec, Hidden, SpecHash};
+pub(crate) const SAMPLE_SPEC: nemalite::FunctionSpec = {
+    use nemalite::domain::{Activation, Feature, FunctionSpec, Hidden, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::range("load", 0.0, 10.0), Feature::flag("idle")];
     const OUTPUTS: &[Feature] = &[Feature::flag("result")];

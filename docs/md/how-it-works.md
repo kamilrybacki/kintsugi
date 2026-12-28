@@ -1,6 +1,6 @@
 # How it works
 
-`#[neural_fn]` generates two versions of your function. A Cargo feature decides which ones you get.
+`#[nematic_fn]` generates two versions of your function. A Cargo feature decides which ones you get.
 
 | | Frozen | Shadow mode |
 |---|---|---|
@@ -32,7 +32,7 @@ If that doesn't work out after three fresh starts, `freeze()` returns an error a
 
 ## Same labels, same bytes
 
-Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes. The WebAssembly build behind the [playground](https://kamilrybacki.github.io/kintsugi/#playground) gets the same check.
+Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes. The WebAssembly build behind the [playground](https://kamilrybacki.github.io/nemalite/#playground) gets the same check.
 
 ## Labels you can read
 

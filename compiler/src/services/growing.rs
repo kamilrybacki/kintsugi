@@ -1,5 +1,5 @@
-use kintsugi::domain::{Activation, Shape};
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::domain::{Activation, Shape};
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{EncodedSample, Layers, Mutation, Rng, TrainingSession, losses};
 use crate::ports::{ModelTrainer, TrainError};

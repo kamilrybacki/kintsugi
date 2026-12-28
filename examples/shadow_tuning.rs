@@ -1,4 +1,4 @@
-//! The whole life of a neural function: unfreeze, call, watch it learn, freeze, call.
+//! The whole life of a nematic function: unfreeze, call, watch it learn, freeze, call.
 //!
 //! ```sh
 //! cargo run --release --example shadow_tuning --features online-tuning

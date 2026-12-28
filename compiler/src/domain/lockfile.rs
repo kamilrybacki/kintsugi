@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
 
 const VERSION: u32 = 2;
-const PREAMBLE: &str = "# Records which weights each neural function is frozen to.\n\
+const PREAMBLE: &str = "# Records which weights each nematic function is frozen to.\n\
                         # Generated; commit it together with `.seams/`.\n\n";
 
-/// Contents of `kintsugi.lock`.
+/// Contents of `nemalite.lock`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lockfile {
@@ -32,13 +32,13 @@ pub struct LockEntry {
     pub laws: usize,
 }
 
-/// Why `kintsugi.lock` could not be read.
+/// Why `nemalite.lock` could not be read.
 #[derive(Debug, thiserror::Error)]
 pub enum LockfileError {
-    #[error("malformed kintsugi.lock: {0}")]
+    #[error("malformed nemalite.lock: {0}")]
     Malformed(#[from] toml::de::Error),
     #[error(
-        "kintsugi.lock has version {0}, but only version {VERSION} is supported; \
+        "nemalite.lock has version {0}, but only version {VERSION} is supported; \
          delete it and freeze again"
     )]
     UnsupportedVersion(u32),

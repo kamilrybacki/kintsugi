@@ -1,10 +1,10 @@
 use compiler::{adapters::*, domain::Task, services::*};
-use kintsugi::EvalCase;
+use nemalite::EvalCase;
 use triage::Ticket;
 // docs:route
-use kintsugi::law::{Law, is};
-use kintsugi::{
-    Feature, FeatureDecode, FeatureEncode, domain::Activation, neural_fn,
+use nemalite::law::{Law, is};
+use nemalite::{
+    Feature, FeatureDecode, FeatureEncode, domain::Activation, nematic_fn,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -42,7 +42,7 @@ impl FeatureDecode for Queue {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Picks the queue for a ticket. Billing tickets go to billing. \
                 Tickets that mention an outage or have more than 20% failed \
                 requests go to infrastructure. Everything else goes to support.",

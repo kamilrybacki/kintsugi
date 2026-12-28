@@ -1,31 +1,27 @@
-# Kintsugi
+# Nemalite
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
   <img src="docs/images/banner-light.svg" alt="Describe a function in plain words. Ship it as 436 bytes." width="100%">
 </picture>
 
-<sub>Each piece is a support ticket. It returns to its place once the network answers it correctly, as recorded in a real training run.</sub>
+<sub>Each thread is a support ticket. It lines up once the network answers it correctly, as recorded in a real training run. There are 302, as many as the worm *C. elegans* has neurons.</sub>
 
-[![CI](https://github.com/kamilrybacki/kintsugi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kamilrybacki/kintsugi/actions/workflows/ci.yml)
+[![CI](https://github.com/kamilrybacki/nemalite/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kamilrybacki/nemalite/actions/workflows/ci.yml)
 
-**[Quickstart](https://kamilrybacki.github.io/kintsugi/#quickstart)** |
-[Playground](https://kamilrybacki.github.io/kintsugi/#playground) |
-[Command line](https://kamilrybacki.github.io/kintsugi/#cli) |
-[Examples](https://kamilrybacki.github.io/kintsugi/#advanced) |
-[Limits](https://kamilrybacki.github.io/kintsugi/#limits)
+**[Start with a worm](https://kamilrybacki.github.io/nemalite/#worm)** |
+[Quickstart](https://kamilrybacki.github.io/nemalite/#quickstart) |
+[Playground](https://kamilrybacki.github.io/nemalite/#playground) |
+[Command line](https://kamilrybacki.github.io/nemalite/#cli) |
+[Examples](https://kamilrybacki.github.io/nemalite/#examples) |
+[Limits](https://kamilrybacki.github.io/nemalite/#limits)
 
-<a href="https://kamilrybacki.github.io/kintsugi/#film"><img src="docs/images/film-play.jpg" alt="Watch the film: Kintsugi in 65 seconds" width="100%"></a>
-
-There's also a [second film](https://kamilrybacki.github.io/kintsugi/#examples) with a pole on a cart, handwritten digits and
-learning while the program runs.
-
-Kintsugi is a Rust library for decisions that are too fuzzy for an `if` and too frequent for a language
-model. You describe a function and give it a few test cases. Kintsugi trains a tiny neural network to match,
+Nemalite is a Rust library for decisions that are too fuzzy for an `if` and too frequent for a language
+model. You describe a function and give it a few test cases. Nemalite trains a tiny neural network to match,
 proves the rules you set, and compiles the weights into your binary.
 
 ```rust
-#[neural_fn(
+#[nematic_fn(
     behavior = "Determines whether a support ticket is an urgent outage. \
                 Billing tickets are never urgent. Any other ticket is urgent \
                 if more than 40% of requests fail, or if it mentions an \
@@ -48,29 +44,51 @@ if is_urgent(ticket) {
 }
 ```
 
+## Like a worm, then like a nematic
+
+A worm with 302 neurons finds food with one small decision: go on or turn around. It has three things that a nematic
+function has as well.
+
+- **It steers.** A few senses go in, one decision comes out.
+- **It learns.** After it has found food in salt it looks for salt, after it has starved in salt it stays away. Same
+  worm, other experience.
+- **It has reflexes.** A touch at the nose turns it around, whatever it has learned. Here, that is a proven law.
+
+<a href="https://kamilrybacki.github.io/nemalite/#worm"><img src="docs/images/worm.svg" alt="Two worms on the same plate for an hour. The one that has found food in salt before crawls to the salt and stays there. The one that has starved in salt leaves it and crawls everywhere else." width="100%"></a>
+
+What it has learned, a worm forgets. A nematic, the liquid in your display, can line up and stay that way without power.
+So does a function once it's frozen: it's a few hundred bytes in your repository, and nothing moves them.
+
+## Why not one large network
+
+Because a small one can do what a large one can't: it can be proven for every input, it answers in nanoseconds, and it
+learns one thing without touching the rest. It's a reflex, not a brain, and it works best next to one: it decides
+whether a language model is asked, what it gets to read and when to step in.
+[More about that, with numbers](https://kamilrybacki.github.io/nemalite/#large-models)
+
 ## What you get
 
 - **Small and fast.** The weights of this function take up 436 bytes, and a call takes about 35 nanoseconds. By
   default the library has no runtime dependencies. There is no model server to run.
 - **Rules that always hold.** A law is proven for every possible input before the function can ship.
-  [Lean](https://kamilrybacki.github.io/kintsugi/#lean) can check that proof a second time.
+  [Lean](https://kamilrybacki.github.io/nemalite/#lean) can check that proof a second time.
 - **Weights you can trace.** The same labels give the same bytes on Linux, macOS, Windows and in WebAssembly,
   so CI can train again and compare.
 - **Errors while you build.** If weights are missing, damaged or out of date, the code doesn't compile, and the
   message says what to do.
 
 > [!NOTE]
-> This is a proof of concept. It isn't on crates.io, and the `kintsugi` there is an unrelated project.
+> This is a proof of concept, and it isn't on crates.io. It was called Kintsugi until December 2026.
 
 ## Try it
 
-The [playground](https://kamilrybacki.github.io/kintsugi/#playground) runs the library in your browser: click
+The [playground](https://kamilrybacki.github.io/nemalite/#playground) runs the library in your browser: click
 on a map, and it trains and proves a network from your clicks.
 
 Or on your machine:
 
 ```sh
-git clone https://github.com/kamilrybacki/kintsugi && cd kintsugi
+git clone https://github.com/kamilrybacki/nemalite && cd nemalite
 
 # Answers tickets, learns from them at the same time, then freezes the weights
 cargo run --release --example shadow_tuning --features online-tuning
@@ -86,29 +104,31 @@ cargo run --release --example growing --features online-tuning
 cargo run --release --example production --features frozen
 ```
 
+[`examples/worm`](examples/worm) is the worm from above, `cargo run --release -p worm` draws it in your terminal.
+
 [`examples/receipts`](examples/receipts) is a larger program. Four functions with 2528 bytes of weights read scanned
-receipts, trained and measured on public data. [Read how it works](https://kamilrybacki.github.io/kintsugi/#receipts).
+receipts, trained and measured on public data. [Read how it works](https://kamilrybacki.github.io/nemalite/#receipts).
 Smaller ones watch a [crystal melt](examples/melting), tell whether [concrete](examples/concrete) is strong enough and
 [balance a pole](examples/balance) 900 times faster than the algorithm they learned from. There's also a
 [notebook](examples/notebooks/digits.ipynb) that reads handwritten digits.
 
 ## Use it in your project
 
-The [quickstart](https://kamilrybacki.github.io/kintsugi/#quickstart) starts from an empty project. Once
-`cargo kintsugi` is [set up](https://kamilrybacki.github.io/kintsugi/#cli), it takes you from the declaration
+The [quickstart](https://kamilrybacki.github.io/nemalite/#quickstart) starts from an empty project. Once
+`cargo nemalite` is [set up](https://kamilrybacki.github.io/nemalite/#cli), it takes you from the declaration
 to the commit:
 
 ```sh
-cargo kintsugi sample is_urgent > sample.csv   # inputs that need an answer
-cargo kintsugi label is_urgent sample.csv      # record the answers
-cargo kintsugi freeze is_urgent                # train, prove and store
-cargo kintsugi check                           # for CI: does everything still fit together?
+cargo nemalite sample is_urgent > sample.csv   # inputs that need an answer
+cargo nemalite label is_urgent sample.csv      # record the answers
+cargo nemalite freeze is_urgent                # train, prove and store
+cargo nemalite check                           # for CI: does everything still fit together?
 ```
 
 The answers can come from people, from decisions you already have, or from a
-[language model](https://kamilrybacki.github.io/kintsugi/#teachers) behind any server that speaks OpenAI's chat
-API. In [shadow mode](https://kamilrybacki.github.io/kintsugi/#shadow-mode) a function learns from live traffic
-instead, and `cargo kintsugi watch` draws how that is going.
+[language model](https://kamilrybacki.github.io/nemalite/#teachers) behind any server that speaks OpenAI's chat
+API. In [shadow mode](https://kamilrybacki.github.io/nemalite/#shadow-mode) a function learns from live traffic
+instead, and `cargo nemalite watch` draws how that is going.
 
 ## How it works
 
@@ -120,15 +140,15 @@ flowchart LR
     gate -- "no, label more" --> label
     gate -- yes --> seams["Weights<br>in .seams/"]
     seams --> binary["Function<br>in your binary"]
-    classDef gold stroke:#b88a1e,stroke-width:3px
-    class seams gold
+    classDef kept stroke:#b88a1e,stroke-width:3px
+    class seams kept
 ```
 
 Eval cases only score the network, it's never trained on them. If one fails or a law can't be proven, nothing is
 stored. Training code only exists in builds that ask for it with a Cargo feature.
 
 You don't have to guess how big a network should be. With `hidden = auto` it
-[evolves](https://kamilrybacki.github.io/kintsugi/#growing): neurons and layers come and go, and the smallest
+[evolves](https://kamilrybacki.github.io/nemalite/#growing): neurons and layers come and go, and the smallest
 network that isn't measurably worse than the best one is what you get.
 
 ## Does it fit?
@@ -141,36 +161,38 @@ network that isn't measurably worse than the best one is what you get.
 
 ## Coding agents
 
-There are skills that teach an agent to add, find and review neural functions. In Claude Code:
+There are skills that teach an agent to add, find and review nematic functions. In Claude Code:
 
 ```text
-/plugin install kintsugi --marketplace kamilrybacki/kintsugi
+/plugin install nemalite --marketplace kamilrybacki/nemalite
 ```
 
 In Codex, Cursor and others:
 
 ```sh
-npx skills add kamilrybacki/kintsugi
+npx skills add kamilrybacki/nemalite
 ```
 
-Agents can also read the documentation [as Markdown](https://kamilrybacki.github.io/kintsugi/llms.txt).
+Agents can also read the documentation [as Markdown](https://kamilrybacki.github.io/nemalite/llms.txt).
 
 ## Contributing
 
 | Path | What it is |
 |---|---|
-| [`lib/`](lib) | the crate `kintsugi`, the only part that ends up in production |
-| [`macros/`](macros) | `#[neural_fn]` |
+| [`lib/`](lib) | the crate `nemalite`, the only part that ends up in production |
+| [`macros/`](macros) | `#[nematic_fn]` |
 | [`compiler/`](compiler) | training, proofs, teachers and the command line |
 | [`docs/source/`](docs/source) | everything the website is made of |
-| [`plugins/`](plugins/kintsugi) | the skills for coding agents |
+| [`plugins/`](plugins/nemalite) | the skills for coding agents |
 
 [AGENTS.md](AGENTS.md) has the checks to run and what must not change. It's written for people, too.
 
 ## The name
 
-Kintsugi (金継ぎ) is the craft of mending broken pottery with lacquer and gold. A new network is cracked all over.
-Labels fill the cracks, and what remains are the seams, which is why the weights live in `.seams/`.
+*Nema* is Greek for thread. It is in *nematode*, the worm that looks like one, and in *nematic*, the liquid crystal whose
+molecules line up like threads. Nemalite is a mineral that grows in threads. A function here has something of all three: it's
+as small as the nerves of a worm, it lines up while it learns, and in the end it's solid. The weights live in `.seams/`,
+because a seam is what a thread leaves behind.
 
 ## License
 

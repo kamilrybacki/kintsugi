@@ -15,7 +15,7 @@ compiler::install(teacher)?;
 ## Read the answer
 
 ```rust
-use kintsugi::tuning::{Dispatch, FreezeError};
+use nemalite::tuning::{Dispatch, FreezeError};
 use triage::is_urgent;
 
 let ticket = triage::outages()[0].input;
@@ -81,10 +81,10 @@ Weights are still written next to your `Cargo.toml`, so use this where the sourc
 `record_progress` makes the program write its scores, but no inputs, to `.seams/live/`. Git ignores that folder. With the [command line](cli.md) set up, this draws them live in a second terminal:
 
 ```sh
-cargo kintsugi watch
+cargo nemalite watch
 ```
 
-This is [`examples/live_learning.rs`](https://github.com/kamilrybacki/kintsugi/blob/main/examples/live_learning.rs) at the end of a run. It gets 5,000 tickets of all kinds and then 10,000 that are borderline:
+This is [`examples/live_learning.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/live_learning.rs) at the end of a run. It gets 5,000 tickets of all kinds and then 10,000 that are borderline:
 
 ```text
 is_urgent: 14965 live inputs, 85.7% of eval cases pass
@@ -137,4 +137,4 @@ This writes live inputs to `.seams/labels/` when you freeze. It's off by default
 ## Before you point it at production traffic
 
 - Live inputs go to the teacher. If that's a hosted model, check what's in them first.
-- Cargo unifies features. If anything in a build enables `kintsugi/online-tuning`, it's on for the whole build. `cargo tree -e features` shows who asked for it.
+- Cargo unifies features. If anything in a build enables `nemalite/online-tuning`, it's on for the whole build. `cargo tree -e features` shows who asked for it.

@@ -1,5 +1,5 @@
 [workspace]
-members = ["macros", "lib", "compiler", "examples/receipts", "examples/melting", "examples/concrete", "examples/balance"]
+members = ["macros", "lib", "compiler", "examples/receipts", "examples/melting", "examples/concrete", "examples/balance", "examples/worm"]
 default-members = [".", "macros", "lib", "compiler"]
 resolver = "3"
 
@@ -13,7 +13,7 @@ repository.workspace = true
 publish.workspace = true
 
 [features]
-online-tuning = ["kintsugi/online-tuning", "compiler/online-tuning", "dep:compiler"]
+online-tuning = ["nemalite/online-tuning", "compiler/online-tuning", "dep:compiler"]
 # The command line, see `examples/live_learning.rs`.
 cli = ["online-tuning", "compiler/cli"]
 # A language model as teacher, see `examples/llm_teacher.rs`.
@@ -22,7 +22,7 @@ openai = ["online-tuning", "compiler/openai", "dep:pollster"]
 frozen = []
 
 [dependencies]
-kintsugi.workspace = true
+nemalite.workspace = true
 compiler = { workspace = true, optional = true }
 pollster = { version = "1", optional = true }
 
@@ -53,11 +53,11 @@ workspace = true
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-repository = "https://github.com/kamilrybacki/kintsugi"
+repository = "https://github.com/kamilrybacki/nemalite"
 publish = false
 
 [workspace.dependencies]
-kintsugi = { path = "lib" }
+nemalite = { path = "lib" }
 macros = { path = "macros" }
 compiler = { path = "compiler" }
 
@@ -70,7 +70,7 @@ unreachable_pub = "warn"
 all = { level = "warn", priority = -1 }
 
 # Training loops are unbearably slow without optimization, even in tests.
-[profile.dev.package.kintsugi]
+[profile.dev.package.nemalite]
 opt-level = 3
 
 [profile.dev.package.compiler]

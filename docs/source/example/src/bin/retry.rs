@@ -1,8 +1,8 @@
 use compiler::{adapters::*, domain::Task, services::*};
 // docs:retry
-use kintsugi::{
+use nemalite::{
     EvalCase, Feature, FeatureDecode, FeatureEncode, domain::Activation,
-    neural_fn,
+    nematic_fn,
 };
 
 pub struct Backpressure {
@@ -42,7 +42,7 @@ impl FeatureDecode for Seconds {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Seconds to wait before retrying. Start at 1 second, add 4 seconds \
                 per consecutive failure and 1 second per 50 queued jobs, and never \
                 exceed 60 seconds.",

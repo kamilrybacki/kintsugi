@@ -1,5 +1,5 @@
-use kintsugi::domain::Shape;
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::domain::Shape;
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{EncodedSample, Rng, TrainingSession};
 

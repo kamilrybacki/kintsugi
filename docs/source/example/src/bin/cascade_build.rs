@@ -40,8 +40,8 @@ fn main() {
             mentions_outage: rng.unit() < 0.5,
             is_billing: rng.unit() < 0.3,
         };
-        kintsugi::domain::RawCase {
-            input: kintsugi::encoding::natural(&ticket),
+        nemalite::domain::RawCase {
+            input: nemalite::encoding::natural(&ticket),
             expected: vec![f32::from(by_the_book(ticket))],
         }
     });

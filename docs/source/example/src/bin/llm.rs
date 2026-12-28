@@ -15,7 +15,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     compiler::install(OpenAiTeacher::new(config))?;
     // docs:end
     // docs:shadow
-    use kintsugi::tuning::{Dispatch, FreezeError};
+    use nemalite::tuning::{Dispatch, FreezeError};
     use triage::is_urgent;
 
     let ticket = triage::outages()[0].input;

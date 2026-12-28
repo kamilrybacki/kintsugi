@@ -1,4 +1,4 @@
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{EvalReport, EvalSuite};
 

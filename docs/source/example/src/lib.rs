@@ -1,7 +1,7 @@
 pub mod cascade;
 
 // docs:input
-use kintsugi::{Feature, FeatureEncode};
+use nemalite::{Feature, FeatureEncode};
 
 #[derive(Clone, Copy, Debug)]
 #[cfg_attr(feature = "serve", derive(serde::Deserialize))] // docs:skip
@@ -31,10 +31,10 @@ impl FeatureEncode for Ticket {
 
 // docs:end
 // docs:declaration
-use kintsugi::law::{Law, is};
-use kintsugi::neural_fn;
+use nemalite::law::{Law, is};
+use nemalite::nematic_fn;
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Determines whether a support ticket is an urgent outage. \
                 Billing tickets are never urgent. Any other ticket is urgent \
                 if more than 40% of requests fail, or if it mentions an \
@@ -52,7 +52,7 @@ fn never_for_billing() -> Law<bool> {
 // docs:end
 
 // docs:suites
-use kintsugi::EvalCase;
+use nemalite::EvalCase;
 
 const fn ticket(
     error_rate: f32,
