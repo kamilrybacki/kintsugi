@@ -19,6 +19,7 @@ from river import datasets
 from river.datasets import synth
 
 STREAMING = "https://raw.githubusercontent.com/scikit-multiflow/streaming-datasets/master"
+TABLES = "https://raw.githubusercontent.com/jbrownlee/Datasets/master"
 HALF = 1_500
 
 
@@ -58,6 +59,27 @@ def signs(rng, codes):
     return x, rng.randrange(4) if rng.random() < 0.1 else code
 
 
+def download(name, url, count=None):
+    path = f"/tmp/nemalite-bench-{name}.csv"
+    if not os.path.exists(path):
+        urllib.request.urlretrieve(url, path)
+    return list(csv.reader(open(path, encoding="utf-8")))[:count]
+
+
+def ordered(name, count=5_000):
+    """A recorded stream in the order in which it was recorded."""
+    rows = download(name, f"{STREAMING}/{name}.csv", count + 1)[1:]
+    return [([float(value) for value in row[:-1]], int(float(row[-1]))) for row in rows]
+
+
+def shuffled(name, answer, count=5_000):
+    """A recorded table without an order that means anything. `answer` makes the class out of a row."""
+    rows = download(name, f"{TABLES}/{name}.csv")
+    rows = [answer([value.strip("'") for value in row]) for row in rows if row]
+    random.Random(0).shuffle(rows)
+    return [([float(value) for value in x], int(y)) for x, y in rows[:count]]
+
+
 def tune(seed):
     rng = random.Random(seed)
     yield "ticket", [ticket(rng, 40, 2_500) if i < HALF else ticket(rng, 30, 4_000) for i in range(2 * HALF)]
@@ -71,21 +93,10 @@ def tune(seed):
         synth.Agrawal(classification_function=0, seed=seed), synth.Agrawal(classification_function=3, seed=seed + 100)
     )
     yield "rbf", take(synth.RandomRBF(seed_model=seed, seed_sample=seed, n_classes=2, n_features=6, n_centroids=12), 2 * HALF)
-
-
-def download(name, count):
-    path = f"/tmp/nemalite-bench-{name}.csv"
-    if not os.path.exists(path):
-        urllib.request.urlretrieve(f"{STREAMING}/{name}.csv", path)
-    rows = list(csv.reader(open(path, encoding="utf-8")))[1 : count + 1]
-    return [([float(value) for value in row[:-1]], int(float(row[-1]))) for row in rows]
-
-
-def exam(seed):
-    # Real ones come in the order in which they were recorded, except for one that is sorted by its classes.
+    # These were the first exam, in December 2026.
     if seed == 0:
-        yield "electricity", download("elec", 5_000)
-        yield "weather", download("weather", 5_000)
+        yield "electricity", ordered("elec")
+        yield "weather", ordered("weather")
         yield "phishing", take(datasets.Phishing(), 1_250)
         yield "bananas", take(datasets.Bananas(), 5_300)
         segments = take(datasets.ImageSegments(), 2_310)
@@ -102,6 +113,37 @@ def exam(seed):
         synth.Agrawal(classification_function=6, seed=seed), synth.Agrawal(classification_function=1, seed=seed + 100)
     )
     yield "led", take(synth.LED(seed=seed, noise_percentage=0.1), 2 * HALF)
+
+
+def staggered(stream):
+    """Three questions with three answers each, as flags."""
+    return [([float(value == option) for value in x for option in range(3)], int(y)) for x, y in stream]
+
+
+def exam(seed):
+    if seed == 0:
+        yield "airlines", ordered("airlines")
+        yield "covtype", ordered("covtype")
+        yield "squares", ordered("moving_squares")
+        yield "phoneme", shuffled("phoneme", lambda row: (row[:-1], row[-1]))
+        yield "mammography", shuffled("mammography", lambda row: (row[:-1], row[-1] == "1"))
+        yield "wine", shuffled("winequality-white", lambda row: (row[:-1], int(row[-1]) >= 6))
+        yield "banknote", shuffled("banknote_authentication", lambda row: (row[:-1], row[-1]))
+        yield "diabetes", shuffled("pima-indians-diabetes", lambda row: (row[:-1], row[-1]))
+        yield "abalone", shuffled(
+            "abalone", lambda row: ([*(row[0] == sex for sex in "MFI"), *row[1:-1]], int(row[-1]) >= 10)
+        )
+    yield "stagger", staggered(then(synth.STAGGER(0, seed=seed), synth.STAGGER(1, seed=seed + 100)))
+    trees = [synth.RandomTree(seed_tree=seed + i, seed_sample=seed + i, n_num_features=6, n_cat_features=0) for i in (0, 100)]
+    yield "trees", then(*trees)
+    yield "waves", take(synth.Waveform(seed=seed), 2 * HALF)
+    yield "clusters", take(
+        synth.RandomRBFDrift(
+            seed_model=seed, seed_sample=seed, n_classes=3, n_features=5, n_centroids=15, change_speed=0.001,
+            n_drift_centroids=8,
+        ),
+        2 * HALF,
+    )
 
 
 def write(path, rows):
