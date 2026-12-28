@@ -2,12 +2,13 @@ use std::fmt;
 use std::sync::{Arc, OnceLock};
 
 use super::backend::{BoxError, TuningBackend, TuningTask, installed};
-use super::engine::{Dispatch, Engine};
+use super::engine::{Dispatch, Engine, Lesson};
 use crate::domain::{
     EvalSuiteFn, FunctionSpec, GoalFn, LawFn, RawCase, RawGoal, RawLaw, TrainingStats,
     WeightArtifact,
 };
 use crate::encoding::{FeatureDecode, FeatureEncode, decode, encode, natural};
+use crate::feedback::{Decision, Origin, RecallError, Report};
 
 /// A nematic function in shadow mode. `#[nematic_fn]` generates one per function; get it with
 /// `f::unfreeze()`.
@@ -157,7 +158,7 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
         let checkpoint = engine.checkpoint();
         TunedOutput {
             value: infer(&checkpoint.weights, &input),
-            dispatch: engine.dispatch(natural(&input)),
+            dispatch: engine.dispatch(Lesson::Input(natural(&input))),
             stats: engine.stats(&checkpoint),
         }
     }
@@ -196,18 +197,59 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
             return infer(weights, input);
         }
         let name = self.spec.name;
-        #[cfg(feature = "sealed")]
-        if let Err(error) = self.unlock() {
-            panic!("`{name}` is sealed: {error}");
-        }
-        let baked = self.baked_weights.get_or_init(|| {
-            let weights = WeightArtifact::from_bytes(self.baked?).ok()?;
-            weights.belongs_to(&self.spec).then_some(weights)
-        });
-        let weights = baked.as_ref().unwrap_or_else(|| {
+        let weights = self.baked().unwrap_or_else(|| {
             panic!("`{name}` has no frozen weights yet; tune it and call `{name}::freeze()` first")
         });
         infer(weights, input)
+    }
+
+    /// Weights that were frozen when this binary was built, if they still fit.
+    fn baked(&self) -> Option<&WeightArtifact> {
+        #[cfg(feature = "sealed")]
+        if let Err(error) = self.unlock() {
+            panic!("`{}` is sealed: {error}", self.spec.name);
+        }
+        let weights = self.baked_weights.get_or_init(|| {
+            let weights = WeightArtifact::from_bytes(self.baked?).ok()?;
+            weights.belongs_to(&self.spec).then_some(weights)
+        });
+        weights.as_ref()
+    }
+
+    /// Answers like the plain function, and waits for what becomes of it. If a backend is
+    /// [installed](super::install), it learns from that.
+    ///
+    /// As long as nothing is frozen, the answer comes from the current network, and from the laws
+    /// wherever they have one.
+    ///
+    /// # Panics
+    /// If there is neither a frozen network nor a backend, or if the backend refuses to start.
+    pub fn decide(&'static self, input: I) -> Decision<O> {
+        let values = natural(&input);
+        // Now rather than when somebody drops the decision.
+        let engine = installed().map(|_| self.engine());
+        let answer = match engine {
+            Some(engine) if engine.frozen().is_none() && self.baked().is_none() => {
+                let laws = self.laws();
+                match laws
+                    .iter()
+                    .find(|law| law.covers(self.spec.inputs, &values))
+                {
+                    Some(law) => O::read(&law.expected),
+                    None => infer(&engine.checkpoint().weights, &input),
+                }
+            }
+            _ => self.call_frozen(&input),
+        };
+        Decision::new(self, values, answer)
+    }
+
+    /// The decision that [`Decision::keep`] turned into this text.
+    pub fn recall(&'static self, text: &str) -> Result<Decision<O>, RecallError> {
+        if installed().is_some() {
+            self.engine();
+        }
+        Decision::recall(self, text)
     }
 
     /// Decrypts the weights that were frozen when this binary was built, if they are
@@ -242,6 +284,28 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
     fn start(&self, backend: Arc<dyn TuningBackend>) -> Engine {
         Engine::start(backend, self.task())
             .unwrap_or_else(|error| panic!("`{}` cannot be tuned: {error}", self.spec.name))
+    }
+}
+
+impl<I: FeatureEncode> Tuned<I, bool> {
+    /// Like [`decide`](Self::decide), but gives the other answer with this chance, so that
+    /// [scores](Decision::scored) have something to be compared with. Never where a law decides.
+    ///
+    /// More than 0.5 counts as 0.5.
+    pub fn explore(&'static self, input: I, share: f32) -> Decision<bool> {
+        self.decide(input).exploring(&self.laws(), share)
+    }
+}
+
+impl<I, O> Origin for Tuned<I, O> {
+    fn spec(&self) -> &FunctionSpec {
+        &self.spec
+    }
+
+    fn learn(&self, report: Report) {
+        if let Some(engine) = self.engine.get() {
+            engine.dispatch(Lesson::Feedback(report));
+        }
     }
 }
 

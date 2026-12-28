@@ -23,6 +23,21 @@ macro_rules! __if_online_tuning {
     ({ $($online:tt)* } { $($frozen:tt)* }) => { $($frozen)* };
 }
 
+/// Expands to its first group if `feedback` is enabled and to its second group otherwise.
+#[cfg(feature = "feedback")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __if_feedback {
+    ({ $($yes:tt)* } { $($no:tt)* }) => { $($yes)* };
+}
+
+#[cfg(not(feature = "feedback"))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __if_feedback {
+    ({ $($yes:tt)* } { $($no:tt)* }) => { $($no)* };
+}
+
 /// Expands to its first group if `sealed` is enabled and to its second group otherwise.
 #[cfg(feature = "sealed")]
 #[doc(hidden)]

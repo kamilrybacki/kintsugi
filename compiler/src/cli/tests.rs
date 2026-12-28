@@ -414,6 +414,46 @@ mod sealed {
     }
 
     #[test]
+    fn decisions_of_a_sealed_function_are_logged_encrypted() {
+        use nemalite::feedback::{FileLog, Listener, Report, Verdict};
+
+        with_key();
+        let mut lab = Lab::new();
+        lab.task.spec.sealed = true;
+        let log = FileLog::in_folder(lab.folder.path().join("decisions"));
+        for load in [1.25, 8.75] {
+            let report = Report {
+                input: vec![load, 0.0],
+                answer: vec![0.0],
+                chance: 1.0,
+                verdict: Verdict::Right(vec![1.0]),
+            };
+            log.hear(&lab.task.spec, &report).unwrap();
+        }
+        let text = std::fs::read_to_string(log.path(&lab.task.spec)).unwrap();
+        assert_eq!(text.lines().count(), 3);
+        assert!(!text.contains("1.25") && !text.contains("8.75"), "{text}");
+
+        let folder = lab.folder.path().join("decisions");
+        let learned = lab.run(&format!("learn overloaded {}", folder.display()), "");
+        assert_eq!(learned.code, 0, "{}", learned.hints);
+        assert!(learned.out.contains("2 labels added"), "{}", learned.out);
+        // Not a single row can be changed.
+        let last = if text.ends_with("0\n") { "1\n" } else { "0\n" };
+        std::fs::write(
+            log.path(&lab.task.spec),
+            text[..text.len() - 2].to_owned() + last,
+        )
+        .unwrap();
+        let refused = lab.run(&format!("learn overloaded {}", folder.display()), "");
+        assert!(
+            refused.hints.contains("line 3: the key doesn't fit"),
+            "{}",
+            refused.hints
+        );
+    }
+
+    #[test]
     fn sealing_takes_away_what_was_readable() {
         with_key();
         let mut lab = Lab::new();
@@ -499,5 +539,200 @@ mod sealed {
         let [one, two] = [(), ()].map(|()| lab.run("key", "").out);
         assert_ne!(one, two);
         assert!(one.trim().parse::<nemalite::sealed::Key>().is_ok());
+    }
+}
+
+mod feedback {
+    use super::*;
+    use crate::adapters::MockTeacher;
+    use crate::domain::{Rng, Source};
+    use crate::ports::ArtifactStore;
+    use nemalite::feedback::{FileLog, Listener, Report, Verdict};
+
+    /// In truth a load above 4 is too much.
+    fn right(input: &[f32]) -> Vec<f32> {
+        vec![f32::from(u8::from(input[0] > 4.0 && input[1] == 0.0))]
+    }
+
+    /// Decisions of a function that thinks it's 6.
+    fn log(lab: &Lab, count: usize, verdict: impl Fn(usize, &[f32]) -> Verdict) {
+        let log = FileLog::in_folder(lab.folder.path().join("decisions"));
+        let mut rng = Rng::seeded(7);
+        for i in 0..count {
+            let input = vec![
+                rng.between(0.0, 10.0),
+                f32::from(u8::from(rng.unit() < 0.2)),
+            ];
+            let report = Report {
+                answer: vec![f32::from(u8::from(input[0] > 6.0 && input[1] == 0.0))],
+                chance: 1.0,
+                verdict: verdict(i, &input),
+                input,
+            };
+            log.hear(&SPEC, &report).unwrap();
+        }
+    }
+
+    fn folder(lab: &Lab) -> String {
+        lab.folder.path().join("decisions").display().to_string()
+    }
+
+    fn labels(lab: &Lab) -> LabelSet {
+        let store = FsArtifactStore::rooted_at(lab.folder.path());
+        store.load_labels(&SPEC).unwrap()
+    }
+
+    #[test]
+    fn what_became_of_decisions_becomes_labels() {
+        let lab = Lab::new();
+        lab.label(300);
+        assert_eq!(lab.run("freeze", "").code, 0);
+        let answer = lab.json("call overloaded 5.2 0").1["output"]["result"].as_f64();
+        assert!(answer < Some(0.5));
+
+        log(&lab, 200, |i, input| match i % 4 {
+            0 => Verdict::Unknown,
+            _ => Verdict::Right(right(input)),
+        });
+        let learned = lab.run(&format!("learn overloaded {}", folder(&lab)), "");
+        assert_eq!(learned.code, 0, "{}", learned.hints);
+        let begin = "200 decisions: 150 judged, 0 with costs, 0 with a score, 50 open\n\
+                     right in 8";
+        assert!(learned.out.starts_with(begin), "{}", learned.out);
+        assert!(learned.out.contains("150 labels added"), "{}", learned.out);
+        // The same log again changes nothing.
+        let (_, again) = lab.json(&format!("learn overloaded {}", folder(&lab)));
+        assert_eq!((&again["added"], &again["changed"]), (&json!(0), &json!(0)));
+        assert_eq!(again["decisions"]["open"], 50);
+
+        let (code, frozen) = lab.json("freeze");
+        assert_eq!(code, 1, "one eval case says otherwise: {frozen:#}");
+        let next = frozen["functions"][0]["next"].as_str().unwrap();
+        assert!(next.ends_with("change the case"), "{next}");
+    }
+
+    #[test]
+    fn freezing_says_how_much_feedback_counts() {
+        let mut lab = Lab::new();
+        lab.task.eval_suite.truncate(1);
+        lab.label(300);
+        log(&lab, 150, |_, input| Verdict::Right(right(input)));
+        lab.run(&format!("learn overloaded {}", folder(&lab)), "");
+        let (code, frozen) = lab.json("freeze");
+        assert_eq!(code, 0, "{frozen:#}");
+        let function = &frozen["functions"][0];
+        let feedback = &function["feedback"];
+        assert_eq!(
+            (&feedback["facts"], &feedback["opinions"]),
+            (&json!(150), &json!(300))
+        );
+        assert!(feedback["factor"].as_f64().unwrap() > 1.0, "{feedback}");
+        assert_eq!(function["labels_by"], json!({ "feedback": 150 }));
+        assert!(lab.json("call overloaded 5.2 0").1["output"]["result"].as_f64() > Some(0.5));
+        assert_eq!(lab.run("check", "").code, 0);
+    }
+
+    #[test]
+    fn open_decisions_are_for_people() {
+        let lab = Lab::new();
+        lab.label(300);
+        assert_eq!(lab.run("freeze", "").code, 0);
+        log(&lab, 400, |_, _| Verdict::Unknown);
+        let review = lab.run(&format!("review overloaded {} -n 40", folder(&lab)), "");
+        assert_eq!(review.out.lines().count(), 41, "{}", review.hints);
+        assert!(review.out.starts_with("load,idle,=result\n"));
+        let loads: Vec<f32> = (review.out.lines().skip(1))
+            .map(|line| line.split(',').next().unwrap().parse().unwrap())
+            .collect();
+        // Close to where the function changes its mind, and then anywhere.
+        assert!(
+            loads[..20].iter().all(|load| (5.0..7.0).contains(load)),
+            "{loads:?}"
+        );
+        assert!(loads[20..].iter().any(|load| *load < 3.0));
+
+        let filled: String = (review.out.lines())
+            .map(|line| {
+                if line.ends_with(',') {
+                    format!("{line}true\n")
+                } else {
+                    format!("{line}\n")
+                }
+            })
+            .collect();
+        assert_eq!(lab.run("label overloaded - --by person", &filled).code, 0);
+        assert_eq!(labels(&lab).sources()[0], (Source::Person, 40));
+        // Nobody is asked twice.
+        let more = lab
+            .run(&format!("review overloaded {} -n 400", folder(&lab)), "")
+            .out;
+        assert!(review.out.lines().skip(1).all(|line| !more.contains(line)));
+        // And no program undoes what a person has said.
+        let undone = lab.run("label overloaded -", &filled.replace("true", "false"));
+        assert!(undone.out.contains("40 left out"), "{}", undone.out);
+    }
+
+    #[test]
+    fn a_judge_needs_to_pass_an_exam() {
+        let lab = Lab::new();
+        log(&lab, 100, |_, _| Verdict::Unknown);
+        let judge = |limit: f32, line: &str| {
+            let teacher = MockTeacher::new(1).with_rule("overloaded", move |row| {
+                row.number("load") > limit && !row.flag("idle")
+            });
+            let store = FsArtifactStore::rooted_at(lab.folder.path());
+            let (mut out, mut hints) = (Vec::new(), Vec::new());
+            let session = Session {
+                functions: vec![lab.task.clone()],
+                store: &store,
+                stdin: &mut std::io::empty(),
+                out: &mut out,
+                hints: &mut hints,
+                json: false,
+                terminal: false,
+            };
+            let words: Vec<_> = line.split_whitespace().map(str::to_owned).collect();
+            let arguments = Arguments::parse(&words).unwrap();
+            let task = session.named(&arguments).unwrap();
+            session.judge_with(&teacher, &task, &arguments).unwrap()
+        };
+        let line = format!("judge overloaded {} -n 30", folder(&lab));
+        let failed = judge(2.0, &line);
+        assert!(!failed.ok && failed.text.contains("1 of 2 questions right"));
+        assert!(
+            failed
+                .text
+                .contains("wrong for load=5 idle=false, which is result=false")
+        );
+        assert!(labels(&lab).is_empty());
+
+        let passed = judge(6.0, &line);
+        assert!(passed.ok, "{}", passed.text);
+        assert_eq!(labels(&lab).sources(), [(Source::Judge, 30)]);
+        assert!(judge(2.0, &format!("{line} --pass 50")).ok);
+    }
+
+    #[test]
+    fn wrong_use_is_explained() {
+        let lab = Lab::new();
+        for (line, code, hint) in [
+            ("learn overloaded", 2, "needs the log of a `FileLog`"),
+            ("review overloaded nowhere.csv", 1, "nowhere.csv: "),
+            ("label overloaded - --by me", 2, "`--by` needs `person`"),
+            ("judge overloaded x --pass 200", 2, "`--pass` needs"),
+        ] {
+            let printed = lab.run(line, "");
+            assert_eq!(printed.code, code, "{line}");
+            assert!(printed.hints.contains(hint), "{line}: {}", printed.hints);
+        }
+        let empty = lab.folder.path().join("log.csv");
+        std::fs::write(&empty, nemalite::feedback::log_header(&SPEC) + "\n").unwrap();
+        let printed = lab.run(&format!("learn overloaded {}", empty.display()), "");
+        assert_eq!(printed.code, 0);
+        assert!(
+            printed.out.contains("nothing to learn yet"),
+            "{}",
+            printed.out
+        );
     }
 }

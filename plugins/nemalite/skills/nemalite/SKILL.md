@@ -70,12 +70,21 @@ Never delete a case, move a threshold or drop a law to get past this step. They 
 
 Tell the user where the labels came from, how many there are, which laws are proven and what the comparison showed. If Lean is installed, `cargo nemalite prove` adds a proof that doesn't rely on Nemalite.
 
+## 6. Learn from what became of it
+
+If the program finds out later whether an answer was right, or what it cost, let it say so (`references/feedback.md`): `f::decide(input)` in place of `f(input)`, with the feature `feedback` of `nemalite` and a `FileLog`. Ask the user first, because the log contains live inputs. Then `cargo nemalite learn <function> <log>`, and `freeze`.
+
+- Only use `explore` if the user agrees that some answers are wrong on purpose, and after everything that must never happen is a law.
+- If you label open decisions yourself, record them with `label --by judge`, never `--by person`. Go by the behavior and don't look at what the function said.
+- `learn` prints how often the function is right out there. Tell the user, also if it's worse than on the eval cases.
+
 ## When something changes later
 
 | Change | What to do |
 |---|---|
 | Behavior, types, name, `hidden`, or the list of suites, laws or goals | The build asks for new weights. Label again, or pass the old `.seams/labels/<hash>.csv` to `label` if its answers still apply. Then remove the files of the old hash |
 | Cases inside a suite, or the content of a law or goal | The build doesn't notice. Run `cargo nemalite check`, then `freeze` if it fails |
+| The world: the behavior no longer describes what is right | Change the behavior if you can say how. If all you have are decisions that went wrong, use step 6 |
 | A wrong label | Put the row with the right answer into a CSV, `label` it, `freeze` |
 | Weights and labels should be secret | Seal the function: https://kamilrybacki.github.io/nemalite/#sealed. The user makes and keeps the key, so don't print it or write it into a file |
 

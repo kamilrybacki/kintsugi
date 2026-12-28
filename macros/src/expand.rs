@@ -161,18 +161,113 @@ fn generate(
             }
         }
     });
-    // Next to an ordinary function there is nothing else in a frozen build.
-    let frozen_items = (is_frozen && *sealed).then(|| {
+    let spec = |behavior: &str, crate_root: TokenStream| {
         quote! {
-            static #handle: ::nemalite::sealed::Sealed =
-                ::nemalite::sealed::Sealed::new(#plain_name, #embedded);
+        ::nemalite::FunctionSpec {
+            hash: ::nemalite::SpecHash::from_raw(#hash),
+            name: #plain_name,
+            module: ::core::module_path!(),
+            behavior: #behavior,
+            inputs: <#input as ::nemalite::FeatureEncode>::FEATURES,
+            outputs: <#output as ::nemalite::FeatureEncode>::FEATURES,
+            activation: <#output as ::nemalite::FeatureDecode>::ACTIVATION,
+            hidden: #hidden,
+            sealed: #sealed,
+            crate_root: #crate_root,
+        }
+        .validated()
+        }
+    };
+    let full_spec = spec(behavior, quote!(::core::env!("CARGO_MANIFEST_DIR")));
+    // What the function is for and where it was built is nobody's business in a finished program.
+    let short_spec = spec("", quote!(""));
+    let input_type = format_ident!("__nemalite_{}_input", plain_name);
+    let output_type = format_ident!("__nemalite_{}_output", plain_name);
+    let types = quote! {
+        #[allow(non_camel_case_types, dead_code)]
+        type #input_type = #input;
+        #[allow(non_camel_case_types, dead_code)]
+        type #output_type = #output;
+    };
+    // A type alias for `bool` doesn't get this, which is all that a macro can tell.
+    let is_flag = source_text(output) == "bool";
+    let decisions = |maker: &proc_macro2::Ident| {
+        let explore = is_flag.then(|| {
+            quote! {
+                /// Like [`decide`], but gives the other answer with this chance, so that scores have
+                /// something to be compared with. Never where a law decides.
+                #[allow(dead_code)]
+                pub fn explore(
+                    input: super::#input_type,
+                    share: f32,
+                ) -> ::nemalite::feedback::Decision<super::#output_type> {
+                    super::#maker.explore(input, share)
+                }
+            }
+        });
+        quote! {
+            /// Answers like the function itself. The answer can be told later how it went.
+            #[allow(dead_code)]
+            pub fn decide(
+                input: super::#input_type,
+            ) -> ::nemalite::feedback::Decision<super::#output_type> {
+                super::#maker.decide(input)
+            }
 
-            /// The key to the function of the same name.
-            #visibility mod #name {
-                #unlock
+            /// The decision that [`keep`](::nemalite::feedback::Decision::keep) turned into this text.
+            #[allow(dead_code)]
+            pub fn recall(
+                text: &str,
+            ) -> ::core::result::Result<
+                ::nemalite::feedback::Decision<super::#output_type>,
+                ::nemalite::feedback::RecallError,
+            > {
+                super::#maker.recall(text)
+            }
+
+            #explore
+        }
+    };
+
+    // Next to an ordinary function there is nothing else in a frozen build, unless it wants feedback.
+    let frozen_items = is_frozen.then(|| {
+        let key = sealed.then(|| {
+            quote! {
+                static #handle: ::nemalite::sealed::Sealed =
+                    ::nemalite::sealed::Sealed::new(#plain_name, #embedded);
+            }
+        });
+        let only_unlock = sealed.then(|| {
+            quote! {
+                /// The key to the function of the same name.
+                #visibility mod #name {
+                    #unlock
+                }
+            }
+        });
+        let decider = format_ident!("__NEMALITE_{}_DECIDER", plain_name.to_uppercase());
+        let decisions = decisions(&decider);
+        quote! {
+            #key
+
+            ::nemalite::__if_feedback! {
+                {
+                    #types
+
+                    static #decider: ::nemalite::feedback::Decider<#input, #output> =
+                        ::nemalite::feedback::Decider::new(#short_spec, &[#(#always),*], #name);
+
+                    /// Decisions of the function of the same name that can be told how they went.
+                    #visibility mod #name {
+                        #decisions
+                        #unlock
+                    }
+                }
+                { #only_unlock }
             }
         }
     });
+    let decisions = decisions(&handle);
 
     let expansion = quote! {
         #(#attributes)*
@@ -194,20 +289,10 @@ fn generate(
                 #[allow(non_camel_case_types)]
                 type #handle_type = ::nemalite::tuning::Tuned<#input, #output>;
 
+                #types
+
                 static #handle: #handle_type = ::nemalite::tuning::Tuned::new(
-                    ::nemalite::FunctionSpec {
-                        hash: ::nemalite::SpecHash::from_raw(#hash),
-                        name: #plain_name,
-                        module: ::core::module_path!(),
-                        behavior: #behavior,
-                        inputs: <#input as ::nemalite::FeatureEncode>::FEATURES,
-                        outputs: <#output as ::nemalite::FeatureEncode>::FEATURES,
-                        activation: <#output as ::nemalite::FeatureDecode>::ACTIVATION,
-                        hidden: #hidden,
-                        sealed: #sealed,
-                        crate_root: ::core::env!("CARGO_MANIFEST_DIR"),
-                    }
-                    .validated(),
+                    #full_spec,
                     &[#(#eval_suite),*],
                     &[#(#always),*],
                     #goals,
@@ -226,6 +311,8 @@ fn generate(
                     pub fn freeze() -> ::core::result::Result<(), ::nemalite::tuning::FreezeError> {
                         super::#handle.freeze()
                     }
+
+                    #decisions
 
                     #unlock
                 }

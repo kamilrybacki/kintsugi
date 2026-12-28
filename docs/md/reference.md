@@ -29,6 +29,9 @@ The function takes exactly one argument by value, returns something, has no body
 |---|---|---|
 | `f::unfreeze()` | `&'static Tuned<Input, Output>` | with `online-tuning` |
 | `f::freeze()` | `Result<(), FreezeError>` | with `online-tuning` |
+| `f::decide(input)` | [`Decision<Output>`](feedback.md) | with `feedback` or `online-tuning` |
+| `f::explore(input, share)` | the same, sometimes with the other answer | the same, if the function returns `bool` |
+| `f::recall(text)` | `Result<Decision<Output>, RecallError>` | with `feedback` or `online-tuning` |
 | `f::unlock()` | `Result<(), SealError>` | if the function is [sealed](sealed.md) |
 
 ## FreezeError
@@ -52,6 +55,7 @@ The function takes exactly one argument by value, returns something, has no body
 | Crate | Feature | Adds |
 |---|---|---|
 | `nemalite` | `online-tuning` | `unfreeze` and `freeze` |
+| `nemalite` | `feedback` | `decide` and the log for it, made for production |
 | both | `sealed` | [sealed functions](sealed.md) |
 | `compiler` | `online-tuning` | `compiler::install` |
 | `compiler` | `cli` | `compiler::cli::run`, the [command line](cli.md) |
@@ -62,7 +66,7 @@ The function takes exactly one argument by value, returns something, has no body
 | Path | Contents |
 |---|---|
 | `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
-| `.seams/labels/<hash>.csv` | labels, if you record them |
+| `.seams/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](feedback.md) |
 | `.seams/*/<hash>.sealed` | the same two for a [sealed](sealed.md) function, encrypted |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](lean.md), if you save them |
 | `nemalite.lock` | which weights each function uses, and what became of its goals |

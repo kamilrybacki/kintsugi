@@ -5,6 +5,7 @@ mod fs_artifact_store;
 mod lean;
 mod local_eval_runner;
 mod mock_teacher;
+mod no_teacher;
 #[cfg(feature = "openai")]
 mod openai;
 mod simple_mlp_trainer;
@@ -14,6 +15,7 @@ pub use fs_artifact_store::FsArtifactStore;
 pub use lean::{LeanError, LeanProver};
 pub use local_eval_runner::LocalEvalRunner;
 pub use mock_teacher::MockTeacher;
+pub use no_teacher::NoTeacher;
 #[cfg(feature = "openai")]
 pub use openai::{ApiKey, ConfigError, OpenAiConfig, OpenAiTeacher, ReplyFormat, Usage};
 pub use simple_mlp_trainer::{SimpleMlpTrainer, TrainerConfig};

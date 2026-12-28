@@ -5,6 +5,58 @@ use nemalite::domain::{Feature, FeatureKind, FunctionSpec, RawCase};
 pub struct RawSample {
     pub input: Vec<f32>,
     pub target: Vec<f32>,
+    /// Who says so.
+    pub source: Source,
+    /// How much it matters, 1 unless a metric says otherwise: then it's the difference between what
+    /// the wrong and the right answer would have cost.
+    pub weight: f32,
+}
+
+/// Where a label comes from. The later ones are trusted more: they win if two sources disagree about
+/// the same input.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Source {
+    /// Nobody has said. That's what labels of a teacher have, and of any list without a column for it.
+    #[default]
+    Unsaid,
+    /// A language model that has looked at a real decision.
+    Judge,
+    /// A measured outcome.
+    Metric,
+    /// The program was told what would have been right.
+    Feedback,
+    /// Somebody has looked at it.
+    Person,
+}
+
+impl Source {
+    pub const ALL: [Self; 5] = [
+        Self::Unsaid,
+        Self::Judge,
+        Self::Metric,
+        Self::Feedback,
+        Self::Person,
+    ];
+
+    /// How label files call it.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Unsaid => "",
+            Self::Judge => "judge",
+            Self::Metric => "metric",
+            Self::Feedback => "feedback",
+            Self::Person => "person",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|source| source.name() == name)
+    }
+
+    /// Whether it knows how things really are, rather than what a description says about them.
+    pub fn is_fact(self) -> bool {
+        self >= Self::Metric
+    }
 }
 
 /// A validated example in network units, ready for training.
@@ -53,7 +105,16 @@ impl RawSample {
         Self {
             input: input.into(),
             target: target.into(),
+            source: Source::Unsaid,
+            weight: 1.0,
         }
+    }
+
+    /// The same label, said by somebody else.
+    #[must_use]
+    pub fn by(mut self, source: Source) -> Self {
+        self.source = source;
+        self
     }
 
     /// Checks the sample against the schema of `spec` and scales it to network units.
@@ -102,25 +163,6 @@ fn encode_side(
                 })
             } else {
                 Ok(feature.normalize(value))
-            }
-        })
-        .collect()
-}
-
-/// Feature names, numbered if they are not unique, as with plain arrays.
-pub fn feature_names(features: &[Feature]) -> Vec<String> {
-    let is_unique = |feature: &Feature| {
-        let same = features.iter().filter(|other| other.name == feature.name);
-        same.count() == 1
-    };
-    features
-        .iter()
-        .enumerate()
-        .map(|(index, feature)| {
-            if is_unique(feature) {
-                feature.name.to_owned()
-            } else {
-                format!("{}_{}", feature.name, index + 1)
             }
         })
         .collect()

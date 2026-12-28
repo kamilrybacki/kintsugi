@@ -3,9 +3,8 @@ use std::sync::{Arc, OnceLock};
 
 use super::FreezeError;
 use crate::domain::{FunctionSpec, RawCase, RawGoal, RawLaw, WeightArtifact};
-
-/// Whatever went wrong in a backend.
-pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
+pub use crate::feedback::BoxError;
+use crate::feedback::Report;
 
 /// What a backend needs to know to tune one function.
 #[derive(Clone, Debug, PartialEq)]
@@ -42,6 +41,11 @@ pub struct Checkpoint {
 pub trait Learner: Send {
     /// Learns from live inputs, given in natural units, and returns the improved network.
     fn learn(&mut self, inputs: &[Vec<f32>]) -> Result<Checkpoint, BoxError>;
+
+    /// Learns from what became of decisions, and returns the improved network.
+    fn hear(&mut self, _reports: &[Report]) -> Result<Checkpoint, BoxError> {
+        Err("this backend doesn't learn from feedback".into())
+    }
 }
 
 /// Does the learning and freezing on behalf of shadow mode.

@@ -35,6 +35,14 @@ name = "goals"
 required-features = ["online-tuning"]
 
 [[example]]
+name = "feedback"
+required-features = ["online-tuning"]
+
+[[example]]
+name = "feedback_sources"
+required-features = ["online-tuning"]
+
+[[example]]
 name = "growing"
 required-features = ["online-tuning"]
 

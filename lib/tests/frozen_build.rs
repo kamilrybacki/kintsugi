@@ -142,6 +142,38 @@ fn production_builds_are_checked_and_free_of_tuning_code() {
     }
     app.write("src/main.rs", MAIN);
 
+    // Neither does feedback, unless the application asks for it. Then it still can't train, and still
+    // doesn't tell anybody what the function is for.
+    let deciding = MAIN.replace(
+        "fn main() {",
+        "fn main() {
+            use nemalite::feedback::{FileLog, install};
+            install(FileLog::in_folder(\"decisions\")).unwrap();
+            is_high::decide(Load(0.5)).wrong();
+            let later = is_high::explore(Load(2.0), 0.0).keep();
+            is_high::recall(&later).unwrap().cost(|yes| if yes { 1.0 } else { 9.0 });
+        ",
+    );
+    app.write("src/main.rs", &deciding);
+    let error = app.build_error();
+    assert!(error.contains("is_high"), "{error}");
+    let manifest = fs::read_to_string(app.path("Cargo.toml")).unwrap();
+    let feature = manifest.replace(" }\n", ", features = [\"feedback\"] }\n");
+    app.write("Cargo.toml", feature);
+    assert_eq!(app.output_of(&["run", "--release"]), "true false\n");
+    let log = fs::read_to_string(app.path(&format!("decisions/is_high-{hash}.csv"))).unwrap();
+    assert!(
+        log.ends_with("chance\n0.5,0,1,,,,1\n2,1,,9,1,,1\n"),
+        "{log}"
+    );
+    let dependencies = app.output_of(&["tree", "--edges", "normal"]);
+    assert!(!dependencies.contains("arc-swap"), "{dependencies}");
+    let binary = format!("target/release/app{}", std::env::consts::EXE_SUFFIX);
+    let binary = fs::read(app.root.join(binary)).unwrap();
+    assert!(!(binary.windows(BEHAVIOR.len())).any(|w| w == BEHAVIOR.as_bytes()));
+    app.write("Cargo.toml", manifest);
+    app.write("src/main.rs", MAIN);
+
     // Damaged weights, weights of another spec and weights for other features do not compile.
     let mut damaged = weights(spec).to_bytes();
     *damaged.last_mut().unwrap() ^= 1;

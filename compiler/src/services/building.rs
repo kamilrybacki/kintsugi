@@ -3,6 +3,7 @@ use nemalite::domain::{Activation, Hidden, Shape};
 
 use super::balancing::{Balanced, Balancer, Mistakes};
 use super::growing::{Generation, Grower, GrowthConfig, Split};
+use super::weighing::{Attention, Weigher};
 use crate::domain::{
     EncodedSample, EvalReport, LabelSet, LockedError, Measured, RawSample, Region, Rng,
     SampleError, Task, TrainingSession, losses, measured::size_of, seal,
@@ -68,6 +69,8 @@ pub struct Built {
     pub goals: Vec<Measured>,
     /// What the goals cost, if there are any and the function returns flags.
     pub mistakes: Option<Mistakes>,
+    /// How much feedback counts, if there is any next to other labels.
+    pub attention: Option<Attention>,
 }
 
 impl std::fmt::Display for Shortcomings {
@@ -112,12 +115,19 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         let samples =
             (raw.iter().map(|sample| sample.encode(spec))).collect::<Result<Vec<_>, _>>()?;
         let secret = seal::seed(spec)?;
+        let seed = self.config.seed ^ secret ^ spec.hash.as_raw();
+        let weigher = Weigher::new(task, &raw, &samples);
+        let attention = weigher.attention(&self.config.growth, seed, &mut |lessons| {
+            self.scout(task, lessons, seed, &self.config.growth)
+        })?;
+        let samples = weigher.weighed(attention.as_ref());
+        let say = weigher.say(attention.as_ref());
         let mut best = None;
         for attempt in 0..self.config.attempts.max(1) {
-            let seed = self.config.seed ^ secret ^ spec.hash.as_raw() ^ (attempt << 32);
+            let seed = seed ^ (attempt << 32);
             let found = match spec.hidden {
                 _ if !task.goals().is_empty() => {
-                    self.pursue(task, &raw, &samples, seed, &mut best, watch)?
+                    self.pursue(task, &raw, &samples, &say, seed, &mut best, watch)?
                 }
                 Hidden::Neurons(_) => self
                     .attempt(task, samples.clone(), seed, &mut best, &no_goals)?
@@ -127,10 +137,34 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                     .map(without_goals),
             };
             if let Some(built) = found {
-                return Ok(built);
+                return Ok(Built { attention, ..built });
             }
         }
         Err(BuildError::NotReady(best.expect("there was an attempt")))
+    }
+
+    /// Quickly trains a network that only has to find something out. If the function looks for its own
+    /// shape, it's about as big as most networks turn out to be.
+    fn scout(
+        &self,
+        task: &Task,
+        lessons: &[EncodedSample],
+        seed: u64,
+        config: &GrowthConfig,
+    ) -> Result<WeightArtifact, TrainError> {
+        let mut rng = Rng::seeded(seed);
+        if task.spec.hidden == Hidden::Grown {
+            let shape = Shape::new(task.spec.inputs.len(), SCOUT, task.spec.outputs.len());
+            let weights = self.trainer.initialize_in(&task.spec, shape, &mut rng);
+            let mut session = TrainingSession::new(weights, rng);
+            let updates = config.updates(lessons.len());
+            self.trainer.practise(&mut session, lessons, updates)?;
+            return Ok(session.weights);
+        }
+        let weights = self.trainer.initialize(&task.spec, &mut rng);
+        let mut session = TrainingSession::new(weights, rng);
+        self.trainer.fit(&mut session, lessons)?;
+        Ok(session.weights)
     }
 
     /// Trains, looks for inputs that break a law, adds them to the training set, and repeats.
@@ -218,11 +252,13 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
     }
 
     /// Finds out what has to be at stake with each label to reach the goals, and trains with that.
+    #[allow(clippy::too_many_arguments)]
     fn pursue(
         &self,
         task: &Task,
         raw: &[RawSample],
         labels: &[EncodedSample],
+        say: &[f32],
         seed: u64,
         best: &mut Option<Shortcomings>,
         watch: &mut dyn FnMut(Generation),
@@ -234,26 +270,14 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         };
         let split = Split::new(labels.len(), &config, &mut Rng::seeded(seed));
         let exams = split.ok_or(TrainError::NoData)?.exams();
-        let balancer = Balancer::new(task, raw, labels, exams);
-        let is_grown = task.spec.hidden == Hidden::Grown;
+        let balancer = Balancer::new(task, raw, labels, say, exams);
         let balanced = balancer.balance(None, &mut |lessons, _| {
-            let mut rng = Rng::seeded(seed);
-            if is_grown {
-                // Scouts. They are about as big as most networks turn out to be.
-                let shape = Shape::new(task.spec.inputs.len(), SCOUT, task.spec.outputs.len());
-                let weights = self.trainer.initialize_in(&task.spec, shape, &mut rng);
-                let mut session = TrainingSession::new(weights, rng);
-                let updates = config.updates(lessons.len());
-                self.trainer.practise(&mut session, lessons, updates)?;
-                return Ok(session.weights);
-            }
-            let weights = self.trainer.initialize(&task.spec, &mut rng);
-            let mut session = TrainingSession::new(weights, rng);
-            self.trainer.fit(&mut session, lessons)?;
-            Ok(session.weights)
+            self.scout(task, lessons, seed, &config)
         })?;
-        if is_grown {
-            return self.evolve_with(task, raw, labels, &balanced, seed, best, watch, &config);
+        if task.spec.hidden == Hidden::Grown {
+            return self.evolve_with(
+                task, raw, labels, say, &balanced, seed, best, watch, &config,
+            );
         }
         let samples = balancer.staked(&balanced.stakes);
         let unmet = |weights: &WeightArtifact| unmet(&balancer, &balanced.measured, weights);
@@ -269,6 +293,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         task: &Task,
         raw: &[RawSample],
         labels: &[EncodedSample],
+        say: &[f32],
         scouted: &Balanced,
         seed: u64,
         best: &mut Option<Shortcomings>,
@@ -279,7 +304,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             trainer: self.trainer,
             config: *config,
         };
-        let staked = Balancer::new(task, raw, labels, Vec::new()).staked(&scouted.stakes);
+        let staked = Balancer::new(task, raw, labels, say, Vec::new()).staked(&scouted.stakes);
         let mut found_by_laws = Vec::new();
         let mut hunts = 0;
         let mut hunt = |weights: &WeightArtifact| {
@@ -308,7 +333,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             candidates.extend(smaller.first().or(bigger.first()));
         }
         for grown in candidates.into_iter().take(CANDIDATES) {
-            let balancer = Balancer::new(task, raw, labels, growth.exams.clone());
+            let balancer = Balancer::new(task, raw, labels, say, growth.exams.clone());
             let start = (grown.networks.clone(), scouted.stakes.clone());
             let mut balanced = balancer.balance(Some(start), &mut |lessons, weights| {
                 let weights = weights.expect("everybody has learned something already");
@@ -434,6 +459,7 @@ fn without_goals(weights: WeightArtifact) -> Built {
         weights,
         goals: Vec::new(),
         mistakes: None,
+        attention: None,
     }
 }
 
@@ -443,6 +469,7 @@ fn with_goals(weights: WeightArtifact, balanced: Balanced) -> Built {
         weights,
         goals: balanced.measured,
         mistakes: (!is_numeric).then_some(balanced.mistakes),
+        attention: None,
     }
 }
 

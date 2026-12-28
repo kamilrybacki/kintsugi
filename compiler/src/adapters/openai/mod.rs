@@ -220,7 +220,7 @@ impl Shared {
             labelling::read_reply(spec, inputs.len(), &reply.text).map_err(ChatError::Unusable)?;
         let samples = inputs.iter().cloned().zip(targets);
         Ok(samples
-            .map(|(input, target)| RawSample { input, target })
+            .map(|(input, target)| RawSample::new(input, target))
             .collect())
     }
 }

@@ -14,6 +14,7 @@
 
 mod arguments;
 mod commands;
+mod feedback;
 mod report;
 mod watch;
 
@@ -35,10 +36,18 @@ Usage: nemalite <command> [function] [options]
       -n <count>            How many (default 100)
       --near-failures       Close to the eval cases that fail
   label <function> <csv>  Records labels. `-` reads from stdin. Newer labels replace older ones
+      --by <source>         Who says so: `person`, `feedback`, `metric` or `judge`
       --replace             Forgets all others, for a list that you have edited
   labels <function>       The recorded labels, as CSV. The only way to read those of a sealed function
   ask <function>          Has a language model label inputs, see OpenAiConfig::from_env
       -n <count>            How many (default 500)
+  learn <function> <log>  Turns what became of decisions into labels. The log, or its folder, is the
+                          one of `nemalite::feedback::FileLog`
+  review <function> <log> Decisions that nobody has said anything about, as CSV for `label --by person`
+      -n <count>            How many (default 50)
+  judge <function> <log>  Has a language model say what would have been right, after an exam
+      -n <count>            How many (default 200)
+      --pass <percent>      Right answers that it needs in the exam (default 80)
   freeze [function]       Trains on the recorded labels, proves the laws and stores the weights
   check [function]        Fails unless the weights follow from the labels, pass every eval case and
                           keep every law. Changes nothing, so it fits into CI
@@ -148,6 +157,9 @@ impl Session<'_> {
             "labels" => self.labels_as_csv(&self.named(arguments)?),
             "key" => self.key(),
             "label" => self.label(&self.named(arguments)?, arguments),
+            "learn" => self.learn(&self.named(arguments)?, arguments),
+            "review" => self.review(&self.named(arguments)?, arguments),
+            "judge" => self.judge(&self.named(arguments)?, arguments),
             "ask" => self.ask(&self.named(arguments)?, arguments),
             "freeze" => self.freeze(&self.selected(arguments)?),
             "check" => self.check(&self.selected(arguments)?, arguments),

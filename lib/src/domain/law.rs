@@ -5,6 +5,7 @@
 use std::fmt;
 use std::marker::PhantomData;
 
+use super::Feature;
 use crate::encoding::{FeatureDecode, natural};
 
 /// Restricts one input feature.
@@ -125,6 +126,27 @@ pub struct RawLaw {
     pub expected: Vec<f32>,
 }
 
+impl RawLaw {
+    /// Whether the law says what the answer to this input is, given in natural units. Sees numbers the
+    /// way a network does: whatever is beyond the range of a feature counts as the end of it.
+    pub fn covers(&self, features: &[Feature], input: &[f32]) -> bool {
+        self.conditions.iter().all(|condition| {
+            let name = condition.feature();
+            let Some(slot) = features.iter().position(|feature| feature.name == name) else {
+                return false;
+            };
+            let seen = |value: f32| features[slot].normalize(value);
+            let value = seen(input[slot]);
+            match *condition {
+                Condition::Is(_) => value > 0.5,
+                Condition::IsNot(_) => value <= 0.5,
+                Condition::AtLeast(_, limit) => value >= seen(limit),
+                Condition::AtMost(_, limit) => value <= seen(limit),
+            }
+        })
+    }
+}
+
 impl<O> From<Law<O>> for RawLaw {
     fn from(law: Law<O>) -> Self {
         Self {
@@ -148,6 +170,15 @@ impl fmt::Display for RawLaw {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn laws_cover_what_a_network_sees() {
+        const FEATURES: &[Feature] = &[Feature::range("load", 0.0, 10.0), Feature::flag("idle")];
+        let law = Law::when(at_least("load", 9.0)).and(is_not("idle"));
+        let law = RawLaw::from(law.returns(true));
+        assert!(law.covers(FEATURES, &[9.0, 0.0]) && law.covers(FEATURES, &[99.0, 0.0]));
+        assert!(!law.covers(FEATURES, &[8.9, 0.0]) && !law.covers(FEATURES, &[9.5, 1.0]));
+    }
 
     #[test]
     fn laws_read_like_sentences() {

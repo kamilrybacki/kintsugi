@@ -78,8 +78,11 @@ my_package::health::needs_attention: frozen
 |---|---|
 | `status` | shows the state of every function and the next step |
 | `sample <function>` | prints inputs to label, `--near-failures` picks them close to failing cases |
-| `label <function> <csv>` | records labels, newer ones replace older ones. With `--replace`, all others are forgotten |
+| `label <function> <csv>` | records labels, newer ones replace older ones. With `--replace`, all others are forgotten. `--by person` says who has labelled |
 | `labels <function>` | prints the recorded labels |
+| `learn <function> <log>` | turns what became of [decisions](feedback.md) into labels |
+| `review <function> <log>` | prints decisions that a person should look at |
+| `judge <function> <log>` | has a language model judge open decisions, needs the feature `compiler/openai` |
 | `ask <function>` | has a [language model](teachers.md) label inputs, needs the feature `compiler/openai` |
 | `freeze [function]` | trains, proves the laws and stores the weights |
 | `check [function]` | fails unless labels, cases, laws and weights fit together, changes nothing |

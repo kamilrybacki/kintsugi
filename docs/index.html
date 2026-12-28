@@ -286,7 +286,7 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
-<nav class="side" aria-label="Documentation"><a href="#worm">Start with a worm</a><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#growing">Growing networks</a><a href="#laws">Laws</a><a href="#goals">Goals</a><a href="#lean">Lean proofs</a><a href="#sealed">Sealed weights</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#large-models">Next to a large model</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#notebook">A notebook</a><a href="#balance">A slow algorithm</a><a href="#receipts">Reading receipts</a><a href="#science">Atoms and concrete</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
+<nav class="side" aria-label="Documentation"><a href="#worm">Start with a worm</a><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#growing">Growing networks</a><a href="#laws">Laws</a><a href="#goals">Goals</a><a href="#lean">Lean proofs</a><a href="#sealed">Sealed weights</a><a href="#shadow-mode">Shadow mode</a><a href="#feedback">Feedback</a><a href="#teachers">Teachers</a><a href="#large-models">Next to a large model</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#notebook">A notebook</a><a href="#balance">A slow algorithm</a><a href="#receipts">Reading receipts</a><a href="#science">Atoms and concrete</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
 <div>
 <article id="page-worm" data-page="worm" hidden>
 <h1>Start with a worm</h1>
@@ -732,11 +732,23 @@ cargo nemalite freeze needs_attention</code></pre></div>
 </tr>
 <tr>
 <td><code>label &lt;function&gt; &lt;csv&gt;</code></td>
-<td data-l="What it does">records labels, newer ones replace older ones. With <code>--replace</code>, all others are forgotten</td>
+<td data-l="What it does">records labels, newer ones replace older ones. With <code>--replace</code>, all others are forgotten. <code>--by person</code> says who has labelled</td>
 </tr>
 <tr>
 <td><code>labels &lt;function&gt;</code></td>
 <td data-l="What it does">prints the recorded labels</td>
+</tr>
+<tr>
+<td><code>learn &lt;function&gt; &lt;log&gt;</code></td>
+<td data-l="What it does">turns what became of <a href="#feedback">decisions</a> into labels</td>
+</tr>
+<tr>
+<td><code>review &lt;function&gt; &lt;log&gt;</code></td>
+<td data-l="What it does">prints decisions that a person should look at</td>
+</tr>
+<tr>
+<td><code>judge &lt;function&gt; &lt;log&gt;</code></td>
+<td data-l="What it does">has a language model judge open decisions, needs the feature <code>compiler/openai</code></td>
 </tr>
 <tr>
 <td><code>ask &lt;function&gt;</code></td>
@@ -1436,6 +1448,7 @@ compiler::install_with(
     },
 )?;</code></pre></div>
 <p>After every 1,000 new labels it trains fresh weights and sets aside up to 500 of the newest labels as a test. The new weights go in if they pass every eval case, keep every law and get more of that test right than the weights in use. Otherwise the old ones stay.</p>
+<p>If your program finds out later how a decision went, it can <a href="#feedback">say so</a>, and needs no teacher for that.</p>
 <p>This happens on the function's worker thread. Your calls don't wait, but learning does, and new inputs queue up meanwhile.</p>
 <p>Weights are still written next to your <code>Cargo.toml</code>, so use this where the source code is. A program that restarts there picks up the last frozen weights without a rebuild.</p>
 <h2 id="shadow-mode-watch-it-learn">Watch it learn</h2>
@@ -1483,7 +1496,158 @@ compiler::install_with(
 <li>Live inputs go to the teacher. If that's a hosted model, check what's in them first.</li>
 <li>Cargo unifies features. If anything in a build enables <code>nemalite/online-tuning</code>, it's on for the whole build. <code>cargo tree -e features</code> shows who asked for it.</li>
 </ul>
-<div class="turn"><a href="#sealed">Back: Sealed weights</a><a href="#teachers">Next: Teachers</a></div>
+<div class="turn"><a href="#sealed">Back: Sealed weights</a><a href="#feedback">Next: Feedback</a></div>
+</article>
+<article id="page-feedback" data-page="feedback" hidden>
+<h1>Feedback</h1>
+<p>A function learns what its description says. Then the world changes, or the description was never quite right. With feedback, the function hears what became of its decisions, and learns from that.</p>
+<h2 id="feedback-decide-and-say-how-it-went">Decide, and say how it went</h2>
+<p><code>decide</code> answers like the function itself. The answer comes as a decision that you can tell something about:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">let</span> decision = is_urgent::decide(ticket);
+<span class="k">if</span> decision.answer {
+    page_someone();
+}</code></pre></div>
+<p>What you say depends on what you know. You can mix all of it.</p>
+<p><strong>A person or your program knows what was right.</strong></p>
+<div class="code"><button type="button">Copy</button><pre><code>decision.right();
+decision.wrong();
+decision.should_have_been(<span class="k">true</span>);</code></pre></div>
+<p>Say it when the answer was right, too. A function that only hears of its mistakes takes them for the rule.</p>
+<p><strong>A metric knows what each answer would have cost.</strong> Any unit will do, minutes or euros, as long as it's always the same one. The bigger the difference, the more the decision matters.</p>
+<div class="code"><button type="button">Copy</button><pre><code>decision.cost(|answer| <span class="k">match</span> (answer, was_an_outage) {
+    (<span class="k">true</span>, <span class="k">false</span>) =&gt; 5.0,
+    (<span class="k">false</span>, <span class="k">true</span>) =&gt; minutes_down,
+    _ =&gt; 0.0,
+});</code></pre></div>
+<p><strong>Nobody has said anything.</strong> The decision is reported as open once it's dropped. A person or a <a href="#feedback-a-language-model-as-judge">language model</a> can look at it later.</p>
+<p>If it takes hours until somebody knows, keep the decision as a short text, for example next to the ticket:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">let</span> text = is_urgent::decide(ticket).keep();
+<span class="c">// Later, in this program or in another one.
+</span>is_urgent::recall(&amp;text)?.should_have_been(<span class="k">true</span>);</code></pre></div>
+<h2 id="feedback-in-production">In production</h2>
+<p>Turn on the feature <code>feedback</code> of <code>nemalite</code>. It adds no dependency and no training code. At startup, say where decisions go:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> nemalite::feedback::{FileLog, install};
+
+install(FileLog::in_folder(<span class="s">"</span><span class="s">decisions</span><span class="s">"</span>))?;</code></pre></div>
+<p>This appends one line per decision to a CSV file. A decision takes less than a microsecond with it, and about 20 bytes. For anything else, such as a queue or a database, implement <code>Listener</code>.</p>
+<p>Then bring the log to where the source code is:</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo nemalite learn is_urgent decisions
+cargo nemalite freeze is_urgent</code></pre></div>
+<p><code>learn</code> turns everything that was said into labels. It also tells you how the function does out there, and what became of your <a href="#goals">goals</a> on real decisions:</p>
+<div class="code"><button type="button">Copy</button><pre><code>500 decisions: 165 judged, 0 with costs, 0 with a score, 335 open
+right in 90.9% of the 165 that can be told
+165 labels added, 0 changed, 1165 in total
+next: cargo nemalite freeze is_urgent</code></pre></div>
+<p>Laws and eval cases still come first. If feedback says that a case is wrong, <code>freeze</code> refuses, and you decide which of them to change.</p>
+<h2 id="feedback-people">People</h2>
+<p><code>review</code> picks open decisions that are worth a look. Half of them are the ones the function was least sure of. The others are drawn at random, because a function can also be sure and wrong.</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo nemalite review is_urgent decisions -n 50 &gt; review.csv
+<span class="c"># fill in the last column
+</span>cargo nemalite label is_urgent review.csv --by person</code></pre></div>
+<h2 id="feedback-a-language-model-as-judge">A language model as judge</h2>
+<div class="code"><button type="button">Copy</button><pre><code>cargo nemalite judge is_urgent decisions -n 200</code></pre></div>
+<p>It asks the same model as <a href="#teachers"><code>ask</code></a>, and it needs the feature <code>compiler/openai</code>. Three things keep it honest:</p>
+<ul>
+<li><strong>It has to pass an exam.</strong> Among the questions are all eval cases and up to 100 decisions that people have judged. Below 80% right answers nothing is recorded. <code>--pass</code> changes that.</li>
+<li><strong>It isn't told what the function said.</strong> Otherwise it would tend to agree.</li>
+<li><strong>It never overrules anybody.</strong> What a person, your program or a metric has said about an input stays.</li>
+</ul>
+<p>A judge only knows the description, too. So its labels count like those of a teacher, until people's answers show that networks do better with it.</p>
+<h2 id="feedback-while-the-program-runs">While the program runs</h2>
+<p>Where the program can train, it learns from every <code>decide</code> right away. <code>freeze_every</code> closes the loop:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">let</span> config = OnlineTuningConfig {
+    <span class="c">// Whenever 100 more decisions have been judged, see whether that makes a better function.
+</span>    freeze_every: Some(100),
+    <span class="c">// The teacher only knows the description, so it's no judge.
+</span>    judge_passes_at: 101,
+    ..OnlineTuningConfig::default()
+};
+compiler::install_with(teacher, config)?;</code></pre></div>
+<p>New weights go in if they do better on the newest feedback, or as well with more of it. They still have to pass every eval case, and every law is proven again. This is <a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback.rs"><code>examples/feedback.rs</code></a>. Its description says 40% failed requests and 2,500 users, but by now it's 30% and 4,000:</p>
+<div class="code"><button type="button">Copy</button><pre><code>decisions  looked at  wrong in the last 1000
+     1000        173                   4.1%
+     2000        381                   4.2%
+     3000        593                   0.9%
+     4000        803                   0.9%
+     5000        994                   0.6%
+     6000       1203                   0.2%</code></pre></div>
+<p>Decisions that nobody says anything about go to the teacher, as a judge with the same exam. If you don't want that, set <code>judge_passes_at: 101</code>. If there is no teacher at all, install <code>NoTeacher</code>.</p>
+<h2 id="feedback-why-a-few-answers-are-enough">Why a few answers are enough</h2>
+<p>A teacher makes a thousand labels in no time. People look at a hundred decisions. If all labels counted the same, the hundred would be outvoted, even where the thousand are wrong.</p>
+<p>So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 16 or 64 times as much as other labels, and asks each about feedback that it hasn't seen. The smallest factor that gets most of it right is used. <code>freeze</code> prints it:</p>
+<div class="code"><button type="button">Copy</button><pre><code>  of the labels, 165 by feedback
+  165 labels are facts and count 64 times as much as the other 1000: wrong for 2.4% of those it hasn't seen, before 9.1%</code></pre></div>
+<p><a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback_sources.rs"><code>examples/feedback_sources.rs</code></a> compares the sources. The function has 1,000 labels that follow the outdated description. A false alarm costs 5 minutes, a missed outage 60. These are means of ten runs, on 50,000 new tickets:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>What it hears</th>
+<th>Wrong answers</th>
+<th>Minutes lost per ticket</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nothing</td>
+<td data-l="Wrong answers">4.26%</td>
+<td data-l="Minutes lost per ticket">1.98</td>
+</tr>
+<tr>
+<td>100 decisions, added like any other label</td>
+<td data-l="Wrong answers">2.90%</td>
+<td data-l="Minutes lost per ticket">1.38</td>
+</tr>
+<tr>
+<td>100 decisions that people have reviewed</td>
+<td data-l="Wrong answers">1.29%</td>
+<td data-l="Minutes lost per ticket">0.67</td>
+</tr>
+<tr>
+<td>400 decisions that people have reviewed</td>
+<td data-l="Wrong answers">0.91%</td>
+<td data-l="Minutes lost per ticket">0.46</td>
+</tr>
+<tr>
+<td>100 decisions with costs</td>
+<td data-l="Wrong answers">3.46%</td>
+<td data-l="Minutes lost per ticket">1.51</td>
+</tr>
+<tr>
+<td>400 decisions with costs</td>
+<td data-l="Wrong answers">1.40%</td>
+<td data-l="Minutes lost per ticket">0.31</td>
+</tr>
+<tr>
+<td>400 by a judge who is wrong about 1 in 20</td>
+<td data-l="Wrong answers">1.89%</td>
+<td data-l="Minutes lost per ticket">0.97</td>
+</tr>
+<tr>
+<td>50 by people and those 400 by the judge</td>
+<td data-l="Wrong answers">1.43%</td>
+<td data-l="Minutes lost per ticket">0.73</td>
+</tr>
+</tbody>
+</table>
+<p>The reviewed ones are chosen as <code>review</code> does it. Those with costs are simply the next ones that came in, so there are fewer close calls among them.</p>
+<h2 id="feedback-if-all-you-have-is-a-score">If all you have is a score</h2>
+<p>Sometimes you only know how well it went, such as how long a ticket stayed open. That says nothing about the other answer. To find out, the function has to try it now and then:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">let</span> decision = is_urgent::explore(ticket, 0.1);
+<span class="c">// Much later. The more the better.
+</span>decision.scored(-minutes_open);</code></pre></div>
+<p>One in ten answers is the other one, on purpose. <strong>Never where a law decides</strong>, so say what must not happen before you turn this on.</p>
+<p>From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.22, although most of the score depended on other things. The wrong answers only went from 4.26% to 2.94%: the rest are false alarms, which are cheap.</p>
+<p>It takes at least 20 decisions that tried the other answer. With fewer, chance decides, and in our tests that made functions much worse. <code>learn</code> refuses then. If you can say what both answers would have cost, use <code>cost</code>, which doesn't need any of this.</p>
+<h2 id="feedback-what-to-watch-out-for">What to watch out for</h2>
+<ul>
+<li><strong>Logs contain live inputs.</strong> <code>FileLog</code> puts a <code>.gitignore</code> next to them, and nothing deletes them. The labels that <code>learn</code> makes end up in <code>.seams/labels/</code>, so look at them before you commit. For a <a href="#sealed">sealed</a> function, log and labels are encrypted.</li>
+<li><strong>Whoever gives feedback can change the function.</strong> If that's your customers, a few of them can teach it nonsense, and it counts for more than other labels. Laws and eval cases hold whatever anybody says, so put the limits there, and look at what <code>learn</code> adds. The text of a kept decision isn't signed, so don't hand it out either.</li>
+<li><strong>What people look at is what it learns.</strong> If they only check the alarms, nobody ever finds a missed outage. <code>review</code> helps, because half of its rows are random.</li>
+<li><strong>Feedback can be wrong, too.</strong> A click isn't always a judgement. If it's one person's opinion, use <code>label --by judge</code>.</li>
+<li><strong>Goals need answers, not scores.</strong> A single score is mostly chance, so a limit such as "at most 1% missed" can't be measured with them.</li>
+<li><strong>Old feedback stays.</strong> If the world changes a second time, what you were told before is as wrong as the description was. <code>label --replace</code> takes a list without it.</li>
+</ul>
+<div class="turn"><a href="#shadow-mode">Back: Shadow mode</a><a href="#teachers">Next: Teachers</a></div>
 </article>
 <article id="page-teachers" data-page="teachers" hidden>
 <h1>Teachers</h1>
@@ -1569,7 +1733,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
     }
 }</code></pre></div>
 <p><code>InputSampler</code> draws the inputs, so you only add the label. If a teacher returns something that doesn't fit the declared features, it's rejected before training.</p>
-<div class="turn"><a href="#shadow-mode">Back: Shadow mode</a><a href="#large-models">Next: Next to a large model</a></div>
+<div class="turn"><a href="#feedback">Back: Feedback</a><a href="#large-models">Next: Next to a large model</a></div>
 </article>
 <article id="page-large-models" data-page="large-models" hidden>
 <h1>Next to a large model</h1>
@@ -2610,6 +2774,21 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <td data-l="Exists">with <code>online-tuning</code></td>
 </tr>
 <tr>
+<td><code>f::decide(input)</code></td>
+<td data-l="Returns"><a href="#feedback"><code>Decision&lt;Output&gt;</code></a></td>
+<td data-l="Exists">with <code>feedback</code> or <code>online-tuning</code></td>
+</tr>
+<tr>
+<td><code>f::explore(input, share)</code></td>
+<td data-l="Returns">the same, sometimes with the other answer</td>
+<td data-l="Exists">the same, if the function returns <code>bool</code></td>
+</tr>
+<tr>
+<td><code>f::recall(text)</code></td>
+<td data-l="Returns"><code>Result&lt;Decision&lt;Output&gt;, RecallError&gt;</code></td>
+<td data-l="Exists">with <code>feedback</code> or <code>online-tuning</code></td>
+</tr>
+<tr>
 <td><code>f::unlock()</code></td>
 <td data-l="Returns"><code>Result&lt;(), SealError&gt;</code></td>
 <td data-l="Exists">if the function is <a href="#sealed">sealed</a></td>
@@ -2678,6 +2857,11 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <td data-l="Adds"><code>unfreeze</code> and <code>freeze</code></td>
 </tr>
 <tr>
+<td><code>nemalite</code></td>
+<td data-l="Feature"><code>feedback</code></td>
+<td data-l="Adds"><code>decide</code> and the log for it, made for production</td>
+</tr>
+<tr>
 <td>both</td>
 <td data-l="Feature"><code>sealed</code></td>
 <td data-l="Adds"><a href="#sealed">sealed functions</a></td>
@@ -2714,7 +2898,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 </tr>
 <tr>
 <td><code>.seams/labels/&lt;hash&gt;.csv</code></td>
-<td data-l="Contents">labels, if you record them</td>
+<td data-l="Contents">labels, if you record them. The columns <code>by</code> and <code>weight</code> appear once there is <a href="#feedback">feedback</a></td>
 </tr>
 <tr>
 <td><code>.seams/*/&lt;hash&gt;.sealed</code></td>
@@ -2744,7 +2928,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <p><strong>Editing a suite or a law doesn't invalidate weights.</strong> Nemalite only tracks their names. Add the unit test from the <a href="#quickstart">quickstart</a> or <a href="#advanced-catch-stale-weights-in-ci">rebuild the weights in CI</a> and you'll notice.</p>
 <p><strong>A small suite is easy to pass.</strong> The network on the start page passes all six cases after 40 tickets and still gets 5% of random ones wrong. Add cases close to your thresholds, where it's most likely to slip.</p>
 <p><strong>The network in shadow mode forgets.</strong> It practises on the latest 4,096 inputs. If one kind stops coming in, it gets worse at that kind. Frozen weights don't have this problem as long as your eval cases cover it. See <a href="#shadow-mode-watch-it-learn">shadow mode</a>.</p>
-<p><strong>Label quality is unmeasured.</strong> Language models make mistakes, and nobody has benchmarked them for this yet.</p>
+<p><strong>Label quality is unmeasured.</strong> Language models make mistakes, and nobody has benchmarked them for this yet. The judge in the tables about <a href="#feedback">feedback</a> is made up.</p>
 <p><strong>Declarations need module level.</strong> <code>#[nematic_fn]</code> doesn't work inside another function.</p>
 <p><strong>It's not on crates.io.</strong> The <code>nemalite</code> crate there is an unrelated project, so use the Git dependency.</p>
 <h2 id="limits-license">License</h2>

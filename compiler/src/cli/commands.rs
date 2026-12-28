@@ -6,19 +6,22 @@ use nemalite::domain::{Feature, FeatureKind, Hidden, Shape};
 use serde_json::{Value, json};
 
 use super::arguments::Arguments;
+use super::feedback::sources;
 use super::report::{
     Report, failure_json, failure_text, json_values, named_values, number, plural, rounded, schema,
 };
 use super::{Answer, Failure, Session};
 use crate::adapters::{BoundProver, LeanProver, LocalEvalRunner, SimpleMlpTrainer};
-use crate::domain::{EvalFailure, EvalReport, InputSampler, LabelSet, RawSample, Task};
+use crate::domain::{
+    Correction, EvalFailure, EvalReport, InputSampler, LabelSet, RawSample, Source, Task,
+};
 use crate::ports::{ArtifactStore, EvalRunner, LawProver, Provenance, StoreError, Verdict};
 use crate::services::{
-    BuildConfig, BuildError, Builder, Built, Generation, Mistakes, Shortcomings,
+    Attention, BuildConfig, BuildError, Builder, Built, Generation, Mistakes, Shortcomings,
 };
 
 /// Failing cases to print; `--json` has all of them.
-const SHOWN: usize = 5;
+pub(super) const SHOWN: usize = 5;
 
 impl Session<'_> {
     pub(super) fn status(&self, tasks: &[Task]) -> Result<Answer, Failure> {
@@ -104,6 +107,7 @@ impl Session<'_> {
                     weights,
                     goals,
                     mistakes,
+                    attention,
                 }) => {
                     let provenance = Provenance {
                         labels: labels.len(),
@@ -116,6 +120,9 @@ impl Session<'_> {
                     let mut report = self.inspect(task)?;
                     if let Some(mistakes) = mistakes {
                         report.pay(mistakes);
+                    }
+                    if let Some(attention) = attention {
+                        report.heed(attention);
                     }
                     if readable {
                         let fact = "it's sealed now, but what was readable before is still in the \
@@ -133,7 +140,12 @@ impl Session<'_> {
                     report.next = Some(if shortcomings.report.failures.is_empty() {
                         "look for labels or cases that contradict the law".into()
                     } else {
-                        format!("cargo nemalite sample {} --near-failures", task.spec.name)
+                        let step =
+                            format!("cargo nemalite sample {} --near-failures", task.spec.name);
+                        let has_facts = labels.samples().any(|label| label.source.is_fact());
+                        let or =
+                            ". If feedback is right and the case isn't anymore, change the case";
+                        step + if has_facts { or } else { "" }
                     });
                     Ok(report)
                 }
@@ -260,6 +272,10 @@ impl Session<'_> {
         read.map_err(|error| Failure::Other(format!("{path}: {error}").into()))?;
         let new = LabelSet::from_csv(&task.spec, &text)
             .map_err(|error| Failure::Other(format!("{path}: {error}").into()))?;
+        let new = match arguments.by {
+            Source::Unsaid => new,
+            by => new.by(by),
+        };
         self.record(task, new, arguments.replace)
     }
 
@@ -301,7 +317,12 @@ impl Session<'_> {
     }
 
     /// Adds labels to the recorded ones, or puts them in their place, and says what that means.
-    fn record(&self, task: &Task, new: LabelSet, replace: bool) -> Result<Answer, Failure> {
+    pub(super) fn record(
+        &self,
+        task: &Task,
+        new: LabelSet,
+        replace: bool,
+    ) -> Result<Answer, Failure> {
         let spec = &task.spec;
         let mut labels = self.labels(task)?;
         let removed = if replace {
@@ -309,12 +330,14 @@ impl Session<'_> {
         } else {
             0
         };
-        let (mut added, mut changed, mut overruled) = (0, 0, 0);
+        let (mut added, mut changed, mut refused, mut overruled) = (0, 0, 0, 0);
         for sample in new.samples() {
             overruled += usize::from(task.overrule(sample).target != sample.target);
             match labels.correct(sample.clone()) {
-                None => added += 1,
-                Some(old) => changed += usize::from(old.target != sample.target),
+                Correction::Added => added += 1,
+                Correction::Changed => changed += 1,
+                Correction::Confirmed => {}
+                Correction::Refused => refused += 1,
             }
         }
         (self.store.save_labels(spec, &labels)).map_err(Failure::other)?;
@@ -332,6 +355,12 @@ impl Session<'_> {
         if overruled > 0 {
             let _ = writeln!(text, "{overruled} contradict a law, which wins");
         }
+        if refused > 0 {
+            let _ = writeln!(
+                text,
+                "{refused} left out, because somebody who is trusted more has labelled them"
+            );
+        }
         let next = format!("cargo nemalite freeze {}", spec.name);
         let _ = writeln!(text, "next: {next}");
         Ok(Answer {
@@ -343,6 +372,7 @@ impl Session<'_> {
                 "added": added,
                 "changed": changed,
                 "removed": removed,
+                "refused": refused,
                 "total": total,
                 "overruled_by_laws": overruled,
                 "next": next,
@@ -412,7 +442,9 @@ impl Session<'_> {
     /// Everything that can be said about a function without training.
     fn inspect(&self, task: &Task) -> Result<Report, Failure> {
         let spec = &task.spec;
-        let labels = self.labels(task)?.len();
+        let labels = self.labels(task)?;
+        let sources = sources(&labels);
+        let labels = labels.len();
         let (cases, laws) = (task.suite.cases().len(), task.laws().len());
         let Some(weights) = self.weights(task)? else {
             let mut report = Report::new(task, "not frozen");
@@ -455,6 +487,10 @@ impl Session<'_> {
             laws - unproven_laws.len(),
             plural(laws, "law"),
         ));
+        if let Some((text, json)) = sources {
+            report.facts.push(format!("of the labels, {text}"));
+            (report.details).insert("labels_by".into(), json);
+        }
         report.goals(&noted);
         if spec.hidden == Hidden::Grown {
             report.facts.push(format!("its shape is {}", weights.shape));
@@ -480,11 +516,11 @@ impl Session<'_> {
         Ok(report)
     }
 
-    fn weights(&self, task: &Task) -> Result<Option<WeightArtifact>, Failure> {
+    pub(super) fn weights(&self, task: &Task) -> Result<Option<WeightArtifact>, Failure> {
         self.store.load(&task.spec).map_err(Failure::other)
     }
 
-    fn labels(&self, task: &Task) -> Result<LabelSet, Failure> {
+    pub(super) fn labels(&self, task: &Task) -> Result<LabelSet, Failure> {
         (self.store.load_labels(&task.spec)).map_err(|error: StoreError| Failure::other(error))
     }
 
@@ -538,6 +574,21 @@ impl Report {
             "labels": labels,
         });
         (self.details).insert("mistakes".into(), details);
+    }
+
+    /// What feedback has changed.
+    fn heed(&mut self, attention: Attention) {
+        self.facts.push(attention.to_string());
+        let share = |share: f32| number((share * 1000.0).round() / 1000.0);
+        let details = json!({
+            "facts": attention.facts,
+            "opinions": attention.opinions,
+            "factor": attention.factor,
+            "judge_trusted": attention.trusted > 0,
+            "wrong_before": share(attention.before),
+            "wrong_after": share(attention.after),
+        });
+        (self.details).insert("feedback".into(), details);
     }
 
     fn fall_short(&mut self, task: &Task, shortcomings: &Shortcomings) {

@@ -74,6 +74,8 @@ whether a language model is asked, what it gets to read and when to step in.
   [Lean](https://kamilrybacki.github.io/nemalite/#lean) can check that proof a second time.
 - **Goals of your own.** Say that at most 1% may be missed, or that a miss is ten times as bad as a false alarm, and
   the network is [trained for that](https://kamilrybacki.github.io/nemalite/#goals).
+- **It learns from what became of it.** Tell it what was right, what a decision cost, or let a language model
+  judge. A hundred reviewed decisions can [outweigh a thousand outdated labels](https://kamilrybacki.github.io/nemalite/#feedback).
 - **Weights you can trace.** The same labels give the same bytes on Linux, macOS, Windows and in WebAssembly,
   so CI can train again and compare.
 - **Errors while you build.** If weights are missing, damaged or out of date, the code doesn't compile, and the
@@ -101,6 +103,9 @@ cargo run --release --example live_learning --features cli
 
 # Starts with a single neuron and grows while the program runs
 cargo run --release --example growing --features online-tuning
+
+# Is told how its decisions went, and corrects a description that has become wrong
+cargo run --release --example feedback --features online-tuning
 
 # The same function in a build without any training code
 cargo run --release --example production --features frozen

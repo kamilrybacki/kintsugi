@@ -35,7 +35,7 @@ MARKDOWN = HERE.parent / "md"
 SITE = "https://kamilrybacki.github.io/nemalite"
 # Pages that the `nemalite` skill brings along, so that agents can read them offline.
 SKILL_REFERENCES = HERE.parents[1] / "plugins/nemalite/skills/nemalite/references"
-SKILL_PAGES = ["advanced", "examples", "goals", "laws", "reference"]
+SKILL_PAGES = ["advanced", "examples", "feedback", "goals", "laws", "reference"]
 LEXERS = {
     "js": "javascript",
     "lean": "lean4",

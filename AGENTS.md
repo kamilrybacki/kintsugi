@@ -27,6 +27,11 @@ there, it goes through the `TuningBackend` trait.
   `docs/source/playground/check.mjs` pin checksums. If one changes, everybody's `cargo nemalite check`
   fails, so say it in the commit.
 - **The spec hash is part of the file format.** Changing what goes into it orphans everybody's weights.
+- **Whoever knows better wins.** A label by a person beats feedback, that beats a metric, that beats a
+  judge, and that beats a teacher. No command and no learner may turn that around. How much facts count
+  next to opinions is measured, never set by hand.
+- **`feedback` is for production.** It has no dependencies, can't train, and a decision never fails or
+  waits because of what is said about it. `explore` never goes against a law.
 - **A proof is about the shipped code.** Bounds in `BoundProver` include 32-bit rounding. When in doubt
   they have to be too careful, never too optimistic.
 - **Errors say what to do next**, in the macro, in `freeze()` and on the command line.

@@ -22,6 +22,7 @@
 - [Lean proofs](https://kamilrybacki.github.io/nemalite/md/lean.md): Have the laws proven a second time by Lean, and what that covers
 - [Sealed weights](https://kamilrybacki.github.io/nemalite/md/sealed.md): Encrypt weights and labels with a key of your own, and what that can't protect
 - [Shadow mode](https://kamilrybacki.github.io/nemalite/md/shadow-mode.md): Learn from live traffic while the program runs
+- [Feedback](https://kamilrybacki.github.io/nemalite/md/feedback.md): Tell a function what became of its decisions, so that it learns from people, metrics and a judge
 - [Teachers](https://kamilrybacki.github.io/nemalite/md/teachers.md): Where labels come from: language models, rules, your own service
 - [Next to a large model](https://kamilrybacki.github.io/nemalite/md/large-models.md): Why a tiny network is the better choice for some decisions, and how it helps a language model with the others
 - [Examples](https://kamilrybacki.github.io/nemalite/md/examples.md): Functions that return a number or pick one of several options, and compiling ahead of time

@@ -1,15 +1,20 @@
 use std::collections::VecDeque;
 
+use nemalite::feedback::Report;
+
 use super::{LabelSet, RawSample};
 
 /// The labels shadow mode works with: recorded ones, and live ones in the order they arrived.
 ///
 /// Of the live ones it forgets the oldest, so that a process can run for months. Recorded ones may
-/// have been reviewed by people, so they stay and win against live ones.
+/// have been reviewed by people, so they stay and win against live ones, unless those are from a
+/// source that is trusted more.
 #[derive(Clone, Debug)]
 pub struct History {
     recorded: LabelSet,
     live: VecDeque<RawSample>,
+    /// Decisions with nothing but a score. They only say something together.
+    scores: VecDeque<Report>,
     capacity: usize,
 }
 
@@ -19,6 +24,7 @@ impl History {
         Self {
             recorded,
             live: VecDeque::new(),
+            scores: VecDeque::new(),
             capacity: capacity.max(1),
         }
     }
@@ -35,7 +41,20 @@ impl History {
         self.live.push_back(sample);
     }
 
-    /// Everything it remembers. If an input was labelled more than once, the newest label counts.
+    /// Remembers a decision with a score, as long as it remembers labels.
+    pub fn push_score(&mut self, report: Report) {
+        if self.scores.len() == self.capacity {
+            self.scores.pop_front();
+        }
+        self.scores.push_back(report);
+    }
+
+    /// Decisions with a score, oldest first.
+    pub fn scores(&self) -> Vec<Report> {
+        self.scores.iter().cloned().collect()
+    }
+
+    /// Everything it remembers, except for scores. If an input was labelled more than once, the newest label counts.
     pub fn labels(&self) -> LabelSet {
         self.collect(self.live.len(), &LabelSet::default())
     }

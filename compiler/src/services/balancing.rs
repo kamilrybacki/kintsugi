@@ -32,8 +32,10 @@ pub(super) struct Balancer<'a> {
     task: &'a Task,
     /// In natural units, as corrected by the laws.
     samples: &'a [RawSample],
-    /// The same in network units, with nothing at stake.
+    /// The same in network units. If something is at stake already, it's how much each label counts.
     encoded: &'a [EncodedSample],
+    /// How much each label has to say about whether a goal is reached. Empty if it's the same for all.
+    say: &'a [f32],
     /// Positions of the labels in each exam.
     exams: Vec<Vec<usize>>,
     /// Exactly one of several flags is set, so an answer is the likeliest of them.
@@ -88,16 +90,16 @@ impl<'a> Balancer<'a> {
         task: &'a Task,
         samples: &'a [RawSample],
         encoded: &'a [EncodedSample],
+        say: &'a [f32],
         exams: Vec<Vec<usize>>,
     ) -> Self {
-        let outputs = task.spec.outputs.len();
-        let set = |sample: &RawSample| sample.target.iter().filter(|flag| **flag > 0.5).count();
         let mut balancer = Self {
             task,
             samples,
             encoded,
+            say,
             exams,
-            is_choice: outputs > 1 && samples.iter().all(|sample| set(sample) == 1),
+            is_choice: is_choice(samples),
             swings: Vec::new(),
         };
         balancer.swings = balancer.all_swings();
@@ -141,7 +143,7 @@ impl<'a> Balancer<'a> {
                     mistakes: Mistakes {
                         count: mistakes,
                         without_goals,
-                        labels: logits.iter().flatten().count(),
+                        labels: self.judged(&logits),
                     },
                 };
                 best = Some((score, balanced));
@@ -185,7 +187,10 @@ impl<'a> Balancer<'a> {
     fn with_stakes(&self, i: usize, stakes: &Stakes) -> EncodedSample {
         let mut sample = self.encoded[i].clone();
         if let Some(stakes) = stakes.get(i) {
-            sample.stakes.clone_from(stakes);
+            let counts = std::mem::replace(&mut sample.stakes, stakes.clone());
+            for (stake, count) in sample.stakes.iter_mut().zip(counts) {
+                stake.weight *= count.weight;
+            }
         }
         sample
     }
@@ -241,44 +246,51 @@ impl<'a> Balancer<'a> {
         for (i, logits) in logits.iter().enumerate() {
             let Some(logits) = logits else { continue };
             let answer = self.answer(logits, leaning.get(i));
-            let RawSample { input, target } = &self.samples[i];
+            let RawSample { input, target, .. } = &self.samples[i];
             for (goal, totals) in self.goals().iter().zip(&mut totals) {
                 for (term, total) in goal.terms.iter().zip(totals) {
-                    total.add(term.judge(inputs, input, target, &answer));
+                    let (amount, whole) = term.judge(inputs, input, target, &answer);
+                    let say = self.say.get(i).copied().unwrap_or(1.0);
+                    total.add((say * amount, say * whole));
                 }
             }
         }
         let measured = (self.goals().iter().zip(&totals))
-            .map(|(goal, totals)| Measured::from_totals(goal, bytes, totals))
+            .map(|(goal, totals)| {
+                let mut measured = Measured::from_totals(goal, bytes, totals);
+                if !self.say.is_empty() {
+                    // They aren't numbers of labels anymore.
+                    measured.counts = None;
+                }
+                measured
+            })
             .collect();
         (measured, totals)
+    }
+
+    /// Labels that [`mistakes`](Self::mistakes) looks at.
+    fn judged(&self, logits: &[Option<Vec<f32>>]) -> usize {
+        let most = self.say.iter().copied().fold(1.0, f32::max);
+        let has_say = |i: &usize| self.say.get(*i).is_none_or(|say| *say == most);
+        (0..logits.len())
+            .filter(has_say)
+            .filter(|&i| logits[i].is_some())
+            .count()
     }
 
     fn mistakes(&self, logits: &[Option<Vec<f32>>], leaning: &Stakes) -> usize {
         if self.is_numeric() {
             return 0;
         }
-        let is_wrong = |(i, logits): (usize, &Option<Vec<f32>>)| {
-            let Some(logits) = logits else { return false };
-            let answer = self.answer(logits, leaning.get(i));
-            let target = &self.samples[i].target;
-            if self.is_choice {
-                let likeliest = |best, next| {
-                    if answer[next] > answer[best] {
-                        next
-                    } else {
-                        best
-                    }
-                };
-                target[(1..answer.len()).fold(0, likeliest)] < 0.5
-            } else {
-                (answer.iter().zip(target)).any(|(a, t)| (*a > 0.5) != (*t > 0.5))
-            }
-        };
-        logits
-            .iter()
-            .enumerate()
-            .filter(|&one| is_wrong(one))
+        let most = self.say.iter().copied().fold(1.0, f32::max);
+        (logits.iter().enumerate())
+            // If some know better than others, only they can tell what is a mistake.
+            .filter(|(i, _)| self.say.get(*i).is_none_or(|say| *say == most))
+            .filter(|(i, logits)| {
+                let Some(logits) = logits else { return false };
+                let answer = self.answer(logits, leaning.get(*i));
+                is_wrong(self.is_choice, &answer, &self.samples[*i].target)
+            })
             .count()
     }
 
@@ -498,8 +510,31 @@ pub(super) fn standing<'a>(
     (score.excess, score.objective)
 }
 
+/// Whether exactly one of several flags is set in every label, so that an answer is the likeliest.
+pub(super) fn is_choice(samples: &[RawSample]) -> bool {
+    let set = |sample: &RawSample| sample.target.iter().filter(|flag| **flag > 0.5).count();
+    let mut samples = samples.iter();
+    samples.all(|sample| sample.target.len() > 1 && set(sample) == 1)
+}
+
+/// Whether an answer made of flags is another one than the label.
+pub(super) fn is_wrong(is_choice: bool, answer: &[f32], target: &[f32]) -> bool {
+    if is_choice {
+        let likeliest = |best, next| {
+            if answer[next] > answer[best] {
+                next
+            } else {
+                best
+            }
+        };
+        target[(1..answer.len()).fold(0, likeliest)] < 0.5
+    } else {
+        (answer.iter().zip(target)).any(|(a, t)| (*a > 0.5) != (*t > 0.5))
+    }
+}
+
 /// An answer in natural units, if it leaned a little more to one side.
-fn answer(spec: &FunctionSpec, logits: &[f32], stakes: Option<&Vec<Stake>>) -> Vec<f32> {
+pub(super) fn answer(spec: &FunctionSpec, logits: &[f32], stakes: Option<&Vec<Stake>>) -> Vec<f32> {
     (logits.iter().zip(spec.outputs).enumerate())
         .map(|(output, (&logit, feature))| {
             let lean = stakes.map_or(0.0, |stakes| stakes[output].lean);
@@ -530,7 +565,7 @@ fn rounded(value: f32) -> f32 {
     (value * 1024.0).round() / 1024.0
 }
 
-fn logits(weights: &WeightArtifact, sample: &EncodedSample) -> Vec<f32> {
+pub(super) fn logits(weights: &WeightArtifact, sample: &EncodedSample) -> Vec<f32> {
     let mut hidden = vec![0.0; weights.shape.hidden];
     let mut logits = vec![0.0; weights.shape.outputs];
     (weights.network()).logits(&sample.input, &mut hidden, &mut logits);

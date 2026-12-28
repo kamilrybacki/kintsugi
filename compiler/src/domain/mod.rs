@@ -1,7 +1,10 @@
 //! Training-side vocabulary. Plain data, no I/O except for the key in `seal`.
 
 mod dataset;
+#[cfg(feature = "online-tuning")]
+pub(crate) mod decisions;
 mod eval_report;
+#[cfg(feature = "online-tuning")]
 mod history;
 mod labels;
 mod layers;
@@ -19,19 +22,22 @@ mod session;
 mod task;
 
 pub use dataset::{Dataset, EvalSuite, EvalSuiteError};
+#[cfg(feature = "online-tuning")]
+pub use decisions::{LogError, label_of, read_log};
 pub use eval_report::{EvalFailure, EvalReport};
+#[cfg(feature = "online-tuning")]
 pub use history::History;
-pub use labels::{LabelSet, LabelsError};
+pub use labels::{Correction, LabelSet, LabelsError};
 pub use layers::Layers;
 pub use lockfile::{LockEntry, Lockfile, LockfileError};
 pub use loss::{loss, loss_gradient, losses, sample_loss};
 pub use measured::Measured;
 pub use mutation::Mutation;
-pub use nemalite::domain::FeatureRow;
+pub use nemalite::domain::{FeatureRow, feature_names};
 pub use progress::{PROGRESS_HEADER, Progress};
 pub use replay::ReplayBuffer;
 pub use rng::Rng;
-pub use sample::{EncodedSample, RawSample, SampleError, Stake, feature_names};
+pub use sample::{EncodedSample, RawSample, SampleError, Source, Stake};
 pub use sampler::InputSampler;
 pub use seal::LockedError;
 pub use session::TrainingSession;
