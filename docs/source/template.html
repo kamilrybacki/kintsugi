@@ -121,7 +121,8 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 .lab{display:grid;grid-template:"map head" auto "map tools" 1fr/minmax(0,6fr) minmax(0,5fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
 .lab header{grid-area:head}.lab header p{margin-top:16px}.tools{grid-area:tools;display:grid;gap:22px;align-content:start}
 .bench{grid-area:map;align-self:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:14px;color:var(--soft)}
-.bench .axis{display:flex;justify-content:space-between}.bench .up{writing-mode:vertical-rl;transform:rotate(180deg)}.bench .across{grid-column:2}
+.bench .axis{display:flex;justify-content:space-between}.bench .axis span{flex:0 0 0;min-width:0;min-height:0;display:flex;justify-content:center;white-space:nowrap}.bench .axis span:first-child{justify-content:flex-start}.bench .axis span:last-child{justify-content:flex-end}
+.bench .axis .what{color:var(--ink)}.bench .up{writing-mode:vertical-rl;transform:rotate(180deg)}.bench .across{grid-column:2}
 .map{--tile:light-dark(#000,#f1f1f1);--mark:light-dark(#fff,#000);--set:light-dark(#c99a2c,#b88a1e);position:relative;aspect-ratio:1;background:var(--tile);color:var(--mark);cursor:crosshair;overflow:hidden}
 .map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%;display:block}.map canvas{pointer-events:none}.map svg{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .map svg:focus-visible{outline-offset:-4px}.map .hair{stroke:var(--mark);stroke-width:1;opacity:0}.map svg:focus-visible .hair{opacity:.5}
@@ -129,45 +130,46 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 .call{grid-column:2;padding:14px 18px;background:var(--panel);color:var(--ink);white-space:pre-wrap;mask:none;animation:none}
 .lean{margin-top:-14px}.lean span{margin-inline-start:8px;font-size:14px;color:var(--soft)}
 @media(max-width:560px){.lean span{display:block;margin:0}}
-.limit{stroke:var(--mark);stroke-width:1;stroke-dasharray:3 5;opacity:.75}
-.dot{fill:var(--tile);stroke:var(--mark);stroke-width:2;cursor:grab}.dot.on{fill:var(--set);stroke:var(--tile)}.dot.over{stroke-dasharray:3 3}.miss{fill:none;stroke:var(--mark);stroke-width:1.2}
+.real{fill:none;stroke:var(--mark);stroke-width:2.6;stroke-dasharray:.1 7;stroke-linecap:round}.limit{fill:none;stroke:var(--set);stroke-width:1.4}
+.dot{fill:var(--mark);stroke:var(--mark);stroke-width:2.4;cursor:grab}.dot.gas{fill:var(--tile)}.dot.over{opacity:.45}.halo{fill:var(--tile);stroke:var(--tile);stroke-width:9;stroke-linejoin:round}.miss{fill:none;stroke:var(--mark);stroke-width:1.2}
 .cross{stroke:var(--mark);stroke-width:2.4;stroke-linecap:round}
 .tag{position:absolute;padding:2px 8px;font-size:13px;line-height:1.5;background:var(--tile);pointer-events:none;white-space:nowrap}
+.tag.name{padding:0 10px;font:400 clamp(22px,2.6vw,30px)/1.25 "EB Garamond",serif;transform:translate(-50%,-50%)}.tag.spot{right:0;padding-inline:6px 14px;transform:translateY(-50%)}.tag.spot::after{content:"";position:absolute;right:0;top:50%;width:9px;border-top:1.5px solid}
 .pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:0;border:0}.pick>span{margin-inline-end:auto}
-.pick div{display:flex}.pick label{display:flex;align-items:center;gap:9px;min-height:44px;padding-inline:18px;border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--thread);outline-offset:3px}
-.pick i{width:13px;height:13px;border-radius:50%;border:2px solid}.pick .y i{background:var(--thread);border-color:var(--thread)}
+.pick div{display:flex}.pick label{display:flex;align-items:center;gap:8px;min-height:44px;padding-inline:clamp(9px,1.1vw,15px);border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--thread);outline-offset:3px}
+.pick svg{width:15px;height:15px;overflow:visible;fill:currentColor;stroke:currentColor;stroke-width:2}.pick .hollow{fill:none}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .rule{display:grid;gap:0}.rule label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
 .rule [type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1px solid var(--ink);background:none;cursor:pointer}.rule [type=checkbox]:checked{border-color:var(--thread);background:linear-gradient(var(--bg),var(--bg)) center/8px 8px no-repeat var(--thread)}
 .say{min-height:5.4em}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin:0;padding-block:16px;border-block:1px solid var(--line)}.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.facts .wide{grid-column:1/-1}.facts .wide dd{font:500 14px/1.6 "Geist Mono",ui-monospace,monospace}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:12px 16px;margin:0;padding-block:16px;border-block:1px solid var(--line)}.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.facts .wide{grid-column:1/-1}.facts .wide dd{font:500 14px/1.6 "Geist Mono",ui-monospace,monospace}
 .acts{display:flex;flex-wrap:wrap;gap:10px}.acts button{min-height:44px;padding-inline:18px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.acts button:hover:not(:disabled){background:var(--ink);color:var(--bg)}.acts button:disabled{border-color:var(--line);color:var(--soft);cursor:default}
 .take{grid-column:1/-1}.take summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}.take summary span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}.take summary::-webkit-details-marker{display:none}.take summary:hover span{text-decoration-color:var(--thread)}.take[open]{max-width:860px}.take pre{max-height:520px}
 @media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.map{max-width:620px}}
 </style>
 <section class="wrap lab" id="playground">
-<header><h2>Be the teacher</h2><p>This is Nemalite itself, running in your browser. Click or tap the map to show it when a rack fan should be on. The network trains from scratch after every change, usually within a few milliseconds.</p></header>
+<header><h2>Be the teacher</h2><p>This is Nemalite itself, running in your browser. At every temperature and pressure, water is solid, liquid or gas. Click or tap the map to measure it. The network trains from scratch on your measurements, usually within a few milliseconds. The dotted lines are the real borders, which it never gets to see.</p></header>
 <div class="bench">
-<div class="axis up"><span>20 °C</span><span>temperature</span><span>100 °C</span></div>
-<div class="map" id="map"><canvas id="shade" width="81" height="81"></canvas>
-<svg id="field" tabindex="0" role="application" aria-label="Map of load and temperature. Move with the arrow keys, press Enter to place or flip a label and Delete to remove one."></svg>
-<span class="tag" id="limit-tag" hidden></span><span class="tag" id="cross-tag" hidden></span></div>
-<div class="axis across"><span>0%</span><span>load</span><span>100%</span></div>
-<pre class="call"><code id="call">fan_on(Rack { load: 0.0, temperature: 85.0 })</code></pre>
+<div class="axis up"><span>1 mbar</span><span>10</span><span class="what">pressure</span><span>1 bar</span><span>10 bar</span></div>
+<div class="map" id="map"><canvas id="shade"></canvas><span class="tag name">solid</span><span class="tag name">liquid</span><span class="tag name">gas</span>
+<svg id="field" tabindex="0" role="application" aria-label="Map of temperature and pressure. Move with the arrow keys, press Enter to add an example or change one and Delete to remove one."></svg>
+<span class="tag" id="law-tag" hidden>always gas</span><span class="tag" id="cross-tag" hidden></span></div>
+<div class="axis across"><span>−50 °C</span><span>0</span><span class="what">temperature</span><span>100</span><span>150 °C</span></div>
+<pre class="call"><code id="call">phase(Water { temperature: 20.0, pressure: 1000.0 })</code></pre>
 </div>
 <div class="tools">
-<div class="pick" role="radiogroup" aria-label="A new label says"><span>A new label says</span><div><label class="y"><input class="vh" type="radio" name="says" value="1" checked><i></i>on</label><label><input class="vh" type="radio" name="says" value="0"><i></i>off</label></div></div>
-<div class="rule"><label><input type="checkbox" id="rule"><span>Always on from <b id="degrees">85</b> °C</span></label><input type="range" id="limit" min="60" max="99" step="1" value="85" aria-label="Temperature from which the fan is always on"></div>
+<div class="pick" role="radiogroup" aria-label="A new example is"><span>A new example is</span><div><label><input class="vh" type="radio" name="says" value="" checked>measured</label><label><input class="vh" type="radio" name="says" value="0"><svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M7 0 3.5 6.1-3.5 6.1-7 0-3.5-6.1 3.5-6.1Z"/></svg>solid</label><label><input class="vh" type="radio" name="says" value="1"><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6"/></svg>liquid</label><label><input class="vh" type="radio" name="says" value="2"><svg class="hollow" viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6"/></svg>gas</label></div></div>
+<div class="rule"><label><input type="checkbox" id="rule"><span>Law: below 6.1 mbar, water above 0 °C is always gas</span></label></div>
 <p class="say" id="say" aria-live="polite">Loading the program.</p>
 <p class="lean" id="lean" hidden><a id="lean-link" href="https://live.lean-lang.org/" target="_blank" rel="noopener">Check the proof with Lean</a> <span>opens the official editor</span></p>
-<dl class="facts"><div><dt>Trained in</dt><dd id="f-time"></dd></div><div><dt>Weights</dt><dd id="f-size"></dd></div><div><dt>One call</dt><dd id="f-call"></dd></div><div class="wide"><dt>Checksum of the weights</dt><dd id="f-sum"></dd></div></dl>
+<dl class="facts"><div><dt>Like real water</dt><dd id="f-real"></dd></div><div><dt>Trained in</dt><dd id="f-time"></dd></div><div><dt>Weights</dt><dd id="f-size"></dd></div><div><dt>One call</dt><dd id="f-call"></dd></div><div class="wide"><dt>Checksum of the weights</dt><dd id="f-sum"></dd></div></dl>
 <div class="acts"><button type="button" id="undo" disabled>Undo</button><button type="button" id="clear">Clear</button><button type="button" id="again">Start over</button></div>
-<p class="note" style="min-height:0;margin:0">Drag a label to move it, click it to flip it, drag it off the map to remove it.</p>
+<p class="note" style="min-height:0;margin:0">Drag an example to move it, click it to change what it says, drag it off the map to remove it.</p>
 <span class="vh" id="spot" aria-live="polite"></span>
 </div>
 <details class="take"><summary><span>Take this function home as Rust code</span></summary>
-<p style="margin-top:14px">It trains on your labels in a terminal and ends up with the same checksum, <code id="same"></code>.</p>
-<div class="code"><button type="button">Copy</button><pre><code>cargo new fan && cd fan
+<p style="margin-top:14px">It trains on your examples in a terminal and ends up with the same checksum, <code id="same"></code>.</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo new water && cd water
 cargo add nemalite compiler --git https://github.com/kamilrybacki/nemalite --features compiler/online-tuning
 cargo run --release</code></pre></div>
 <div class="code"><button type="button">Copy</button><pre><code id="handout"></code></pre></div>
@@ -442,46 +444,73 @@ if (location.hash) route();
 // ---- the playground: the library itself, compiled to WebAssembly
 {
 const map = $('map'), field = $('field'), shade = $('shade'), brush = shade.getContext('2d');
-const rule = $('rule'), limit = $('limit'), say = $('say');
-const SAMPLE = [[80, 75, 1], [92, 66, 1], [70, 84, 1], [97, 55, 1], [60, 88, 1], [10, 30, 0],
-  [20, 48, 0], [6, 64, 0], [34, 52, 0], [50, 38, 0], [14, 76, 0], [70, 40, 0]];
+const rule = $('rule'), say = $('say'), names = map.querySelectorAll('.name');
+// Temperature in °C, pressure in mbar, and what is there.
+const SAMPLE = [[-40, 1000, 0], [-10, 3000, 0], [-15, 40, 0], [-30, 6, 0], [12, 100, 1], [25, 1000, 1],
+  [60, 4000, 1], [110, 7000, 1], [90, 50, 2], [120, 4, 2], [130, 900, 2]].map(label => [...label, true]);
+const PHASES = ['solid', 'liquid', 'gas'], TRIPLE = [.01, 10 ** .785];
 const copy = list => list.map(label => [...label]);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const side = shade.width, MOST = 200;
+const side = 81, cells = side * side, MOST = 200;
 
 let wasm, labels = copy(SAMPLE), past = [];
 let state = null, drag = null, tap = false, spot = [.5, .5];
-let goal = new Float32Array(side * side), shown = null;
+// How much likelier each phase is than the others, for every cell of the map.
+let goal = PHASES.map(() => new Float32Array(cells)), shown = null, real = null, curve = null;
 let stale = false, looping = false, cost = 0, last = 0;
 
-// Load and temperature are placed in steps of a half; a map position runs from 0 to 1, bottom up.
-const place = ([load, heat]) => [load / 100, (heat - 20) / 80];
-const half = (value, min, max) => Math.min(max, Math.max(min, Math.round(value * 2) / 2));
-const read = (x, y) => [half(x * 100, 0, 100), half(20 + y * 80, 20, 100)];
-const overruled = ([, heat, on]) => rule.checked && !on && heat >= +limit.value;
-const wanted = label => label[2] || overruled(label);
+// A map position runs from 0 to 1, bottom up. Pressure has a logarithmic scale.
+const place = ([heat, pressure]) => [(heat + 50) / 200, Math.log10(pressure) / 4];
+const clip = value => Math.min(1, Math.max(0, value));
+const read = (x, y) => [Math.round(clip(x) * 400) / 2 - 50, +(10 ** (clip(y) * 4)).toPrecision(3)];
+const bars = pressure => pressure < 1000 ? pressure + ' mbar' : pressure / 1000 + ' bar';
+const overruled = ([heat, pressure, says]) =>
+  rule.checked && says !== 2 && heat >= TRIPLE[0] && pressure <= TRIPLE[1];
+const wanted = label => overruled(label) ? 2 : label[2];
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+// The molecules on the map: a lattice, a crowd and a few loners. Each shows up where its phase is.
+const molecules = (() => {
+  let seed = 7;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const spread = (count, shake) => Array.from({length: count}, (_, i) =>
+    [(i * .7548776662 + shake * random()) % 1, (i * .5698402910 + shake * random()) % 1]);
+  const lattice = [], step = 1 / 34;
+  for (let row = 0; row * step * .866 < 1; row++) for (let i = 0; i < 34; i++)
+    lattice.push([(i + (row % 2 ? .75 : .25)) * step, (row + .5) * step * .866]);
+  return [lattice, spread(1050, .006), spread(120, .05)];
+})();
 
 function train() {
   // The address comes first: asking for it can move the memory.
   const at = wasm.labels();
-  new Float32Array(wasm.memory.buffer, at, labels.length * 3).set(labels.flat());
+  new Float32Array(wasm.memory.buffer, at, labels.length * 3).set(labels.flatMap(label => label.slice(0, 3)));
   const start = performance.now();
-  const outcome = wasm.train(labels.length, rule.checked ? +limit.value : NaN);
+  const outcome = wasm.train(labels.length, rule.checked);
   cost = performance.now() - start;
   const size = wasm.bytes_len(), bytes = wasm.bytes();
   state = {frozen: outcome === 0, empty: outcome === 2, size};
   if (size) {
     const sum = new DataView(wasm.memory.buffer, bytes, size).getBigUint64(40, true);
     state.sum = sum.toString(16).padStart(16, '0');
-    state.wrong = labels.filter(l => (wasm.answer(l[0], l[1]) > .5) !== !!wanted(l));
-    if (wasm.prove(+limit.value) === 1) {
+    state.wrong = labels.filter(l => wasm.answer(l[0], l[1]) !== wanted(l));
+    if (wasm.prove() === 1) {
       const found = wasm.counterexample();
       state.cross = [...new Float32Array(wasm.memory.buffer, found, 2)];
     }
-    const cells = wasm.map();
-    goal = new Float32Array(wasm.memory.buffer, cells, side * side)
+    const likely = new Float32Array(wasm.memory.buffer, wasm.map(), 3 * cells)
       .map(p => Math.max(-9, Math.min(9, Math.log(p / (1 - p)))));
+    const of = (phase, i) => likely[phase * cells + i];
+    goal = PHASES.map((_, k) => Float32Array.from({length: cells}, (_, i) =>
+      of(k, i) - Math.max(of((k + 1) % 3, i), of((k + 2) % 3, i))));
+    let same = 0;
+    for (let i = 0; i < cells; i++) same += goal[real[i]][i] > 0;
+    state.like = same / cells;
+    // One place where the law is broken is enough. The warmest one says the most.
+    for (let i = 0; state.cross && i < cells; i++) {
+      const [heat, pressure] = [i % side * 200 / (side - 1) - 50, 10 ** (Math.floor(i / side) * 4 / (side - 1))];
+      if (goal[2][i] < 0 && heat > state.cross[0] && pressure <= TRIPLE[1]) state.cross = [heat, pressure];
+    }
   }
   stale = false;
   last = performance.now();
@@ -489,27 +518,26 @@ function train() {
 }
 
 function report() {
-  const {frozen, empty, wrong, cross, size, sum} = state, n = labels.length, heat = limit.value;
+  const {frozen, empty, wrong, cross, size, sum, like} = state, n = labels.length;
   $('f-time').textContent = empty ? 'nothing yet' : cost < 10 ? cost.toFixed(1) + ' ms' : Math.round(cost) + ' ms';
   $('f-size').textContent = size ? size + ' bytes' : 'none';
+  $('f-real').textContent = size ? Math.floor(like * 100) + '%' : 'not yet';
   $('f-sum').textContent = $('same').textContent = sum ?? 'none';
-  const match = n === 1 ? 'The label matches' : `All ${n} labels match`;
+  const match = n === 1 ? 'The example matches' : `All ${n} examples match`;
   const lost = labels.filter(overruled).length;
   let text;
-  if (empty) text = 'Without labels there is no network. Click the map to add one.';
+  if (empty) text = 'Without examples there is no network. Click the map to add one.';
   else if (!frozen) text = wrong.length
-    ? `The network gets ${wrong.length} of ${n} labels wrong, so Nemalite refuses to freeze it. The border stays a thin line.`
-    : 'The network can\'t match every label and keep the rule, so Nemalite refuses to freeze it. The border stays a thin line.';
+    ? `The network gets ${wrong.length} of ${plural(n, 'example')} wrong, so Nemalite refuses to freeze it. The border stays a thin line.`
+    : 'The network can\'t match every example and keep the law, so Nemalite refuses to freeze it. The border stays a thin line.';
   else if (rule.checked) text = lost
-    ? `The rule is proven: from ${heat} °C the fan runs at every load. It overrules ${plural(lost, 'label')}, the rest match.`
-    : `${match} and the rule is proven. From ${heat} °C the fan runs at every load.`;
-  else if (labels.every(l => l[2] === labels[0][2])) text = `Every label says ${labels[0][2] ? 'on' : 'off'}, so the network says that everywhere. Add one that disagrees.`;
-  else if (cross) text = `${match}, and still: at ${Math.round(cross[1])} °C and ${Math.round(cross[0])}% load the fan stays off. No label covers that. Switch on the rule to forbid it.`;
-  else text = `${match}. This network also runs the fan everywhere from ${heat} °C, but only the rule makes sure the next one does too.`;
+    ? `The law is proven for every temperature and pressure. It overrules ${plural(lost, 'example')}, the rest match.`
+    : `${match} and the law is proven for every temperature and pressure, not only where you measured.`;
+  else if (labels.every(l => l[2] === labels[0][2])) text = `Every example says ${PHASES[labels[0][2]]}, so the network says that everywhere. Add one that disagrees.`;
+  else if (cross) text = `${match}, and still: at ${Math.round(cross[0])} °C and ${bars(+cross[1].toPrecision(2))} the network expects ${['ice', 'liquid water'][wasm.answer(...cross)]}. That can't exist there, but no example says so. Switch on the law to forbid it.`;
+  else text = `${match}. This network also keeps the law, but only switching it on makes sure the next one does too.`;
   if (say.textContent !== text) say.textContent = text;
   $('lean').hidden = !(frozen && rule.checked);
-  $('degrees').textContent = heat;
-  limit.style.setProperty('--p', (heat - limit.min) / (limit.max - limit.min));
   $('undo').disabled = !past.length;
   $('clear').disabled = !n;
   if (document.querySelector('.take').open) handout();
@@ -518,18 +546,18 @@ function report() {
 
 // The function at work, for whatever input the pointer is on.
 let perCall = '', pointed = null;
-function call([load, heat] = pointed ?? state.cross ?? [50, 60]) {
-  pointed = [load, heat];
-  const now = state.empty ? 'there is no network yet' : (wasm.answer(load, heat) > .5) + perCall;
-  $('call').innerHTML = `fan_on(Rack { load: ${load.toFixed(1)}, temperature: ${heat.toFixed(1)} })\n<span class="c">// ${now}</span>`;
+function call([heat, pressure] = pointed ?? [20, 1000]) {
+  pointed = [heat, pressure];
+  const now = state.empty ? 'there is no network yet' : 'Phase::' + ['Solid', 'Liquid', 'Gas'][wasm.answer(heat, pressure)] + perCall;
+  $('call').innerHTML = `phase(Water { temperature: ${heat.toFixed(1)}, pressure: ${Number.isInteger(pressure) ? pressure + '.0' : pressure} })\n<span class="c">// ${now}</span>`;
 }
 
 // Every grid cell the border runs through contributes one short line.
-function border(width, height) {
+function border(grid, width, height) {
   let path = '';
   const step = side - 1, px = x => (x / step * width).toFixed(1), py = y => ((1 - y / step) * height).toFixed(1);
   for (let y = 0; y < step; y++) for (let x = 0; x < step; x++) {
-    const i = y * side + x, a = shown[i], b = shown[i + 1], c = shown[i + side + 1], d = shown[i + side];
+    const i = y * side + x, a = grid[i], b = grid[i + 1], c = grid[i + side + 1], d = grid[i + side];
     const hits = [];
     if (a > 0 !== b > 0) hits.push([x + a / (a - b), y]);
     if (b > 0 !== c > 0) hits.push([x + 1, y + b / (b - c)]);
@@ -541,39 +569,69 @@ function border(width, height) {
   return path;
 }
 
+const phaseAt = i => shown[0][i] > 0 ? 0 : shown[1][i] > 0 ? 1 : 2;
+const cellAt = (x, y) => Math.round(y * (side - 1)) * side + Math.round(x * (side - 1));
+
+function paint(width, height) {
+  const sharp = Math.min(devicePixelRatio || 1, 2);
+  if (shade.width !== Math.round(width * sharp)) {
+    shade.width = Math.round(width * sharp);
+    shade.height = Math.round(height * sharp);
+  }
+  brush.setTransform(sharp, 0, 0, sharp, 0, 0);
+  brush.clearRect(0, 0, width, height);
+  brush.fillStyle = getComputedStyle(map).color;
+  const size = Math.max(2.2, width / 165), middle = PHASES.map(() => [0, 0, 0]);
+  if (!state.empty) {
+    brush.globalAlpha = .42;
+    brush.beginPath();
+    molecules.forEach((list, phase) => list.forEach(([x, y]) => {
+      if (phaseAt(cellAt(x, y)) !== phase) return;
+      brush.moveTo(x * width + size, (1 - y) * height);
+      brush.arc(x * width, (1 - y) * height, size, 0, 7);
+    }));
+    brush.fill();
+    for (let i = 0; i < cells; i += 7) {
+      const sum = middle[phaseAt(i)];
+      sum[0]++; sum[1] += i % side; sum[2] += Math.floor(i / side);
+    }
+  }
+  // A name sits in the middle of its phase, unless there is hardly any.
+  middle.forEach(([count, x, y], phase) => {
+    names[phase].hidden = count < 30;
+    names[phase].style.cssText = `left:${x / count / (side - 1) * 100}%;top:${100 - y / count / (side - 1) * 100}%`;
+  });
+}
+
+const HEXAGON = [0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * Math.PI / 3), Math.sin(i * Math.PI / 3)]);
+const mark = (phase, x, y, size, kind) => phase
+  ? `<circle class="${kind}" cx="${x}" cy="${y}" r="${size}"/>`
+  : `<path class="${kind}" d="M${HEXAGON.map(([a, b]) => `${(x + a * size * 1.12).toFixed(1)} ${(y + b * size * 1.12).toFixed(1)}`).join('L')}Z"/>`;
+
 function draw() {
   const width = map.clientWidth, height = map.clientHeight;
-  const mark = getComputedStyle(map).color.match(/[\d.]+/g).map(Number);
-  const image = brush.createImageData(side, side);
-  if (!state.empty) shown.forEach((logit, i) => {
-    const at = ((side - 1 - Math.floor(i / side)) * side + i % side) * 4;
-    image.data.set(mark.slice(0, 3), at);
-    image.data[at + 3] = 46 / (1 + Math.exp(-logit));
-  });
-  brush.putImageData(image, 0, 0);
-
+  paint(width, height);
   const px = ([x, y]) => [x * width, (1 - y) * height];
-  const [, line] = px(place([0, +limit.value]));
-  let art = state.empty ? '' : `<path class="border${state.frozen ? ' set' : ''}" d="${border(width, height)}"/>`;
-  if (rule.checked) art += `<path class="limit" d="M0 ${line}H${width}"/>`;
+  const [tx, ty] = px(place(TRIPLE));
+  let art = `<path class="real" d="M${curve.map(point => px(point).map(v => v.toFixed(1)).join(' ')).join('L')}M${tx} ${ty}V0"/>`;
+  if (!state.empty) art += `<path class="border${state.frozen ? ' set' : ''}" d="${shown.slice(0, 2).map(grid => border(grid, width, height)).join('')}"/>`;
+  if (rule.checked) art += `<path class="limit" d="M${tx} ${height}V${ty}H${width}"/>`;
   labels.forEach(label => {
     const [x, y] = px(place(label));
-    if (state.wrong?.includes(label)) art += `<circle class="miss" cx="${x}" cy="${y}" r="14"/>`;
-    art += `<circle class="dot${label[2] ? ' on' : ''}${overruled(label) ? ' over' : ''}" cx="${x}" cy="${y}" r="8"/>`;
+    if (state.wrong?.includes(label)) art += `<circle class="miss" cx="${x}" cy="${y}" r="16"/>`;
+    art += mark(label[2], x, y, 7, 'halo') + mark(label[2], x, y, 7, 'dot' + (label[2] === 2 ? ' gas' : '') + (overruled(label) ? ' over' : ''));
   });
   const cross = !rule.checked && state.frozen && state.cross && px(place(state.cross));
   if (cross) {
-    const [x, y] = [Math.min(width - 12, Math.max(12, cross[0])), Math.min(height - 12, Math.max(12, cross[1]))];
+    const [x, y] = [Math.min(width - 12, Math.max(12, cross[0])), Math.min(height - 14, Math.max(12, cross[1]))];
     art += `<path class="cross" d="M${x - 6} ${y - 6}l12 12m0-12l-12 12"/>`;
     const tag = $('cross-tag'), right = x > width / 2;
-    tag.textContent = 'off, at ' + Math.round(state.cross[1]) + ' °C';
+    tag.textContent = `${PHASES[wasm.answer(...state.cross)]} at ${Math.round(state.cross[0])} °C?`;
     tag.style.cssText = `top:${y - 12}px;${right ? 'right' : 'left'}:${(right ? width - x : x) + 14}px`;
   }
   $('cross-tag').hidden = !cross;
-  const tag = $('limit-tag');
-  tag.hidden = !rule.checked;
-  tag.textContent = 'always on';
-  tag.style.cssText = `top:${line - 28}px;right:10px;background:none`;
+  $('law-tag').hidden = !rule.checked;
+  $('law-tag').style.cssText = `top:${ty + 5}px;left:${tx + 6}px;background:none`;
   const [hx, hy] = px(spot);
   art += `<path class="hair" d="M${hx} 0V${height}M0 ${hy}H${width}"/>`;
   field.innerHTML = art;
@@ -582,11 +640,13 @@ function draw() {
 function frame(now) {
   if (stale && (!drag || cost < 24 || now - last > cost * 3)) train();
   let moving = false;
-  if (!shown || still.matches) shown = goal.slice();
-  else for (let i = 0; i < goal.length; i++) {
-    const gap = goal[i] - shown[i];
-    if (Math.abs(gap) > .02) { shown[i] += gap * .24; moving = true; } else shown[i] = goal[i];
-  }
+  if (!shown || still.matches) shown = goal.map(grid => grid.slice());
+  else shown.forEach((grid, phase) => {
+    for (let i = 0; i < cells; i++) {
+      const gap = goal[phase][i] - grid[i];
+      if (Math.abs(gap) > .02) { grid[i] += gap * .24; moving = true; } else grid[i] = goal[phase][i];
+    }
+  });
   draw();
   looping = moving || stale;
   if (looping) requestAnimationFrame(frame);
@@ -610,7 +670,8 @@ function near([x, y], reach) {
 function add(position) {
   if (labels.length >= MOST) return -1;
   remember();
-  labels.push([...read(...position), +document.querySelector('[name=says]:checked').value]);
+  const says = document.querySelector('[name=says]:checked').value, at = read(...position);
+  labels.push([...at, says ? +says : wasm.measure(...at), !says]);
   change();
   return labels.length - 1;
 }
@@ -642,14 +703,17 @@ field.addEventListener('pointermove', event => {
   if (!drag.moved) return;
   const position = inside(event), out = position.some(v => v < -.05 || v > 1.05);
   [drag.label[0], drag.label[1]] = read(...position);
+  if (drag.label[3]) drag.label[2] = wasm.measure(drag.label[0], drag.label[1]);
   const known = labels.indexOf(drag.label);
   if (out && known >= 0) labels.splice(known, 1);
   if (!out && known < 0) labels.push(drag.label);
   change();
 });
+// From then on it says what somebody wants, wherever it goes.
+const flip = label => { label[2] = (label[2] + 1) % 3; label[3] = false; };
 const drop = () => {
   if (!drag) return;
-  if (!drag.moved && !drag.fresh) drag.label[2] = 1 - drag.label[2];
+  if (!drag.moved && !drag.fresh) flip(drag.label);
   drag = null;
   change();
 };
@@ -660,13 +724,13 @@ field.addEventListener('keydown', event => {
   const move = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step]}[event.key];
   const hit = near(spot, 16);
   if (move) {
-    spot = spot.map((v, i) => Math.min(1, Math.max(0, v + move[i])));
+    spot = spot.map((v, i) => clip(v + move[i]));
     if (state) call(read(...spot));
-    const [load, heat] = read(...spot), on = state && !state.empty && wasm.answer(load, heat) > .5;
-    $('spot').textContent = `${load}% load, ${heat} °C, ${on ? 'on' : 'off'}`;
+    const [heat, pressure] = read(...spot);
+    $('spot').textContent = `${heat} °C, ${bars(pressure)}` + (state && !state.empty ? `, ${PHASES[wasm.answer(heat, pressure)]}` : '');
     wake();
   } else if (event.key === 'Enter' || event.key === ' ') {
-    if (hit < 0) add(spot); else { remember(); labels[hit][2] = 1 - labels[hit][2]; change(); }
+    if (hit < 0) add(spot); else { remember(); flip(labels[hit]); change(); }
   } else if (event.key === 'Delete' || event.key === 'Backspace') {
     if (hit >= 0) { remember(); labels.splice(hit, 1); change(); }
   } else return;
@@ -680,56 +744,93 @@ $('lean-link').addEventListener('click', event => {
   event.currentTarget.href = 'https://live.lean-lang.org/#code=' + encodeURIComponent(text);
 });
 rule.addEventListener('change', change);
-limit.addEventListener('input', change);
 $('undo').addEventListener('click', () => { if (past.length) { labels = past.pop(); change(); } });
 $('clear').addEventListener('click', () => { remember(); labels = []; change(); });
-$('again').addEventListener('click', () => { remember(); labels = copy(SAMPLE); rule.checked = false; limit.value = 85; change(); });
+$('again').addEventListener('click', () => { remember(); labels = copy(SAMPLE); rule.checked = false; change(); });
 
 // ---- the same function as a Rust program
 function handout() {
-  const number = value => value.toFixed(1), law = rule.checked;
+  const number = value => Number.isInteger(value) ? value + '.0' : `${value}`, law = rule.checked;
+  const kinds = ['Solid', 'Liquid', 'Gas'];
   const rows = labels.map(label =>
-    `        (${number(label[0])}, ${number(label[1])}, ${!!wanted(label)}),${overruled(label) ? ' // was off, but the rule wins' : ''}`);
-  const code = `use compiler::{adapters::*, domain::*, ports::*, services::*};
-${law ? 'use nemalite::law::{Law, at_least};\n' : ''}use nemalite::{EvalCase, Feature, FeatureEncode, nematic_fn};
+    `        (${number(label[0])}, ${number(label[1])}, ${kinds[wanted(label)]}),${overruled(label) ? ` // said ${PHASES[label[2]]}, but the law wins` : ''}`);
+  const code = `use Phase::*;
+use compiler::{adapters::*, domain::*, ports::*, services::*};
+use nemalite::${law ? 'law::{Law, at_least, at_most};\nuse nemalite::' : ''}{EvalCase, Feature, FeatureDecode, FeatureEncode, domain::Activation, nematic_fn};
 
 #[derive(Clone, Copy)]
-struct Rack {
-    load: f32,
+struct Water {
+    /// In degrees Celsius.
     temperature: f32,
+    /// In millibar.
+    pressure: f32,
 }
 
-impl FeatureEncode for Rack {
+impl FeatureEncode for Water {
     const FEATURES: &'static [Feature] = &[
-        Feature::range("load", 0.0, 100.0),
-        Feature::range("temperature", 20.0, 100.0),
+        Feature::range("temperature", -50.0, 150.0),
+        Feature::range("pressure_log10", 0.0, 4.0),
     ];
 
     fn write(&self, out: &mut [f32]) {
-        out.copy_from_slice(&[self.load, self.temperature]);
+        out[0] = self.temperature;
+        // Logarithms differ between platforms in the last digit. Rounded, they don't.
+        out[1] = (self.pressure.log10() * 1000.0).round() / 1000.0;
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Phase {
+    Solid,
+    Liquid,
+    Gas,
+}
+
+impl FeatureEncode for Phase {
+    const FEATURES: &'static [Feature] = &[
+        Feature::flag("solid"),
+        Feature::flag("liquid"),
+        Feature::flag("gas"),
+    ];
+
+    fn write(&self, out: &mut [f32]) {
+        for (slot, phase) in out.iter_mut().zip([Solid, Liquid, Gas]) {
+            *slot = f32::from(*self == phase);
+        }
+    }
+}
+
+impl FeatureDecode for Phase {
+    const ACTIVATION: Activation = Activation::Sigmoid;
+
+    fn read(out: &[f32]) -> Self {
+        let likelier = |best, next| if out[next] > out[best] { next } else { best };
+        [Solid, Liquid, Gas][(1..3).fold(0, likelier)]
     }
 }
 
 #[nematic_fn(
-    behavior = "Decides whether the rack fan should run.",
-    eval_suite = [my_labels]${law ? ',\n    always = [on_when_too_hot]' : ''}
+    behavior = "Says whether water is solid, liquid or gas.",
+    eval_suite = [measured]${law ? ',\n    always = [below_the_triple_point]' : ''}
 )]
-fn fan_on(rack: Rack) -> bool;
+fn phase(water: Water) -> Phase;
 ${law ? `
-fn on_when_too_hot() -> Law<bool> {
-    Law::when(at_least("temperature", ${number(+limit.value)})).returns(true)
+fn below_the_triple_point() -> Law<Phase> {
+    Law::when(at_least("temperature", 0.01))
+        .and(at_most("pressure_log10", 0.785))
+        .returns(Gas)
 }
 ` : ''}
-fn my_labels() -> Vec<EvalCase<Rack, bool>> {
+fn measured() -> Vec<EvalCase<Water, Phase>> {
     [
 ${rows.join('\n')}
     ]
-    .map(|(load, temperature, on)| EvalCase::new(Rack { load, temperature }, on))
+    .map(|(temperature, pressure, phase)| EvalCase::new(Water { temperature, pressure }, phase))
     .into()
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let declared = fan_on::unfreeze().task();
+    let declared = phase::unfreeze().task();
     let task = Task::new(declared.spec, declared.eval_suite.clone(), declared.laws)?;
     let mut labels = LabelSet::default();
     for case in declared.eval_suite {
@@ -760,9 +861,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `;
   const html = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   $('handout').innerHTML = labels.length ? html.replace(
-    /("[^"\n]*")|(\/\/.*)|\b(use|struct|impl|for|const|fn|let|mut|in|true|false)\b/g,
+    /("[^"\n]*")|(\/\/.*)|\b(use|struct|enum|impl|for|const|fn|let|mut|in|true|false)\b/g,
     (_, text, note, word) => text ? `<span class="s">${text}</span>` : note ? `<span class="c">${note}</span>` : `<span class="k">${word}</span>`,
-  ) : '// Add a label first.';
+  ) : '// Add an example first.';
 }
 document.querySelector('.take').addEventListener('toggle', () => { if (state) handout(); });
 
@@ -771,6 +872,10 @@ async function start() {
     const reply = await fetch('playground.wasm');
     if (!reply.ok) throw new Error(reply.status);
     wasm = (await WebAssembly.instantiate(await reply.arrayBuffer())).instance.exports;
+    real = Uint8Array.from({length: cells}, (_, i) =>
+      wasm.measure(i % side * 200 / (side - 1) - 50, 10 ** (Math.floor(i / side) * 4 / (side - 1))));
+    curve = Array.from({length: 401}, (_, i) => i / 2 - 50)
+      .map(heat => [heat, wasm.vapour_pressure(heat)]).filter(([, pressure]) => pressure >= 1).map(place);
     train();
     wake();
   } catch (problem) {

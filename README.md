@@ -82,8 +82,8 @@ whether a language model is asked, what it gets to read and when to step in.
 
 ## Try it
 
-The [playground](https://kamilrybacki.github.io/nemalite/#playground) runs the library in your browser: click
-on a map, and it trains and proves a network from your clicks.
+The [playground](https://kamilrybacki.github.io/nemalite/#playground) runs the library in your browser. Measure
+water at any temperature and pressure, and watch a network work out where it freezes and boils.
 
 Or on your machine:
 

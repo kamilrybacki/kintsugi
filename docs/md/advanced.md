@@ -288,7 +288,7 @@ const { instance } = await WebAssembly.instantiate(await file.arrayBuffer());
 const { urgent } = instance.exports;
 ```
 
-The file is 1.7 KB, weights included. The [playground](https://kamilrybacki.github.io/nemalite/#playground) brings the trainer and the prover along and takes 175 KB.
+The file is 1.7 KB, weights included. The [playground](https://kamilrybacki.github.io/nemalite/#playground) brings the trainer and the prover along and takes 233 KB.
 
 ## Call it from Python
 

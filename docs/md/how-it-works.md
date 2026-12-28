@@ -34,6 +34,8 @@ If that doesn't work out after three fresh starts, `freeze()` returns an error a
 
 Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes. The WebAssembly build behind the [playground](https://kamilrybacki.github.io/nemalite/#playground) gets the same check.
 
+The numbers you put in are up to you. If your `FeatureEncode` calls `log10`, `sin` or anything like it, round the result, because its last digit can differ between machines too. The code from the playground does that.
+
 ## Labels you can read
 
 Labels can be kept in `.seams/labels/`, one line per input:
