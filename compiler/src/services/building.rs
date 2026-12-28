@@ -3,8 +3,8 @@ use nemalite::domain::Hidden;
 
 use super::growing::{Generation, Grower, GrowthConfig};
 use crate::domain::{
-    EncodedSample, EvalReport, LabelSet, RawSample, Region, Rng, SampleError, Task,
-    TrainingSession, losses,
+    EncodedSample, EvalReport, LabelSet, LockedError, RawSample, Region, Rng, SampleError, Task,
+    TrainingSession, losses, seal,
 };
 use crate::ports::{EvalRunner, LawProver, ModelTrainer, TrainError, Verdict};
 
@@ -41,6 +41,8 @@ pub enum BuildError {
     Train(#[from] TrainError),
     #[error("invalid label: {0}")]
     InvalidLabel(#[from] SampleError),
+    #[error(transparent)]
+    Locked(#[from] LockedError),
     #[error("{0}")]
     NotReady(Shortcomings),
 }
@@ -66,7 +68,8 @@ impl std::fmt::Display for Shortcomings {
 
 /// Turns labels into weights that pass every eval case and obey every law.
 ///
-/// A pure function: the same task, labels and config yield the same weights, byte for byte.
+/// A pure function: the same task, labels and config yield the same weights, byte for byte. If the
+/// function is sealed, the key of this process has a say as well.
 #[derive(Debug)]
 pub struct Builder<'a, M, E, P> {
     pub trainer: &'a M,
@@ -92,9 +95,10 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             .samples()
             .map(|sample| task.overrule(sample).encode(spec))
             .collect::<Result<Vec<_>, _>>()?;
+        let secret = seal::seed(spec)?;
         let mut best = None;
         for attempt in 0..self.config.attempts.max(1) {
-            let seed = self.config.seed ^ spec.hash.as_raw() ^ (attempt << 32);
+            let seed = self.config.seed ^ secret ^ spec.hash.as_raw() ^ (attempt << 32);
             let found = match spec.hidden {
                 Hidden::Neurons(_) => self.attempt(task, samples.clone(), seed, &mut best)?,
                 Hidden::Grown => self.evolve(task, &samples, seed, &mut best, watch)?,

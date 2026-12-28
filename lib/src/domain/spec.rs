@@ -29,6 +29,9 @@ pub struct FunctionSpec {
     pub activation: Activation,
     /// Size of the network in between.
     pub hidden: Hidden,
+    /// Whether its weights and labels are only stored encrypted, see the module
+    /// `sealed`.
+    pub sealed: bool,
     /// Directory of the declaring crate; `.seams/` and `nemalite.lock` live next to its manifest.
     pub crate_root: &'static str,
 }

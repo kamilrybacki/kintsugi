@@ -62,6 +62,13 @@ impl LabelSet {
         self.0.insert(sort_key(&sample.input), sample)
     }
 
+    /// Forgets every input that `other` doesn't have. Returns how many that were.
+    pub fn keep_inputs_of(&mut self, other: &Self) -> usize {
+        let before = self.len();
+        self.0.retain(|input, _| other.0.contains_key(input));
+        before - self.len()
+    }
+
     pub fn extend(&mut self, dataset: Dataset) {
         for sample in dataset.samples {
             self.insert(sample);

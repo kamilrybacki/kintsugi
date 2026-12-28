@@ -10,6 +10,7 @@
 | `eval_suite` | yes | `[outages, billing]` |
 | `always` | no | `[never_for_billing]` |
 | `hidden` | no, default 16 | `32`, or `auto` to let the network [find its size](https://kamilrybacki.github.io/nemalite/md/growing.md) |
+| `sealed` | no | no value, [encrypts](https://kamilrybacki.github.io/nemalite/md/sealed.md) weights and labels |
 
 The function takes exactly one argument by value, returns something, has no body and sits at module level.
 
@@ -25,12 +26,11 @@ The function takes exactly one argument by value, returns something, has no body
 
 ## Generated functions
 
-These exist only with `online-tuning`.
-
-| Function | Returns |
-|---|---|
-| `f::unfreeze()` | `&'static Tuned<Input, Output>` |
-| `f::freeze()` | `Result<(), FreezeError>` |
+| Function | Returns | Exists |
+|---|---|---|
+| `f::unfreeze()` | `&'static Tuned<Input, Output>` | with `online-tuning` |
+| `f::freeze()` | `Result<(), FreezeError>` | with `online-tuning` |
+| `f::unlock()` | `Result<(), SealError>` | if the function is [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) |
 
 ## FreezeError
 
@@ -53,6 +53,7 @@ These exist only with `online-tuning`.
 | Crate | Feature | Adds |
 |---|---|---|
 | `nemalite` | `online-tuning` | `unfreeze` and `freeze` |
+| both | `sealed` | [sealed functions](https://kamilrybacki.github.io/nemalite/md/sealed.md) |
 | `compiler` | `online-tuning` | `compiler::install` |
 | `compiler` | `cli` | `compiler::cli::run`, the [command line](https://kamilrybacki.github.io/nemalite/md/cli.md) |
 | `compiler` | `openai` | `OpenAiTeacher` |
@@ -63,6 +64,7 @@ These exist only with `online-tuning`.
 |---|---|
 | `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
 | `.seams/labels/<hash>.csv` | labels, if you record them |
+| `.seams/*/<hash>.sealed` | the same two for a [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) function, encrypted |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](https://kamilrybacki.github.io/nemalite/md/lean.md), if you save them |
 | `nemalite.lock` | which weights each function uses |
 | `.seams/live/<hash>.csv` | scores for `watch`, ignored by Git |

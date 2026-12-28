@@ -28,6 +28,7 @@ const XOR: FunctionSpec = FunctionSpec {
     outputs: &[Feature::flag("result")],
     activation: Activation::Sigmoid,
     hidden: Hidden::Neurons(8),
+    sealed: false,
     crate_root: "",
 };
 

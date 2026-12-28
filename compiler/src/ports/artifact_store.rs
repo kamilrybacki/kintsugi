@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use nemalite::{FunctionSpec, WeightArtifact};
 
-use crate::domain::{LabelSet, LabelsError, LockfileError, Progress};
+use crate::domain::{LabelSet, LabelsError, LockedError, LockfileError, Progress};
 
 /// Why weights or labels could not be read or written.
 #[derive(Debug, thiserror::Error)]
@@ -16,6 +16,10 @@ pub enum StoreError {
     Labels { path: PathBuf, source: LabelsError },
     #[error("{}: {reason}", path.display())]
     Corrupt { path: PathBuf, reason: String },
+    #[error("{}: {source}", path.display())]
+    Locked { path: PathBuf, source: LockedError },
+    #[error("the proof isn't kept, because it contains the weights and the function is sealed")]
+    TellingProof,
 }
 
 /// What frozen weights are based on.

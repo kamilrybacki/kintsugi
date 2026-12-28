@@ -35,6 +35,8 @@ Usage: nemalite <command> [function] [options]
       -n <count>            How many (default 100)
       --near-failures       Close to the eval cases that fail
   label <function> <csv>  Records labels. `-` reads from stdin. Newer labels replace older ones
+      --replace             Forgets all others, for a list that you have edited
+  labels <function>       The recorded labels, as CSV. The only way to read those of a sealed function
   ask <function>          Has a language model label inputs, see OpenAiConfig::from_env
       -n <count>            How many (default 500)
   freeze [function]       Trains on the recorded labels, proves the laws and stores the weights
@@ -44,9 +46,10 @@ Usage: nemalite <command> [function] [options]
   prove [function]        Has Lean confirm the laws and stores its proof
   watch [function]        Draws how learning in shadow mode is going, live on a terminal. Needs
                           `record_progress` in the `OnlineTuningConfig` of the running program
+  key                     Makes a key for sealed functions. They read it from `NEMALITE_KEY`
   call <function> <...>   Runs the frozen weights on one input: 60 500 false false, or name=value
 
-  --json                  One JSON object on stdout, except for `sample`
+  --json                  One JSON object on stdout, except for `sample`, `labels` and `key`
 ";
 
 /// Runs the command given on the command line for the listed functions.
@@ -142,6 +145,8 @@ impl Session<'_> {
             }),
             "status" => self.status(&self.selected(arguments)?),
             "sample" => self.sample(&self.named(arguments)?, arguments),
+            "labels" => self.labels_as_csv(&self.named(arguments)?),
+            "key" => self.key(),
             "label" => self.label(&self.named(arguments)?, arguments),
             "ask" => self.ask(&self.named(arguments)?, arguments),
             "freeze" => self.freeze(&self.selected(arguments)?),

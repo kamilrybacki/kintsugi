@@ -394,6 +394,7 @@ mod tests {
             outputs,
             activation,
             hidden: Hidden::Neurons(5),
+            sealed: false,
             crate_root: "",
         }
     }

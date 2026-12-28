@@ -315,3 +315,148 @@ fn a_function_without_a_size_says_how_it_found_one() {
     let shape = checked["functions"][0]["shape"].as_array().unwrap();
     assert_eq!((&shape[0], shape.last().unwrap()), (&json!(2), &json!(1)));
 }
+
+#[test]
+fn a_table_that_was_edited_replaces_the_labels() {
+    let lab = Lab::new();
+    lab.run(
+        "label overloaded -",
+        "load,idle,=result\n1,0,0\n2,0,0\n9,0,0\n",
+    );
+    let table = lab.run("labels overloaded", "").out;
+    assert_eq!(table, "load,idle,=result\n1,0,0\n2,0,0\n9,0,0\n");
+
+    let edited = table.replace("2,0,0\n", "").replace("9,0,0", "9,0,1") + "7,0,1\n";
+    let printed = lab.run("label overloaded - --replace", &edited);
+    let first = printed.out.lines().next().unwrap();
+    assert_eq!(first, "1 label added, 1 changed, 1 removed, 3 in total");
+    let table = lab.run("labels overloaded", "").out;
+    assert_eq!(table, "load,idle,=result\n1,0,0\n7,0,1\n9,0,1\n");
+}
+
+#[cfg(not(feature = "sealed"))]
+#[test]
+fn without_the_feature_nothing_sealed_is_written() {
+    let mut lab = Lab::new();
+    lab.task.spec.sealed = true;
+    let printed = lab.run("label overloaded -", "load,idle,=result\n1,0,0\n");
+    assert_eq!(printed.code, 1);
+    assert!(
+        printed.hints.contains("need the feature `sealed`"),
+        "{}",
+        printed.hints
+    );
+    assert_eq!(std::fs::read_dir(lab.folder.path()).unwrap().count(), 0);
+}
+
+#[cfg(feature = "sealed")]
+mod sealed {
+    use super::*;
+
+    /// All tests of a process share one key.
+    fn with_key() {
+        let _ = nemalite::sealed::set_key(nemalite::sealed::Key::from_bytes([7; 32]));
+    }
+
+    impl Lab {
+        fn files(&self) -> Vec<String> {
+            let mut files = Vec::new();
+            for folder in ["artifacts", "labels", "proofs"] {
+                let path = self.folder.path().join(".seams").join(folder);
+                for file in std::fs::read_dir(path).into_iter().flatten().flatten() {
+                    files.push(format!("{folder}/{}", file.file_name().to_string_lossy()));
+                }
+            }
+            files.sort();
+            files
+        }
+    }
+
+    #[test]
+    fn sealing_takes_away_what_was_readable() {
+        with_key();
+        let mut lab = Lab::new();
+        lab.label(80);
+        assert_eq!(lab.run("freeze", "").code, 0);
+        let proof = FsArtifactStore::rooted_at(lab.folder.path()).save_proof(&SPEC, "x");
+        proof.unwrap();
+        let name = SPEC.hash;
+        assert_eq!(
+            lab.files(),
+            [
+                format!("artifacts/{name}.bin"),
+                format!("labels/{name}.csv"),
+                format!("proofs/{name}.lean"),
+            ]
+        );
+        let (table, open) = (lab.run("labels overloaded", "").out, weights(&lab));
+
+        lab.task.spec.sealed = true;
+        let printed = lab.run("status", "");
+        assert!(printed.out.contains("not frozen"), "{}", printed.out);
+        let printed = lab.run("freeze", "");
+        assert_eq!(printed.code, 0, "{}", printed.out);
+        assert!(
+            printed.out.contains("still in the history"),
+            "{}",
+            printed.out
+        );
+        assert_eq!(
+            lab.files(),
+            [
+                format!("artifacts/{name}.sealed"),
+                format!("labels/{name}.sealed"),
+            ]
+        );
+        assert_eq!(lab.run("labels overloaded", "").out, table);
+        assert_eq!(lab.run("check", "").code, 0);
+        assert!(!lab.run("freeze", "").out.contains("still in the history"));
+        // The same labels, but the key has a say in the training.
+        assert_ne!(weights(&lab), open);
+
+        // And back.
+        lab.task.spec.sealed = false;
+        assert_eq!(lab.run("freeze", "").code, 0);
+        assert_eq!(lab.run("labels overloaded", "").out, table);
+        assert_eq!(weights(&lab), open);
+        assert_eq!(lab.files().len(), 2);
+    }
+
+    fn weights(lab: &Lab) -> nemalite::WeightArtifact {
+        let store = FsArtifactStore::rooted_at(lab.folder.path());
+        let weights = crate::ports::ArtifactStore::load(&store, &lab.task.spec);
+        weights.unwrap().unwrap()
+    }
+
+    #[test]
+    fn two_versions_of_the_labels_are_a_question() {
+        with_key();
+        let mut lab = Lab::new();
+        let csv = "load,idle,=result\n1,0,0\n";
+        lab.task.spec.sealed = true;
+        lab.run("label overloaded -", csv);
+        let path = format!(".seams/labels/{}.csv", SPEC.hash);
+        std::fs::write(lab.folder.path().join(path), csv).unwrap();
+        let printed = lab.run("labels overloaded", "");
+        assert_eq!(printed.code, 1);
+        assert!(printed.hints.contains("delete one"), "{}", printed.hints);
+    }
+
+    #[test]
+    fn proofs_would_tell() {
+        with_key();
+        let mut spec = SPEC;
+        spec.sealed = true;
+        let folder = tempfile::tempdir().unwrap();
+        let refused = FsArtifactStore::rooted_at(folder.path()).save_proof(&spec, "x");
+        assert!(refused.is_err());
+    }
+
+    #[test]
+    fn keys_are_new_every_time() {
+        let lab = Lab::new();
+        let [one, two] = [(), ()].map(|()| lab.run("key", "").out);
+        assert_ne!(one, two);
+        assert!(one.trim().parse::<nemalite::sealed::Key>().is_ok());
+    }
+}

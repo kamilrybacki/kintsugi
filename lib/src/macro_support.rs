@@ -23,12 +23,42 @@ macro_rules! __if_online_tuning {
     ({ $($online:tt)* } { $($frozen:tt)* }) => { $($frozen)* };
 }
 
+/// Expands to its first group if `sealed` is enabled and to its second group otherwise.
+#[cfg(feature = "sealed")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __if_sealed {
+    ({ $($yes:tt)* } { $($no:tt)* }) => { $($yes)* };
+}
+
+#[cfg(not(feature = "sealed"))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __if_sealed {
+    ({ $($yes:tt)* } { $($no:tt)* }) => { $($no)* };
+}
+
 /// Validates baked-in weights. Called in a `const` context, where a panic is a compile error.
 pub const fn verify<I: FeatureEncode, O: FeatureDecode>(bytes: &[u8], spec: SpecHash) -> Header {
-    let header = match Header::parse(bytes) {
-        Ok(header) => header,
+    match Header::parse(bytes) {
+        Ok(header) => fitting::<I, O>(header, spec),
         Err(error) => panic!("{}", error.message()),
-    };
+    }
+}
+
+/// The same for encrypted ones, as far as that goes without the key.
+#[cfg(feature = "sealed")]
+pub const fn verify_sealed<I: FeatureEncode, O: FeatureDecode>(
+    bytes: &[u8],
+    spec: SpecHash,
+) -> Header {
+    match Header::parse_sealed(bytes) {
+        Ok(header) => fitting::<I, O>(header, spec),
+        Err(error) => panic!("{}", error.message()),
+    }
+}
+
+const fn fitting<I: FeatureEncode, O: FeatureDecode>(header: Header, spec: SpecHash) -> Header {
     assert!(
         header.spec.as_raw() == spec.as_raw(),
         "the frozen weights belong to a different spec"

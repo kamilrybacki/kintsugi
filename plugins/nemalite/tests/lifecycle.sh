@@ -57,4 +57,37 @@ cargo nemalite call needs_attention 50 400 false
 cargo test --quiet
 cargo build --quiet --release
 if cargo tree --edges features | grep -q online-tuning; then echo "tuning code in a normal build"; exit 1; fi
+
+# The same function, sealed: https://kamilrybacki.github.io/nemalite/#sealed
+echo "== seal"
+sed -i.bak -e 's/^\(nemalite = { git = .*\) }$/\1, features = ["sealed"] }/;t' -e 's/\["cli"\]/["cli", "sealed"]/' Cargo.toml
+sed -i.bak 's/^    eval_suite = /    sealed,&/' src/health.rs
+if cargo nemalite freeze 2> error.txt; then echo "should have wanted a key"; exit 1; fi
+grep "NEMALITE_KEY" error.txt
+NEMALITE_KEY=$(cargo nemalite key)
+export NEMALITE_KEY
+cargo nemalite freeze
+cargo nemalite check
+if ls .seams/*/*.csv .seams/*/*.bin 2> /dev/null; then echo "still readable"; exit 1; fi
+
+echo "== a sealed program needs its key"
+cat > src/main.rs <<END
+use my_package::health::{Health, needs_attention};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    needs_attention::unlock()?;
+    let host = Health { cpu: 40.0, errors_per_minute: 400.0, in_maintenance: false };
+    println!("{}", needs_attention(host));
+    Ok(())
+}
+END
+cargo test --quiet
+cargo build --quiet --release
+program=target/release/my-package
+test "$($program)" = true
+if env -u NEMALITE_KEY $program 2> error.txt; then echo "ran without a key"; exit 1; fi
+cat error.txt
+if NEMALITE_KEY=$(cargo nemalite key 2> /dev/null) $program 2> error.txt; then echo "ran with another key"; exit 1; fi
+cat error.txt
+
 echo "== done"

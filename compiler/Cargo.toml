@@ -14,10 +14,12 @@ cli = ["online-tuning", "dep:serde_json"]
 # Lets the services here act as the background learner of `nemalite`'s shadow mode.
 online-tuning = ["nemalite/online-tuning", "dep:pollster"]
 # `OpenAiTeacher`, for any server that speaks the OpenAI chat completions protocol.
+sealed = ["nemalite/sealed", "dep:getrandom"]
 openai = ["dep:blocking", "dep:serde_json", "dep:ureq"]
 
 [dependencies]
 blocking = { version = "1", optional = true }
+getrandom = { version = "0.4", optional = true }
 nemalite.workspace = true
 pollster = { version = "1", optional = true }
 serde = { version = "1", features = ["derive"] }

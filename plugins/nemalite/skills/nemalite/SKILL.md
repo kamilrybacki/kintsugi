@@ -76,5 +76,6 @@ Tell the user where the labels came from, how many there are, which laws are pro
 | Behavior, types, name, `hidden`, or the list of suites or laws | The build asks for new weights. Label again, or pass the old `.seams/labels/<hash>.csv` to `label` if its answers still apply. Then remove the files of the old hash |
 | Cases inside a suite, or the content of a law | The build doesn't notice. Run `cargo nemalite check`, then `freeze` if it fails |
 | A wrong label | Put the row with the right answer into a CSV, `label` it, `freeze` |
+| Weights and labels should be secret | Seal the function: https://kamilrybacki.github.io/nemalite/#sealed. The user makes and keeps the key, so don't print it or write it into a file |
 
 `cargo nemalite status --json` lists every function with its inputs, labels, state and next step. `cargo nemalite call <function> <values>` tries one input. If a program runs in shadow mode with `record_progress`, `cargo nemalite watch --json` tells how its learning is going.

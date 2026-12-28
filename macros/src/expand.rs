@@ -9,8 +9,9 @@ use crate::hash::hash;
 
 pub(crate) fn expand(args: &Args, declaration: &Declaration) -> TokenStream {
     let artifact = format!(
-        "/.seams/artifacts/{:016x}.bin",
-        spec_hash(args, declaration)
+        "/.seams/artifacts/{:016x}.{}",
+        spec_hash(args, declaration),
+        if args.sealed { "sealed" } else { "bin" },
     );
     let crate_root = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
     let is_frozen = Path::new(&format!("{crate_root}{artifact}")).is_file();
@@ -20,7 +21,8 @@ pub(crate) fn expand(args: &Args, declaration: &Declaration) -> TokenStream {
 /// Everything that decides whether existing weights still fit.
 ///
 /// Not included: where the function lives, so that it can be moved around, and the features of its
-/// types, which a macro cannot see. The weight file has a separate fingerprint for those.
+/// types, which a macro cannot see. The weight file has a separate fingerprint for those. Neither is
+/// `sealed`, so that a function can be sealed later without losing its labels.
 fn spec_hash(args: &Args, declaration: &Declaration) -> u64 {
     let list = |paths: &[syn::Path]| {
         let paths: Vec<_> = paths.iter().map(source_text).collect();
@@ -67,6 +69,7 @@ fn generate(
         eval_suite,
         always,
         hidden,
+        sealed,
     } = args;
     let hidden = match hidden {
         Hidden::Neurons(neurons) => quote!(::nemalite::domain::Hidden::Neurons(#neurons)),
@@ -89,7 +92,24 @@ fn generate(
     } else {
         quote!(::core::option::Option::None)
     };
-    let frozen_body = if is_frozen {
+    let frozen_body = if is_frozen && *sealed {
+        quote!({
+            const HEADER: ::nemalite::inference::Header =
+                ::nemalite::macro_support::verify_sealed::<#input, #output>(
+                    #embedded,
+                    ::nemalite::SpecHash::from_raw(#hash),
+                );
+
+            let __value: #input = #parameter;
+            let mut __features = [0.0_f32; HEADER.shape.inputs];
+            let mut __hidden = [0.0_f32; HEADER.shape.hidden];
+            let mut __output = [0.0_f32; HEADER.shape.outputs];
+            ::nemalite::encoding::encode(&__value, &mut __features);
+            ::nemalite::inference::Mlp::new(HEADER.shape, HEADER.activation, #handle.params())
+                .forward(&__features, &mut __hidden, &mut __output);
+            ::nemalite::encoding::decode(&mut __output)
+        })
+    } else if is_frozen {
         quote!({
             const BYTES: &[u8] = #embedded;
             const HEADER: ::nemalite::inference::Header =
@@ -119,7 +139,30 @@ fn generate(
         quote!({ ::core::compile_error!(#message) })
     };
 
-    quote! {
+    let unlock = sealed.then(|| {
+        quote! {
+            /// Decrypts the weights with the [key](::nemalite::sealed) of this process. The first call
+            /// does the same, but it can only panic if the key is missing or wrong.
+            #[allow(dead_code)]
+            pub fn unlock() -> ::core::result::Result<(), ::nemalite::sealed::SealError> {
+                super::#handle.unlock()
+            }
+        }
+    });
+    // Next to an ordinary function there is nothing else in a frozen build.
+    let frozen_items = (is_frozen && *sealed).then(|| {
+        quote! {
+            static #handle: ::nemalite::sealed::Sealed =
+                ::nemalite::sealed::Sealed::new(#plain_name, #embedded);
+
+            /// The key to the function of the same name.
+            #visibility mod #name {
+                #unlock
+            }
+        }
+    });
+
+    let expansion = quote! {
         #(#attributes)*
         #[doc = #behavior]
         #visibility fn #name(#parameter: #input) -> #output {
@@ -148,6 +191,7 @@ fn generate(
                         outputs: <#output as ::nemalite::FeatureEncode>::FEATURES,
                         activation: <#output as ::nemalite::FeatureDecode>::ACTIVATION,
                         hidden: #hidden,
+                        sealed: #sealed,
                         crate_root: ::core::env!("CARGO_MANIFEST_DIR"),
                     }
                     .validated(),
@@ -168,11 +212,18 @@ fn generate(
                     pub fn freeze() -> ::core::result::Result<(), ::nemalite::tuning::FreezeError> {
                         super::#handle.freeze()
                     }
+
+                    #unlock
                 }
             }
-            {}
+            { #frozen_items }
         }
+    };
+    if !sealed {
+        return expansion;
     }
+    let message = "`sealed` needs the feature `sealed` of `nemalite`, and that of `compiler`";
+    quote!(::nemalite::__if_sealed! { { #expansion } { ::core::compile_error!(#message); } })
 }
 
 #[cfg(test)]
@@ -193,6 +244,7 @@ mod tests {
         let same = [
             hash_of(ARGS, "/// Docs.\npub fn f(y: Vec < A >) -> bool;"),
             hash_of(&format!("{ARGS}, hidden = 16"), DECLARATION),
+            hash_of(&format!("{ARGS}, sealed"), DECLARATION),
         ];
         assert!(same.iter().all(|other| *other == base));
     }
@@ -224,5 +276,17 @@ mod tests {
         assert!(!expand(false).contains("include_bytes"));
         assert!(expand(true).contains("include_bytes"));
         assert!(!expand(true).contains("compile_error"));
+    }
+
+    #[test]
+    fn only_sealed_functions_can_be_unlocked() {
+        let expand = |args: &str| {
+            let (args, declaration) = (parse_str(args).unwrap(), parse_str(DECLARATION).unwrap());
+            expand(&args, &declaration).to_string()
+        };
+        assert!(!expand(ARGS).contains("unlock"));
+        let sealed = expand(&format!("{ARGS}, sealed"));
+        assert!(sealed.contains("unlock") && sealed.contains("__if_sealed"));
+        assert!(sealed.contains(".sealed`)"), "{sealed}");
     }
 }

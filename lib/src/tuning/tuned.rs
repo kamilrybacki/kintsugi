@@ -180,15 +180,36 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
         {
             return infer(weights, input);
         }
+        let name = self.spec.name;
+        #[cfg(feature = "sealed")]
+        if let Err(error) = self.unlock() {
+            panic!("`{name}` is sealed: {error}");
+        }
         let baked = self.baked_weights.get_or_init(|| {
             let weights = WeightArtifact::from_bytes(self.baked?).ok()?;
             weights.belongs_to(&self.spec).then_some(weights)
         });
-        let name = self.spec.name;
         let weights = baked.as_ref().unwrap_or_else(|| {
             panic!("`{name}` has no frozen weights yet; tune it and call `{name}::freeze()` first")
         });
         infer(weights, input)
+    }
+
+    /// Decrypts the weights that were frozen when this binary was built, if they are
+    /// [sealed](crate::sealed). Without any there still has to be a key, because labels need it too.
+    #[cfg(feature = "sealed")]
+    pub fn unlock(&self) -> Result<(), crate::sealed::SealError> {
+        if !self.spec.sealed || self.baked_weights.get().is_some() {
+            return Ok(());
+        }
+        let key = crate::sealed::key()?;
+        if let Some(bytes) = self.baked {
+            let weights = WeightArtifact::unseal(bytes, key)?;
+            let weights = weights.belongs_to(&self.spec).then_some(weights);
+            // Another thread may have been faster, with the same result.
+            let _ = self.baked_weights.set(weights);
+        }
+        Ok(())
     }
 
     fn engine(&self) -> &Engine {
@@ -249,6 +270,7 @@ mod tests {
         outputs: <f32 as FeatureEncode>::FEATURES,
         activation: <f32 as FeatureDecode>::ACTIVATION,
         hidden: Hidden::Neurons(1),
+        sealed: false,
         crate_root: "",
     };
 

@@ -78,13 +78,15 @@ my_package::health::needs_attention: frozen
 |---|---|
 | `status` | shows the state of every function and the next step |
 | `sample <function>` | prints inputs to label, `--near-failures` picks them close to failing cases |
-| `label <function> <csv>` | records labels, newer ones replace older ones |
+| `label <function> <csv>` | records labels, newer ones replace older ones. With `--replace`, all others are forgotten |
+| `labels <function>` | prints the recorded labels |
 | `ask <function>` | has a [language model](teachers.md) label inputs, needs the feature `compiler/openai` |
 | `freeze [function]` | trains, proves the laws and stores the weights |
 | `check [function]` | fails unless labels, cases, laws and weights fit together, changes nothing |
 | `prove [function]` | has [Lean](lean.md) confirm the laws |
 | `watch` | draws how [shadow mode](shadow-mode.md#watch-it-learn) is going, live |
 | `call <function> <values>` | tries one input: `call needs_attention 50 400 false` |
+| `key` | makes a key for [sealed](sealed.md) functions, needs the feature `compiler/sealed` |
 
 Without a function name, a command goes through all of them.
 
@@ -96,7 +98,7 @@ cargo nemalite check
 
 It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if the labels are missing, or if an eval case or a law no longer holds.
 
-If your labels can't be in the repository, `--without-labels` checks only the cases and laws.
+If your labels can't be in the repository, `--without-labels` checks only the cases and laws. Or [seal](sealed.md) them.
 
 ## In scripts
 

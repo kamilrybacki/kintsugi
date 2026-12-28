@@ -21,6 +21,8 @@ pub mod encoding;
 pub mod inference;
 #[doc(hidden)]
 pub mod macro_support;
+#[cfg(feature = "sealed")]
+pub mod sealed;
 #[cfg(feature = "online-tuning")]
 pub mod tuning;
 

@@ -286,7 +286,7 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
-<nav class="side" aria-label="Documentation"><a href="#worm">Start with a worm</a><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#growing">Growing networks</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#large-models">Next to a large model</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#notebook">A notebook</a><a href="#balance">A slow algorithm</a><a href="#receipts">Reading receipts</a><a href="#science">Atoms and concrete</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
+<nav class="side" aria-label="Documentation"><a href="#worm">Start with a worm</a><a href="#quickstart">Quickstart</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#growing">Growing networks</a><a href="#laws">Laws</a><a href="#lean">Lean proofs</a><a href="#sealed">Sealed weights</a><a href="#shadow-mode">Shadow mode</a><a href="#teachers">Teachers</a><a href="#large-models">Next to a large model</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#notebook">A notebook</a><a href="#balance">A slow algorithm</a><a href="#receipts">Reading receipts</a><a href="#science">Atoms and concrete</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
 <div>
 <article id="page-worm" data-page="worm" hidden>
 <h1>Start with a worm</h1>
@@ -732,7 +732,11 @@ cargo nemalite freeze needs_attention</code></pre></div>
 </tr>
 <tr>
 <td><code>label &lt;function&gt; &lt;csv&gt;</code></td>
-<td data-l="What it does">records labels, newer ones replace older ones</td>
+<td data-l="What it does">records labels, newer ones replace older ones. With <code>--replace</code>, all others are forgotten</td>
+</tr>
+<tr>
+<td><code>labels &lt;function&gt;</code></td>
+<td data-l="What it does">prints the recorded labels</td>
 </tr>
 <tr>
 <td><code>ask &lt;function&gt;</code></td>
@@ -758,13 +762,17 @@ cargo nemalite freeze needs_attention</code></pre></div>
 <td><code>call &lt;function&gt; &lt;values&gt;</code></td>
 <td data-l="What it does">tries one input: <code>call needs_attention 50 400 false</code></td>
 </tr>
+<tr>
+<td><code>key</code></td>
+<td data-l="What it does">makes a key for <a href="#sealed">sealed</a> functions, needs the feature <code>compiler/sealed</code></td>
+</tr>
 </tbody>
 </table>
 <p>Without a function name, a command goes through all of them.</p>
 <h2 id="cli-in-ci">In CI</h2>
 <div class="code"><button type="button">Copy</button><pre><code>cargo nemalite check</code></pre></div>
 <p>It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if the labels are missing, or if an eval case or a law no longer holds.</p>
-<p>If your labels can't be in the repository, <code>--without-labels</code> checks only the cases and laws.</p>
+<p>If your labels can't be in the repository, <code>--without-labels</code> checks only the cases and laws. Or <a href="#sealed">seal</a> them.</p>
 <h2 id="cli-in-scripts">In scripts</h2>
 <p>With <code>--json</code>, stdout is a single object. The exit code is 0 if everything is fine, 1 if a function isn't, and 2 if the command was wrong.</p>
 <div class="turn"><a href="#quickstart">Back: Quickstart</a><a href="#how-it-works">Next: How it works</a></div>
@@ -1070,7 +1078,101 @@ winter                                  summer
 <li><strong>The copy.</strong> Nemalite writes the weights into the file. It copies them exactly, but you have to take its word for it.</li>
 <li><strong>NaN.</strong> It isn't a number, so the theorem says nothing about it.</li>
 </ul>
-<div class="turn"><a href="#laws">Back: Laws</a><a href="#shadow-mode">Next: Shadow mode</a></div>
+<div class="turn"><a href="#laws">Back: Laws</a><a href="#sealed">Next: Sealed weights</a></div>
+</article>
+<article id="page-sealed" data-page="sealed" hidden>
+<h1>Sealed weights</h1>
+<p>Everything in <code>.seams/</code> can be read by anybody who has your repository, and the weights by anybody who has your program. If they shouldn't, seal the function. Its weights and labels are then only stored encrypted.</p>
+<h2 id="sealed-seal-a-function">Seal a function</h2>
+<p>Add the feature <code>sealed</code> to both crates, and the word to the declaration:</p>
+<div class="code"><button type="button">Copy</button><pre><code>[<span class="k">dependencies</span>]
+nemalite = { git = <span class="s">"</span><span class="s">https://github.com/kamilrybacki/nemalite</span><span class="s">"</span>, features = [<span class="s">"</span><span class="s">sealed</span><span class="s">"</span>] }
+compiler = { git = <span class="s">"</span><span class="s">https://github.com/kamilrybacki/nemalite</span><span class="s">"</span>, features = [<span class="s">"</span><span class="s">cli</span><span class="s">"</span>, <span class="s">"</span><span class="s">sealed</span><span class="s">"</span>], optional = <span class="k">true</span> }</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code>#[nematic_fn(
+    behavior = <span class="s">"</span><span class="s">Decides whether an operator should look at a host.</span><span class="s">"</span>,
+    eval_suite = [clear_cases],
+    sealed
+)]
+<span class="k">pub</span> <span class="k">fn</span> needs_attention(health: Health) -&gt; bool;</code></pre></div>
+<p>Make a key, keep it where you keep other secrets, and freeze again:</p>
+<div class="code"><button type="button">Copy</button><pre><code>export NEMALITE_KEY=$(cargo nemalite key)
+cargo nemalite freeze</code></pre></div>
+<p><code>.seams/</code> now has <code>.sealed</code> files in place of the readable ones. What you committed before stays in the history of your repository. If that matters, take it out of there, or start with new labels.</p>
+<p><strong>If you lose the key, the weights and labels are gone.</strong> Nobody can bring them back.</p>
+<h2 id="sealed-give-your-program-the-key">Give your program the key</h2>
+<p>Unlock the function when your program starts. Then a missing or wrong key is an error that you can handle:</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">fn</span> main() -&gt; Result&lt;(), Box&lt;<span class="k">dyn</span> std::error::Error&gt;&gt; {
+    needs_attention::unlock()?;
+    <span class="c">// from here on it's an ordinary function
+</span>    Ok(())
+}</code></pre></div>
+<p>Without that, the first call does it, and panics if it can't.</p>
+<p>The key comes from <code>NEMALITE_KEY</code>. To get it from somewhere else, such as a vault, hand it over before anything else:</p>
+<div class="code"><button type="button">Copy</button><pre><code>nemalite::sealed::set_key(text.parse()?)?;</code></pre></div>
+<p>Unlocking took 84 µs for a network of 372 bytes. It happens once, and calls are as fast as before.</p>
+<h2 id="sealed-work-with-labels-that-you-can-t-read">Work with labels that you can't read</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cargo nemalite labels f &gt; labels.csv</code></td>
+<td data-l="What it does">writes them down for you, don't commit that file</td>
+</tr>
+<tr>
+<td><code>cargo nemalite label f labels.csv</code></td>
+<td data-l="What it does">adds to them or changes them, as always</td>
+</tr>
+<tr>
+<td><code>cargo nemalite label f labels.csv --replace</code></td>
+<td data-l="What it does">also forgets those that you've deleted from the table</td>
+</tr>
+</tbody>
+</table>
+<p><code>check</code> needs the key too. In CI, put it into a secret.</p>
+<p><code>prove</code> has Lean check the proof, but doesn't keep it. The proof contains the weights.</p>
+<h2 id="sealed-how-it-s-done">How it's done</h2>
+<ul>
+<li><strong>The cipher is XChaCha20-Poly1305,</strong> from a <a href="https://github.com/RustCrypto/AEADs/tree/master/chacha20poly1305">library that has been audited</a>. It also notices changes, so your program refuses a file that somebody has changed or replaced without the key.</li>
+<li><strong>The key also changes the training.</strong> Otherwise anybody with your labels could make the same weights again, because <a href="#how-it-works-same-labels-same-bytes">the same labels give the same bytes</a>. That's still true, but now it takes the same key as well.</li>
+<li><strong>Your key is never used directly.</strong> Weights, labels and the training each get one that is derived from it.</li>
+</ul>
+<h2 id="sealed-what-it-can-t-protect">What it can't protect</h2>
+<ul>
+<li><strong>The source code.</strong> Description, eval cases and laws are in there. Somebody who can read them can teach a similar network. So can somebody who has your labels, even if it won't be byte for byte the same.</li>
+<li><strong>A few facts.</strong> The number of labels, neurons and laws stays readable in <code>nemalite.lock</code>.</li>
+<li><strong>A program on somebody else's computer.</strong> To work, it needs the key and the weights in memory. Whoever owns the computer can get them out. Sealing makes that harder, but not impossible.</li>
+<li><strong>What the function does.</strong> On your own server nobody sees the weights, but people see the answers, and those are enough to copy a small network.</li>
+</ul>
+<p>We tried the last one. A copy of <code>needs_attention</code> from the <a href="#cli">command line</a> page learned from the answers to random questions, plain yes or no, five times each:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Questions</th>
+<th>Same answer as the original</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100</td>
+<td data-l="Same answer as the original">98.3%</td>
+</tr>
+<tr>
+<td>1,000</td>
+<td data-l="Same answer as the original">99.5%</td>
+</tr>
+<tr>
+<td>10,000</td>
+<td data-l="Same answer as the original">99.7%</td>
+</tr>
+</tbody>
+</table>
+<p>A limit on how much one caller can ask helps if a function is more complicated than this one. A simple rule can't be kept secret from people who may use it.</p>
+<div class="turn"><a href="#lean">Back: Lean proofs</a><a href="#shadow-mode">Next: Shadow mode</a></div>
 </article>
 <article id="page-shadow-mode" data-page="shadow-mode" hidden>
 <h1>Shadow mode</h1>
@@ -1203,7 +1305,7 @@ compiler::install_with(
 <li>Live inputs go to the teacher. If that's a hosted model, check what's in them first.</li>
 <li>Cargo unifies features. If anything in a build enables <code>nemalite/online-tuning</code>, it's on for the whole build. <code>cargo tree -e features</code> shows who asked for it.</li>
 </ul>
-<div class="turn"><a href="#lean">Back: Lean proofs</a><a href="#teachers">Next: Teachers</a></div>
+<div class="turn"><a href="#sealed">Back: Sealed weights</a><a href="#teachers">Next: Teachers</a></div>
 </article>
 <article id="page-teachers" data-page="teachers" hidden>
 <h1>Teachers</h1>
@@ -2268,6 +2370,11 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <td data-l="Required">no, default 16</td>
 <td data-l="Example"><code>32</code>, or <code>auto</code> to let the network <a href="#growing">find its size</a></td>
 </tr>
+<tr>
+<td><code>sealed</code></td>
+<td data-l="Required">no</td>
+<td data-l="Example">no value, <a href="#sealed">encrypts</a> weights and labels</td>
+</tr>
 </tbody>
 </table>
 <p>The function takes exactly one argument by value, returns something, has no body and sits at module level.</p>
@@ -2300,22 +2407,29 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 </table>
 <p><code>bool</code>, <code>f32</code> and <code>[f32; N]</code> work as inputs without any code. <code>bool</code> and <code>f32</code> also work as outputs.</p>
 <h2 id="reference-generated-functions">Generated functions</h2>
-<p>These exist only with <code>online-tuning</code>.</p>
 <table class="stack">
 <thead>
 <tr>
 <th>Function</th>
 <th>Returns</th>
+<th>Exists</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>f::unfreeze()</code></td>
 <td data-l="Returns"><code>&amp;'static Tuned&lt;Input, Output&gt;</code></td>
+<td data-l="Exists">with <code>online-tuning</code></td>
 </tr>
 <tr>
 <td><code>f::freeze()</code></td>
 <td data-l="Returns"><code>Result&lt;(), FreezeError&gt;</code></td>
+<td data-l="Exists">with <code>online-tuning</code></td>
+</tr>
+<tr>
+<td><code>f::unlock()</code></td>
+<td data-l="Returns"><code>Result&lt;(), SealError&gt;</code></td>
+<td data-l="Exists">if the function is <a href="#sealed">sealed</a></td>
 </tr>
 </tbody>
 </table>
@@ -2381,6 +2495,11 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <td data-l="Adds"><code>unfreeze</code> and <code>freeze</code></td>
 </tr>
 <tr>
+<td>both</td>
+<td data-l="Feature"><code>sealed</code></td>
+<td data-l="Adds"><a href="#sealed">sealed functions</a></td>
+</tr>
+<tr>
 <td><code>compiler</code></td>
 <td data-l="Feature"><code>online-tuning</code></td>
 <td data-l="Adds"><code>compiler::install</code></td>
@@ -2413,6 +2532,10 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <tr>
 <td><code>.seams/labels/&lt;hash&gt;.csv</code></td>
 <td data-l="Contents">labels, if you record them</td>
+</tr>
+<tr>
+<td><code>.seams/*/&lt;hash&gt;.sealed</code></td>
+<td data-l="Contents">the same two for a <a href="#sealed">sealed</a> function, encrypted</td>
 </tr>
 <tr>
 <td><code>.seams/proofs/&lt;hash&gt;.lean</code></td>

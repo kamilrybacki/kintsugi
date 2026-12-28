@@ -9,6 +9,7 @@ pub(super) struct Arguments {
     pub(super) count: Option<usize>,
     pub(super) near_failures: bool,
     pub(super) without_labels: bool,
+    pub(super) replace: bool,
     pub(super) json: bool,
 }
 
@@ -22,6 +23,7 @@ impl Arguments {
                 "--json" => parsed.json = true,
                 "--near-failures" => parsed.near_failures = true,
                 "--without-labels" => parsed.without_labels = true,
+                "--replace" => parsed.replace = true,
                 "-n" | "--count" => {
                     let count = arguments.next().and_then(|count| count.parse().ok());
                     let count = count.filter(|&count| count > 0);

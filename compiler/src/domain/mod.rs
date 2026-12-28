@@ -1,4 +1,4 @@
-//! Training-side vocabulary. Plain data, no I/O.
+//! Training-side vocabulary. Plain data, no I/O except for the key in `seal`.
 
 mod dataset;
 mod eval_report;
@@ -13,6 +13,7 @@ mod replay;
 mod rng;
 mod sample;
 mod sampler;
+pub(crate) mod seal;
 mod session;
 mod task;
 
@@ -29,6 +30,7 @@ pub use replay::ReplayBuffer;
 pub use rng::Rng;
 pub use sample::{EncodedSample, FeatureRow, RawSample, SampleError, feature_names};
 pub use sampler::InputSampler;
+pub use seal::LockedError;
 pub use session::TrainingSession;
 pub use task::{LawError, Region, Task, TaskError};
 
@@ -49,6 +51,7 @@ pub(crate) const SAMPLE_SPEC: nemalite::FunctionSpec = {
         outputs: OUTPUTS,
         activation: Activation::Sigmoid,
         hidden: Hidden::Neurons(8),
+        sealed: false,
         crate_root: "/nonexistent",
     }
 };
