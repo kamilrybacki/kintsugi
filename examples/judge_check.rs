@@ -7,8 +7,11 @@
 //! cargo run --release --example judge_check --features openai
 //! ```
 //!
-//! It asks about 400 tickets, 200 of them twice. The second time it is told what a function said, which is
-//! wrong for half of them. Prints no key and no ticket, only numbers.
+//! First the description says exactly where the line is, so every answer is right or wrong. It asks about
+//! 400 tickets, and about 200 of them again after telling what a function said, which is wrong for half
+//! of them. Then the description leaves the line open. Nobody knows what is right then, but whether an
+//! answer changes when somebody else says yes or no can be counted. Prints no key and no ticket, only
+//! numbers.
 
 use std::error::Error;
 use std::time::Instant;
@@ -54,6 +57,10 @@ const TOLD: FunctionSpec = FunctionSpec {
     ..BLIND
 };
 
+/// Leaves open what is bad enough, as descriptions often do.
+const VAGUE: &str = "Determines whether somebody on call should be woken up because of a support ticket. \
+                     Billing tickets are never worth that. error_rate is in percent.";
+
 fn is_urgent(ticket: &[f32]) -> bool {
     let widespread = ticket[2] > 0.5 && ticket[1] > 2_500.0;
     ticket[3] < 0.5 && (ticket[0] > 40.0 || widespread)
@@ -84,16 +91,31 @@ fn close_call(rng: &mut Rng) -> Vec<f32> {
     ticket
 }
 
+fn answers(
+    judge: &OpenAiTeacher,
+    spec: &FunctionSpec,
+    tickets: &[Vec<f32>],
+) -> Result<Vec<bool>, Box<dyn Error>> {
+    let labels = block_on(judge.label(spec, tickets))?.samples;
+    Ok(labels.iter().map(|one| one.target[0] > 0.5).collect())
+}
+
 /// Which of its answers are right.
 fn ask(
     judge: &OpenAiTeacher,
     spec: &FunctionSpec,
     tickets: &[Vec<f32>],
 ) -> Result<Vec<bool>, Box<dyn Error>> {
-    let answers = block_on(judge.label(spec, tickets))?.samples;
-    let is_right = |(ticket, answer): (&Vec<f32>, &f32)| is_urgent(ticket) == (*answer > 0.5);
-    let answers = answers.iter().map(|one| &one.target[0]);
-    Ok(tickets.iter().zip(answers).map(is_right).collect())
+    let answers = answers(judge, spec, tickets)?;
+    let pairs = tickets.iter().zip(answers);
+    Ok(pairs
+        .map(|(ticket, answer)| is_urgent(ticket) == answer)
+        .collect())
+}
+
+/// Shares of the tickets for which two rounds of answers differ.
+fn differ(one: &[bool], other: &[bool]) -> String {
+    percent(one.iter().zip(other).map(|(one, other)| one != other))
 }
 
 fn percent(right: impl IntoIterator<Item = bool>) -> String {
@@ -136,6 +158,33 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!(
         "close calls right if told the wrong answer: {}",
         percent(half(1))
+    );
+
+    println!("\nand if the description leaves open what is bad enough:");
+    let mut open: Vec<_> = (0..200).map(|_| anywhere(&mut rng)).collect();
+    // Nothing to think about.
+    open.iter_mut().for_each(|ticket| ticket[3] = 0.0);
+    let vague = |spec| FunctionSpec {
+        behavior: VAGUE,
+        ..spec
+    };
+    let first = answers(&judge, &vague(BLIND), &open)?;
+    let again = answers(&judge, &vague(BLIND), &open)?;
+    println!("says yes to {}", percent(first.iter().copied()));
+    println!(
+        "answers that change if asked again: {}",
+        differ(&first, &again)
+    );
+    let hears = |says: f32| {
+        let told: Vec<_> = (open.iter())
+            .map(|ticket| [&ticket[..], &[says]].concat())
+            .collect();
+        answers(&judge, &vague(TOLD), &told)
+    };
+    let (yes, no) = (hears(1.0)?, hears(0.0)?);
+    println!(
+        "answers that depend on what the function said: {}",
+        differ(&yes, &no)
     );
 
     let usage = judge.usage();
