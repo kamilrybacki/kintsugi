@@ -117,7 +117,7 @@ impl fmt::Display for Attention {
 
 /// What a network makes of a fact that it hasn't seen.
 #[derive(Clone, Copy, Debug)]
-struct Grade {
+pub(super) struct Grade {
     /// Position among all labels.
     label: usize,
     fault: f32,
@@ -224,6 +224,31 @@ impl<'a> Weigher<'a> {
         Ok(choice.map(is_outdated))
     }
 
+    /// The same way to weigh, for these labels.
+    pub(super) fn renewed(&self, attention: Attention) -> Attention {
+        Attention {
+            facts: self.facts.len(),
+            opinions: self.raw.len() - self.facts.len(),
+            ..attention
+        }
+    }
+
+    pub(super) fn facts(&self) -> usize {
+        self.facts.len()
+    }
+
+    /// How two networks do that have each learned from one half of the facts and are asked about the other
+    /// one. All other labels are for both.
+    pub(super) fn halves(
+        &self,
+        attention: Option<&Attention>,
+        train: &mut Train<'_>,
+    ) -> Result<Vec<Grade>, TrainError> {
+        let half = |odd: usize| self.facts.iter().skip(odd).step_by(2).copied().collect();
+        let choice = attention.map_or(Choice::EQUAL, Attention::choice);
+        self.grade(choice, &[half(0), half(1)], train)
+    }
+
     /// Groups of facts to grade networks on that haven't seen them, as positions among all labels. `None`
     /// if there are too few, or nothing else.
     fn exams(&self, config: &GrowthConfig, seed: u64) -> Option<Vec<Vec<usize>>> {
@@ -273,8 +298,16 @@ impl<'a> Weigher<'a> {
         Ok((choice, grades))
     }
 
+    pub(super) fn wrong(&self, grades: &[Grade]) -> f32 {
+        self.share(grades, |one| one.fault)
+    }
+
+    pub(super) fn loss(&self, grades: &[Grade]) -> f32 {
+        self.share(grades, |one| one.loss)
+    }
+
     /// How much more the first networks lose on average than the second ones, and the standard error of that.
-    fn gap(&self, first: &[Grade], second: &[Grade]) -> (f32, f32) {
+    pub(super) fn gap(&self, first: &[Grade], second: &[Grade]) -> (f32, f32) {
         let gaps = first.iter().zip(second);
         let gaps: Vec<_> = (gaps.map(|(a, b)| self.base[a.label] * (a.loss - b.loss))).collect();
         let count = gaps.len() as f32;
@@ -412,7 +445,7 @@ mod tests {
     use super::*;
     use crate::adapters::{BoundProver, LocalEvalRunner, SimpleMlpTrainer};
     use crate::domain::{InputSampler, LabelSet, SAMPLE_SPEC as SPEC};
-    use crate::services::{BuildConfig, Builder, Built};
+    use crate::services::{BuildConfig, Builder, Built, Habits};
     use nemalite::domain::RawCase;
 
     fn task() -> Task {
@@ -508,7 +541,7 @@ mod tests {
             let encoded: Vec<_> = raw.iter().map(|one| one.encode(&SPEC).unwrap()).collect();
             let weigher = Weigher::new(&task, &raw, &encoded);
             let outdated = weigher.outdated(&builder.config.growth, 1, &mut |lessons| {
-                builder.try_out(&task, lessons, 1)
+                builder.try_out(&task, lessons, Habits::first(&SPEC), 1)
             });
             outdated.unwrap().map(|outdated| {
                 let gone = raw.iter().zip(outdated).filter(|(_, gone)| *gone);

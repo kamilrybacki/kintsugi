@@ -2,19 +2,20 @@ use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use nemalite::domain::{Hidden, RawCase, Shape};
+use nemalite::domain::{Hidden, RawCase};
 use nemalite::feedback::{Report, Verdict as Outcome};
 use nemalite::tuning::{BoxError, Checkpoint, FreezeError, Learner, TuningBackend, TuningTask};
 use nemalite::{SpecHash, WeightArtifact};
 use pollster::block_on;
 
 use super::balancing::{is_choice, standing};
-use super::building::{BuildConfig, BuildError, Builder, Built};
+use super::building::{BuildConfig, BuildError, Builder, Built, Experience};
 use super::examining::examine;
 use super::forgetting::{Memory, remember};
+use super::learning::Habits;
 use super::live_growth::LiveGrowth;
 use super::settling::{pool, settle};
-use super::weighing::{Weigher, base_weights, fault};
+use super::weighing::{Attention, Weigher, base_weights, fault};
 use crate::domain::{
     Current, EvalSuite, History, LabelSet, Progress, RawSample, ReplayBuffer, Rng, Source, Task,
     TrainingSession, label_of,
@@ -28,7 +29,9 @@ const RECENT: usize = 500;
 /// Most live inputs two sets of weights are compared on.
 const MAX_HELD_OUT: usize = 500;
 /// So many more mistakes than expected, in standard deviations, are no bad luck any more.
-const SURPRISING: f32 = 3.0;
+const SURPRISING: f32 = 2.0;
+/// It waits for this many times as much news if all of it was as it said.
+const PATIENCE: usize = 3;
 /// Fewer new facts are no reason to be surprised.
 const FEWEST_SURPRISES: f32 = 5.0;
 
@@ -169,11 +172,11 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T
 
     fn build(
         &self,
-        shape: Option<Shape>,
+        known: Experience,
         task: &Task,
         labels: &LabelSet,
     ) -> Result<Built, FreezeError> {
-        let built = self.builder().build_in(shape, task, labels, &mut |_| {});
+        let built = self.builder().build_with(known, task, labels, &mut |_| {});
         built.map_err(|error| match error {
             BuildError::NotReady(shortcomings) => FreezeError::NotReady {
                 failed_cases: shortcomings.report.failures.len(),
@@ -244,6 +247,28 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T
         Ok(settled.labels)
     }
 
+    /// Looks for better habits. Facts that were heard more than once are asked about more than once, too.
+    fn adapt(
+        &self,
+        task: &Task,
+        labels: &LabelSet,
+        facts: &[RawSample],
+        attention: Option<Attention>,
+        start: Option<Habits>,
+    ) -> Result<Habits, BoxError> {
+        let heard: LabelSet = facts.iter().cloned().collect();
+        let is_other = |one: &&RawSample| !one.source.is_fact() || !heard.contains(&one.input);
+        let all = labels.samples().filter(is_other).chain(facts);
+        let raw: Vec<_> = all.map(|one| task.overrule(one)).collect();
+        let encoded = raw.iter().map(|one| one.encode(&task.spec));
+        let encoded = encoded.collect::<Result<Vec<_>, _>>()?;
+        let weigher = Weigher::new(task, &raw, &encoded);
+        let builder = self.builder();
+        let start = start.unwrap_or(Habits::first(&task.spec));
+        let seed = builder.seed(&task.spec)?;
+        Ok(builder.adapt(task, &weigher, attention.as_ref(), start, seed)?)
+    }
+
     /// The share of these labels that the weights get wrong, going by how much each of them matters.
     fn mistakes(
         &self,
@@ -281,7 +306,7 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T
     }
 
     /// The least that a source has to be trusted so that networks aren't better off without it.
-    fn opinions(&self, task: &Task, labels: &LabelSet) -> Result<Source, BoxError> {
+    fn opinions(&self, task: &Task, labels: &LabelSet, habits: Habits) -> Result<Source, BoxError> {
         let raw: Vec<_> = labels.samples().map(|one| task.overrule(one)).collect();
         let encoded = raw.iter().map(|one| one.encode(&task.spec));
         let encoded = encoded.collect::<Result<Vec<_>, _>>()?;
@@ -289,7 +314,7 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T
         let seed = builder.seed(&task.spec)?;
         let weigher = Weigher::new(task, &raw, &encoded);
         let outdated = weigher.outdated(&self.config.build.growth, seed, &mut |lessons| {
-            builder.try_out(task, lessons, seed)
+            builder.try_out(task, lessons, habits, seed)
         })?;
         Ok(match outdated {
             None => Source::Unsaid,
@@ -363,7 +388,9 @@ where
                 Hidden::Grown => Some((LiveGrowth::default(), Rng::seeded(rng.next_u64()))),
                 Hidden::Neurons(_) => None,
             },
-            shape: None,
+            habits: None,
+            attention: None,
+            looked: None,
             task,
             session: TrainingSession::new(weights, rng),
             replay,
@@ -399,7 +426,7 @@ where
         let labels = self.shared.labels(&task, &settled);
         let labels = labels.filter(|labels| !labels.is_empty());
         let labels = labels.ok_or(FreezeError::NotStarted)?;
-        let built = self.shared.build(None, &task, &labels)?;
+        let built = self.shared.build(Experience::none(), &task, &labels)?;
         let kept = self.shared.keep(&task, &built, &labels);
         kept.map_err(FreezeError::Failed)?;
         Ok(built.weights)
@@ -412,8 +439,12 @@ struct OnlineLearner<T, M, E, P, S> {
     session: TrainingSession,
     /// Lets the network change shape, and what decides how. `None` if its size is fixed.
     growth: Option<(LiveGrowth, Rng)>,
-    /// The shape that the weights in use have found, if they had to look for one, and how many facts they knew.
-    shape: Option<(Shape, usize)>,
+    /// How networks learn best here, and how many facts said so.
+    habits: Option<(Habits, usize)>,
+    /// How much facts count next to opinions.
+    attention: Option<Attention>,
+    /// How many facts there were when it last looked for the best way back, and what came of it.
+    looked: Option<(usize, Memory)>,
     replay: ReplayBuffer,
     samples: u64,
     /// Whether the network got the latest inputs right before it learned from them.
@@ -463,6 +494,14 @@ impl Surprise {
                 let expected = expected * self.facts;
                 self.wrong > expected + SURPRISING * expected.max(1.0).sqrt() + 1.0
             })
+    }
+
+    /// Whether there are no more mistakes than usual.
+    fn is_over(&self) -> bool {
+        self.expected.is_some_and(|expected| {
+            let expected = expected * self.facts;
+            self.wrong <= expected + expected.max(1.0).sqrt()
+        })
     }
 
     /// New weights start to count again. Networks that were trained for a short time say what to expect of
@@ -520,6 +559,8 @@ struct Recall {
     /// What the scores say, in the same order.
     settled: Vec<RawSample>,
     memory: Memory,
+    /// Whether that is from the last time, because nothing has changed.
+    is_calm: bool,
     current: Current,
     /// What the weights in use go by.
     before: Current,
@@ -599,21 +640,41 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
     }
 
     /// Decides what still holds of what it was told.
-    fn look_back(&self) -> Result<Recall, BoxError> {
-        let (shared, task) = (&*self.shared, &self.task);
+    fn look_back(&mut self) -> Result<Recall, BoxError> {
+        let shared = Arc::clone(&self.shared);
+        let task = &self.task;
         let (facts, before) = {
             let history = shared.history();
             let history = &history[&task.spec.hash];
             (history.facts(), history.current())
         };
+        // Looking back takes longer than learning. As long as everything goes as expected, once in a while is
+        // enough.
+        let looked = self.looked.filter(|(then, memory)| {
+            memory.error.is_some() && 10 * facts.len() < 13 * then && self.surprise.is_over()
+        });
+        if let Some((_, memory)) = looked {
+            return Ok(Recall {
+                facts,
+                settled: shared.settled(task)?,
+                memory,
+                is_calm: true,
+                current: before,
+                before,
+            });
+        }
+        let habits = self
+            .habits
+            .map_or(Habits::first(&task.spec), |(habits, _)| habits);
         let builder = shared.builder();
         let seed = builder.seed(&task.spec)?;
-        let mut train = |lessons: &[_]| builder.try_out(task, lessons, seed);
+        let mut train = |lessons: &[_]| builder.try_out(task, lessons, habits, seed);
         // Labels in a repository are somebody's work. They stay, and everybody gets the same weights from them.
         let may_forget = self.told.is_most() && !shared.config.record_labels;
-        let memory = remember(task, &facts, before.facts, may_forget, &mut train)?;
+        let suspects = (self.surprise.is_big()).then_some(self.surprise.facts as usize);
+        let memory = remember(task, &facts, before.facts, suspects, may_forget, &mut train)?;
         let settled = shared.settled(task)?;
-        let scored = remember(task, &settled, before.scores, may_forget, &mut train)?;
+        let scored = remember(task, &settled, before.scores, None, may_forget, &mut train)?;
         let some_of = |newest, all| {
             if newest < all { newest } else { usize::MAX }
         };
@@ -624,13 +685,15 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
         };
         shared.go_by(task, current);
         if may_forget && let Some(labels) = shared.labels(task, &settled) {
-            current.opinions = shared.opinions(task, &labels)?;
+            current.opinions = shared.opinions(task, &labels, habits)?;
             shared.go_by(task, current);
         }
+        self.looked = Some((facts.len(), memory));
         Ok(Recall {
             facts,
             settled,
             memory,
+            is_calm: false,
             current,
             before,
         })
@@ -649,28 +712,38 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
         let task = &self.task;
         let facts = &recall.facts;
         let count = |current: Current| current.facts.min(facts.len());
-        // With twice as much to go by, another shape may be better, and also after the world has changed.
-        let shape = (self.shape.as_ref())
-            .filter(|(_, then)| (then / 2..2 * then).contains(&count(recall.current)))
-            .map(|(shape, _)| *shape);
-        let mut choices: Vec<_> = shape.map(|_| (shape, recall.current)).into_iter().collect();
+        // From labels in a repository, everybody has to arrive at the same weights.
+        let mut known = Experience::none();
+        if !shared.config.record_labels {
+            known.attention = self.attention.filter(|_| recall.is_calm);
+            known.adapts = false;
+            // With half as much more to go by, other habits may be better, and also after the world has changed.
+            let count = count(recall.current);
+            let is_settled = |then: usize| (then / 2 + 1..then * 3 / 2).contains(&count);
+            if !self.habits.is_some_and(|(_, then)| is_settled(then)) {
+                let start = self.habits.map(|(habits, _)| habits);
+                let recent = &facts[facts.len() - count..];
+                let labels = shared.labels(task, &recall.settled).unwrap_or_default();
+                let habits = shared.adapt(task, &labels, recent, self.attention, start)?;
+                self.habits = Some((habits, count));
+            }
+            known.habits = self.habits.map(|(habits, _)| habits);
+        }
         // What was left out may be all that is known about an eval case or a law.
         let all_opinions = Current {
             opinions: Source::Unsaid,
             ..recall.current
         };
-        for current in [recall.current, all_opinions, Current::ALL] {
-            choices.push((None, current));
-        }
+        let mut choices = vec![recall.current, all_opinions, Current::ALL];
         choices.dedup();
         let mut refusal = String::new();
         let mut found = None;
-        for (shape, current) in choices {
+        for current in choices {
             shared.go_by(task, current);
             let labels = shared.labels(task, &recall.settled).unwrap_or_default();
-            match shared.build(shape, task, &labels) {
+            match shared.build(known, task, &labels) {
                 Ok(built) => {
-                    found = Some((built, labels, current, shape.is_none()));
+                    found = Some((built, labels, current));
                     break;
                 }
                 Err(refused @ FreezeError::NotReady { .. }) => {
@@ -681,18 +754,19 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
                 Err(error) => return Err(error.into()),
             }
         }
-        let Some((built, labels, current, is_new_shape)) = found else {
+        let Some((built, labels, current)) = found else {
             return Ok((None, refusal));
         };
-        // From labels in a repository, everybody has to arrive at the same weights.
-        if self.growth.is_some() && is_new_shape && !shared.config.record_labels {
-            self.shape = Some((built.weights.shape, count(current)));
+        if !shared.config.record_labels {
+            // It may have had to be wider for the laws and the eval cases.
+            self.habits = (built.habits.zip(self.habits)).map(|(habits, (_, then))| (habits, then));
+            self.attention = built.attention;
         }
 
         let percent = |wrong: f32| format!("{:.1}%", (1.0 - wrong) * 100.0);
         let (wrong, exam) = match (built.attention, recall.memory.error) {
             (Some(attention), _) => (Some(attention.after), format!("{} facts", attention.facts)),
-            (None, wrong) => (wrong, format!("the newest {}", recall.memory.faults.len())),
+            (None, wrong) => (wrong, format!("the newest {}", recall.memory.exam)),
         };
         let unseen = &facts[facts.len() - self.unseen.min(facts.len()).min(MAX_HELD_OUT)..];
         let before = match shared.sound_weights(task)? {
@@ -780,7 +854,7 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
             let event = "not frozen: too few new inputs to compare weights on";
             return Ok((None, event.into()));
         }
-        let built = match shared.build(None, task, &labels) {
+        let built = match shared.build(Experience::none(), task, &labels) {
             Ok(built) => built,
             Err(refused @ FreezeError::NotReady { .. }) => {
                 let event = refused.to_string().replacen("not ready", "not frozen", 1);
@@ -972,9 +1046,18 @@ impl<T: TeacherProvider, M: ModelTrainer, E: EvalRunner, P: LawProver, S: Artifa
 
         let mut checkpoint = self.checkpoint();
         let since_attempt = self.since_attempt + self.scores_since_attempt;
-        let enough = (shared.config.freeze_every)
-            .map(|every| every.max(self.known * shared.config.freeze_after_growth / 100));
-        if enough.is_some_and(|enough| since_attempt >= enough.max(1) || self.surprise.is_big()) {
+        let enough = (shared.config.freeze_every).map(|every| {
+            every
+                .max(self.known * shared.config.freeze_after_growth / 100)
+                .max(1)
+        });
+        // If it got everything right that it was told about, there is little to learn from it.
+        let was_right = self.in_use.is_some()
+            && self.surprise.wrong == 0.0
+            && self.surprise.facts == since_attempt as f32;
+        let patience = if was_right { PATIENCE } else { 1 };
+        if enough.is_some_and(|enough| since_attempt >= patience * enough || self.surprise.is_big())
+        {
             let outcome = self.try_to_freeze();
             if !matches!(outcome, Ok((Some(_), _))) {
                 self.surprise.accept();
@@ -1406,7 +1489,8 @@ mod tests {
                 frozen.extend(checkpoint.frozen);
             }
         }
-        assert!(frozen.len() > 5, "{}", frozen.len());
+        // Once it gets everything right, there is little to learn from 25 more.
+        assert!(frozen.len() > 1, "{}", frozen.len());
         assert!(wrong(frozen.last().unwrap(), 5.0) < 0.03);
         let store = FsArtifactStore::rooted_at(dir.path());
         assert_eq!(store.recall(&SAMPLE_SPEC, 1_000).unwrap().len(), 200);

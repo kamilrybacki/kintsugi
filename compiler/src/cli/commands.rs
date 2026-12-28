@@ -108,6 +108,7 @@ impl Session<'_> {
                     goals,
                     mistakes,
                     attention,
+                    ..
                 }) => {
                     let provenance = Provenance {
                         labels: labels.len(),

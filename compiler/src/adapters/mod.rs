@@ -2,6 +2,7 @@
 
 mod bound_prover;
 mod fs_artifact_store;
+mod lanes;
 mod lean;
 mod local_eval_runner;
 mod mock_teacher;

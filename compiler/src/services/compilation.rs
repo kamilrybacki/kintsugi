@@ -167,6 +167,7 @@ mod tests {
         Dataset, EncodedSample, EvalFailure, EvalReport, EvalSuite, Progress, RawSample, Rng,
         SAMPLE_SPEC, TrainingSession,
     };
+    use crate::ports::Practice;
     use crate::ports::TrainError;
 
     /// Records in which order the ports are used.
@@ -251,6 +252,15 @@ mod tests {
             _: usize,
         ) -> Result<(), TrainError> {
             unreachable!("only grown networks practise")
+        }
+
+        fn practise_like(
+            &self,
+            _: &mut TrainingSession,
+            _: &[EncodedSample],
+            _: Practice,
+        ) -> Result<(), TrainError> {
+            unreachable!("only networks that learn from facts practise like that")
         }
     }
 

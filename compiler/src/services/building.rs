@@ -3,6 +3,7 @@ use nemalite::domain::{Activation, FunctionSpec, Hidden, Shape};
 
 use super::balancing::{Balanced, Balancer, Mistakes};
 use super::growing::{Generation, Grower, GrowthConfig, Split};
+use super::learning::{Apprentice, Habits};
 use super::weighing::{Attention, Weigher};
 use crate::domain::{
     EncodedSample, EvalReport, LabelSet, LockedError, Measured, RawSample, Region, Rng,
@@ -12,12 +13,6 @@ use crate::ports::{EvalRunner, LawProver, ModelTrainer, TrainError, Verdict};
 
 /// Neurons of the networks that find out what has to be at stake before one grows.
 const SCOUT: usize = 16;
-/// How long networks practise that learn from facts: how often they see each label, and how many updates that
-/// are at least. First those that are only tried out, then those that are going to ship.
-const TRIAL: (usize, usize) = (20, 800);
-const DILIGENCE: (usize, usize) = (300, 6_000);
-/// Labels per update, see `TrainerConfig`.
-const BATCH: usize = 32;
 /// Shapes to try per attempt of a network that found its own.
 const CANDIDATES: usize = 4;
 
@@ -77,6 +72,27 @@ pub struct Built {
     pub mistakes: Option<Mistakes>,
     /// How much feedback counts, if there is any next to other labels.
     pub attention: Option<Attention>,
+    /// How it learned, if it learned from facts.
+    pub habits: Option<Habits>,
+}
+
+/// What earlier builds of the same function have found out, so that not all of it has to be found again.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Experience {
+    pub habits: Option<Habits>,
+    /// Whether to look for better ones, starting from these.
+    pub adapts: bool,
+    pub attention: Option<Attention>,
+}
+
+impl Experience {
+    pub(super) const fn none() -> Self {
+        Self {
+            habits: None,
+            adapts: true,
+            attention: None,
+        }
+    }
 }
 
 impl std::fmt::Display for Shortcomings {
@@ -116,14 +132,12 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         labels: &LabelSet,
         watch: &mut dyn FnMut(Generation),
     ) -> Result<Built, BuildError> {
-        self.build_in(None, task, labels, watch)
+        self.build_with(Experience::none(), task, labels, watch)
     }
 
-    /// Like [`build_watched`](Self::build_watched), but a network of `hidden = auto` doesn't look for a shape
-    /// if somebody knows one that will do.
-    pub(super) fn build_in(
+    pub(super) fn build_with(
         &self,
-        shape: Option<Shape>,
+        known: Experience,
         task: &Task,
         labels: &LabelSet,
         watch: &mut dyn FnMut(Generation),
@@ -134,12 +148,19 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             (raw.iter().map(|sample| sample.encode(spec))).collect::<Result<Vec<_>, _>>()?;
         let seed = self.seed(spec)?;
         let weigher = Weigher::new(task, &raw, &samples);
-        let attention = weigher.attention(&self.config.growth, seed, &mut |lessons| {
-            self.try_out(task, lessons, seed)
-        })?;
+        let mut habits = known.habits.unwrap_or(Habits::first(spec));
+        let attention = match known.attention {
+            Some(attention) => Some(weigher.renewed(attention)),
+            None => weigher.attention(&self.config.growth, seed, &mut |lessons| {
+                self.try_out(task, lessons, habits, seed)
+            })?,
+        };
+        let has_facts = weigher.facts() > 0;
+        if has_facts && known.adapts && task.goals().is_empty() {
+            habits = self.adapt(task, &weigher, attention.as_ref(), habits, seed)?;
+        }
         let samples = weigher.weighed(attention.as_ref());
         let say = weigher.say(attention.as_ref());
-        let has_facts = raw.iter().any(|one| one.source.is_fact());
         let mut best = None;
         for attempt in 0..self.config.attempts.max(1) {
             let seed = seed ^ (attempt << 32);
@@ -147,14 +168,31 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                 _ if !task.goals().is_empty() => {
                     self.pursue(task, &raw, &samples, &say, seed, &mut best, watch)?
                 }
-                Hidden::Grown if shape.is_none() => self
+                _ if has_facts => {
+                    // If it can't do what the laws and the eval cases ask for, it may be too small.
+                    let habits = match spec.hidden {
+                        Hidden::Neurons(_) => habits,
+                        Hidden::Grown => habits.wider(1 << attempt),
+                    };
+                    self.attempt(
+                        task,
+                        samples.clone(),
+                        Some(habits),
+                        seed,
+                        &mut best,
+                        &no_goals,
+                    )?
+                    .map(|weights| Built {
+                        habits: Some(habits),
+                        ..without_goals(weights)
+                    })
+                }
+                Hidden::Neurons(_) => self
+                    .attempt(task, samples.clone(), None, seed, &mut best, &no_goals)?
+                    .map(without_goals),
+                Hidden::Grown => self
                     .evolve(task, &samples, seed, &mut best, watch)?
                     .map(without_goals),
-                _ => {
-                    let (shape, samples) = (shape.unwrap_or(spec.shape()), samples.clone());
-                    self.attempt(task, shape, samples, has_facts, seed, &mut best, &no_goals)?
-                        .map(without_goals)
-                }
             };
             if let Some(built) = found {
                 return Ok(Built { attention, ..built });
@@ -165,27 +203,6 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
 
     pub(super) fn seed(&self, spec: &FunctionSpec) -> Result<u64, LockedError> {
         Ok(self.config.seed ^ seal::seed(spec)? ^ spec.hash.as_raw())
-    }
-
-    /// Trains a network just long enough to tell whether these lessons are better than others.
-    pub(super) fn try_out(
-        &self,
-        task: &Task,
-        lessons: &[EncodedSample],
-        seed: u64,
-    ) -> Result<WeightArtifact, TrainError> {
-        let spec = &task.spec;
-        let neurons = match spec.hidden {
-            Hidden::Neurons(neurons) => neurons,
-            Hidden::Grown => SCOUT,
-        };
-        let mut rng = Rng::seeded(seed);
-        let shape = Shape::new(spec.inputs.len(), neurons, spec.outputs.len());
-        let weights = self.trainer.initialize_in(spec, shape, &mut rng);
-        let mut session = TrainingSession::new(weights, rng);
-        let updates = (lessons.len() * TRIAL.0 / BATCH).max(TRIAL.1);
-        self.trainer.practise(&mut session, lessons, updates)?;
-        Ok(session.weights)
     }
 
     /// Quickly trains a network that only has to find something out. If the function looks for its own
@@ -213,30 +230,28 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
     }
 
     /// Trains, looks for inputs that break a law, adds them to the training set, and repeats.
-    #[allow(clippy::too_many_arguments)]
     fn attempt(
         &self,
         task: &Task,
-        shape: Shape,
         mut samples: Vec<EncodedSample>,
-        has_facts: bool,
+        habits: Option<Habits>,
         seed: u64,
         best: &mut Option<Shortcomings>,
         unmet: &Unmet<'_>,
     ) -> Result<Option<WeightArtifact>, BuildError> {
         let labels = samples.len();
+        if let Some(habits) = habits {
+            // What really happens is never as tidy as what a teacher says. Whoever wants to get all of it
+            // right learns the noise by heart, so this one stops in time.
+            let mut apprentice = Apprentice::new(self.trainer, task, &samples, habits, seed);
+            let train = |samples: &[_]| apprentice.practise(samples);
+            return self.teach_laws(task, &mut samples, labels, seed, best, unmet, train);
+        }
         self.teach_laws(task, &mut samples, labels, seed, best, unmet, |samples| {
             let mut rng = Rng::seeded(seed);
-            let weights = self.trainer.initialize_in(&task.spec, shape, &mut rng);
+            let weights = self.trainer.initialize(&task.spec, &mut rng);
             let mut session = TrainingSession::new(weights, rng);
-            if has_facts {
-                // What really happens is never as tidy as what a teacher says. Whoever wants to get all of
-                // it right learns the noise by heart, so this one stops in time.
-                let updates = (samples.len() * DILIGENCE.0 / BATCH).max(DILIGENCE.1);
-                self.trainer.practise(&mut session, samples, updates)?;
-            } else {
-                self.trainer.fit(&mut session, samples)?;
-            }
+            self.trainer.fit(&mut session, samples)?;
             Ok(session.weights)
         })
     }
@@ -337,8 +352,8 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         let samples = balancer.staked(&balanced.stakes);
         let unmet = |weights: &WeightArtifact| unmet(&balancer, &balanced.measured, weights);
         let has_facts = raw.iter().any(|one| one.source.is_fact());
-        let shape = task.spec.shape();
-        let weights = self.attempt(task, shape, samples, has_facts, seed, best, &unmet)?;
+        let habits = has_facts.then(|| Habits::first(&task.spec));
+        let weights = self.attempt(task, samples, habits, seed, best, &unmet)?;
         Ok(weights.map(|weights| with_goals(weights, balanced.clone())))
     }
 
@@ -517,6 +532,7 @@ fn without_goals(weights: WeightArtifact) -> Built {
         goals: Vec::new(),
         mistakes: None,
         attention: None,
+        habits: None,
     }
 }
 
@@ -527,6 +543,7 @@ fn with_goals(weights: WeightArtifact, balanced: Balanced) -> Built {
         goals: balanced.measured,
         mistakes: (!is_numeric).then_some(balanced.mistakes),
         attention: None,
+        habits: None,
     }
 }
 

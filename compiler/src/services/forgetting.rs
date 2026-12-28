@@ -12,14 +12,13 @@ const EXAM: (usize, usize) = (10, 100);
 const TOLERANCE: f32 = 0.5;
 
 /// How much of what a function was told it should still go by.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Memory {
     /// How many of the newest facts to learn from.
     pub newest: usize,
-    /// How wrong a network is about each of the last facts that has learned from the others, oldest first.
-    /// Empty if there are too few to tell.
-    pub faults: Vec<f32>,
-    /// The share of what these facts weigh that is wrong.
+    /// The last facts, which networks were asked about that had learned from the others.
+    pub exam: usize,
+    /// The share of what these facts weigh that was wrong. `None` if there are too few to tell.
     pub error: Option<f32>,
 }
 
@@ -39,12 +38,16 @@ pub(super) enum MemoryError {
 /// nothing is forgotten by chance. But it only gets longer than it is now if that is the best: what was
 /// forgotten once was probably wrong.
 ///
+/// If the newest facts are `suspects`, because they came as a surprise, the exam is about them and as many
+/// before them. In a longer one, facts from before the change would outvote them.
+///
 /// All facts have to stay around, also those that nobody goes by any more: next time they may be worth
 /// something again. Unless it `may_forget`, this only finds out how good a network is that knows all of them.
 pub(super) fn remember(
     task: &Task,
     facts: &[RawSample],
     current: usize,
+    suspects: Option<usize>,
     may_forget: bool,
     train: &mut Train<'_>,
 ) -> Result<Memory, MemoryError> {
@@ -69,7 +72,11 @@ pub(super) fn remember(
         .collect::<Result<Vec<EncodedSample>, SampleError>>()?;
     let is_choice = is_choice(&raw);
 
-    let start = count - (count / 4).clamp(EXAM.0, EXAM.1);
+    let mut exam = (count / 4).clamp(EXAM.0, EXAM.1);
+    if let Some(suspects) = suspects {
+        exam = exam.min((2 * suspects).max(FEWEST));
+    }
+    let start = count - exam;
     let mut lengths = vec![count];
     if may_forget {
         let halves = std::iter::successors(Some(count / 2), |half| Some(half / 2));
@@ -119,7 +126,7 @@ pub(super) fn remember(
     let error = wrong.sum::<f32>() / weights.iter().sum::<f32>();
     Ok(Memory {
         newest,
-        faults,
+        exam: count - start,
         error: Some(error),
     })
 }
@@ -129,7 +136,7 @@ mod tests {
     use super::*;
     use crate::adapters::{BoundProver, LocalEvalRunner, SimpleMlpTrainer};
     use crate::domain::{InputSampler, SAMPLE_SPEC as SPEC, Source};
-    use crate::services::{BuildConfig, Builder};
+    use crate::services::{BuildConfig, Builder, Habits};
     use nemalite::domain::RawCase;
 
     /// What people say about machines that are overloaded above each of these limits, one after the other.
@@ -160,8 +167,9 @@ mod tests {
             prover: &BoundProver::default(),
             config: BuildConfig::default(),
         };
-        let mut train = |lessons: &[_]| builder.try_out(&task, lessons, 1);
-        remember(&task, facts, current, may_forget, &mut train).unwrap()
+        let habits = Habits::first(&SPEC);
+        let mut train = |lessons: &[_]| builder.try_out(&task, lessons, habits, 1);
+        remember(&task, facts, current, None, may_forget, &mut train).unwrap()
     }
 
     #[test]

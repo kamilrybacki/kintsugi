@@ -1,8 +1,9 @@
 use nemalite::domain::{Activation, Shape};
 use nemalite::{FunctionSpec, WeightArtifact};
 
+use super::lanes;
 use crate::domain::{EncodedSample, Rng, TrainingSession, loss_gradient, sample_loss};
-use crate::ports::{ModelTrainer, TrainError};
+use crate::ports::{ModelTrainer, Practice, TrainError};
 
 /// How [`SimpleMlpTrainer`] trains. Other values give other weights for the same labels.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -107,18 +108,50 @@ impl ModelTrainer for SimpleMlpTrainer {
         samples: &[EncodedSample],
         updates: usize,
     ) -> Result<(), TrainError> {
+        let practice = Practice {
+            updates,
+            learning_rate: self.config.learning_rate,
+            modesty: self.config.modesty,
+        };
         if samples.is_empty() {
             return Err(TrainError::NoData);
         }
+        self.practise_slowly(session, samples, practice)
+    }
+
+    fn practise_like(
+        &self,
+        session: &mut TrainingSession,
+        samples: &[EncodedSample],
+        practice: Practice,
+    ) -> Result<(), TrainError> {
+        if samples.is_empty() {
+            return Err(TrainError::NoData);
+        }
+        if let Some(done) = lanes::practise(session, samples, self.config.batch_size, practice) {
+            return done;
+        }
+        self.practise_slowly(session, samples, practice)
+    }
+}
+
+impl SimpleMlpTrainer {
+    fn practise_slowly(
+        &self,
+        session: &mut TrainingSession,
+        samples: &[EncodedSample],
+        practice: Practice,
+    ) -> Result<(), TrainError> {
         let mut backprop = Backprop::new(session.weights.shape, Sweep::Once);
         let mut batch = vec![0; self.config.batch_size];
-        let modesty = self.config.modesty / samples.len() as f32;
+        let Practice { updates, .. } = practice;
+        let modesty = practice.modesty / samples.len() as f32;
         // The loss of late, or 1 where a loss says by itself how likely the labels are.
         let mut noise = 1.0;
         for update in 0..updates {
             // Full speed for the first half, then slower and slower.
             let left = (updates - update) as f32 / updates as f32;
-            let rate = self.config.learning_rate * (2.0 * left).clamp(0.02, 1.0);
+            let rate = practice.learning_rate * (2.0 * left).clamp(0.02, 1.0);
             batch.fill_with(|| session.rng.below(samples.len()));
             let pull = modesty * noise;
             let loss = self.update(session, &mut backprop, samples, &batch, rate, pull)?;
@@ -132,9 +165,7 @@ impl ModelTrainer for SimpleMlpTrainer {
         }
         Ok(())
     }
-}
 
-impl SimpleMlpTrainer {
     /// One Adam update on the samples at the given indices. Returns their mean loss.
     ///
     /// `pull` is how much each weight wants to be zero, next to what the samples want.
@@ -599,5 +630,60 @@ mod tests {
         assert_eq!(session.weights, before);
         assert_eq!(trainer.step(&mut session, &[]), Err(TrainError::NoData));
         assert_eq!(trainer.fit(&mut session, &[]), Err(TrainError::NoData));
+    }
+
+    #[test]
+    fn side_by_side_is_the_same_as_one_after_the_other() {
+        let trainer = SimpleMlpTrainer::default();
+        for (activation, outputs, neurons) in [
+            (Activation::Sigmoid, FLAGS, &[5][..]),
+            (Activation::Sigmoid, FLAGS, &[16]),
+            (Activation::Identity, NUMBER, &[11]),
+            (Activation::Sigmoid, NUMBER, &[40]),
+            (Activation::Sigmoid, FLAGS, &[7, 12]),
+            (Activation::Identity, FLAGS, &[9, 4, 6]),
+        ] {
+            let spec = spec(activation, outputs);
+            let mut rng = Rng::seeded(4);
+            let samples: Vec<_> = (0..50)
+                .map(|i| EncodedSample {
+                    input: (0..3).map(|_| rng.between(-1.0, 1.0)).collect(),
+                    target: outputs
+                        .iter()
+                        .map(|_| f32::from(rng.unit() < 0.5))
+                        .collect(),
+                    stakes: match i % 3 {
+                        0 => vec![
+                            Stake {
+                                weight: 2.0,
+                                lean: 0.3
+                            };
+                            outputs.len()
+                        ],
+                        _ => Vec::new(),
+                    },
+                })
+                .collect();
+            let shape = Shape::deep(3, neurons, outputs.len());
+            let weights = trainer.initialize_in(&spec, shape, &mut rng);
+            let practice = Practice {
+                updates: 30,
+                learning_rate: 0.02,
+                modesty: 0.5,
+            };
+            let mut fast = TrainingSession::new(weights.clone(), Rng::seeded(1));
+            let mut slow = TrainingSession::new(weights, Rng::seeded(1));
+            for _ in 0..2 {
+                trainer
+                    .practise_like(&mut fast, &samples, practice)
+                    .unwrap();
+                trainer
+                    .practise_slowly(&mut slow, &samples, practice)
+                    .unwrap();
+            }
+            for (a, b) in fast.weights.params.iter().zip(&slow.weights.params) {
+                assert!((a - b).abs() < 1e-3, "{a} and {b} with {neurons:?} neurons");
+            }
+        }
     }
 }
