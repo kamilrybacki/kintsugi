@@ -26,7 +26,7 @@ pub use dataset::{Dataset, EvalSuite, EvalSuiteError};
 pub use decisions::{LogError, label_of, read_log};
 pub use eval_report::{EvalFailure, EvalReport};
 #[cfg(feature = "online-tuning")]
-pub use history::History;
+pub use history::{Current, History};
 pub use labels::{Correction, LabelSet, LabelsError};
 pub use layers::Layers;
 pub use lockfile::{LockEntry, Lockfile, LockfileError};

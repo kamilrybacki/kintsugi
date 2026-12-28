@@ -1,20 +1,22 @@
 use std::collections::{HashMap, VecDeque};
+use std::fmt::Write as _;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use nemalite::domain::{Hidden, RawCase};
+use nemalite::domain::{Hidden, RawCase, Shape};
 use nemalite::feedback::{Report, Verdict as Outcome};
 use nemalite::tuning::{BoxError, Checkpoint, FreezeError, Learner, TuningBackend, TuningTask};
 use nemalite::{SpecHash, WeightArtifact};
 use pollster::block_on;
 
-use super::balancing::standing;
+use super::balancing::{is_choice, standing};
 use super::building::{BuildConfig, BuildError, Builder, Built};
 use super::examining::examine;
+use super::forgetting::{Memory, remember};
 use super::live_growth::LiveGrowth;
 use super::settling::{pool, settle};
-use super::weighing::base_weights;
+use super::weighing::{Weigher, base_weights, fault};
 use crate::domain::{
-    EvalSuite, History, LabelSet, Progress, RawSample, ReplayBuffer, Rng, Source, Task,
+    Current, EvalSuite, History, LabelSet, Progress, RawSample, ReplayBuffer, Rng, Source, Task,
     TrainingSession, label_of,
 };
 use crate::ports::{
@@ -25,6 +27,10 @@ use crate::ports::{
 const RECENT: usize = 500;
 /// Most live inputs two sets of weights are compared on.
 const MAX_HELD_OUT: usize = 500;
+/// So many more mistakes than expected, in standard deviations, are no bad luck any more.
+const SURPRISING: f32 = 3.0;
+/// Fewer new facts are no reason to be surprised.
+const FEWEST_SURPRISES: f32 = 5.0;
 
 /// How much shadow mode remembers, what it writes down, and when it freezes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,9 +50,13 @@ pub struct OnlineTuningConfig {
     /// Try to freeze whenever this many new labels have come in, starting with the first ones.
     ///
     /// New weights replace the old ones only if they pass every eval case, keep every law and agree
-    /// with the teacher more often on the newest labels, which they were not trained on. If they have
-    /// learned from new feedback, agreeing as often is enough. From then on they answer calls of the
-    /// plain function.
+    /// with the teacher more often on the newest labels, which they were not trained on. From then on they
+    /// answer calls of the plain function.
+    ///
+    /// What the program was told about its decisions is learned from right away. It also tries sooner if
+    /// there are more mistakes than expected. If it is told about most decisions, it leaves out what no longer
+    /// holds: what it was told long ago, or what the teacher said, if networks get more of the newest right
+    /// without that. It never does with `record_labels`.
     pub freeze_every: Option<usize>,
     /// Wait until so many percent of all labels are new, if that is more than `freeze_every`. A function
     /// that knows little learns fast that way, and one that knows a lot doesn't keep the machine busy.
@@ -86,7 +96,7 @@ impl OnlineTuningConfig {
     pub fn self_learning() -> Self {
         Self {
             freeze_every: Some(10),
-            freeze_after_growth: 10,
+            freeze_after_growth: 5,
             remember_decisions: true,
             ..Self::default()
         }
@@ -148,14 +158,23 @@ impl<T, M, E, P, S> Shared<T, M, E, P, S> {
 }
 
 impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T, M, E, P, S> {
-    fn build(&self, task: &Task, labels: &LabelSet) -> Result<Built, FreezeError> {
-        let builder = Builder {
+    fn builder(&self) -> Builder<'_, M, E, P> {
+        Builder {
             trainer: &self.trainer,
             evaluator: &self.evaluator,
             prover: &self.prover,
             config: self.config.build,
-        };
-        (builder.build_watched(task, labels, &mut |_| {})).map_err(|error| match error {
+        }
+    }
+
+    fn build(
+        &self,
+        shape: Option<Shape>,
+        task: &Task,
+        labels: &LabelSet,
+    ) -> Result<Built, FreezeError> {
+        let built = self.builder().build_in(shape, task, labels, &mut |_| {});
+        built.map_err(|error| match error {
             BuildError::NotReady(shortcomings) => FreezeError::NotReady {
                 failed_cases: shortcomings.report.failures.len(),
                 cases: shortcomings.report.cases,
@@ -217,11 +236,74 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T
         Ok(right / all)
     }
 
-    /// What the scores of all decisions say, one label for each.
+    /// What the scores of all decisions say, one label for each, oldest first. Also those that no longer
+    /// hold.
     fn settled(&self, task: &Task) -> Result<Vec<RawSample>, BoxError> {
         let scores = (self.history().get(&task.spec.hash)).map(History::scores);
         let settled = settle(&self.trainer, &task.spec, &scores.unwrap_or_default())?;
         Ok(settled.labels)
+    }
+
+    /// The share of these labels that the weights get wrong, going by how much each of them matters.
+    fn mistakes(
+        &self,
+        task: &Task,
+        weights: &WeightArtifact,
+        labels: &[RawSample],
+    ) -> Result<f32, BoxError> {
+        let raw: Vec<_> = labels.iter().map(|one| task.overrule(one)).collect();
+        let is_choice = is_choice(&raw);
+        let (mut wrong, mut all) = (0.0, 0.0);
+        for (one, weight) in raw.iter().zip(base_weights(&raw)) {
+            let encoded = one.encode(&task.spec)?;
+            wrong += weight * fault(task, is_choice, weights, &encoded, one);
+            all += weight;
+        }
+        Ok(wrong / all)
+    }
+
+    fn go_by(&self, task: &Task, current: Current) {
+        if let Some(history) = self.history().get_mut(&task.spec.hash) {
+            history.go_by(current);
+        }
+    }
+
+    /// Everything that holds, scores included.
+    fn labels(&self, task: &Task, settled: &[RawSample]) -> Option<LabelSet> {
+        let history = self.history();
+        let history = history.get(&task.spec.hash)?;
+        let mut labels = history.labels();
+        let count = history.current().scores.min(settled.len());
+        for label in pool(settled[settled.len() - count..].to_vec()) {
+            labels.insert(label);
+        }
+        Some(labels)
+    }
+
+    /// The least that a source has to be trusted so that networks aren't better off without it.
+    fn opinions(&self, task: &Task, labels: &LabelSet) -> Result<Source, BoxError> {
+        let raw: Vec<_> = labels.samples().map(|one| task.overrule(one)).collect();
+        let encoded = raw.iter().map(|one| one.encode(&task.spec));
+        let encoded = encoded.collect::<Result<Vec<_>, _>>()?;
+        let builder = self.builder();
+        let seed = builder.seed(&task.spec)?;
+        let weigher = Weigher::new(task, &raw, &encoded);
+        let outdated = weigher.outdated(&self.config.build.growth, seed, &mut |lessons| {
+            builder.try_out(task, lessons, seed)
+        })?;
+        Ok(match outdated {
+            None => Source::Unsaid,
+            Some(outdated) => {
+                let mut left = raw
+                    .iter()
+                    .zip(outdated)
+                    .filter(|(_, is_outdated)| !is_outdated);
+                match left.any(|(one, _)| one.source == Source::Judge) {
+                    true => Source::Judge,
+                    false => Source::Metric,
+                }
+            }
+        })
     }
 }
 
@@ -281,6 +363,7 @@ where
                 Hidden::Grown => Some((LiveGrowth::default(), Rng::seeded(rng.next_u64()))),
                 Hidden::Neurons(_) => None,
             },
+            shape: None,
             task,
             session: TrainingSession::new(weights, rng),
             replay,
@@ -290,6 +373,10 @@ where
             since_attempt,
             facts_since_attempt: since_attempt,
             scores_since_attempt: 0,
+            in_use: frozen.clone(),
+            unseen: since_attempt,
+            surprise: Surprise::default(),
+            told: Told::default(),
             judge: Judge::default(),
             next_note: 0,
         };
@@ -308,15 +395,11 @@ where
         let task = Task::new(task.spec, task.eval_suite.clone(), task.laws.clone())
             .and_then(|new| new.with_goals(task.goals.clone()))
             .map_err(|error| FreezeError::Failed(error.into()))?;
-        let labels = (self.shared.history().get(&task.spec.hash)).map(History::labels);
-        let mut labels = labels.ok_or(FreezeError::NotStarted)?;
-        for label in pool((self.shared.settled(&task)).map_err(FreezeError::Failed)?) {
-            labels.insert(label);
-        }
-        if labels.is_empty() {
-            return Err(FreezeError::NotStarted);
-        }
-        let built = self.shared.build(&task, &labels)?;
+        let settled = self.shared.settled(&task).map_err(FreezeError::Failed)?;
+        let labels = self.shared.labels(&task, &settled);
+        let labels = labels.filter(|labels| !labels.is_empty());
+        let labels = labels.ok_or(FreezeError::NotStarted)?;
+        let built = self.shared.build(None, &task, &labels)?;
         let kept = self.shared.keep(&task, &built, &labels);
         kept.map_err(FreezeError::Failed)?;
         Ok(built.weights)
@@ -329,6 +412,8 @@ struct OnlineLearner<T, M, E, P, S> {
     session: TrainingSession,
     /// Lets the network change shape, and what decides how. `None` if its size is fixed.
     growth: Option<(LiveGrowth, Rng)>,
+    /// The shape that the weights in use have found, if they had to look for one, and how many facts they knew.
+    shape: Option<(Shape, usize)>,
     replay: ReplayBuffer,
     samples: u64,
     /// Whether the network got the latest inputs right before it learned from them.
@@ -341,9 +426,103 @@ struct OnlineLearner<T, M, E, P, S> {
     facts_since_attempt: usize,
     /// Decisions with a score that came in since then.
     scores_since_attempt: usize,
+    /// The weights that answer the plain function, if they were frozen while or before this ran.
+    in_use: Option<WeightArtifact>,
+    /// Facts that they haven't learned from.
+    unseen: usize,
+    surprise: Surprise,
+    told: Told,
     judge: Judge,
     /// Number of samples at which to note progress again.
     next_note: u64,
+}
+
+/// Notices when the weights in use make more mistakes than they should.
+#[derive(Debug, Default)]
+struct Surprise {
+    /// The share of new facts that they should get wrong, if anybody knows.
+    expected: Option<f32>,
+    facts: f32,
+    wrong: f32,
+    /// The same for the ones before: how many facts they were asked about, and how many they got wrong.
+    before: (f32, f32),
+}
+
+impl Surprise {
+    /// Facts that tell how good weights have been lately.
+    const LATELY: f32 = 200.0;
+
+    fn note(&mut self, facts: usize, wrong: f32) {
+        self.facts += facts as f32;
+        self.wrong += wrong;
+    }
+
+    fn is_big(&self) -> bool {
+        self.facts >= FEWEST_SURPRISES
+            && self.expected.is_some_and(|expected| {
+                let expected = expected * self.facts;
+                self.wrong > expected + SURPRISING * expected.max(1.0).sqrt() + 1.0
+            })
+    }
+
+    /// New weights start to count again. Networks that were trained for a short time say what to expect of
+    /// them, which is too much, so what the ones before have really done counts, too.
+    fn renew(&mut self, expected: Option<f32>) {
+        let (facts, wrong) = (self.before.0 + self.facts, self.before.1 + self.wrong);
+        let share = if facts > Self::LATELY { 0.5 } else { 1.0 };
+        let lately = if facts > 0.0 { wrong / facts } else { 1.0 };
+        *self = Self {
+            expected: expected.map(|expected| expected.min(lately)),
+            before: (share * facts, share * wrong),
+            ..Self::default()
+        };
+    }
+
+    /// New weights weren't any better, so that's how it is.
+    fn accept(&mut self) {
+        let expected = self
+            .expected
+            .map(|one| one.max(self.wrong / self.facts.max(1.0)));
+        self.renew(None);
+        self.expected = expected;
+    }
+}
+
+/// Whether the program has said how each of the latest decisions went.
+///
+/// If it only talks about mistakes or about alarms, nobody can tell from that what else is still right, so
+/// nothing must be forgotten. Somebody who talks about most decisions doesn't leave much out.
+#[derive(Debug, Default)]
+struct Told(VecDeque<bool>);
+
+impl Told {
+    const CAPACITY: usize = 200;
+
+    fn note(&mut self, report: &Report) {
+        if self.0.len() == Self::CAPACITY {
+            self.0.pop_front();
+        }
+        self.0.push_back(report.verdict != Outcome::Unknown);
+    }
+
+    /// A decision that is kept for later is heard of twice, so half is all.
+    fn is_most(&self) -> bool {
+        let told = self.0.iter().filter(|told| **told).count();
+        told > 0 && 2 * told >= self.0.len()
+    }
+}
+
+/// What it was told, and what of that still holds.
+#[derive(Debug)]
+struct Recall {
+    /// All facts, from the oldest to the newest.
+    facts: Vec<RawSample>,
+    /// What the scores say, in the same order.
+    settled: Vec<RawSample>,
+    memory: Memory,
+    current: Current,
+    /// What the weights in use go by.
+    before: Current,
 }
 
 /// What is known about the teacher as a judge.
@@ -396,10 +575,180 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
     OnlineLearner<T, M, E, P, S>
 {
     /// Freezes if that is an improvement. Also says what came of it.
+    fn try_to_freeze(&mut self) -> Result<(Option<WeightArtifact>, String), BoxError> {
+        let was_told = self.facts_since_attempt + self.scores_since_attempt > 0;
+        let recall = if was_told {
+            Some(self.look_back()?)
+        } else {
+            None
+        };
+        let outcome = match &recall {
+            // Whether goals are met is for labels to decide that nobody has learned from.
+            Some(recall) if self.facts_since_attempt > 0 && self.task.goals().is_empty() => {
+                self.learn_from_all(recall)
+            }
+            _ => self.learn_from_older(),
+        };
+        if let Some(recall) = &recall
+            && !matches!(outcome, Ok((Some(_), _)))
+        {
+            // The weights in use still go by what they went by before.
+            self.shared.go_by(&self.task, recall.before);
+        }
+        outcome
+    }
+
+    /// Decides what still holds of what it was told.
+    fn look_back(&self) -> Result<Recall, BoxError> {
+        let (shared, task) = (&*self.shared, &self.task);
+        let (facts, before) = {
+            let history = shared.history();
+            let history = &history[&task.spec.hash];
+            (history.facts(), history.current())
+        };
+        let builder = shared.builder();
+        let seed = builder.seed(&task.spec)?;
+        let mut train = |lessons: &[_]| builder.try_out(task, lessons, seed);
+        // Labels in a repository are somebody's work. They stay, and everybody gets the same weights from them.
+        let may_forget = self.told.is_most() && !shared.config.record_labels;
+        let memory = remember(task, &facts, before.facts, may_forget, &mut train)?;
+        let settled = shared.settled(task)?;
+        let scored = remember(task, &settled, before.scores, may_forget, &mut train)?;
+        let some_of = |newest, all| {
+            if newest < all { newest } else { usize::MAX }
+        };
+        let mut current = Current {
+            facts: some_of(memory.newest, facts.len()),
+            scores: some_of(scored.newest, settled.len()),
+            opinions: Source::Unsaid,
+        };
+        shared.go_by(task, current);
+        if may_forget && let Some(labels) = shared.labels(task, &settled) {
+            current.opinions = shared.opinions(task, &labels)?;
+            shared.go_by(task, current);
+        }
+        Ok(Recall {
+            facts,
+            settled,
+            memory,
+            current,
+            before,
+        })
+    }
+
+    /// Freezes weights that have learned from everything that still holds.
     ///
-    /// Whatever comes out was trained on older labels only, so that the newest ones can tell whether
-    /// it is better than the weights in use.
-    fn try_to_freeze(&self) -> Result<(Option<WeightArtifact>, String), BoxError> {
+    /// Feedback is rare, so none is set aside, and that more of it is better needs no proof. Only if they go
+    /// by less than before, others like them that haven't seen the newest facts have to get at least as many
+    /// of those right as the weights in use.
+    fn learn_from_all(
+        &mut self,
+        recall: &Recall,
+    ) -> Result<(Option<WeightArtifact>, String), BoxError> {
+        let shared = Arc::clone(&self.shared);
+        let task = &self.task;
+        let facts = &recall.facts;
+        let count = |current: Current| current.facts.min(facts.len());
+        // With twice as much to go by, another shape may be better, and also after the world has changed.
+        let shape = (self.shape.as_ref())
+            .filter(|(_, then)| (then / 2..2 * then).contains(&count(recall.current)))
+            .map(|(shape, _)| *shape);
+        let mut choices: Vec<_> = shape.map(|_| (shape, recall.current)).into_iter().collect();
+        // What was left out may be all that is known about an eval case or a law.
+        let all_opinions = Current {
+            opinions: Source::Unsaid,
+            ..recall.current
+        };
+        for current in [recall.current, all_opinions, Current::ALL] {
+            choices.push((None, current));
+        }
+        choices.dedup();
+        let mut refusal = String::new();
+        let mut found = None;
+        for (shape, current) in choices {
+            shared.go_by(task, current);
+            let labels = shared.labels(task, &recall.settled).unwrap_or_default();
+            match shared.build(shape, task, &labels) {
+                Ok(built) => {
+                    found = Some((built, labels, current, shape.is_none()));
+                    break;
+                }
+                Err(refused @ FreezeError::NotReady { .. }) => {
+                    if refusal.is_empty() {
+                        refusal = refused.to_string().replacen("not ready", "not frozen", 1);
+                    }
+                }
+                Err(error) => return Err(error.into()),
+            }
+        }
+        let Some((built, labels, current, is_new_shape)) = found else {
+            return Ok((None, refusal));
+        };
+        // From labels in a repository, everybody has to arrive at the same weights.
+        if self.growth.is_some() && is_new_shape && !shared.config.record_labels {
+            self.shape = Some((built.weights.shape, count(current)));
+        }
+
+        let percent = |wrong: f32| format!("{:.1}%", (1.0 - wrong) * 100.0);
+        let (wrong, exam) = match (built.attention, recall.memory.error) {
+            (Some(attention), _) => (Some(attention.after), format!("{} facts", attention.facts)),
+            (None, wrong) => (wrong, format!("the newest {}", recall.memory.faults.len())),
+        };
+        let unseen = &facts[facts.len() - self.unseen.min(facts.len()).min(MAX_HELD_OUT)..];
+        let before = match shared.sound_weights(task)? {
+            Some(old) if !unseen.is_empty() => Some(shared.mistakes(task, &old, unseen)?),
+            _ => None,
+        };
+        let forgets_more = count(current) < count(recall.before);
+        if let (true, Some(before), Some(wrong)) = (forgets_more, before, wrong)
+            && before < wrong
+        {
+            let event = format!(
+                "kept the frozen weights: {} right on the newest {}, new ones {}",
+                percent(before),
+                unseen.len(),
+                percent(wrong)
+            );
+            return Ok((None, event));
+        }
+        shared.keep(task, &built, &labels)?;
+
+        let mut event = match wrong {
+            Some(wrong) => format!("froze new weights: {} right on {exam}", percent(wrong)),
+            None => format!("froze new weights that have heard of {} facts", facts.len()),
+        };
+        if let Some(before) = before {
+            let _ = write!(event, ", before {}", percent(before));
+        }
+        if current.facts < facts.len() {
+            let _ = write!(
+                event,
+                ", without the oldest {} facts",
+                facts.len() - current.facts
+            );
+        }
+        if current.opinions > Source::Unsaid {
+            event.push_str(", without what the teacher said");
+        }
+        self.surprise.renew(wrong);
+        self.unseen = 0;
+        // Of what was heard more than once, there is only one label.
+        let opinions = labels.samples().filter(|one| !one.source.is_fact());
+        self.known = count(current) + opinions.count();
+        if forgets_more || current.opinions > recall.before.opinions {
+            // The network that learns all the time has to let go of it, too.
+            self.replay = ReplayBuffer::new(shared.config.replay_capacity);
+            for sample in labels.samples() {
+                let sample = self.task.overrule(sample).encode(&self.task.spec)?;
+                self.replay.push(sample);
+            }
+        }
+        Ok((Some(built.weights), event))
+    }
+
+    /// Freezes weights that have learned from all but the newest labels, if they get more of those right than
+    /// the ones in use.
+    fn learn_from_older(&self) -> Result<(Option<WeightArtifact>, String), BoxError> {
         let (shared, task) = (&*self.shared, &self.task);
         let (newest, mut labels) = {
             let history = shared.history();
@@ -415,6 +764,8 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
         };
         // The same with what scores say. A single one is mostly noise, so goals don't look at them.
         let mut settled = shared.settled(task)?;
+        let current = shared.history()[&task.spec.hash].current();
+        settled.drain(..settled.len().saturating_sub(current.scores));
         let count = (settled.len() / 5)
             .min(self.scores_since_attempt.div_ceil(2))
             .min(MAX_HELD_OUT);
@@ -429,7 +780,7 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
             let event = "not frozen: too few new inputs to compare weights on";
             return Ok((None, event.into()));
         }
-        let built = match shared.build(task, &labels) {
+        let built = match shared.build(None, task, &labels) {
             Ok(built) => built,
             Err(refused @ FreezeError::NotReady { .. }) => {
                 let event = refused.to_string().replacen("not ready", "not frozen", 1);
@@ -499,6 +850,7 @@ where
                 self.shared.store.remember(&self.task.spec, report)?;
             }
         }
+        reports.iter().for_each(|report| self.told.note(report));
         self.judge.told += (labels.iter().filter(|one| one.source >= Source::Feedback)).count();
 
         let is_score = |report: &&Report| matches!(report.verdict, Outcome::Score(_));
@@ -567,7 +919,13 @@ impl<T: TeacherProvider, M: ModelTrainer, E: EvalRunner, P: LawProver, S: Artifa
         self.samples += (labels.len() + scores) as u64;
         self.known = (self.known + labels.len() + scores).min(shared.config.label_capacity);
         self.since_attempt += labels.len();
-        self.facts_since_attempt += labels.iter().filter(|one| one.source.is_fact()).count();
+        let facts: Vec<_> = (labels.iter().filter(|one| one.source.is_fact()).cloned()).collect();
+        self.facts_since_attempt += facts.len();
+        self.unseen += facts.len();
+        if let Some(weights) = (self.in_use.as_ref()).filter(|_| !facts.is_empty()) {
+            let wrong = shared.mistakes(&self.task, weights, &facts)?;
+            self.surprise.note(facts.len(), wrong * facts.len() as f32);
+        }
         self.scores_since_attempt += scores;
         for sample in &labels {
             let sample = std::slice::from_ref(sample);
@@ -616,12 +974,18 @@ impl<T: TeacherProvider, M: ModelTrainer, E: EvalRunner, P: LawProver, S: Artifa
         let since_attempt = self.since_attempt + self.scores_since_attempt;
         let enough = (shared.config.freeze_every)
             .map(|every| every.max(self.known * shared.config.freeze_after_growth / 100));
-        if enough.is_some_and(|enough| since_attempt >= enough.max(1)) {
+        if enough.is_some_and(|enough| since_attempt >= enough.max(1) || self.surprise.is_big()) {
             let outcome = self.try_to_freeze();
+            if !matches!(outcome, Ok((Some(_), _))) {
+                self.surprise.accept();
+            }
             // Also after an error, or every single step would run into it.
             (self.since_attempt, self.scores_since_attempt) = (0, 0);
             self.facts_since_attempt = 0;
             let (frozen, what) = outcome?;
+            if frozen.is_some() {
+                self.in_use.clone_from(&frozen);
+            }
             checkpoint.frozen = frozen;
             note(what);
         }
@@ -1064,6 +1428,110 @@ mod tests {
         let newest = store.recall(&SAMPLE_SPEC, 50).unwrap();
         assert_eq!((newest.len(), newest[49].input[0]), (50, 1.0));
         assert_eq!(std::fs::read_to_string(&log).unwrap().lines().count(), 51);
+    }
+
+    /// Lets a program decide about `inputs` and tells it afterwards what `limit` would have been right, if
+    /// it `tells`, given whether the answer was right. Returns the share of wrong answers.
+    fn live_with(
+        learner: &mut dyn Learner,
+        in_use: &mut WeightArtifact,
+        inputs: &[Vec<f32>],
+        limit: f32,
+        tells: fn(bool) -> bool,
+    ) -> f32 {
+        let mut mistakes = 0;
+        for input in inputs {
+            let sample = RawSample::new(input.clone(), [0.0])
+                .encode(&SAMPLE_SPEC)
+                .unwrap();
+            let answer = super::super::balancing::logits(in_use, &sample)[0] > 0.0;
+            let right = input[0] > limit && input[1] == 0.0;
+            mistakes += usize::from(answer != right);
+            let verdict = match tells(answer == right) {
+                true => Outcome::Right(flag(right)),
+                false => Outcome::Unknown,
+            };
+            let checkpoint = learner.hear(&[report(input.clone(), answer, 1.0, verdict)]);
+            if let Some(frozen) = checkpoint.unwrap().frozen {
+                *in_use = frozen;
+            }
+        }
+        mistakes as f32 / inputs.len() as f32
+    }
+
+    #[test]
+    fn a_program_lets_go_of_what_no_longer_holds() {
+        let dir = tempfile::tempdir().unwrap();
+        let service = self_taught(dir.path());
+        let (before, mut learner) = service.start(task()).unwrap();
+        let mut in_use = before.weights;
+        let inputs = live_inputs(900);
+        live_with(&mut *learner, &mut in_use, &inputs[..500], 6.0, |_| true);
+        assert!(wrong(&in_use, 6.0) < 0.03);
+        // The eval cases say no more than that it has to be between 3.5 and 6.5.
+        let late = live_with(&mut *learner, &mut in_use, &inputs[500..], 4.0, |_| true);
+        assert!(late < 0.05, "{late}");
+        assert!(wrong(&in_use, 4.0) < 0.03, "{}", wrong(&in_use, 4.0));
+        // Freezing by hand goes by the same.
+        let by_hand = service.freeze(&task()).unwrap();
+        assert!(wrong(&by_hand, 4.0) < 0.03);
+        // Everything is still there.
+        assert_eq!(
+            service.shared.history()[&SAMPLE_SPEC.hash].facts().len(),
+            900
+        );
+    }
+
+    #[test]
+    fn a_program_that_only_hears_of_mistakes_forgets_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut in_use = taught(dir.path());
+        let service = self_taught(dir.path());
+        let (_, mut learner) = service.start(task()).unwrap();
+        let inputs = live_inputs(2_000);
+        live_with(&mut *learner, &mut in_use, &inputs, TRUTH, |is_right| {
+            !is_right
+        });
+        assert!(wrong(&in_use, TRUTH) < 0.05, "{}", wrong(&in_use, TRUTH));
+        let history = service.shared.history();
+        assert_eq!(history[&SAMPLE_SPEC.hash].current(), Current::ALL);
+    }
+
+    #[test]
+    fn a_teacher_who_is_out_of_date_is_not_listened_to() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut in_use = taught(dir.path());
+        let service = self_taught(dir.path());
+        let (_, mut learner) = service.start(task()).unwrap();
+        let inputs = live_inputs(1_200).split_off(800);
+        live_with(&mut *learner, &mut in_use, &inputs, TRUTH, |_| true);
+        assert!(wrong(&in_use, TRUTH) < 0.02, "{}", wrong(&in_use, TRUTH));
+        // The labels of the teacher are still in the repository.
+        let store = FsArtifactStore::rooted_at(dir.path());
+        assert_eq!(store.load_labels(&SAMPLE_SPEC).unwrap().len(), 800);
+    }
+
+    #[test]
+    fn a_run_of_mistakes_is_a_surprise_but_bad_luck_is_not() {
+        let mut surprise = Surprise::default();
+        surprise.renew(Some(0.02));
+        surprise.note(10, 2.0);
+        assert!(!surprise.is_big());
+        surprise.note(0, 3.0);
+        assert!(surprise.is_big());
+        // It didn't help, so that's how it is.
+        surprise.accept();
+        assert_eq!(surprise.expected, Some(0.5));
+        surprise.note(10, 5.0);
+        assert!(!surprise.is_big());
+        surprise.renew(None);
+        surprise.note(10, 10.0);
+        assert!(!surprise.is_big());
+        // Weights that were good so far are expected to stay that way, whatever quick networks say.
+        let mut surprise = Surprise::default();
+        surprise.note(100, 0.0);
+        surprise.renew(Some(0.1));
+        assert_eq!(surprise.expected, Some(0.0));
     }
 
     #[test]

@@ -4,6 +4,8 @@ mod balancing;
 mod building;
 mod compilation;
 mod examining;
+#[cfg(feature = "online-tuning")]
+mod forgetting;
 mod growing;
 #[cfg(feature = "online-tuning")]
 mod live_growth;

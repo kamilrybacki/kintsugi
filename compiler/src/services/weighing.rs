@@ -5,7 +5,7 @@ use nemalite::domain::Activation;
 
 use super::balancing::{answer, is_choice, is_wrong, logits};
 use super::growing::{GrowthConfig, Split};
-use crate::domain::{EncodedSample, RawSample, Rng, Source, Stake, Task};
+use crate::domain::{EncodedSample, RawSample, Rng, Source, Stake, Task, losses};
 use crate::ports::TrainError;
 
 /// How many times as much as any other label a fact may count.
@@ -13,6 +13,12 @@ const FACTORS: [f32; 4] = [1.0, 4.0, 16.0, 64.0];
 /// Most that a label of a metric may count next to an ordinary one. A single expensive outcome
 /// shouldn't decide about everything.
 const MOST: f32 = 20.0;
+/// Most that a single fact may say against a network. Otherwise one that is certain and wrong about an
+/// oddity would lose, however good it is.
+pub(super) const WORST: f32 = 3.0;
+/// Fewer facts can't stand on their own.
+#[cfg(feature = "online-tuning")]
+const ENOUGH_ALONE: usize = 30;
 
 /// How much facts count next to all other labels, and what came of it.
 ///
@@ -38,9 +44,41 @@ pub struct Attention {
     is_numeric: bool,
 }
 
+/// One way to weigh the labels.
+#[derive(Clone, Copy, Debug)]
+struct Choice {
+    factor: f32,
+    /// Whether that goes for a judge, too.
+    trusts_judge: bool,
+    /// Whether all others are left out.
+    is_alone: bool,
+}
+
+impl Choice {
+    const EQUAL: Self = Self {
+        factor: 1.0,
+        trusts_judge: false,
+        is_alone: false,
+    };
+
+    /// How much more than an opinion this label counts.
+    fn factor_of(self, sample: &RawSample) -> f32 {
+        let is_judged = sample.source == Source::Judge;
+        match sample.source.is_fact() || (self.trusts_judge && is_judged) {
+            true => self.factor,
+            false if self.is_alone => 0.0,
+            false => 1.0,
+        }
+    }
+}
+
 impl Attention {
-    fn choice(&self) -> (f32, bool) {
-        (self.factor, self.trusted > 0)
+    fn choice(&self) -> Choice {
+        Choice {
+            factor: self.factor,
+            trusts_judge: self.trusted > 0,
+            is_alone: false,
+        }
     }
 }
 
@@ -77,6 +115,16 @@ impl fmt::Display for Attention {
     }
 }
 
+/// What a network makes of a fact that it hasn't seen.
+#[derive(Clone, Copy, Debug)]
+struct Grade {
+    /// Position among all labels.
+    label: usize,
+    fault: f32,
+    /// Also says how close it was. There are few facts, and many networks get the same number of them right.
+    loss: f32,
+}
+
 /// Decides how much each label counts.
 #[derive(Debug)]
 pub(super) struct Weigher<'a> {
@@ -111,60 +159,152 @@ impl<'a> Weigher<'a> {
         seed: u64,
         train: &mut Train<'_>,
     ) -> Result<Option<Attention>, TrainError> {
-        let split = Split::new(self.facts.len(), config, &mut Rng::seeded(seed));
-        let Some(split) = split.filter(|_| self.facts.len() < self.raw.len()) else {
+        let Some(exams) = self.exams(config, seed) else {
             return Ok(None);
         };
-        // Positions among all labels.
-        let exams: Vec<Vec<usize>> = (split.exams().into_iter())
-            .map(|exam| exam.into_iter().map(|i| self.facts[i]).collect())
-            .collect();
-        let mut is_lesson: Vec<_> = self.raw.iter().map(|one| !one.source.is_fact()).collect();
+        let is_lesson: Vec<_> = self.raw.iter().map(|one| !one.source.is_fact()).collect();
         let before = {
-            let network = train(&self.lessons((1.0, false), &is_lesson))?;
-            self.faults(&[network], &[exams.concat()])
+            let network = train(&self.lessons(Choice::EQUAL, &is_lesson))?;
+            self.share(&self.grades(&[network], &[exams.concat()]), |one| one.fault)
         };
-        is_lesson.fill(true);
+        let (choice, grades) = self.best(&exams, train)?;
         let judged = self.raw.iter().filter(|one| one.source == Source::Judge);
-        let judged = judged.count();
-        // First without trust in the judge, so that it has to earn that.
-        let mut choices: Vec<_> = FACTORS.map(|factor| (factor, false)).into();
-        if judged > 0 {
-            choices.extend(FACTORS[1..].iter().map(|&factor| (factor, true)));
-        }
-        let mut best: Option<((f32, bool), f32)> = None;
-        for choice in choices {
-            let mut networks = Vec::new();
-            for exam in &exams {
-                exam.iter().for_each(|&i| is_lesson[i] = false);
-                networks.push(train(&self.lessons(choice, &is_lesson))?);
-                exam.iter().for_each(|&i| is_lesson[i] = true);
-            }
-            let faults = self.faults(&networks, &exams);
-            if best.is_none_or(|(_, fewest)| faults < fewest) {
-                best = Some((choice, faults));
-            }
-            if faults == 0.0 {
-                break;
-            }
-        }
-        let ((factor, trusts_judge), after) = best.expect("there is a first choice");
         Ok(Some(Attention {
             facts: self.facts.len(),
             opinions: self.raw.len() - self.facts.len(),
-            factor,
-            trusted: if trusts_judge { judged } else { 0 },
+            factor: choice.factor,
+            trusted: if choice.trusts_judge {
+                judged.count()
+            } else {
+                0
+            },
             before,
-            after,
+            after: self.share(&grades, |one| one.fault),
             is_numeric: self.is_numeric(),
         }))
+    }
+
+    /// Which labels networks are measurably better off without, however much facts count: all opinions, or
+    /// all but those of the judge. `None` if they are of use, or if nobody can tell.
+    ///
+    /// Only for facts that are a fair sample. If people only talk about mistakes, nobody can see from them
+    /// what the opinions are still right about.
+    #[cfg(feature = "online-tuning")]
+    pub(super) fn outdated(
+        &self,
+        config: &GrowthConfig,
+        seed: u64,
+        train: &mut Train<'_>,
+    ) -> Result<Option<Vec<bool>>, TrainError> {
+        let exams = (self.exams(config, seed)).filter(|_| self.facts.len() >= ENOUGH_ALONE);
+        let Some(exams) = exams else { return Ok(None) };
+        let (_, together) = self.best(&exams, train)?;
+        let mut lowest = self.share(&together, |one| one.loss);
+        let mut choice = None;
+        let has_judge = self.raw.iter().any(|one| one.source == Source::Judge);
+        for trusts_judge in [false, true].into_iter().take(1 + usize::from(has_judge)) {
+            let alone = Choice {
+                trusts_judge,
+                is_alone: true,
+                ..Choice::EQUAL
+            };
+            let grades = self.grade(alone, &exams, train)?;
+            let (gain, error) = self.gap(&together, &grades);
+            let loss = self.share(&grades, |one| one.loss);
+            // By more than a standard error, so that it takes more than luck.
+            if gain > error && loss < lowest {
+                lowest = loss;
+                choice = Some(alone);
+            }
+        }
+        let is_outdated = |choice: Choice| {
+            let factors = self.raw.iter().map(|one| choice.factor_of(one));
+            factors.map(|factor| factor == 0.0).collect()
+        };
+        Ok(choice.map(is_outdated))
+    }
+
+    /// Groups of facts to grade networks on that haven't seen them, as positions among all labels. `None`
+    /// if there are too few, or nothing else.
+    fn exams(&self, config: &GrowthConfig, seed: u64) -> Option<Vec<Vec<usize>>> {
+        let split = Split::new(self.facts.len(), config, &mut Rng::seeded(seed));
+        let split = split.filter(|_| self.facts.len() < self.raw.len())?;
+        let exams = split.exams().into_iter();
+        Some(
+            exams
+                .map(|exam| exam.into_iter().map(|i| self.facts[i]).collect())
+                .collect(),
+        )
+    }
+
+    /// The choice after which networks know most about facts that they haven't seen, and how they do then.
+    ///
+    /// Also if others are nearly as good. To listen to facts too much costs a little where the opinions are
+    /// right, and to listen too little costs a lot where they aren't.
+    fn best(
+        &self,
+        exams: &[Vec<usize>],
+        train: &mut Train<'_>,
+    ) -> Result<(Choice, Vec<Grade>), TrainError> {
+        let mut best: Option<(Choice, Vec<_>, f32)> = None;
+        // First without trust in the judge, so that it has to earn that.
+        let has_judge = self.raw.iter().any(|one| one.source == Source::Judge);
+        for trusts_judge in [false, true].into_iter().take(1 + usize::from(has_judge)) {
+            let mut before = f32::INFINITY;
+            for &factor in &FACTORS[usize::from(trusts_judge)..] {
+                let choice = Choice {
+                    factor,
+                    trusts_judge,
+                    is_alone: false,
+                };
+                let grades = self.grade(choice, exams, train)?;
+                let loss = self.share(&grades, |one| one.loss);
+                if best.as_ref().is_none_or(|(_, _, lowest)| loss < *lowest) {
+                    best = Some((choice, grades, loss));
+                }
+                if loss >= before {
+                    // From here on it only gets worse.
+                    break;
+                }
+                before = loss;
+            }
+        }
+        let (choice, grades, _) = best.expect("there is a first choice");
+        Ok((choice, grades))
+    }
+
+    /// How much more the first networks lose on average than the second ones, and the standard error of that.
+    fn gap(&self, first: &[Grade], second: &[Grade]) -> (f32, f32) {
+        let gaps = first.iter().zip(second);
+        let gaps: Vec<_> = (gaps.map(|(a, b)| self.base[a.label] * (a.loss - b.loss))).collect();
+        let count = gaps.len() as f32;
+        let mean = gaps.iter().sum::<f32>() / count;
+        let squares = gaps.iter().map(|gap| (gap - mean) * (gap - mean));
+        (mean, (squares.sum::<f32>() / (count - 1.0) / count).sqrt())
+    }
+
+    /// How networks do in each exam that have learned from everything else.
+    fn grade(
+        &self,
+        choice: Choice,
+        exams: &[Vec<usize>],
+        train: &mut Train<'_>,
+    ) -> Result<Vec<Grade>, TrainError> {
+        let mut is_lesson = vec![true; self.raw.len()];
+        let mut networks = Vec::new();
+        for exam in exams {
+            exam.iter().for_each(|&i| is_lesson[i] = false);
+            networks.push(train(&self.lessons(choice, &is_lesson))?);
+            exam.iter().for_each(|&i| is_lesson[i] = true);
+        }
+        Ok(self.grades(&networks, exams))
     }
 
     /// How much each label has to say in a goal. Nothing if it's the same for all.
     pub(super) fn say(&self, attention: Option<&Attention>) -> Vec<f32> {
         match attention {
             Some(attention) if attention.factor > 1.0 => (self.raw.iter())
-                .map(|one| factor_of(one, attention.choice()))
+                .map(|one| attention.choice().factor_of(one))
                 .collect(),
             _ => Vec::new(),
         }
@@ -173,26 +313,22 @@ impl<'a> Weigher<'a> {
     /// All labels with how much they count. Without facts and weights they stay as they are, down to
     /// the last bit of what is learned from them.
     pub(super) fn weighed(&self, attention: Option<&Attention>) -> Vec<EncodedSample> {
-        let choice = attention.map_or((1.0, false), Attention::choice);
+        let choice = attention.map_or(Choice::EQUAL, Attention::choice);
         self.lessons(choice, &vec![true; self.raw.len()])
     }
 
-    fn lessons(&self, choice: (f32, bool), is_lesson: &[bool]) -> Vec<EncodedSample> {
-        let chosen = || (0..self.raw.len()).filter(|&i| is_lesson[i]);
-        let weight = |i: usize| self.base[i] * factor_of(&self.raw[i], choice);
+    fn lessons(&self, choice: Choice, is_lesson: &[bool]) -> Vec<EncodedSample> {
+        let weight = |i: usize| self.base[i] * choice.factor_of(&self.raw[i]);
+        let chosen = || (0..self.raw.len()).filter(|&i| is_lesson[i] && weight(i) > 0.0);
         let mean = chosen().map(weight).sum::<f32>() / chosen().count().max(1) as f32;
         let is_even = chosen().all(|i| weight(i) == 1.0);
         chosen()
             .map(|i| {
-                let mut sample = self.encoded[i].clone();
-                if !is_even {
-                    let stake = Stake {
-                        weight: weight(i) / mean,
-                        lean: 0.0,
-                    };
-                    sample.stakes = vec![stake; sample.target.len()];
+                if is_even {
+                    self.encoded[i].clone()
+                } else {
+                    with_weight(&self.encoded[i], weight(i) / mean)
                 }
-                sample
             })
             .collect()
     }
@@ -201,37 +337,54 @@ impl<'a> Weigher<'a> {
         self.task.spec.activation == Activation::Identity
     }
 
-    /// Of what the labels in the exams weigh, the share that the networks get wrong.
-    fn faults(&self, networks: &[WeightArtifact], exams: &[Vec<usize>]) -> f32 {
+    /// How each network does in its exam.
+    fn grades(&self, networks: &[WeightArtifact], exams: &[Vec<usize>]) -> Vec<Grade> {
         let is_choice = is_choice(self.raw);
-        let (mut faults, mut all) = (0.0, 0.0);
-        for (network, exam) in networks.iter().zip(exams) {
-            for &i in exam {
-                let logits = logits(network, &self.encoded[i]);
-                let fault = if self.is_numeric() {
-                    let target = &self.encoded[i].target;
-                    let off = logits.iter().zip(target).map(|(a, b)| (a - b).abs());
-                    off.sum::<f32>() / (2 * target.len()) as f32
-                } else {
-                    let answer = answer(&self.task.spec, &logits, None);
-                    f32::from(u8::from(is_wrong(is_choice, &answer, &self.raw[i].target)))
-                };
-                faults += self.base[i] * fault;
-                all += self.base[i];
-            }
-        }
-        faults / all
+        let all = networks.iter().zip(exams);
+        all.flat_map(|(network, exam)| {
+            exam.iter().map(move |&label| {
+                let (encoded, raw) = (&self.encoded[label], &self.raw[label]);
+                Grade {
+                    label,
+                    fault: fault(self.task, is_choice, network, encoded, raw),
+                    loss: losses(network, std::slice::from_ref(encoded))[0].min(WORST),
+                }
+            })
+        })
+        .collect()
+    }
+
+    /// The average, going by how much each label counts among its own kind.
+    fn share(&self, grades: &[Grade], what: fn(&Grade) -> f32) -> f32 {
+        let sum = grades.iter().map(|one| self.base[one.label] * what(one));
+        sum.sum::<f32>() / grades.iter().map(|one| self.base[one.label]).sum::<f32>()
     }
 }
 
-/// How much more than an opinion this label counts. The second half of the choice says whether that goes
-/// for a judge, too.
-fn factor_of(sample: &RawSample, (factor, trusts_judge): (f32, bool)) -> f32 {
-    let is_trusted = trusts_judge && sample.source == Source::Judge;
-    if sample.source.is_fact() || is_trusted {
-        factor
-    } else {
-        1.0
+/// 1 if the network gets a label wrong and 0 if not. For numbers, how far it's off, as a share of the
+/// range.
+pub(super) fn fault(
+    task: &Task,
+    is_choice: bool,
+    network: &WeightArtifact,
+    encoded: &EncodedSample,
+    raw: &RawSample,
+) -> f32 {
+    let logits = logits(network, encoded);
+    if task.spec.activation == Activation::Identity {
+        let off = (logits.iter().zip(&encoded.target)).map(|(a, b)| (a - b).abs());
+        return off.sum::<f32>() / (2 * encoded.target.len()) as f32;
+    }
+    let answer = answer(&task.spec, &logits, None);
+    f32::from(u8::from(is_wrong(is_choice, &answer, &raw.target)))
+}
+
+/// The same sample, but it counts this many times.
+pub(super) fn with_weight(sample: &EncodedSample, weight: f32) -> EncodedSample {
+    let stake = Stake { weight, lean: 0.0 };
+    EncodedSample {
+        stakes: vec![stake; sample.target.len()],
+        ..sample.clone()
     }
 }
 
@@ -262,19 +415,22 @@ mod tests {
     use crate::services::{BuildConfig, Builder, Built};
     use nemalite::domain::RawCase;
 
-    fn build(labels: &LabelSet) -> Built {
+    fn task() -> Task {
         let case = |load: f32, expected: f32| RawCase {
             input: vec![load, 0.0],
             expected: vec![expected],
         };
-        let task = Task::new(SPEC, [case(9.5, 1.0), case(0.5, 0.0)], []).unwrap();
+        Task::new(SPEC, [case(9.5, 1.0), case(0.5, 0.0)], []).unwrap()
+    }
+
+    fn build(labels: &LabelSet) -> Built {
         Builder {
             trainer: &SimpleMlpTrainer::default(),
             evaluator: &LocalEvalRunner::default(),
             prover: &BoundProver::default(),
             config: BuildConfig::default(),
         }
-        .build_watched(&task, labels, &mut |_| {})
+        .build_watched(&task(), labels, &mut |_| {})
         .unwrap()
     }
 
@@ -332,12 +488,52 @@ mod tests {
     }
 
     #[test]
-    fn facts_that_agree_do_not_count_more() {
+    #[cfg(feature = "online-tuning")]
+    fn opinions_are_outdated_only_if_facts_do_better_without_them() {
+        let outdated = |limit: f32, facts: usize, judge: Option<f32>| {
+            let mut labels = LabelSet::default();
+            learn(&mut labels, 1, 5000, 6.0, Source::Unsaid);
+            learn(&mut labels, 2, facts, limit, Source::Feedback);
+            if let Some(judge) = judge {
+                learn(&mut labels, 3, 100, judge, Source::Judge);
+            }
+            let task = task();
+            let builder = Builder {
+                trainer: &SimpleMlpTrainer::default(),
+                evaluator: &LocalEvalRunner::default(),
+                prover: &BoundProver::default(),
+                config: BuildConfig::default(),
+            };
+            let raw: Vec<_> = labels.samples().cloned().collect();
+            let encoded: Vec<_> = raw.iter().map(|one| one.encode(&SPEC).unwrap()).collect();
+            let weigher = Weigher::new(&task, &raw, &encoded);
+            let outdated = weigher.outdated(&builder.config.growth, 1, &mut |lessons| {
+                builder.try_out(&task, lessons, 1)
+            });
+            outdated.unwrap().map(|outdated| {
+                let gone = raw.iter().zip(outdated).filter(|(_, gone)| *gone);
+                gone.map(|(one, _)| one.clone()).collect::<LabelSet>()
+            })
+        };
+        assert_eq!(outdated(6.0, 60, None), None);
+        assert_eq!(outdated(2.0, 25, None), None);
+        let gone = outdated(2.0, 60, None).unwrap().sources();
+        assert!(matches!(gone[..], [(Source::Unsaid, 4_900..)]), "{gone:?}");
+        let gone = outdated(2.0, 60, Some(6.0)).unwrap();
+        assert_eq!(gone.sources().len(), 2);
+    }
+
+    #[test]
+    fn facts_that_agree_change_little() {
         let mut labels = LabelSet::default();
         learn(&mut labels, 1, 1000, 6.0, Source::Unsaid);
         learn(&mut labels, 2, 60, 6.0, Source::Person);
         let built = build(&labels);
-        assert_eq!(built.attention.unwrap().factor, 1.0);
+        let attention = built.attention.unwrap();
+        assert!(
+            attention.factor < 64.0 && attention.after < 0.03,
+            "{attention}"
+        );
         assert!(wrong(&built.weights, 6.0) < 0.02);
     }
 

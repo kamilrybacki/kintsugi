@@ -47,6 +47,16 @@ pub enum LabelsError {
     Weight { line: usize },
 }
 
+impl FromIterator<RawSample> for LabelSet {
+    fn from_iter<I: IntoIterator<Item = RawSample>>(samples: I) -> Self {
+        let mut labels = Self::default();
+        for sample in samples {
+            labels.insert(sample);
+        }
+        labels
+    }
+}
+
 impl LabelSet {
     pub fn len(&self) -> usize {
         self.0.len()
@@ -59,6 +69,11 @@ impl LabelSet {
     /// Whether there is a label for this input, given in natural units.
     pub fn contains(&self, input: &[f32]) -> bool {
         self.0.contains_key(&sort_key(input))
+    }
+
+    /// Who has labelled this input, given in natural units.
+    pub fn source_of(&self, input: &[f32]) -> Option<Source> {
+        self.0.get(&sort_key(input)).map(|one| one.source)
     }
 
     pub fn samples(&self) -> impl Iterator<Item = &RawSample> {
