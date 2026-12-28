@@ -3,7 +3,7 @@
 Eval cases check the inputs you thought of. A law covers all of them.
 
 ```rust
-use kintsugi::law::{Law, at_least, is, is_not};
+use nemalite::law::{Law, at_least, is, is_not};
 
 fn never_for_billing() -> Law<bool> {
     Law::when(is("is_billing")).returns(false)
@@ -26,9 +26,9 @@ With the law in place, 196 of the 200 could be frozen, each with a proof. The ot
 
 ## How a proof works
 
-The network is small enough to reason about as a whole. Kintsugi computes the highest score it could give to any billing ticket. If that's still below the threshold, the law holds. If it can't tell, it cuts the range of inputs in half and looks at both parts again.
+The network is small enough to reason about as a whole. Nemalite computes the highest score it could give to any billing ticket. If that's still below the threshold, the law holds. If it can't tell, it cuts the range of inputs in half and looks at both parts again.
 
-If you'd rather not rely on Kintsugi alone, let [Lean](lean.md) check the proof as well.
+If you'd rather not rely on Nemalite alone, let [Lean](lean.md) check the proof as well.
 
 The calculation includes the rounding errors of the code that ships. The slowest proof in the experiment above took 0.05 ms.
 

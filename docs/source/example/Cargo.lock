@@ -185,10 +185,10 @@ dependencies = [
 [[package]]
 name = "compiler"
 version = "0.1.0"
-source = "git+https://github.com/kamilrybacki/kintsugi#9cddc6c2c21e1d8168e3887c11585b0b00fac423"
+source = "git+https://github.com/kamilrybacki/nemalite#9cddc6c2c21e1d8168e3887c11585b0b00fac423"
 dependencies = [
  "blocking",
- "kintsugi",
+ "nemalite",
  "pollster",
  "serde",
  "serde_json",
@@ -529,9 +529,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "kintsugi"
+name = "nemalite"
 version = "0.1.0"
-source = "git+https://github.com/kamilrybacki/kintsugi#9cddc6c2c21e1d8168e3887c11585b0b00fac423"
+source = "git+https://github.com/kamilrybacki/nemalite#9cddc6c2c21e1d8168e3887c11585b0b00fac423"
 dependencies = [
  "arc-swap",
  "macros",
@@ -552,7 +552,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 [[package]]
 name = "macros"
 version = "0.1.0"
-source = "git+https://github.com/kamilrybacki/kintsugi#9cddc6c2c21e1d8168e3887c11585b0b00fac423"
+source = "git+https://github.com/kamilrybacki/nemalite#9cddc6c2c21e1d8168e3887c11585b0b00fac423"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1115,7 +1115,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "compiler",
- "kintsugi",
+ "nemalite",
  "pollster",
  "serde",
  "tokio",

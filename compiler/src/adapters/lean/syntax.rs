@@ -2,8 +2,8 @@
 
 use std::fmt::Write;
 
-use kintsugi::domain::{Condition, FeatureKind, RawLaw};
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::domain::{Condition, FeatureKind, RawLaw};
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use super::certificate::{Certificate, Tolerance};
 

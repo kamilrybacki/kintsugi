@@ -4,7 +4,7 @@
     python3 docs/source/build.py
 
 Writes docs/index.html for people. For agents it writes the same pages as Markdown to docs/md/, their
-index to docs/llms.txt, all of them to docs/llms-full.txt, and some to the `kintsugi` skill.
+index to docs/llms.txt, all of them to docs/llms-full.txt, and some to the `nemalite` skill.
 
 Code on the page comes from example/, which is a real project, so it can be compiled and run.
 `{{src/lib.rs#law}}` in content.md inserts what stands between `// docs:law` and `// docs:end`,
@@ -32,9 +32,9 @@ HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parent / "index.html"
 NOTEBOOKS = HERE.parents[1] / "examples/notebooks"
 MARKDOWN = HERE.parent / "md"
-SITE = "https://kamilrybacki.github.io/kintsugi"
-# Pages that the `kintsugi` skill brings along, so that agents can read them offline.
-SKILL_REFERENCES = HERE.parents[1] / "plugins/kintsugi/skills/kintsugi/references"
+SITE = "https://kamilrybacki.github.io/nemalite"
+# Pages that the `nemalite` skill brings along, so that agents can read them offline.
+SKILL_REFERENCES = HERE.parents[1] / "plugins/nemalite/skills/nemalite/references"
 SKILL_PAGES = ["advanced", "examples", "laws", "reference"]
 LEXERS = {
     "js": "javascript",

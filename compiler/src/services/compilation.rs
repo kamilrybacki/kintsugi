@@ -1,4 +1,4 @@
-use kintsugi::WeightArtifact;
+use nemalite::WeightArtifact;
 
 use super::building::{BuildConfig, BuildError, Builder, Shortcomings};
 use crate::domain::{LabelSet, SampleError, Task};
@@ -156,8 +156,8 @@ where
 mod tests {
     use std::sync::Mutex;
 
-    use kintsugi::FunctionSpec;
-    use kintsugi::domain::{RawCase, Shape};
+    use nemalite::FunctionSpec;
+    use nemalite::domain::{RawCase, Shape};
     use pollster::block_on;
 
     use super::*;

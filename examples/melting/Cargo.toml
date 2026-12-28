@@ -12,11 +12,11 @@ default-run = "melting"
 tune = ["dep:compiler"]
 
 [dependencies]
-kintsugi.workspace = true
+nemalite.workspace = true
 compiler = { workspace = true, features = ["cli"], optional = true }
 
 [[bin]]
-name = "kintsugi"
+name = "nemalite"
 required-features = ["tune"]
 
 [lints]

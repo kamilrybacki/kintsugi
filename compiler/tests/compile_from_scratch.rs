@@ -6,7 +6,7 @@ use compiler::adapters::{
 use compiler::domain::Task;
 use compiler::ports::{ArtifactStore, EvalRunner};
 use compiler::services::{CompilationConfig, CompilationService, CompileError};
-use kintsugi::domain::{Activation, Feature, FunctionSpec, Hidden, RawCase, SpecHash};
+use nemalite::domain::{Activation, Feature, FunctionSpec, Hidden, RawCase, SpecHash};
 use pollster::block_on;
 
 /// The sign of `x * y`: XOR on a plane, which no linear model can represent.

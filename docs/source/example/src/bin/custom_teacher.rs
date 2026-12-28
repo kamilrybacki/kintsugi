@@ -3,7 +3,7 @@ use compiler::domain::{
     Dataset, EvalFailure, FeatureRow, InputSampler, RawSample,
 };
 use compiler::ports::{TeacherError, TeacherProvider};
-use kintsugi::FunctionSpec;
+use nemalite::FunctionSpec;
 
 /// Learns from a rule engine that is correct but too slow for the hot path.
 struct LegacyRules {

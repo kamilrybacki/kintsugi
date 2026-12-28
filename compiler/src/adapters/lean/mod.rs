@@ -1,6 +1,6 @@
 //! Lean as a second opinion on [`BoundProver`].
 //!
-//! `Kintsugi.lean` defines what a network computes, a checker for its laws, and a proof that the
+//! `Nemalite.lean` defines what a network computes, a checker for its laws, and a proof that the
 //! checker is right. [`LeanProver::export`] appends one network and one theorem per law. The result
 //! is a single file without dependencies that anyone can check with `lean file.lean`.
 
@@ -12,15 +12,15 @@ use std::io::{self, Write as _};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use kintsugi::domain::{RawLaw, Shape};
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::domain::{RawLaw, Shape};
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use super::BoundProver;
 use crate::domain::{Region, Task};
 use crate::ports::{LawProver, Verdict};
 use certificate::{Certificate, Tolerance};
 
-const LIBRARY: &str = include_str!("Kintsugi.lean");
+const LIBRARY: &str = include_str!("Nemalite.lean");
 
 /// Why there is no proof that Lean accepts.
 #[derive(Debug, thiserror::Error)]
@@ -132,7 +132,7 @@ fn export(
     // Writing to a string cannot fail.
     let _ = write!(
         file,
-        "\n/-! # `{path}` -/\n\nnamespace {name}\n\nopen Kintsugi\n\n/-- {behavior} -/\n{network}",
+        "\n/-! # `{path}` -/\n\nnamespace {name}\n\nopen Nemalite\n\n/-- {behavior} -/\n{network}",
         path = spec.path(),
         network = syntax::network(spec, weights, &tolerance),
     );
@@ -160,8 +160,8 @@ mod tests {
     use crate::domain::{LabelSet, SAMPLE_SPEC as SPEC};
     use crate::ports::TeacherProvider;
     use crate::services::{BuildConfig, Builder};
-    use kintsugi::domain::RawCase;
-    use kintsugi::law::{Law, at_least, is, is_not};
+    use nemalite::domain::RawCase;
+    use nemalite::law::{Law, at_least, is, is_not};
     use pollster::block_on;
 
     fn built(laws: Vec<RawLaw>) -> (Task, WeightArtifact) {

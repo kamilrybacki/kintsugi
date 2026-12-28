@@ -1,4 +1,4 @@
-use kintsugi::domain::{FunctionSpec, RawCase};
+use nemalite::domain::{FunctionSpec, RawCase};
 
 use super::{EncodedSample, RawSample, SampleError};
 

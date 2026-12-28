@@ -1,7 +1,7 @@
 //! The function visitors teach.
 
-use kintsugi::law::{Law, at_least};
-use kintsugi::{EvalCase, Feature, FeatureEncode, FunctionSpec};
+use nemalite::law::{Law, at_least};
+use nemalite::{EvalCase, Feature, FeatureEncode, FunctionSpec};
 
 pub const HIDDEN: usize = 16;
 
@@ -49,7 +49,7 @@ pub fn too_hot(limit: f32) -> Law<bool> {
 mod without_rule {
     use super::{EvalCase, Rack};
 
-    #[kintsugi::neural_fn(
+    #[nemalite::nematic_fn(
         behavior = "Decides whether the rack fan should run.",
         eval_suite = [my_labels]
     )]
@@ -63,7 +63,7 @@ mod without_rule {
 mod with_rule {
     use super::{EvalCase, Law, Rack};
 
-    #[kintsugi::neural_fn(
+    #[nemalite::nematic_fn(
         behavior = "Decides whether the rack fan should run.",
         eval_suite = [my_labels],
         always = [on_when_too_hot]

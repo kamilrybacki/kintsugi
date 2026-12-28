@@ -1,0 +1,11 @@
+{
+  "name": "nemalite",
+  "displayName": "Nemalite",
+  "version": "0.1.0",
+  "description": "Add, find and review nematic functions in Rust projects: tiny networks trained from a description, eval cases and laws, and compiled into the binary.",
+  "author": { "name": "Kamil Rybacki", "url": "https://github.com/kamilrybacki" },
+  "homepage": "https://kamilrybacki.github.io/nemalite/#agents",
+  "repository": "https://github.com/kamilrybacki/nemalite",
+  "license": "MIT",
+  "keywords": ["rust", "neural-network", "classification"]
+}

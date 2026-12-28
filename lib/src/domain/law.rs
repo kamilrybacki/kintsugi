@@ -65,7 +65,7 @@ pub const fn at_most(feature: &'static str, value: f32) -> Condition {
 /// Something that has to hold for every possible input, not just for the ones somebody thought of.
 ///
 /// ```
-/// use kintsugi::law::{Law, at_least, is, is_not};
+/// use nemalite::law::{Law, at_least, is, is_not};
 ///
 /// fn never_for_billing() -> Law<bool> {
 ///     Law::when(is("is_billing")).returns(false)

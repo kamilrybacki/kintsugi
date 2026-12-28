@@ -1,18 +1,18 @@
-# Working on Kintsugi
+# Working on Nemalite
 
-This file is for agents and people who change Kintsugi itself. To use Kintsugi in another project, read
-the [skill](plugins/kintsugi/skills/kintsugi/SKILL.md) instead.
+This file is for agents and people who change Nemalite itself. To use Nemalite in another project, read
+the [skill](plugins/nemalite/skills/nemalite/SKILL.md) instead.
 
 ## Where things are
 
 | Path | What it is |
 |---|---|
-| `lib/` | crate `kintsugi`, the only thing that ends up in production binaries |
-| `macros/` | `#[neural_fn]` |
+| `lib/` | crate `nemalite`, the only thing that ends up in production binaries |
+| `macros/` | `#[nematic_fn]` |
 | `compiler/` | training, proofs, teachers and the command line. A development tool |
 | `examples/` | small programs for the README, and packages of their own: `receipts/`, `melting/`, `concrete/`, `balance/`. `notebooks/` has a Jupyter notebook in Rust |
 | `docs/source/` | everything the website is made of |
-| `plugins/kintsugi/` | skills for coding agents, their templates and test cases |
+| `plugins/nemalite/` | skills for coding agents, their templates and test cases |
 
 `compiler/` is layered. `domain` is plain data without I/O. `services` do the work and only know the traits
 in `ports`. `adapters` implement those traits. `lib` never depends on `compiler`. If it needs something from
@@ -24,7 +24,7 @@ there, it goes through the `TuningBackend` trait.
 - **Training is reproducible.** The same labels give the same bytes on every platform, including
   WebAssembly. That is why there is no `powi`, `exp` or `ln` from the system in training, no hash map
   whose order matters, no threads and no clock. `compile_from_scratch.rs` and
-  `docs/source/playground/check.mjs` pin checksums. If one changes, everybody's `cargo kintsugi check`
+  `docs/source/playground/check.mjs` pin checksums. If one changes, everybody's `cargo nemalite check`
   fails, so say it in the commit.
 - **The spec hash is part of the file format.** Changing what goes into it orphans everybody's weights.
 - **A proof is about the shipped code.** Bounds in `BoundProver` include 32-bit rounding. When in doubt
@@ -39,7 +39,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
 cargo test --workspace --all-features
-RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p kintsugi -p macros -p compiler --all-features
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p nemalite -p macros -p compiler --all-features
 ```
 
 Both feature sets matter, because tuning code doesn't exist without its feature. Some more, if you touched
@@ -48,7 +48,7 @@ the part in question:
 | Part | Command |
 |---|---|
 | `adapters/lean/` | `cargo test -p compiler -- --ignored lean`, needs `lean` |
-| the skill or its templates | `plugins/kintsugi/tests/lifecycle.sh` |
+| the skill or its templates | `plugins/nemalite/tests/lifecycle.sh` |
 | the playground | see `docs/source/playground/src/lib.rs` |
 
 ## Documentation

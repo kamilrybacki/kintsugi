@@ -1,7 +1,7 @@
 //! What goes into concrete, and what a network makes of it.
 
-use kintsugi::domain::Activation;
-use kintsugi::{EvalCase, Feature, FeatureDecode, FeatureEncode, neural_fn};
+use nemalite::domain::Activation;
+use nemalite::{EvalCase, Feature, FeatureDecode, FeatureEncode, nematic_fn};
 
 /// Compressive strength to reach, in megapascals.
 pub const REQUIRED: f32 = 30.0;
@@ -67,7 +67,7 @@ impl FeatureDecode for Score {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Whether concrete of this mix and age has a compressive strength of \
                 at least 30 megapascals.",
     eval_suite = [clear_cases],

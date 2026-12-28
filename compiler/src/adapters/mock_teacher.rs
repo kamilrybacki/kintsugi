@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::fmt;
 
-use kintsugi::{FeatureEncode, FunctionSpec, encoding};
+use nemalite::{FeatureEncode, FunctionSpec, encoding};
 
 use crate::domain::{Dataset, EvalFailure, FeatureRow, InputSampler, RawSample};
 use crate::ports::{TeacherError, TeacherProvider};

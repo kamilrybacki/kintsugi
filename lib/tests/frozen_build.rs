@@ -7,13 +7,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use kintsugi::domain::{Activation, Shape, schema_fingerprint};
-use kintsugi::{Feature, FeatureEncode, SpecHash, WeightArtifact};
+use nemalite::domain::{Activation, Shape, schema_fingerprint};
+use nemalite::{Feature, FeatureEncode, SpecHash, WeightArtifact};
 
 const BEHAVIOR: &str = "Is the load above one?";
 
 const MAIN: &str = r#"
-use kintsugi::{EvalCase, Feature, FeatureEncode, neural_fn};
+use nemalite::{EvalCase, Feature, FeatureEncode, nematic_fn};
 
 pub struct Load(f32);
 
@@ -24,7 +24,7 @@ impl FeatureEncode for Load {
 
 fn suite() -> Vec<EvalCase<Load, bool>> { vec![EvalCase::new(Load(2.0), true)] }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Is the load above one?",
     eval_suite = [suite],
     hidden = 1
@@ -50,7 +50,7 @@ impl App {
             "Cargo.toml",
             format!(
                 "[package]\nname = \"app\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\
-                 [dependencies]\nkintsugi = {{ path = {lib:?} }}\n[workspace]\n"
+                 [dependencies]\nnemalite = {{ path = {lib:?} }}\n[workspace]\n"
             ),
         );
         app.write("src/main.rs", MAIN);
@@ -124,7 +124,7 @@ fn production_builds_are_checked_and_free_of_tuning_code() {
 
     // Neither the tuning dependencies nor the spec text make it into the application.
     let dependencies = app.output_of(&["tree", "--edges", "normal"]);
-    assert!(dependencies.contains("kintsugi"));
+    assert!(dependencies.contains("nemalite"));
     assert!(!dependencies.contains("arc-swap"), "{dependencies}");
     let binary = format!("target/release/app{}", std::env::consts::EXE_SUFFIX);
     let binary = fs::read(app.root.join(binary)).unwrap();

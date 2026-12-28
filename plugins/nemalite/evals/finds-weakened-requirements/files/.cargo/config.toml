@@ -1,0 +1,3 @@
+# .cargo/config.toml, so that `cargo nemalite status` works. In a workspace, add `--package <name>`.
+[alias]
+nemalite = "run --quiet --release --features tune --bin nemalite --"

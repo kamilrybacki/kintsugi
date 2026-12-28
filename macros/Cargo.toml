@@ -1,6 +1,6 @@
 [package]
 name = "macros"
-description = "The #[neural_fn] attribute; re-exported by `kintsugi`, not meant to be used directly."
+description = "The #[nematic_fn] attribute; re-exported by `nemalite`, not meant to be used directly."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

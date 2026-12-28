@@ -50,7 +50,7 @@ These exist only with `online-tuning`.
 
 | Crate | Feature | Adds |
 |---|---|---|
-| `kintsugi` | `online-tuning` | `unfreeze` and `freeze` |
+| `nemalite` | `online-tuning` | `unfreeze` and `freeze` |
 | `compiler` | `online-tuning` | `compiler::install` |
 | `compiler` | `cli` | `compiler::cli::run`, the [command line](cli.md) |
 | `compiler` | `openai` | `OpenAiTeacher` |
@@ -62,7 +62,7 @@ These exist only with `online-tuning`.
 | `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
 | `.seams/labels/<hash>.csv` | labels, if you record them |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](lean.md), if you save them |
-| `kintsugi.lock` | which weights each function uses |
+| `nemalite.lock` | which weights each function uses |
 | `.seams/live/<hash>.csv` | scores for `watch`, ignored by Git |
 
 Commit all of them but the last. They live next to the `Cargo.toml` of the crate that declares the function.

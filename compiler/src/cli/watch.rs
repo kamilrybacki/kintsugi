@@ -1,4 +1,4 @@
-//! `kintsugi watch`: how learning in shadow mode is going, drawn with characters.
+//! `nemalite watch`: how learning in shadow mode is going, drawn with characters.
 
 use std::fmt::Write as _;
 use std::thread::sleep;

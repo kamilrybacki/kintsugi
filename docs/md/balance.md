@@ -2,7 +2,7 @@
 
 Sometimes you already have code that gives the right answer, but it's too slow to run every time. Then it can be the teacher.
 
-[examples/balance](https://github.com/kamilrybacki/kintsugi/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:
+[examples/balance](https://github.com/kamilrybacki/nemalite/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:
 
 ```sh
 cargo run --release -p balance
@@ -46,7 +46,7 @@ fn cost(mut cart: Cart, right: bool, depth: u32) -> f32 {
 ## The fast way
 
 ```rust
-#[neural_fn(
+#[nematic_fn(
     behavior = "Decides which way to push a cart so that the pole on it stays up and the cart \
                 stays on its track. Returns true to push right and false to push left.",
     eval_suite = [upright, near_the_end],

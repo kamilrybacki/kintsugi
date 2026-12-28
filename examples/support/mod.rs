@@ -1,7 +1,7 @@
-//! The neural function both examples share, declared the way an application would do it.
+//! The nematic function both examples share, declared the way an application would do it.
 
-use kintsugi::law::{Law, is};
-use kintsugi::{EvalCase, Feature, FeatureEncode, neural_fn};
+use nemalite::law::{Law, is};
+use nemalite::{EvalCase, Feature, FeatureEncode, nematic_fn};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TicketFeatures {
@@ -31,7 +31,7 @@ impl FeatureEncode for TicketFeatures {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Determines whether a support ticket is an urgent infrastructure outage.",
     eval_suite = [test_outages, test_billing],
     always = [never_for_billing]

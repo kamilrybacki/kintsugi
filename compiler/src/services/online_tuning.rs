@@ -1,9 +1,9 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use kintsugi::domain::{Hidden, RawCase};
-use kintsugi::tuning::{BoxError, Checkpoint, FreezeError, Learner, TuningBackend, TuningTask};
-use kintsugi::{SpecHash, WeightArtifact};
+use nemalite::domain::{Hidden, RawCase};
+use nemalite::tuning::{BoxError, Checkpoint, FreezeError, Learner, TuningBackend, TuningTask};
+use nemalite::{SpecHash, WeightArtifact};
 use pollster::block_on;
 
 use super::building::{BuildConfig, BuildError, Builder};
@@ -41,7 +41,7 @@ pub struct OnlineTuningConfig {
     /// with the teacher more often on the newest labels, which they were not trained on. From then
     /// on they answer calls of the plain function.
     pub freeze_every: Option<usize>,
-    /// Write scores to `.seams/live/` for `cargo kintsugi watch`. They don't contain any inputs.
+    /// Write scores to `.seams/live/` for `cargo nemalite watch`. They don't contain any inputs.
     pub record_progress: bool,
     pub build: BuildConfig,
 }
@@ -59,7 +59,7 @@ impl Default for OnlineTuningConfig {
     }
 }
 
-/// Does the learning for `kintsugi`'s shadow mode.
+/// Does the learning for `nemalite`'s shadow mode.
 ///
 /// The network that answers live inputs trains a little with every batch. With `hidden = auto` it
 /// also grows, see [`LiveGrowth`]. What gets frozen is trained separately, from all labels at once, so
@@ -429,8 +429,8 @@ mod tests {
         BoundProver, FsArtifactStore, LocalEvalRunner, MockTeacher, SimpleMlpTrainer,
     };
     use crate::domain::SAMPLE_SPEC;
-    use kintsugi::domain::RawCase;
-    use kintsugi::law::{Law, is};
+    use nemalite::domain::RawCase;
+    use nemalite::law::{Law, is};
 
     type Service = OnlineTuningService<
         MockTeacher,
@@ -610,7 +610,7 @@ mod tests {
         for input in live_inputs(200) {
             assert_eq!(learner.learn(&[input]).unwrap().frozen, None);
         }
-        assert!(!dir.path().join("kintsugi.lock").exists());
+        assert!(!dir.path().join("nemalite.lock").exists());
         let progress = FsArtifactStore::rooted_at(dir.path()).load_progress(&SAMPLE_SPEC);
         let last = progress.unwrap().pop().unwrap().event.unwrap();
         assert!(last.starts_with("not frozen: "), "{last}");
@@ -641,7 +641,7 @@ mod tests {
         learner.learn(&[vec![1.0, 0.0]]).unwrap();
         let error = service.freeze(&task()).unwrap_err();
         assert!(matches!(error, FreezeError::NotReady { .. }), "{error}");
-        assert!(!dir.path().join("kintsugi.lock").exists());
+        assert!(!dir.path().join("nemalite.lock").exists());
     }
 
     #[test]
@@ -673,7 +673,7 @@ mod tests {
     }
 
     fn ring_task() -> TuningTask {
-        use kintsugi::domain::{Feature, FunctionSpec};
+        use nemalite::domain::{Feature, FunctionSpec};
 
         const INPUTS: &[Feature] = &[
             Feature::range("load", 0.0, 10.0),

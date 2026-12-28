@@ -1,15 +1,15 @@
-//! A pole on a cart, a slow algorithm that balances it, and a neural function that learned from it.
+//! A pole on a cart, a slow algorithm that balances it, and a nematic function that learned from it.
 
 pub mod cart;
 pub mod planner;
 
-use kintsugi::law::{Law, at_least, at_most};
-use kintsugi::{EvalCase, neural_fn};
+use nemalite::law::{Law, at_least, at_most};
+use nemalite::{EvalCase, nematic_fn};
 
 use cart::Cart;
 
 // docs:declaration
-#[neural_fn(
+#[nematic_fn(
     behavior = "Decides which way to push a cart so that the pole on it stays up and the cart \
                 stays on its track. Returns true to push right and false to push left.",
     eval_suite = [upright, near_the_end],

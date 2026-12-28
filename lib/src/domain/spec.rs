@@ -10,7 +10,7 @@ pub enum Hidden {
     Grown,
 }
 
-/// Everything there is to know about a neural function except its eval cases.
+/// Everything there is to know about a nematic function except its eval cases.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FunctionSpec {
     /// Identity of this spec. Weights with another one do not fit.
@@ -29,7 +29,7 @@ pub struct FunctionSpec {
     pub activation: Activation,
     /// Size of the network in between.
     pub hidden: Hidden,
-    /// Directory of the declaring crate; `.seams/` and `kintsugi.lock` live next to its manifest.
+    /// Directory of the declaring crate; `.seams/` and `nemalite.lock` live next to its manifest.
     pub crate_root: &'static str,
 }
 
@@ -83,7 +83,7 @@ impl FunctionSpec {
         schema_fingerprint(self.inputs, self.outputs)
     }
 
-    /// Key of this function in `kintsugi.lock`.
+    /// Key of this function in `nemalite.lock`.
     pub fn path(&self) -> String {
         format!("{}::{}", self.module, self.name)
     }

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
 use std::fmt::Write;
 
-use kintsugi::FunctionSpec;
+use nemalite::FunctionSpec;
 
 use super::{Dataset, RawSample, SampleError, feature_names};
 

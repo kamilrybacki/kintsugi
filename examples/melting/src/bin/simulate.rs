@@ -1,13 +1,13 @@
 //! Where the labels come from: atoms of whole crystals and whole liquids.
 //!
-//! `simulate labels` prints labels as CSV for `cargo kintsugi label in_crystal -`.
+//! `simulate labels` prints labels as CSV for `cargo nemalite label in_crystal -`.
 //! `simulate measure` tries the function on new simulations at other temperatures.
 
 use std::collections::BTreeMap;
 
-use kintsugi::encoding::{FeatureEncode, natural};
 use melting::atoms::Atoms;
 use melting::order::{Surroundings, in_crystal};
+use nemalite::encoding::{FeatureEncode, natural};
 
 /// Both have the same density and temperature, so counting neighbours doesn't help.
 const DENSITY: f64 = 0.95;

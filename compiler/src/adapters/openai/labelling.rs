@@ -5,7 +5,7 @@
 
 use std::fmt::Write;
 
-use kintsugi::domain::{Feature, FeatureKind, FunctionSpec};
+use nemalite::domain::{Feature, FeatureKind, FunctionSpec};
 use serde_json::{Map, Value, json};
 
 use super::client::excerpt;

@@ -1,30 +1,30 @@
 # Command line
 
-`cargo kintsugi` labels, trains, checks and proves your functions. It needs no code of its own per function, and everything it does is stored in files you can review.
+`cargo nemalite` labels, trains, checks and proves your functions. It needs no code of its own per function, and everything it does is stored in files you can review.
 
 ## Set it up
 
 Your functions live in your crate, so the command does too. Merge this into `Cargo.toml`:
 
 ```toml
-# Merge into the package's Cargo.toml. `kintsugi` on crates.io is an unrelated project.
+# Merge into the package's Cargo.toml. `nemalite` on crates.io is an unrelated project.
 
 [features]
 tune = ["dep:compiler"]
 
 [dependencies]
-kintsugi = { git = "https://github.com/kamilrybacki/kintsugi" }
-compiler = { git = "https://github.com/kamilrybacki/kintsugi", features = ["cli"], optional = true }
+nemalite = { git = "https://github.com/kamilrybacki/nemalite" }
+compiler = { git = "https://github.com/kamilrybacki/nemalite", features = ["cli"], optional = true }
 
 [[bin]]
-name = "kintsugi"
+name = "nemalite"
 required-features = ["tune"]
 ```
 
-List your functions in `src/bin/kintsugi.rs`:
+List your functions in `src/bin/nemalite.rs`:
 
 ```rust
-//! `cargo kintsugi`: labels, trains, checks and proves the neural functions listed here.
+//! `cargo nemalite`: labels, trains, checks and proves the nematic functions listed here.
 
 use my_package::health::needs_attention;
 
@@ -36,9 +36,9 @@ fn main() -> std::process::ExitCode {
 Add the `build.rs` from the [quickstart](quickstart.md), and this to `.cargo/config.toml`:
 
 ```toml
-# .cargo/config.toml, so that `cargo kintsugi status` works. In a workspace, add `--package <name>`.
+# .cargo/config.toml, so that `cargo nemalite status` works. In a workspace, add `--package <name>`.
 [alias]
-kintsugi = "run --quiet --release --features tune --bin kintsugi --"
+nemalite = "run --quiet --release --features tune --bin nemalite --"
 ```
 
 The functions have to be in a library target (`src/lib.rs`), because a binary can't import from `main.rs`.
@@ -46,13 +46,13 @@ The functions have to be in a library target (`src/lib.rs`), because a binary ca
 ## From declaration to weights
 
 ```sh
-cargo kintsugi sample needs_attention -n 150 > sample.csv
+cargo nemalite sample needs_attention -n 150 > sample.csv
 # fill in the last column
-cargo kintsugi label needs_attention sample.csv
-cargo kintsugi freeze needs_attention
+cargo nemalite label needs_attention sample.csv
+cargo nemalite freeze needs_attention
 ```
 
-`sample` prints inputs without an answer. Rows that a [law](laws.md) decides are filled in already. Who answers the rest is up to you: a person, a script that reads old decisions, or a language model with `cargo kintsugi ask`.
+`sample` prints inputs without an answer. Rows that a [law](laws.md) decides are filled in already. Who answers the rest is up to you: a person, a script that reads old decisions, or a language model with `cargo nemalite ask`.
 
 If the labels aren't enough, `freeze` stores nothing and tells you what to do next:
 
@@ -61,7 +61,7 @@ my_package::health::needs_attention: not frozen
   150 labels
   problem: 1 of 7 eval cases fail
   problem: cpu=97 errors_per_minute=50 in_maintenance=false should give value=true, gives value=0.022
-  next: cargo kintsugi sample needs_attention --near-failures
+  next: cargo nemalite sample needs_attention --near-failures
 ```
 
 Here, 60 more labels close to the failing case were enough:
@@ -69,7 +69,7 @@ Here, 60 more labels close to the failing case were enough:
 ```text
 my_package::health::needs_attention: frozen
   372 bytes, 210 labels, 7 of 7 eval cases pass, 1 of 1 law proven
-  next: commit `.seams/` and `kintsugi.lock`
+  next: commit `.seams/` and `nemalite.lock`
 ```
 
 ## Commands
@@ -91,7 +91,7 @@ Without a function name, a command goes through all of them.
 ## In CI
 
 ```sh
-cargo kintsugi check
+cargo nemalite check
 ```
 
 It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if the labels are missing, or if an eval case or a law no longer holds.

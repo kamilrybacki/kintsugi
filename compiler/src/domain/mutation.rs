@@ -1,7 +1,7 @@
 use std::fmt;
 
-use kintsugi::WeightArtifact;
-use kintsugi::domain::{MAX_HIDDEN_LAYERS, Shape};
+use nemalite::WeightArtifact;
+use nemalite::domain::{MAX_HIDDEN_LAYERS, Shape};
 
 use super::{EncodedSample, Layers, Rng, losses};
 

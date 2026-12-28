@@ -1,7 +1,7 @@
-//! `kintsugi`, one command for everything between declaring a function and shipping it.
+//! `nemalite`, one command for everything between declaring a function and shipping it.
 //!
-//! Neural functions live in your crate, so the command has to be part of it. Add this as
-//! `src/bin/kintsugi.rs` and list your functions:
+//! Nematic functions live in your crate, so the command has to be part of it. Add this as
+//! `src/bin/nemalite.rs` and list your functions:
 //!
 //! ```ignore
 //! fn main() -> std::process::ExitCode {
@@ -20,7 +20,7 @@ mod watch;
 use std::io::{self, IsTerminal, Write};
 use std::process::ExitCode;
 
-use kintsugi::tuning::TuningTask;
+use nemalite::tuning::TuningTask;
 use serde_json::{Value, json};
 
 use crate::adapters::FsArtifactStore;
@@ -28,7 +28,7 @@ use crate::domain::Task;
 use arguments::Arguments;
 
 const HELP: &str = "\
-Usage: kintsugi <command> [function] [options]
+Usage: nemalite <command> [function] [options]
 
   status                  What state every function is in, and what to do next
   sample <function>       Inputs that need a label, as CSV. Rows a law decides are filled in
@@ -150,7 +150,7 @@ impl Session<'_> {
             "watch" => self.watch(&self.selected(arguments)?),
             "call" => self.call(&self.named(arguments)?, arguments),
             unknown => Err(Failure::Usage(format!(
-                "there is no command `{unknown}`, try `kintsugi help`"
+                "there is no command `{unknown}`, try `nemalite help`"
             ))),
         }
     }

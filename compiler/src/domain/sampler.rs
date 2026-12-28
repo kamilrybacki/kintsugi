@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use kintsugi::FunctionSpec;
-use kintsugi::domain::{Feature, FeatureKind};
+use nemalite::FunctionSpec;
+use nemalite::domain::{Feature, FeatureKind};
 
 use super::{EvalFailure, Rng};
 

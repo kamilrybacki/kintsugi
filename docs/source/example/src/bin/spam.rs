@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 // docs:fingerprint
-use kintsugi::{EvalCase, neural_fn};
+use nemalite::{EvalCase, nematic_fn};
 
 const BUCKETS: usize = 512;
 type Fingerprint = [f32; BUCKETS];
@@ -27,7 +27,7 @@ fn fingerprint(text: &str) -> Fingerprint {
     slots.map(|slot| slot / words.sqrt() * 4.0)
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Determines whether a text message is spam.",
     eval_suite = [obvious_spam, everyday_messages],
     hidden = 8
@@ -111,7 +111,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("trained on {} in {:?}", labels.len(), started.elapsed());
 
     let judge = |samples: &[RawSample]| {
-        let cases = samples.iter().map(|sample| kintsugi::domain::RawCase {
+        let cases = samples.iter().map(|sample| nemalite::domain::RawCase {
             input: sample.input.clone(),
             expected: sample.target.clone(),
         });

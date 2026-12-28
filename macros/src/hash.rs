@@ -1,6 +1,6 @@
 /// 64-bit FNV-1a over `parts`, each followed by a separator byte.
 ///
-/// Same algorithm as `kintsugi::SpecHash::of`. It is repeated here because `kintsugi` depends on this
+/// Same algorithm as `nemalite::SpecHash::of`. It is repeated here because `nemalite` depends on this
 /// crate, not the other way around.
 pub(crate) fn hash(parts: &[&str]) -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325;

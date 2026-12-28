@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-rm -rf .seams kintsugi.lock
-cargo run --quiet --release --features tune --bin simulate -- labels | cargo kintsugi label in_crystal -
-cargo kintsugi freeze in_crystal
+rm -rf .seams nemalite.lock
+cargo run --quiet --release --features tune --bin simulate -- labels | cargo nemalite label in_crystal -
+cargo nemalite freeze in_crystal
 cargo run --quiet --release --bin simulate -- measure

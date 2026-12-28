@@ -8,7 +8,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-kintsugi = { path = "../../../lib", features = ["online-tuning"] }
+nemalite = { path = "../../../lib", features = ["online-tuning"] }
 compiler = { path = "../../../compiler", features = ["online-tuning"] }
 
 [profile.release]

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kintsugi docs</title>
-<meta name="description" content="Kintsugi turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
-<meta property="og:title" content="Kintsugi">
-<meta property="og:description" content="Kintsugi turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
+<title>Nemalite docs</title>
+<meta name="description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
+<meta property="og:title" content="Nemalite">
+<meta property="og:description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2027%2027%22%3E%3Cstyle%3Ecircle%7Bfill:%23000%7D%40media%28prefers-color-scheme:dark%29%7Bcircle%7Bfill:%23fff%7D%7D%3C/style%3E%3Ccircle%20cx=%2213.5%22%20cy=%2213.5%22%20r=%2213.5%22/%3E%3Cpath%20d=%22M9%20.8%2012.4%209l-3%204.4%205.2%203.4-1.4%209.9M14.6%2016.8l12-4.6%22%20fill=%22none%22%20stroke=%22%23b88a1e%22%20stroke-width=%222%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,8 +54,8 @@ header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:cente
 @media(max-width:560px){header nav{gap:4px 16px}header nav a{font-size:14px}header nav .opt{display:none}}
 </style>
 <header><div class="wrap">
-<a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><circle cx="13.5" cy="13.5" r="13.5" fill="currentColor"/><path d="M9 .8 12.4 9l-3 4.4 5.2 3.4-1.4 9.9M14.6 16.8l12-4.6" fill="none" stroke="var(--gold)" stroke-width="1.7" stroke-linejoin="round"/></svg>kintsugi</a>
-<nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#advanced" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/kintsugi">GitHub</a></nav>
+<a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><circle cx="13.5" cy="13.5" r="13.5" fill="currentColor"/><path d="M9 .8 12.4 9l-3 4.4 5.2 3.4-1.4 9.9M14.6 16.8l12-4.6" fill="none" stroke="var(--gold)" stroke-width="1.7" stroke-linejoin="round"/></svg>nemalite</a>
+<nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#advanced" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/nemalite">GitHub</a></nav>
 </div></header>
 
 <main id="home" data-page="home">
@@ -85,8 +85,8 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 <section class="wrap hero">
 <div>
 <h1>Describe a function in plain words. Ship it as 436 bytes.</h1>
-<p class="lead">You write what the function should do and add a few test cases. Kintsugi trains a tiny neural network to match, proves the rules you set, and compiles the weights into your Rust binary. It runs without a model server, an HTTP client or an ML framework.</p>
-<div class="go"><a class="solid" href="#quickstart">Get started</a><a href="https://github.com/kamilrybacki/kintsugi">View on GitHub</a></div>
+<p class="lead">You write what the function should do and add a few test cases. Nemalite trains a tiny neural network to match, proves the rules you set, and compiles the weights into your Rust binary. It runs without a model server, an HTTP client or an ML framework.</p>
+<div class="go"><a class="solid" href="#quickstart">Get started</a><a href="https://github.com/kamilrybacki/nemalite">View on GitHub</a></div>
 </div>
 <div class="plate">
 <svg id="plate" viewBox="-500 -500 1000 1000" role="img" aria-label="A black plate in 64 pieces. The more tickets the network learns from, the more pieces return to their place, joined with gold."><defs><radialGradient id="glaze" gradientUnits="userSpaceOnUse" cx="-130" cy="-170" r="540"><stop offset="0" stop-color="var(--g1)"/><stop offset=".42" stop-color="var(--g2)"/><stop offset="1" stop-color="var(--g3)"/></radialGradient></defs><g id="shards"></g><g id="seams"></g></svg>
@@ -99,8 +99,8 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 
 <style>.film{padding-block:0 clamp(40px,6vw,88px)}.film video{display:block;width:100%;aspect-ratio:16/9;background:#000}.film p{margin-top:12px;font-size:15px;color:var(--soft)}</style>
 <section class="wrap film" id="film" aria-label="Film">
-<video controls playsinline preload="none" poster="images/film.jpg" src="film.mp4" aria-label="Kintsugi in 65 seconds, with English narration and captions"></video>
-<p>Kintsugi in 65 seconds. The narrator's voice and the music are generated.</p>
+<video controls playsinline preload="none" poster="images/film.jpg" src="film.mp4" aria-label="Nemalite in 65 seconds, with English narration and captions"></video>
+<p>Nemalite in 65 seconds. The narrator's voice and the music are generated.</p>
 </section>
 
 <style>
@@ -132,7 +132,7 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 @media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.map{max-width:620px}}
 </style>
 <section class="wrap lab" id="playground">
-<header><h2>Be the teacher</h2><p>This is Kintsugi itself, running in your browser. Click or tap the map to show it when a rack fan should be on. The network trains from scratch after every change, usually within a few milliseconds.</p></header>
+<header><h2>Be the teacher</h2><p>This is Nemalite itself, running in your browser. Click or tap the map to show it when a rack fan should be on. The network trains from scratch after every change, usually within a few milliseconds.</p></header>
 <div class="bench">
 <div class="axis up"><span>20 °C</span><span>temperature</span><span>100 °C</span></div>
 <div class="map" id="map"><canvas id="shade" width="81" height="81"></canvas>
@@ -154,7 +154,7 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 <details class="take"><summary><span>Take this function home as Rust code</span></summary>
 <p style="margin-top:14px">It trains on your labels in a terminal and ends up with the same checksum, <code id="same"></code>.</p>
 <div class="code"><button type="button">Copy</button><pre><code>cargo new fan && cd fan
-cargo add kintsugi compiler --git https://github.com/kamilrybacki/kintsugi --features compiler/online-tuning
+cargo add nemalite compiler --git https://github.com/kamilrybacki/nemalite --features compiler/online-tuning
 cargo run --release</code></pre></div>
 <div class="code"><button type="button">Copy</button><pre><code id="handout"></code></pre></div>
 </details>
@@ -197,7 +197,7 @@ cargo run --release</code></pre></div>
 <div class="text"><p>Each dot is one network, trained on 200 labelled tickets. The rule: a billing ticket is never urgent. 191 of the 200 networks pass every eval case, and 19 of those still break the rule for some ticket nobody thought of.</p></div>
 <div style="margin-top:36px">{{DOTS}}
 <div class="key"><div><b>172</b><span>pass the tests and keep the rule</span></div><div class="au"><b>19</b><span>pass the tests and break the rule</span></div><div><b>9</b><span>fail a test</span></div></div></div>
-<div class="text" style="margin-top:36px"><p>These networks are small enough to check for every possible input. Kintsugi does that before it freezes anything. When it finds an input that breaks a rule, it trains on that input and tries again. <a href="#laws">How laws work</a></p></div>
+<div class="text" style="margin-top:36px"><p>These networks are small enough to check for every possible input. Nemalite does that before it freezes anything. When it finds an input that breaks a rule, it trains on that input and tries again. <a href="#laws">How laws work</a></p></div>
 </div>
 </section></div>
 
@@ -218,7 +218,7 @@ cargo run --release</code></pre></div>
 </section>
 <section class="wrap row" style="padding-top:0">
 <h2>Why the name</h2>
-<div class="text"><p>Kintsugi (金継ぎ) is a way of mending broken pottery with lacquer and gold, so that the repair stays visible. A new network is cracked all over: it gets half of its answers wrong. A teacher fills the cracks with labelled examples, and the finished weights go into a folder called <code>.seams</code>.</p></div>
+<div class="text"><p>Nemalite (金継ぎ) is a way of mending broken pottery with lacquer and gold, so that the repair stays visible. A new network is cracked all over: it gets half of its answers wrong. A teacher fills the cracks with labelled examples, and the finished weights go into a folder called <code>.seams</code>.</p></div>
 </section>
 </main>
 
@@ -248,7 +248,7 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 <style>
 footer{border-top:1px solid var(--line)}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;padding-block:34px;font-size:15px;color:var(--soft)}footer p{margin-inline-end:auto}
 </style>
-<footer><div class="wrap"><p>A proof of concept. MIT license.</p><a href="#limits">Known limits</a><a href="https://github.com/kamilrybacki/kintsugi">Source code</a></div></footer>
+<footer><div class="wrap"><p>A proof of concept. MIT license.</p><a href="#limits">Known limits</a><a href="https://github.com/kamilrybacki/nemalite">Source code</a></div></footer>
 
 <script type="application/json" id="weights">{{DATA}}</script>
 <script>
@@ -474,8 +474,8 @@ function report() {
   let text;
   if (empty) text = 'Without labels there is no network. Click the map to add one.';
   else if (!frozen) text = wrong.length
-    ? `The network gets ${wrong.length} of ${n} labels wrong, so Kintsugi refuses to freeze it. The seam stays an open crack.`
-    : 'The network can\'t match every label and keep the rule, so Kintsugi refuses to freeze it. The seam stays an open crack.';
+    ? `The network gets ${wrong.length} of ${n} labels wrong, so Nemalite refuses to freeze it. The seam stays an open crack.`
+    : 'The network can\'t match every label and keep the rule, so Nemalite refuses to freeze it. The seam stays an open crack.';
   else if (rule.checked) text = lost
     ? `The rule is proven: from ${heat} °C the fan runs at every load. It overrules ${plural(lost, 'label')}, the rest match.`
     : `${match} and the rule is proven. From ${heat} °C the fan runs at every load.`;
@@ -667,7 +667,7 @@ function handout() {
   const rows = labels.map(label =>
     `        (${number(label[0])}, ${number(label[1])}, ${!!wanted(label)}),${overruled(label) ? ' // was off, but the rule wins' : ''}`);
   const code = `use compiler::{adapters::*, domain::*, ports::*, services::*};
-${law ? 'use kintsugi::law::{Law, at_least};\n' : ''}use kintsugi::{EvalCase, Feature, FeatureEncode, neural_fn};
+${law ? 'use nemalite::law::{Law, at_least};\n' : ''}use nemalite::{EvalCase, Feature, FeatureEncode, nematic_fn};
 
 #[derive(Clone, Copy)]
 struct Rack {
@@ -686,7 +686,7 @@ impl FeatureEncode for Rack {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Decides whether the rack fan should run.",
     eval_suite = [my_labels]${law ? ',\n    always = [on_when_too_hot]' : ''}
 )]

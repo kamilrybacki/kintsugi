@@ -4,11 +4,11 @@
 
 By the end of this page you have a function that was tuned offline and a build that contains no tuning code. It takes one library, two small binaries and a build script.
 
-> Kintsugi is a proof of concept and isn't on crates.io. Depend on the repository instead.
+> Nemalite is a proof of concept and isn't on crates.io. Depend on the repository instead.
 
 ## Add the dependencies
 
-`kintsugi` goes into every build. `compiler` does the training and only comes along with the `tune` feature.
+`nemalite` goes into every build. `compiler` does the training and only comes along with the `tune` feature.
 
 ```toml
 # Cargo.toml
@@ -41,7 +41,7 @@ A language model only knows what the description says. If your eval cases expect
 
 ## Write a law
 
-A law has to hold for every ticket there could ever be, including the ones your tests don't cover. Kintsugi proves it before it lets you ship.
+A law has to hold for every ticket there could ever be, including the ones your tests don't cover. Nemalite proves it before it lets you ship.
 
 ```rust
 {{src/lib.rs#law}}
@@ -69,7 +69,7 @@ cargo run --release --bin tune --features tune
 # learned from 175 tickets
 ```
 
-You now have a weight file in `.seams/artifacts/` and an entry in `kintsugi.lock`. Commit both.
+You now have a weight file in `.seams/artifacts/` and an entry in `nemalite.lock`. Commit both.
 
 ## Use it
 
@@ -93,30 +93,30 @@ If you add cases to a suite later, nothing forces you to retrain. This unit test
 {{src/lib.rs#test}}
 ```
 
-<!-- page: cli | Command line | Set up `cargo kintsugi`, label, freeze and check. All commands, exit codes and JSON output -->
+<!-- page: cli | Command line | Set up `cargo nemalite`, label, freeze and check. All commands, exit codes and JSON output -->
 
 # Command line
 
-`cargo kintsugi` labels, trains, checks and proves your functions. It needs no code of its own per function, and everything it does is stored in files you can review.
+`cargo nemalite` labels, trains, checks and proves your functions. It needs no code of its own per function, and everything it does is stored in files you can review.
 
 ## Set it up
 
 Your functions live in your crate, so the command does too. Merge this into `Cargo.toml`:
 
 ```toml
-{{../../../plugins/kintsugi/skills/kintsugi/assets/Cargo.toml}}
+{{../../../plugins/nemalite/skills/nemalite/assets/Cargo.toml}}
 ```
 
-List your functions in `src/bin/kintsugi.rs`:
+List your functions in `src/bin/nemalite.rs`:
 
 ```rust
-{{../../../plugins/kintsugi/skills/kintsugi/assets/kintsugi.rs}}
+{{../../../plugins/nemalite/skills/nemalite/assets/nemalite.rs}}
 ```
 
 Add the `build.rs` from the [quickstart](#quickstart), and this to `.cargo/config.toml`:
 
 ```toml
-{{../../../plugins/kintsugi/skills/kintsugi/assets/config.toml}}
+{{../../../plugins/nemalite/skills/nemalite/assets/config.toml}}
 ```
 
 The functions have to be in a library target (`src/lib.rs`), because a binary can't import from `main.rs`.
@@ -124,13 +124,13 @@ The functions have to be in a library target (`src/lib.rs`), because a binary ca
 ## From declaration to weights
 
 ```sh
-cargo kintsugi sample needs_attention -n 150 > sample.csv
+cargo nemalite sample needs_attention -n 150 > sample.csv
 # fill in the last column
-cargo kintsugi label needs_attention sample.csv
-cargo kintsugi freeze needs_attention
+cargo nemalite label needs_attention sample.csv
+cargo nemalite freeze needs_attention
 ```
 
-`sample` prints inputs without an answer. Rows that a [law](#laws) decides are filled in already. Who answers the rest is up to you: a person, a script that reads old decisions, or a language model with `cargo kintsugi ask`.
+`sample` prints inputs without an answer. Rows that a [law](#laws) decides are filled in already. Who answers the rest is up to you: a person, a script that reads old decisions, or a language model with `cargo nemalite ask`.
 
 If the labels aren't enough, `freeze` stores nothing and tells you what to do next:
 
@@ -139,7 +139,7 @@ my_package::health::needs_attention: not frozen
   150 labels
   problem: 1 of 7 eval cases fail
   problem: cpu=97 errors_per_minute=50 in_maintenance=false should give value=true, gives value=0.022
-  next: cargo kintsugi sample needs_attention --near-failures
+  next: cargo nemalite sample needs_attention --near-failures
 ```
 
 Here, 60 more labels close to the failing case were enough:
@@ -147,7 +147,7 @@ Here, 60 more labels close to the failing case were enough:
 ```text
 my_package::health::needs_attention: frozen
   372 bytes, 210 labels, 7 of 7 eval cases pass, 1 of 1 law proven
-  next: commit `.seams/` and `kintsugi.lock`
+  next: commit `.seams/` and `nemalite.lock`
 ```
 
 ## Commands
@@ -169,7 +169,7 @@ Without a function name, a command goes through all of them.
 ## In CI
 
 ```sh
-cargo kintsugi check
+cargo nemalite check
 ```
 
 It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if the labels are missing, or if an eval case or a law no longer holds.
@@ -184,7 +184,7 @@ With `--json`, stdout is a single object. The exit code is 0 if everything is fi
 
 # How it works
 
-`#[neural_fn]` generates two versions of your function. A Cargo feature decides which ones you get.
+`#[nematic_fn]` generates two versions of your function. A Cargo feature decides which ones you get.
 
 | | Frozen | Shadow mode |
 |---|---|---|
@@ -306,7 +306,7 @@ In [shadow mode](#shadow-mode), a network with `hidden = auto` starts with a sin
 
 It never experiments on your callers. Next to the network in use, four rivals learn from the same labels, each with one mutation. Every new label is a test for all of them before it is a lesson. A rival takes over once it has done better on them, and a bigger one has to be clearly better. The rest go, and the next four come.
 
-This is [`examples/growing.rs`](https://github.com/kamilrybacki/kintsugi/blob/main/examples/growing.rs), shortened. It learns which rooms are comfortable, first in winter and then in summer too:
+This is [`examples/growing.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/growing.rs), shortened. It learns which rooms are comfortable, first in winter and then in summer too:
 
 ```text
 readings  right  network
@@ -340,15 +340,15 @@ Temperature goes from left to right and humidity from bottom to top. `#` is what
 
 Ten tasks were streamed one label after the other. For the first 200, a network that starts with one neuron got 24.9% wrong and one with 16 neurons 24.0%. From label 2,000 to 4,000 it was 3.8% against 6.9%, with about the same number of weights.
 
-The `stats` that come with an answer have the current `shape`, and `cargo kintsugi watch` lists what changed and when. `freeze()` doesn't take over the network that grew while the program ran. It starts over from the labels, so that the result doesn't depend on timing.
+The `stats` that come with an answer have the current `shape`, and `cargo nemalite watch` lists what changed and when. `freeze()` doesn't take over the network that grew while the program ran. It starts over from the labels, so that the result doesn't depend on timing.
 
 ## What it costs
 
-**Time.** For the seven functions, `freeze` took 2 to 22 seconds on a 2-core cloud machine, not a fraction of one. `cargo kintsugi check` builds the weights again and takes just as long. Nothing changes for a build that only embeds them.
+**Time.** For the seven functions, `freeze` took 2 to 22 seconds on a 2-core cloud machine, not a fraction of one. `cargo nemalite check` builds the weights again and takes just as long. Nothing changes for a build that only embeds them.
 
 **Speed, if it goes deep.** More layers take longer to compute. For the [pole](#balance), a shape of 4 → 3 → 5 → 6 → 1 takes 109 ns per decision, and one layer with 16 neurons 73 ns.
 
-**Lean.** [Lean proofs](#lean) only cover networks with one hidden layer so far. Kintsugi's own proofs cover all of them.
+**Lean.** [Lean proofs](#lean) only cover networks with one hidden layer so far. Nemalite's own proofs cover all of them.
 
 **It trusts your labels.** The pole shows what that means. Its labels come from a few long runs, so the exam asks about situations that are much like those in the lessons. Of 30 networks that found their own size, the average one kept the pole up for 99.3% of the runs with shoves of 60°/s, and with 16 neurons it was 99.5%. At 80°/s it was 62% against 66%. If what counts happens after the answer, test for that and set the size yourself.
 
@@ -361,7 +361,7 @@ The `stats` that come with an answer have the current `shape`, and `cargo kintsu
 Eval cases check the inputs you thought of. A law covers all of them.
 
 ```rust
-use kintsugi::law::{Law, at_least, is, is_not};
+use nemalite::law::{Law, at_least, is, is_not};
 
 fn never_for_billing() -> Law<bool> {
     Law::when(is("is_billing")).returns(false)
@@ -384,9 +384,9 @@ With the law in place, 196 of the 200 could be frozen, each with a proof. The ot
 
 ## How a proof works
 
-The network is small enough to reason about as a whole. Kintsugi computes the highest score it could give to any billing ticket. If that's still below the threshold, the law holds. If it can't tell, it cuts the range of inputs in half and looks at both parts again.
+The network is small enough to reason about as a whole. Nemalite computes the highest score it could give to any billing ticket. If that's still below the threshold, the law holds. If it can't tell, it cuts the range of inputs in half and looks at both parts again.
 
-If you'd rather not rely on Kintsugi alone, let [Lean](#lean) check the proof as well.
+If you'd rather not rely on Nemalite alone, let [Lean](#lean) check the proof as well.
 
 The calculation includes the rounding errors of the code that ships. The slowest proof in the experiment above took 0.05 ms.
 
@@ -415,13 +415,13 @@ The law wins. If a teacher calls a billing ticket urgent, the label is corrected
 
 # Lean proofs
 
-Kintsugi proves laws with its own code, and that code could have a bug. [Lean](https://lean-lang.org) is a proof assistant with a small kernel that has to accept every single step. Kintsugi can write a network down for Lean and have its laws proven a second time.
+Nemalite proves laws with its own code, and that code could have a bug. [Lean](https://lean-lang.org) is a proof assistant with a small kernel that has to accept every single step. Nemalite can write a network down for Lean and have its laws proven a second time.
 
 ```rust
 {{src/bin/lean.rs#lean}}
 ```
 
-With the [command line](#cli) set up, `cargo kintsugi prove` does the same. Both need [Lean](https://lean-lang.org/install/) on your `PATH`, and a network with one hidden layer. Nothing changes for the code that calls `is_urgent`.
+With the [command line](#cli) set up, `cargo nemalite prove` does the same. Both need [Lean](https://lean-lang.org/install/) on your `PATH`, and a network with one hidden layer. Nothing changes for the code that calls `is_urgent`.
 
 ## What gets proven
 
@@ -431,11 +431,11 @@ For the ticket function, the file contains this theorem:
 {{.seams/proofs/644e7519765e0631.lean#theorem}}
 ```
 
-If the billing flag is set, the answer is no, whatever the other three inputs are. You can [open the whole file in the Lean editor](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/kamilrybacki/kintsugi/main/docs/source/example/.seams/proofs/644e7519765e0631.lean) and watch it being checked. `Rat` stands for all fractions, so that covers every finite number an `f32` can hold.
+If the billing flag is set, the answer is no, whatever the other three inputs are. You can [open the whole file in the Lean editor](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/kamilrybacki/nemalite/main/docs/source/example/.seams/proofs/644e7519765e0631.lean) and watch it being checked. `Rat` stands for all fractions, so that covers every finite number an `f32` can hold.
 
 ## How it works
 
-Kintsugi looks for the proof, and Lean only has to check it. The file brings everything along: the weights as exact fractions, a checker written in Lean, and a proof that the checker is right. It doesn't need Mathlib.
+Nemalite looks for the proof, and Lean only has to check it. The file brings everything along: the weights as exact fractions, a checker written in Lean, and a proof that the checker is right. It doesn't need Mathlib.
 
 For the ticket function that makes 25 KB, and Lean is done in 3 seconds. The last line of the output lists what the theorem rests on. These are the three standard axioms of Lean:
 
@@ -460,7 +460,7 @@ Expect about two seconds per law instead of microseconds.
 
 ## Check it in CI
 
-`save_proof` puts the file into `.seams/proofs/`. Commit it, and anyone can check it without Rust or Kintsugi:
+`save_proof` puts the file into `.seams/proofs/`. Commit it, and anyone can check it without Rust or Nemalite:
 
 ```sh
 lean .seams/proofs/*.lean
@@ -468,8 +468,8 @@ lean .seams/proofs/*.lean
 
 ## What Lean doesn't check
 
-- **Rounding.** The theorem still holds if every neuron is a little off, and the file says by how much. That the 32-bit code stays within this tolerance is calculated by Kintsugi and compared with real results in a test.
-- **The copy.** Kintsugi writes the weights into the file. It copies them exactly, but you have to take its word for it.
+- **Rounding.** The theorem still holds if every neuron is a little off, and the file says by how much. That the 32-bit code stays within this tolerance is calculated by Nemalite and compared with real results in a test.
+- **The copy.** Nemalite writes the weights into the file. It copies them exactly, but you have to take its word for it.
 - **NaN.** It isn't a number, so the theorem says nothing about it.
 
 <!-- page: shadow-mode | Shadow mode | Learn from live traffic while the program runs -->
@@ -529,10 +529,10 @@ Weights are still written next to your `Cargo.toml`, so use this where the sourc
 `record_progress` makes the program write its scores, but no inputs, to `.seams/live/`. Git ignores that folder. With the [command line](#cli) set up, this draws them live in a second terminal:
 
 ```sh
-cargo kintsugi watch
+cargo nemalite watch
 ```
 
-This is [`examples/live_learning.rs`](https://github.com/kamilrybacki/kintsugi/blob/main/examples/live_learning.rs) at the end of a run. It gets 5,000 tickets of all kinds and then 10,000 that are borderline:
+This is [`examples/live_learning.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/live_learning.rs) at the end of a run. It gets 5,000 tickets of all kinds and then 10,000 that are borderline:
 
 ```text
 is_urgent: 14965 live inputs, 85.7% of eval cases pass
@@ -577,13 +577,13 @@ This writes live inputs to `.seams/labels/` when you freeze. It's off by default
 ## Before you point it at production traffic
 
 - Live inputs go to the teacher. If that's a hosted model, check what's in them first.
-- Cargo unifies features. If anything in a build enables `kintsugi/online-tuning`, it's on for the whole build. `cargo tree -e features` shows who asked for it.
+- Cargo unifies features. If anything in a build enables `nemalite/online-tuning`, it's on for the whole build. `cargo tree -e features` shows who asked for it.
 
 <!-- page: teachers | Teachers | Where labels come from: language models, rules, your own service -->
 
 # Teachers
 
-The teacher supplies the right answers. Two come with Kintsugi, and you can write your own.
+The teacher supplies the right answers. Two come with Nemalite, and you can write your own.
 
 ## A language model
 
@@ -671,10 +671,10 @@ The labels end up in `.seams/labels/`. Run it again and it uses those instead of
 
 The [advanced examples](#advanced) are a bit longer.
 
-- [shadow_tuning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/shadow_tuning.rs): the full cycle with progress output
-- [production.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/production.rs): the frozen build, with timing
-- [live_learning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/live_learning.rs): learns nonstop and swaps in better weights by itself, see [shadow mode](#shadow-mode-watch-it-learn)
-- [llm_teacher.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/llm_teacher.rs): a language model as teacher, listing the cases it disagrees on
+- [shadow_tuning.rs](https://github.com/kamilrybacki/nemalite/blob/main/examples/shadow_tuning.rs): the full cycle with progress output
+- [production.rs](https://github.com/kamilrybacki/nemalite/blob/main/examples/production.rs): the frozen build, with timing
+- [live_learning.rs](https://github.com/kamilrybacki/nemalite/blob/main/examples/live_learning.rs): learns nonstop and swaps in better weights by itself, see [shadow mode](#shadow-mode-watch-it-learn)
+- [llm_teacher.rs](https://github.com/kamilrybacki/nemalite/blob/main/examples/llm_teacher.rs): a language model as teacher, listing the cases it disagrees on
 
 <!-- page: advanced | Advanced examples | Answers with an "unsure", short texts, existing decisions as labels, a web service, CI, WebAssembly, Python -->
 
@@ -682,7 +682,7 @@ The [advanced examples](#advanced) are a bit longer.
 
 However a network was trained or checked, the rest of your code only sees a function. That's why most of these examples start with the call.
 
-The numbers on this page were measured with the code you see. The complete programs are in [docs/source/example](https://github.com/kamilrybacki/kintsugi/tree/main/docs/source/example).
+The numbers on this page were measured with the code you see. The complete programs are in [docs/source/example](https://github.com/kamilrybacki/nemalite/tree/main/docs/source/example).
 
 Looking for several functions in one program? See [Reading receipts](#receipts).
 
@@ -757,7 +757,7 @@ Freeze too early and you get a `409`. After a single ticket it said `not ready: 
 The same labels always give the same weights, so CI can train again and compare:
 
 ```sh
-cargo kintsugi check
+cargo nemalite check
 ```
 
 It fails if someone edits a label without freezing again, or adds a law or an eval case that the weights don't satisfy. The labels have to be recorded for this. The [command line](#cli) and `CompilationService` do that by default.
@@ -809,7 +809,7 @@ Linux needs the `.so` file, macOS the `.dylib` and Windows the `.dll`. A call ta
 
 # A notebook
 
-You can try things out in Jupyter before you put them in a program. [digits.ipynb](https://github.com/kamilrybacki/kintsugi/blob/main/examples/notebooks/digits.ipynb) teaches a network to read handwritten digits. GitHub shows it with all results, and this page has the main parts.
+You can try things out in Jupyter before you put them in a program. [digits.ipynb](https://github.com/kamilrybacki/nemalite/blob/main/examples/notebooks/digits.ipynb) teaches a network to read handwritten digits. GitHub shows it with all results, and this page has the main parts.
 
 ![Twenty handwritten digits, 8 by 8 pixels each]({{digits.ipynb#draw:image}})
 
@@ -821,11 +821,11 @@ Install [Jupyter](https://jupyter.org/install) and a kernel for Rust. The kernel
 
 ```sh
 cargo install evcxr_jupyter && evcxr_jupyter --install
-git clone https://github.com/kamilrybacki/kintsugi
-jupyter lab kintsugi/examples/notebooks/digits.ipynb
+git clone https://github.com/kamilrybacki/nemalite
+jupyter lab nemalite/examples/notebooks/digits.ipynb
 ```
 
-The first cell loads Kintsugi:
+The first cell loads Nemalite:
 
 ```rust
 {{digits.ipynb#setup}}
@@ -881,7 +881,7 @@ So 5 mistakes are left instead of 31, and 97 images go to a person.
 
 Sometimes you already have code that gives the right answer, but it's too slow to run every time. Then it can be the teacher.
 
-[examples/balance](https://github.com/kamilrybacki/kintsugi/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:
+[examples/balance](https://github.com/kamilrybacki/nemalite/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:
 
 ```sh
 cargo run --release -p balance
@@ -926,14 +926,14 @@ The weights of the sum were fitted to the same decisions. If the shoves are gent
 
 Some poles fall whatever you do. The planner still answers, but the answer means nothing. With those labels in the training data, one of the laws couldn't be proven. Without them it worked at the first attempt.
 
-<!-- page: receipts | Reading receipts | A whole program with four neural functions, trained and measured on public data -->
+<!-- page: receipts | Reading receipts | A whole program with four nematic functions, trained and measured on public data -->
 
 # Reading receipts
 
-[examples/receipts](https://github.com/kamilrybacki/kintsugi/tree/main/examples/receipts) turns the text of a scanned receipt into a record: shop, address, date and total. Four neural functions take the decisions that are hard to write down. Together they take up 2528 bytes.
+[examples/receipts](https://github.com/kamilrybacki/nemalite/tree/main/examples/receipts) turns the text of a scanned receipt into a record: shop, address, date and total. Four nematic functions take the decisions that are hard to write down. Together they take up 2528 bytes.
 
 ```sh
-git clone https://github.com/kamilrybacki/kintsugi && cd kintsugi
+git clone https://github.com/kamilrybacki/nemalite && cd nemalite
 cargo run --release -p receipts -- examples/receipts/samples/*.csv
 ```
 
@@ -1019,7 +1019,7 @@ Two small programs, one from physics and one from engineering. Both compare the 
 
 ## Physics: when does a crystal melt?
 
-[examples/melting](https://github.com/kamilrybacki/kintsugi/tree/main/examples/melting) simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal:
+[examples/melting](https://github.com/kamilrybacki/nemalite/tree/main/examples/melting) simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal:
 
 ```sh
 cargo run --release -p melting
@@ -1054,7 +1054,7 @@ It learned from simulated crystals and liquids of the same density and temperatu
 
 ## Engineering: is the concrete strong enough?
 
-[examples/concrete](https://github.com/kamilrybacki/kintsugi/tree/main/examples/concrete) tells from the mix and the age whether concrete has reached 30 MPa. The network takes up 212 bytes and learned from laboratory tests published by [I-Cheng Yeh](https://archive.ics.uci.edu/dataset/165/concrete+compressive+strength).
+[examples/concrete](https://github.com/kamilrybacki/nemalite/tree/main/examples/concrete) tells from the mix and the age whether concrete has reached 30 MPa. The network takes up 212 bytes and learned from laboratory tests published by [I-Cheng Yeh](https://archive.ics.uci.edu/dataset/165/concrete+compressive+strength).
 
 ```sh
 cargo run --release -p concrete
@@ -1093,33 +1093,33 @@ We also tried the jet engines that NASA [simulated](https://github.com/hankroark
 
 # Coding agents
 
-Kintsugi suits coding agents, because every step is a command that says what went wrong and what to do next. The repository comes with skills that teach an agent the rest.
+Nemalite suits coding agents, because every step is a command that says what went wrong and what to do next. The repository comes with skills that teach an agent the rest.
 
 ## Install the skills
 
 In Claude Code:
 
 ```text
-/plugin install kintsugi --marketplace kamilrybacki/kintsugi
+/plugin install nemalite --marketplace kamilrybacki/nemalite
 ```
 
 In Codex, Cursor and other agents that read `SKILL.md` files:
 
 ```sh
-npx skills add kamilrybacki/kintsugi
+npx skills add kamilrybacki/nemalite
 ```
 
 | Skill | What it does |
 |---|---|
-| `kintsugi` | adds or changes a neural function, from the declaration to the commit |
-| `kintsugi-candidates` | looks for decisions in your code that a network could take over, and says so if there are none |
-| `kintsugi-review` | reviews changes to functions, labels and weights |
+| `nemalite` | adds or changes a nematic function, from the declaration to the commit |
+| `nemalite-candidates` | looks for decisions in your code that a network could take over, and says so if there are none |
+| `nemalite-review` | reviews changes to functions, labels and weights |
 
 ## Ask for it
 
-- "decisions.csv has what our operators decided. Replace the model call in alerting.rs with a neural function."
-- "Where in this repository would Kintsugi save us model calls?"
-- "Review the Kintsugi changes on this branch."
+- "decisions.csv has what our operators decided. Replace the model call in alerting.rs with a nematic function."
+- "Where in this repository would Nemalite save us model calls?"
+- "Review the Nemalite changes on this branch."
 
 ## What the skills insist on
 
@@ -1130,7 +1130,7 @@ npx skills add kamilrybacki/kintsugi
 
 ## How well it works
 
-CI runs the steps of the `kintsugi` skill in an empty project. The repository also has three [test cases](https://github.com/kamilrybacki/kintsugi/tree/main/plugins/kintsugi/evals) for agents. On 25 December 2026, a Claude agent went through each of them once:
+CI runs the steps of the `nemalite` skill in an empty project. The repository also has three [test cases](https://github.com/kamilrybacki/nemalite/tree/main/plugins/nemalite/evals) for agents. On 25 December 2026, a Claude agent went through each of them once:
 
 | Task | What the agent did |
 |---|---|
@@ -1149,11 +1149,11 @@ The decisions in the first task are made up. The pull request in the third has b
 If your repository has an `AGENTS.md` or `CLAUDE.md`, add this:
 
 ```md
-Functions with `#[neural_fn]` are small neural networks.
+Functions with `#[nematic_fn]` are small neural networks.
 
-- Run `cargo kintsugi status` before you change one.
-- Run `cargo kintsugi check` afterwards.
-- Don't edit `.seams/artifacts/` or `kintsugi.lock` by hand.
+- Run `cargo nemalite status` before you change one.
+- Run `cargo nemalite check` afterwards.
+- Don't edit `.seams/artifacts/` or `nemalite.lock` by hand.
 - Don't remove eval cases or laws to make a function pass.
 ```
 
@@ -1211,7 +1211,7 @@ These exist only with `online-tuning`.
 
 | Crate | Feature | Adds |
 |---|---|---|
-| `kintsugi` | `online-tuning` | `unfreeze` and `freeze` |
+| `nemalite` | `online-tuning` | `unfreeze` and `freeze` |
 | `compiler` | `online-tuning` | `compiler::install` |
 | `compiler` | `cli` | `compiler::cli::run`, the [command line](#cli) |
 | `compiler` | `openai` | `OpenAiTeacher` |
@@ -1223,20 +1223,20 @@ These exist only with `online-tuning`.
 | `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
 | `.seams/labels/<hash>.csv` | labels, if you record them |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](#lean), if you save them |
-| `kintsugi.lock` | which weights each function uses |
+| `nemalite.lock` | which weights each function uses |
 | `.seams/live/<hash>.csv` | scores for `watch`, ignored by Git |
 
 Commit all of them but the last. They live next to the `Cargo.toml` of the crate that declares the function.
 
-<!-- page: limits | Limits | What Kintsugi is not good at -->
+<!-- page: limits | Limits | What Nemalite is not good at -->
 
 # Limits
 
-Kintsugi is a proof of concept. You're most likely to run into these.
+Nemalite is a proof of concept. You're most likely to run into these.
 
 **Text needs preparation.** Features are numbers and flags. For short texts you can [hash the words](#advanced-read-short-texts). Anything longer needs an embedding.
 
-**Editing a suite or a law doesn't invalidate weights.** Kintsugi only tracks their names. Add the unit test from the [quickstart](#quickstart) or [rebuild the weights in CI](#advanced-catch-stale-weights-in-ci) and you'll notice.
+**Editing a suite or a law doesn't invalidate weights.** Nemalite only tracks their names. Add the unit test from the [quickstart](#quickstart) or [rebuild the weights in CI](#advanced-catch-stale-weights-in-ci) and you'll notice.
 
 **A small suite is easy to pass.** The network on the start page passes all six cases after 40 tickets and still gets 5% of random ones wrong. Add cases close to your thresholds, where it's most likely to slip.
 
@@ -1244,10 +1244,10 @@ Kintsugi is a proof of concept. You're most likely to run into these.
 
 **Label quality is unmeasured.** Language models make mistakes, and nobody has benchmarked them for this yet.
 
-**Declarations need module level.** `#[neural_fn]` doesn't work inside another function.
+**Declarations need module level.** `#[nematic_fn]` doesn't work inside another function.
 
-**It's not on crates.io.** The `kintsugi` crate there is an unrelated project, so use the Git dependency.
+**It's not on crates.io.** The `nemalite` crate there is an unrelated project, so use the Git dependency.
 
 ## License
 
-[MIT](https://github.com/kamilrybacki/kintsugi/blob/main/LICENSE).
+[MIT](https://github.com/kamilrybacki/nemalite/blob/main/LICENSE).

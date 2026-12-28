@@ -104,7 +104,7 @@ impl ChatClient {
             // A redirect means the base URL is wrong. Following it would send the data elsewhere.
             .max_redirects(0)
             .max_redirects_will_error(false)
-            .user_agent(concat!("kintsugi-compiler/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("nemalite-compiler/", env!("CARGO_PKG_VERSION")))
             .build()
             .new_agent();
         Self {

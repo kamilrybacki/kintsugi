@@ -1,5 +1,5 @@
-use kintsugi::domain::FeatureKind;
-use kintsugi::{FunctionSpec, WeightArtifact};
+use nemalite::domain::FeatureKind;
+use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{EvalFailure, EvalReport, EvalSuite, loss};
 use crate::ports::EvalRunner;
@@ -70,7 +70,7 @@ impl EvalRunner for LocalEvalRunner {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kintsugi::domain::{Activation, Feature, Hidden, RawCase, SpecHash};
+    use nemalite::domain::{Activation, Feature, Hidden, RawCase, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::real("value")];
     const NUMBER: &[Feature] = &[Feature::real("result")];

@@ -1,10 +1,10 @@
 //! The four decisions a network takes, and what it gets to see for each of them.
 
-use kintsugi::domain::Activation;
-use kintsugi::law::{Law, is};
-use kintsugi::{EvalCase, Feature, FeatureDecode, FeatureEncode, neural_fn};
+use nemalite::domain::Activation;
+use nemalite::law::{Law, is};
+use nemalite::{EvalCase, Feature, FeatureDecode, FeatureEncode, nematic_fn};
 
-/// Declares a struct of numbers (with their range) and flags as the input of a neural function.
+/// Declares a struct of numbers (with their range) and flags as the input of a nematic function.
 macro_rules! input {
     ($(#[$doc:meta])* $name:ident
         numbers { $($(#[$number_doc:meta])* $number:ident: $low:literal..$high:literal,)* }
@@ -147,7 +147,7 @@ impl FeatureDecode for Score {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Whether a piece of text near the top of a receipt belongs to the name of the shop \
                 that issued it. Not its address, phone number, slogan or the title of the document.",
     eval_suite = [shop_names],
@@ -156,7 +156,7 @@ impl FeatureDecode for Score {
 )]
 pub fn names_the_shop(heading: Heading) -> Score;
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Whether a piece of text near the top of a receipt belongs to the postal address of \
                 the shop that issued it.",
     eval_suite = [addresses],
@@ -166,7 +166,7 @@ pub fn names_the_shop(heading: Heading) -> Score;
 pub fn part_of_address(heading: Heading) -> bool;
 
 // docs:total
-#[neural_fn(
+#[nematic_fn(
     behavior = "Whether an amount on a receipt is what the customer \
                 had to pay in the end, after tax, discount and \
                 rounding. Not the subtotal, the cash handed over or \
@@ -176,7 +176,7 @@ pub fn part_of_address(heading: Heading) -> bool;
 pub fn looks_like_total(amount: Amount) -> Score;
 // docs:end
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Whether a person should check what was read from a receipt, because the shop, the \
                 date or the total is likely to be wrong.",
     eval_suite = [readings],

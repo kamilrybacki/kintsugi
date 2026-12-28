@@ -15,7 +15,7 @@ use compiler::adapters::{
 use compiler::domain::{Dataset, Task};
 use compiler::ports::{TeacherError, TeacherProvider};
 use compiler::services::{CompilationConfig, CompilationService};
-use kintsugi::domain::{Activation, Feature, FunctionSpec, Hidden, RawCase, SpecHash};
+use nemalite::domain::{Activation, Feature, FunctionSpec, Hidden, RawCase, SpecHash};
 use pollster::block_on;
 use serde_json::{Map, Value, json};
 

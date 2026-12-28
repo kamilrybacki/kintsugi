@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use kintsugi::FunctionSpec;
+use nemalite::FunctionSpec;
 use serde_json::Value;
 
 use self::client::{ChatClient, ChatError, Retry};

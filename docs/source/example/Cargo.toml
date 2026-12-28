@@ -10,8 +10,8 @@ tune = ["compiler/online-tuning", "compiler/openai", "dep:compiler"]
 serve = ["dep:axum", "dep:serde", "dep:tokio"] # docs:skip
 
 [dependencies]
-kintsugi = { git = "https://github.com/kamilrybacki/kintsugi" }
-compiler = { git = "https://github.com/kamilrybacki/kintsugi", optional = true }
+nemalite = { git = "https://github.com/kamilrybacki/nemalite" }
+compiler = { git = "https://github.com/kamilrybacki/nemalite", optional = true }
 
 [[bin]]
 name = "tune"

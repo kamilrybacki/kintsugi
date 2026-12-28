@@ -1,6 +1,6 @@
 [package]
 name = "compiler"
-description = "Orchestration, training and teacher adapters behind `kintsugi`."
+description = "Orchestration, training and teacher adapters behind `nemalite`."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,14 +11,14 @@ publish.workspace = true
 default = []
 # `cli::run`, a command for people and coding agents.
 cli = ["online-tuning", "dep:serde_json"]
-# Lets the services here act as the background learner of `kintsugi`'s shadow mode.
-online-tuning = ["kintsugi/online-tuning", "dep:pollster"]
+# Lets the services here act as the background learner of `nemalite`'s shadow mode.
+online-tuning = ["nemalite/online-tuning", "dep:pollster"]
 # `OpenAiTeacher`, for any server that speaks the OpenAI chat completions protocol.
 openai = ["dep:blocking", "dep:serde_json", "dep:ureq"]
 
 [dependencies]
 blocking = { version = "1", optional = true }
-kintsugi.workspace = true
+nemalite.workspace = true
 pollster = { version = "1", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"], optional = true }

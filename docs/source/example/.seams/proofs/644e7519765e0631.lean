@@ -1,12 +1,12 @@
 /-!
-# A second opinion on neural functions
+# A second opinion on nematic functions
 
-Kintsugi proves the laws of a network on its own before it freezes the weights. This file lets Lean
-repeat that proof without trusting Kintsugi: the checker below is proven correct, and Lean's kernel
+Nemalite proves the laws of a network on its own before it freezes the weights. This file lets Lean
+repeat that proof without trusting Nemalite: the checker below is proven correct, and Lean's kernel
 runs it with exact fractions. Nothing here needs Mathlib.
 -/
 
-namespace Kintsugi
+namespace Nemalite
 
 /-- A 32-bit float, exactly. -/
 def float (mantissa : Int) (shift : Nat) : Rat := mkRat mantissa (2 ^ shift)
@@ -142,7 +142,7 @@ def spans : List Feature → List Limit → Option (List Span)
 /-! ## The checker
 
 On a small enough region every ReLU stays close to a straight line. With lines in their place the
-network is linear, and the largest value of something linear is easy to find. Kintsugi suggests how
+network is linear, and the largest value of something linear is easy to find. Nemalite suggests how
 to cut the region up and which lines to use. The checker trusts neither. -/
 
 structure Line where
@@ -461,13 +461,13 @@ theorem Network.Answers.exact {net : Network} {input : List Rat} {expected : Lis
   have := reads_exact (h _ ⟨_, layer_exact h₁ _ _, layer_exact h₂ _ _⟩)
   simpa [Network.run, Function.comp_def] using this
 
-end Kintsugi
+end Nemalite
 
 /-! # `triage::is_urgent` -/
 
 namespace is_urgent
 
-open Kintsugi
+open Nemalite
 
 /-- Determines whether a support ticket is an urgent outage. Billing tickets are never urgent. Any other ticket is urgent if more than 40% of requests fail, or if it mentions an outage and affects more than 2500 users. -/
 def network : Network where

@@ -2,7 +2,7 @@
 
 All of these compile and run against the current version.
 
-![Three examples in 54 seconds, with English narration and captions](https://kamilrybacki.github.io/kintsugi/live.mp4)
+![Three examples in 54 seconds, with English narration and captions](https://kamilrybacki.github.io/nemalite/live.mp4)
 
 The film shows [a pole on a cart](balance.md), [handwritten digits](notebook.md) and [learning while the program runs](shadow-mode.md#let-it-freeze-by-itself). Everything in it was recorded from the examples.
 
@@ -11,9 +11,9 @@ The film shows [a pole on a cart](balance.md), [handwritten digits](notebook.md)
 Outputs can have a range too. This function returns seconds.
 
 ```rust
-use kintsugi::{
+use nemalite::{
     EvalCase, Feature, FeatureDecode, FeatureEncode, domain::Activation,
-    neural_fn,
+    nematic_fn,
 };
 
 pub struct Backpressure {
@@ -53,7 +53,7 @@ impl FeatureDecode for Seconds {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Seconds to wait before retrying. Start at 1 second, add 4 seconds \
                 per consecutive failure and 1 second per 50 queued jobs, and never \
                 exceed 60 seconds.",
@@ -69,9 +69,9 @@ A number counts as correct if it's off by at most 2.5% of the range, which is 1.
 One flag per option, and the highest wins. Laws work here as well.
 
 ```rust
-use kintsugi::law::{Law, is};
-use kintsugi::{
-    Feature, FeatureDecode, FeatureEncode, domain::Activation, neural_fn,
+use nemalite::law::{Law, is};
+use nemalite::{
+    Feature, FeatureDecode, FeatureEncode, domain::Activation, nematic_fn,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -109,7 +109,7 @@ impl FeatureDecode for Queue {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Picks the queue for a ticket. Billing tickets go to billing. \
                 Tickets that mention an outage or have more than 20% failed \
                 requests go to infrastructure. Everything else goes to support.",
@@ -163,7 +163,7 @@ The labels end up in `.seams/labels/`. Run it again and it uses those instead of
 
 The [advanced examples](advanced.md) are a bit longer.
 
-- [shadow_tuning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/shadow_tuning.rs): the full cycle with progress output
-- [production.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/production.rs): the frozen build, with timing
-- [live_learning.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/live_learning.rs): learns nonstop and swaps in better weights by itself, see [shadow mode](shadow-mode.md#watch-it-learn)
-- [llm_teacher.rs](https://github.com/kamilrybacki/kintsugi/blob/main/examples/llm_teacher.rs): a language model as teacher, listing the cases it disagrees on
+- [shadow_tuning.rs](https://github.com/kamilrybacki/nemalite/blob/main/examples/shadow_tuning.rs): the full cycle with progress output
+- [production.rs](https://github.com/kamilrybacki/nemalite/blob/main/examples/production.rs): the frozen build, with timing
+- [live_learning.rs](https://github.com/kamilrybacki/nemalite/blob/main/examples/live_learning.rs): learns nonstop and swaps in better weights by itself, see [shadow mode](shadow-mode.md#watch-it-learn)
+- [llm_teacher.rs](https://github.com/kamilrybacki/nemalite/blob/main/examples/llm_teacher.rs): a language model as teacher, listing the cases it disagrees on

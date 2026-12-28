@@ -1,4 +1,4 @@
-use kintsugi::WeightArtifact;
+use nemalite::WeightArtifact;
 
 use super::Rng;
 

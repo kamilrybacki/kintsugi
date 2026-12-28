@@ -69,16 +69,16 @@ fn generate(
         hidden,
     } = args;
     let hidden = match hidden {
-        Hidden::Neurons(neurons) => quote!(::kintsugi::domain::Hidden::Neurons(#neurons)),
-        Hidden::Auto => quote!(::kintsugi::domain::Hidden::Grown),
+        Hidden::Neurons(neurons) => quote!(::nemalite::domain::Hidden::Neurons(#neurons)),
+        Hidden::Auto => quote!(::nemalite::domain::Hidden::Grown),
     };
     let hash = spec_hash(args, declaration);
     let plain_name = name.unraw().to_string();
-    let handle = format_ident!("__KINTSUGI_{}", plain_name.to_uppercase());
-    let handle_type = format_ident!("__kintsugi_{}_handle", plain_name);
-    let suite_type = quote!(&'static [::kintsugi::domain::EvalSuiteFn<#input, #output>]);
+    let handle = format_ident!("__NEMALITE_{}", plain_name.to_uppercase());
+    let handle_type = format_ident!("__nemalite_{}_handle", plain_name);
+    let suite_type = quote!(&'static [::nemalite::domain::EvalSuiteFn<#input, #output>]);
 
-    let law_type = quote!(&'static [::kintsugi::domain::LawFn<#output>]);
+    let law_type = quote!(&'static [::nemalite::domain::LawFn<#output>]);
 
     let embedded = quote!(::core::include_bytes!(::core::concat!(
         ::core::env!("CARGO_MANIFEST_DIR"),
@@ -92,10 +92,10 @@ fn generate(
     let frozen_body = if is_frozen {
         quote!({
             const BYTES: &[u8] = #embedded;
-            const HEADER: ::kintsugi::inference::Header =
-                ::kintsugi::macro_support::verify::<#input, #output>(
+            const HEADER: ::nemalite::inference::Header =
+                ::nemalite::macro_support::verify::<#input, #output>(
                     BYTES,
-                    ::kintsugi::SpecHash::from_raw(#hash),
+                    ::nemalite::SpecHash::from_raw(#hash),
                 );
             static PARAMS: [f32; HEADER.shape.param_count()] = HEADER.params(BYTES);
 
@@ -103,17 +103,17 @@ fn generate(
             let mut __features = [0.0_f32; HEADER.shape.inputs];
             let mut __hidden = [0.0_f32; HEADER.shape.hidden];
             let mut __output = [0.0_f32; HEADER.shape.outputs];
-            ::kintsugi::encoding::encode(&__value, &mut __features);
-            ::kintsugi::inference::Mlp::new(HEADER.shape, HEADER.activation, &PARAMS)
+            ::nemalite::encoding::encode(&__value, &mut __features);
+            ::nemalite::inference::Mlp::new(HEADER.shape, HEADER.activation, &PARAMS)
                 .forward(&__features, &mut __hidden, &mut __output);
-            ::kintsugi::encoding::decode(&mut __output)
+            ::nemalite::encoding::decode(&mut __output)
         })
     } else {
         let message = format!(
             "`{plain_name}` has no frozen weights (looked for `{}`). \
-             Label some inputs and run `cargo kintsugi freeze {plain_name}`, or call \
-             `{plain_name}::freeze()` in a build with the `online-tuning` feature of `kintsugi`. \
-             https://kamilrybacki.github.io/kintsugi/#cli shows both.",
+             Label some inputs and run `cargo nemalite freeze {plain_name}`, or call \
+             `{plain_name}::freeze()` in a build with the `online-tuning` feature of `nemalite`. \
+             https://kamilrybacki.github.io/nemalite/#cli shows both.",
             artifact.trim_start_matches('/'),
         );
         quote!({ ::core::compile_error!(#message) })
@@ -123,7 +123,7 @@ fn generate(
         #(#attributes)*
         #[doc = #behavior]
         #visibility fn #name(#parameter: #input) -> #output {
-            ::kintsugi::__if_online_tuning!(
+            ::nemalite::__if_online_tuning!(
                 { #handle.call_frozen(&#parameter) }
                 { #frozen_body }
             )
@@ -133,20 +133,20 @@ fn generate(
         const _: #suite_type = &[#(#eval_suite),*];
         const _: #law_type = &[#(#always),*];
 
-        ::kintsugi::__if_online_tuning! {
+        ::nemalite::__if_online_tuning! {
             {
                 #[allow(non_camel_case_types)]
-                type #handle_type = ::kintsugi::tuning::Tuned<#input, #output>;
+                type #handle_type = ::nemalite::tuning::Tuned<#input, #output>;
 
-                static #handle: #handle_type = ::kintsugi::tuning::Tuned::new(
-                    ::kintsugi::FunctionSpec {
-                        hash: ::kintsugi::SpecHash::from_raw(#hash),
+                static #handle: #handle_type = ::nemalite::tuning::Tuned::new(
+                    ::nemalite::FunctionSpec {
+                        hash: ::nemalite::SpecHash::from_raw(#hash),
                         name: #plain_name,
                         module: ::core::module_path!(),
                         behavior: #behavior,
-                        inputs: <#input as ::kintsugi::FeatureEncode>::FEATURES,
-                        outputs: <#output as ::kintsugi::FeatureEncode>::FEATURES,
-                        activation: <#output as ::kintsugi::FeatureDecode>::ACTIVATION,
+                        inputs: <#input as ::nemalite::FeatureEncode>::FEATURES,
+                        outputs: <#output as ::nemalite::FeatureEncode>::FEATURES,
+                        activation: <#output as ::nemalite::FeatureDecode>::ACTIVATION,
                         hidden: #hidden,
                         crate_root: ::core::env!("CARGO_MANIFEST_DIR"),
                     }
@@ -165,7 +165,7 @@ fn generate(
                     }
 
                     /// Makes the current state of the tunable version the frozen one.
-                    pub fn freeze() -> ::core::result::Result<(), ::kintsugi::tuning::FreezeError> {
+                    pub fn freeze() -> ::core::result::Result<(), ::nemalite::tuning::FreezeError> {
                         super::#handle.freeze()
                     }
                 }

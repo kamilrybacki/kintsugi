@@ -1,4 +1,4 @@
-//! Used by the code `#[neural_fn]` generates. Not part of the public API.
+//! Used by the code `#[nematic_fn]` generates. Not part of the public API.
 
 use crate::domain::{SpecHash, schema_fingerprint};
 use crate::encoding::FeatureDecode;
@@ -7,7 +7,7 @@ use crate::inference::Header;
 
 /// Expands to its first group if `online-tuning` is enabled and to its second group otherwise.
 ///
-/// A `#[cfg]` in generated code would look at the features of the crate using `#[neural_fn]`. This
+/// A `#[cfg]` in generated code would look at the features of the crate using `#[nematic_fn]`. This
 /// macro is compiled as part of this crate, so it looks at the feature that actually counts.
 #[cfg(feature = "online-tuning")]
 #[doc(hidden)]

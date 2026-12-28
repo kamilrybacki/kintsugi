@@ -2,8 +2,8 @@
 
 use crate::Ticket;
 // docs:cascade
-use kintsugi::{
-    Feature, FeatureDecode, FeatureEncode, domain::Activation, neural_fn,
+use nemalite::{
+    Feature, FeatureDecode, FeatureEncode, domain::Activation, nematic_fn,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -34,7 +34,7 @@ impl FeatureDecode for Answer {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Determines whether a support ticket is an urgent outage. \
                 Billing tickets are never urgent. Any other ticket is urgent \
                 if more than 40% of requests fail, or if it mentions an \
@@ -52,7 +52,7 @@ pub fn is_urgent(ticket: Ticket, ask: impl Fn(Ticket) -> bool) -> bool {
 }
 // docs:end
 
-use kintsugi::EvalCase;
+use nemalite::EvalCase;
 
 pub fn clear_cases() -> Vec<EvalCase<Ticket, Answer>> {
     crate::outages()

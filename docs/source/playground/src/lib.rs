@@ -1,4 +1,4 @@
-//! The program on the start page: visitors place labels, and Kintsugi trains and proves a network
+//! The program on the start page: visitors place labels, and Nemalite trains and proves a network
 //! right in their browser.
 //!
 //! It is the same trainer and prover that runs in a terminal. The page talks to it through plain
@@ -19,8 +19,8 @@ use compiler::adapters::{BoundProver, LeanProver, LocalEvalRunner, SimpleMlpTrai
 use compiler::domain::{LabelSet, RawSample, Region, Rng, Task, TrainingSession};
 use compiler::ports::{LawProver, ModelTrainer, Verdict};
 use compiler::services::{BuildConfig, BuildError, Builder};
-use kintsugi::domain::{RawCase, RawLaw};
-use kintsugi::{FunctionSpec, WeightArtifact, encoding};
+use nemalite::domain::{RawCase, RawLaw};
+use nemalite::{FunctionSpec, WeightArtifact, encoding};
 
 pub use function::{Rack, spec, too_hot};
 

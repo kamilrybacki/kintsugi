@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use kintsugi::domain::{Feature, FeatureKind};
+use nemalite::domain::{Feature, FeatureKind};
 use serde_json::{Map, Value, json};
 
 use crate::domain::{EvalFailure, Task, feature_names};

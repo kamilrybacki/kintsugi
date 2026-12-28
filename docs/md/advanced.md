@@ -2,7 +2,7 @@
 
 However a network was trained or checked, the rest of your code only sees a function. That's why most of these examples start with the call.
 
-The numbers on this page were measured with the code you see. The complete programs are in [docs/source/example](https://github.com/kamilrybacki/kintsugi/tree/main/docs/source/example).
+The numbers on this page were measured with the code you see. The complete programs are in [docs/source/example](https://github.com/kamilrybacki/nemalite/tree/main/docs/source/example).
 
 Looking for several functions in one program? See [Reading receipts](receipts.md).
 
@@ -15,8 +15,8 @@ let urgent = is_urgent(ticket, ask_model);
 A function that returns `bool` has to guess when a ticket is close to the boundary. Give it a third answer and it can pass those tickets on.
 
 ```rust
-use kintsugi::{
-    Feature, FeatureDecode, FeatureEncode, domain::Activation, neural_fn,
+use nemalite::{
+    Feature, FeatureDecode, FeatureEncode, domain::Activation, nematic_fn,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -47,7 +47,7 @@ impl FeatureDecode for Answer {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Determines whether a support ticket is an urgent outage. \
                 Billing tickets are never urgent. Any other ticket is urgent \
                 if more than 40% of requests fail, or if it mentions an \
@@ -86,7 +86,7 @@ messages
 Text has to become numbers first. This function gives every word one of 512 slots.
 
 ```rust
-use kintsugi::{EvalCase, neural_fn};
+use nemalite::{EvalCase, nematic_fn};
 
 const BUCKETS: usize = 512;
 type Fingerprint = [f32; BUCKETS];
@@ -110,7 +110,7 @@ fn fingerprint(text: &str) -> Fingerprint {
     slots.map(|slot| slot / words.sqrt() * 4.0)
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Determines whether a text message is spam.",
     eval_suite = [obvious_spam, everyday_messages],
     hidden = 8
@@ -227,7 +227,7 @@ Freeze too early and you get a `409`. After a single ticket it said `not ready: 
 The same labels always give the same weights, so CI can train again and compare:
 
 ```sh
-cargo kintsugi check
+cargo nemalite check
 ```
 
 It fails if someone edits a label without freezing again, or adds a law or an eval case that the weights don't satisfy. The labels have to be recorded for this. The [command line](cli.md) and `CompilationService` do that by default.
@@ -288,7 +288,7 @@ const { instance } = await WebAssembly.instantiate(await file.arrayBuffer());
 const { urgent } = instance.exports;
 ```
 
-The file is 1.7 KB, weights included. The [playground](https://kamilrybacki.github.io/kintsugi/#playground) brings the trainer and the prover along and takes 175 KB.
+The file is 1.7 KB, weights included. The [playground](https://kamilrybacki.github.io/nemalite/#playground) brings the trainer and the prover along and takes 175 KB.
 
 ## Call it from Python
 

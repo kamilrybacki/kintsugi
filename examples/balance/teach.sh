@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-rm -rf .seams kintsugi.lock
-cargo run --quiet --release --features tune --bin race -- labels | cargo kintsugi label push_right -
-cargo kintsugi freeze push_right
+rm -rf .seams nemalite.lock
+cargo run --quiet --release --features tune --bin race -- labels | cargo nemalite label push_right -
+cargo nemalite freeze push_right
 cargo run --quiet --release --bin race -- measure

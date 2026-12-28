@@ -1,8 +1,8 @@
 use std::fmt::Write as _;
 use std::io::Read;
 
-use kintsugi::WeightArtifact;
-use kintsugi::domain::{Feature, FeatureKind, Hidden, Shape};
+use nemalite::WeightArtifact;
+use nemalite::domain::{Feature, FeatureKind, Hidden, Shape};
 use serde_json::{Value, json};
 
 use super::arguments::Arguments;
@@ -81,7 +81,7 @@ impl Session<'_> {
             }
             if !report.problems.is_empty() {
                 report.state = "broken";
-                report.next = Some(format!("cargo kintsugi freeze {}", task.spec.name));
+                report.next = Some(format!("cargo nemalite freeze {}", task.spec.name));
             }
             Ok(report)
         })
@@ -93,7 +93,7 @@ impl Session<'_> {
             if labels.is_empty() {
                 let mut report = Report::new(task, "not frozen");
                 report.problems.push("there are no labels yet".into());
-                report.next = Some(format!("cargo kintsugi sample {}", task.spec.name));
+                report.next = Some(format!("cargo nemalite sample {}", task.spec.name));
                 return Ok(report);
             }
             let mut lineage = Lineage::default();
@@ -106,7 +106,7 @@ impl Session<'_> {
                     };
                     (self.store.save(&task.spec, &weights, provenance)).map_err(Failure::other)?;
                     let mut report = self.inspect(task)?;
-                    report.next = Some("commit `.seams/` and `kintsugi.lock`".into());
+                    report.next = Some("commit `.seams/` and `nemalite.lock`".into());
                     lineage.tell(&mut report, weights.shape);
                     Ok(report)
                 }
@@ -117,7 +117,7 @@ impl Session<'_> {
                     report.next = Some(if shortcomings.report.failures.is_empty() {
                         "look for labels or cases that contradict the law".into()
                     } else {
-                        format!("cargo kintsugi sample {} --near-failures", task.spec.name)
+                        format!("cargo nemalite sample {} --near-failures", task.spec.name)
                     });
                     Ok(report)
                 }
@@ -265,7 +265,7 @@ impl Session<'_> {
         if overruled > 0 {
             let _ = writeln!(text, "{overruled} contradict a law, which wins");
         }
-        let next = format!("cargo kintsugi freeze {}", spec.name);
+        let next = format!("cargo nemalite freeze {}", spec.name);
         let _ = writeln!(text, "next: {next}");
         Ok(Answer {
             ok: true,
@@ -356,7 +356,7 @@ impl Session<'_> {
             report.facts.push(facts.join(", "));
             report.problems.push("there are no frozen weights".into());
             let step = if labels == 0 { "sample" } else { "freeze" };
-            report.next = Some(format!("cargo kintsugi {step} {}", spec.name));
+            report.next = Some(format!("cargo nemalite {step} {}", spec.name));
             report.count(labels, cases, laws);
             return Ok(report);
         };
@@ -402,7 +402,7 @@ impl Session<'_> {
         );
         if !report.problems.is_empty() {
             report.state = "broken";
-            report.next = Some(format!("cargo kintsugi freeze {}", spec.name));
+            report.next = Some(format!("cargo nemalite freeze {}", spec.name));
         }
         Ok(report)
     }

@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use compiler::adapters::MockTeacher;
 use compiler::domain::{FeatureRow, Rng};
-use kintsugi::{EvalCase, Feature, FeatureEncode, neural_fn};
+use nemalite::{EvalCase, Feature, FeatureEncode, nematic_fn};
 
 /// Winter until here, then summer comes too.
 const WINTER: usize = 6_000;
@@ -38,7 +38,7 @@ impl FeatureEncode for Room {
 }
 
 // docs:declare
-#[neural_fn(
+#[nematic_fn(
     behavior = "True if a room feels comfortable to somebody dressed for the season. Too warm, too \
                 cold, too dry and too damp all make it false.",
     eval_suite = [obvious],
