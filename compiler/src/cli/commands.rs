@@ -419,17 +419,21 @@ impl Session<'_> {
         let output: Vec<f32> = (spec.outputs.iter().zip(&output))
             .map(|(feature, &value)| feature.denormalize(value))
             .collect();
+        // Two options can look the same once they are rounded.
+        let largest = likeliest(&output);
+        let is_yes: Vec<bool> = (output.iter().enumerate())
+            .map(|(slot, &value)| match spec.asked {
+                Asked::Largest => slot == largest,
+                Asked::Values | Asked::YesOrNo => value > 0.5,
+            })
+            .collect();
         let output = rounded(spec.outputs, &output);
         let names = crate::domain::feature_names(spec.outputs);
         let mut text = String::new();
-        let is_yes = |slot: usize| match spec.asked {
-            Asked::Largest => slot == likeliest(&output),
-            Asked::Values | Asked::YesOrNo => output[slot] > 0.5,
-        };
         for (slot, (name, feature)) in names.iter().zip(spec.outputs).enumerate() {
             let value = output[slot];
             let _ = match feature.kind {
-                FeatureKind::Flag => writeln!(text, "{name}: {} ({value})", is_yes(slot)),
+                FeatureKind::Flag => writeln!(text, "{name}: {} ({value})", is_yes[slot]),
                 _ => writeln!(text, "{name}: {value}"),
             };
         }

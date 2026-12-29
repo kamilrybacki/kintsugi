@@ -151,8 +151,8 @@ impl History {
         new.iter().map(is_outranked).collect()
     }
 
-    /// The newest `count` live samples, except those about inputs with a recorded label that is trusted as
-    /// much, and all labels for other inputs that came before them.
+    /// The newest `count` live samples, and all labels for other inputs that came before them. Those are left
+    /// out that lose against a recorded label or one from a source that is trusted more.
     pub fn hold_out(&self, count: usize) -> (Vec<RawSample>, LabelSet) {
         let end = self.live.len().saturating_sub(count);
         let newest = self.live.range(end..);
@@ -160,6 +160,10 @@ impl History {
             .filter(|one| self.recorded.source_of(&one.input) < Some(one.source))
             .cloned()
             .collect();
+        // Nobody is graded on what somebody else knows better.
+        let outranked = self.outranked(&newest);
+        let newest = newest.into_iter().zip(outranked);
+        let newest: Vec<_> = newest.filter(|(_, is)| !is).map(|(one, _)| one).collect();
         let held_out = newest.iter().cloned().collect();
         (newest, self.collect(end, &held_out))
     }
@@ -305,6 +309,22 @@ mod tests {
         // The old label must not teach the opposite.
         assert_eq!(pairs(&labels), [(2.0, 0.0)]);
         assert_eq!(pairs(&history.labels()), [(1.0, 3.0), (2.0, 0.0)]);
+    }
+
+    #[test]
+    fn nobody_is_graded_on_what_somebody_knows_better() {
+        let judge = |input: f32| RawSample::new([input], [9.0]).by(Source::Judge);
+        // A teacher has labelled 1, a program has said what's right since, and now a judge contradicts it.
+        let mut history = history(&[(1.0, 7.0)], &[(3.0, 0.0)], 9);
+        history.push(fact(1.0, 3.0));
+        history.push(fact(2.0, 3.0));
+        history.push(judge(1.0));
+        history.push(judge(2.0));
+        history.push(judge(4.0));
+        let (newest, labels) = history.hold_out(3);
+        assert_eq!(newest, [judge(4.0)]);
+        // And what is right stays among the lessons.
+        assert_eq!(pairs(&labels), [(1.0, 3.0), (2.0, 3.0), (3.0, 0.0)]);
     }
 
     #[test]
