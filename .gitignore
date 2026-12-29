@@ -2,3 +2,4 @@
 # Written by the examples.
 /.seams/
 /nemalite.lock
+__pycache__/

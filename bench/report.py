@@ -1,0 +1,280 @@
+"""Turns the results into tables for the documentation and charts for the website.
+
+    python3 bench/report.py
+
+Reads `bench/results/*.csv`. Writes `bench/results/summary.md`, whose parts `docs/source/content.md` inserts, and
+`docs/source/charts/*.svg`. Every table of the benchmark counts once, however many splits it had.
+"""
+
+import os
+import textwrap
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RESULTS = f"{HERE}/results"
+CHARTS = f"{HERE}/../docs/source/charts"
+OURS = "Nemalite"
+NAMES = {
+    "Nemalite": "**Nemalite**", "Nemalite, auto": "**Nemalite, `hidden = auto`**", "network, 16": "Network, 16 neurons",
+    "network, 100": "Network, 100 neurons",
+}
+
+
+def read(name):
+    return pd.read_csv(f"{RESULTS}/{name}.csv")
+
+
+def called(method):
+    return NAMES.get(method, method[0].upper() + method[1:])
+
+
+def per_table(results, value, keys=("table", "method")):
+    """Means over the splits, with a column for each method."""
+    return results.pivot_table(index=list(keys)[:-1], columns=keys[-1], values=value, aggfunc="mean")
+
+
+def between(values, seed=0):
+    """Where the mean over tables would be with other tables of the same kind, 19 times out of 20."""
+    values = np.asarray(values, float)
+    draws = np.random.default_rng(seed).integers(0, len(values), (20_000, len(values)))
+    return np.quantile(values[draws].mean(axis=1), [0.025, 0.975])
+
+
+def amount(size):
+    if size < 10_000:
+        return f"{size / 1000:.1f} KB"
+    return f"{size / 1000:.0f} KB" if size < 1e6 else f"{size / 1e6:.1f} MB"
+
+
+def moment(nanoseconds):
+    if nanoseconds < 10:
+        return f"{nanoseconds:.1f} ns"
+    return f"{nanoseconds:.0f} ns" if nanoseconds < 1000 else f"{nanoseconds / 1000:.1f} µs"
+
+
+def markdown(head, rows):
+    lines = [head, ["---"] * len(head), *rows]
+    return "\n".join("| " + " | ".join(map(str, line)) + " |" for line in lines)
+
+
+def main_table():
+    results, native = read("tables"), read("native")
+    wrong, loss = per_table(results, "wrong"), per_table(results, "loss")
+    ranks = wrong.rank(axis=1).mean()
+    seconds = results.groupby("method").seconds.median()
+    native = native[native.machine == "any"].groupby("method")[["nanoseconds", "bytes"]].median()
+    rows = []
+    for method in wrong.mean().sort_values(kind="stable").index:
+        gap = (wrong[method] - wrong[OURS]).round(2)
+        low, high = between(gap)
+        better, worse = (gap > 0).sum(), (gap < 0).sum()
+        rows.append([
+            called(method), f"{wrong[method].mean():.1f}%", f"{loss[method].mean():.2f}", f"{ranks[method]:.1f}",
+            "" if method == OURS else f"{better} : {worse}",
+            "" if method == OURS else f"{low:+.1f} to {high:+.1f}",
+            moment(native.nanoseconds[method]) if method in native.index else "",
+            amount(native.bytes[method]) if method in native.index else "",
+            f"{seconds[method]:.2g} s",
+        ])
+    head = ["", "Wrong", "Loss", "Mean rank", "Nemalite better : worse", "Gap to Nemalite, points", "One answer", "Size", "Learning"]
+    return markdown(head, rows)
+
+
+def every_table():
+    wrong, about = per_table(read("tables"), "wrong"), read("about").set_index("table")
+    methods = [OURS, "Nemalite, auto", "logistic regression", "decision tree, tuned", "random forest, tuned",
+               "LightGBM, tuned", "XGBoost, tuned", "CatBoost", "network, 100"]
+    rows = []
+    for table, line in wrong.iterrows():
+        best = line[methods].round(1).min()
+        cells = [f"**{line[method]:.1f}**" if round(line[method], 1) == best else f"{line[method]:.1f}" for method in methods]
+        facts = about.loc[table]
+        rows.append([f"`{table}`", facts.inputs, facts.classes, f"{100 - facts.most_common:.1f}", *cells])
+    return markdown(["Table", "Inputs", "Classes", "Always the most common", *(called(m).strip("*") for m in methods)], rows)
+
+
+def growing(name):
+    wrong = read(name).pivot_table(index=["table", "labels"], columns="method", values="wrong").groupby("labels").mean()
+    order = wrong.iloc[-1].sort_values().index
+    rows = [[called(method), *(f"{value:.1f}%" for value in wrong[method])] for method in order]
+    return markdown(["", *(f"{count:,} rows" for count in wrong.index)], rows)
+
+
+def limits():
+    results = read("limits")
+    results["broken"] = np.where(results.missed.isna(), np.nan, results.missed > 5)
+    rows = []
+    for method in dict.fromkeys(results.method):
+        mine = results[results.method == method]
+        means = mine.groupby("table")[["broken", "missed", "alarms"]].mean().mean()
+        rows.append([
+            called(method), f"{100 * means.broken:.0f}%", f"{means.missed:.1f}%", f"{means.alarms:.1f}%",
+            f"{mine.refused.notna().sum()} of {len(mine)}",
+        ])
+    return markdown(["", "Broken on new rows", "Missed", "False alarms", "Refused"], rows)
+
+
+def laws():
+    results = read("laws")
+    results = results[results.law.notna()]
+    results["breaks"] = np.where(results.broken.isna(), np.nan, results.broken > 0)
+    rows = []
+    means = results.groupby(["method", "table"])[["breaks", "broken", "wrong"]].mean().groupby("method").mean()
+    counts = results.groupby("method")
+    for method in means.sort_values(["breaks", "broken"], kind="stable").index:
+        line = means.loc[method]
+        rows.append([
+            called(method), f"{100 * line.breaks:.0f}%", f"{line.broken:.2f}%", f"{line.wrong:.1f}%",
+            f"{counts.get_group(method).refused.notna().sum()} of {len(counts.get_group(method))}",
+        ])
+    return markdown(["", "Models that break it", "Inputs for which they do", "Wrong answers", "Refused"], rows)
+
+
+def streams():
+    path = f"{RESULTS}/streams.csv"
+    return "" if not os.path.exists(path) else open(path, encoding="utf-8").read()
+
+
+# Charts. They use the colors and typefaces of the website.
+
+STYLE = """<style>.ch{display:block;width:100%;max-width:640px;height:auto;margin:26px 0 10px;overflow:visible;font:400 13px "Hanken Grotesk",system-ui,sans-serif}
+.ch text{fill:var(--ink)}.ch .q{fill:var(--soft)}.ch .g{stroke:var(--line);stroke-width:1}.ch .o{fill:none;stroke:var(--soft);stroke-width:1.2}
+.ch .d{fill:var(--soft);fill-opacity:.55}.ch .n{fill:var(--thread)}.ch .l{fill:none;stroke:var(--soft);stroke-width:1.4}.ch .m{fill:none;stroke:var(--thread);stroke-width:3}</style>"""
+
+
+def svg(name, width, height, label, parts):
+    os.makedirs(CHARTS, exist_ok=True)
+    text = f'<svg class="ch" viewBox="0 0 {width} {height}" role="img" aria-label="{label}">{"".join(parts)}</svg>\n'
+    open(f"{CHARTS}/{name}.svg", "w", encoding="utf-8").write(text)
+
+
+def words(x, y, text, kind="", anchor="start"):
+    return f'<text x="{x:.1f}" y="{y:.1f}" class="{kind}" text-anchor="{anchor}">{text}</text>'
+
+
+def line(x1, y1, x2, y2, kind="g"):
+    return f'<path class="{kind}" d="M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}"/>'
+
+
+def chart_map():
+    """Time for an answer, wrong answers and size, all at once."""
+    wrong = per_table(read("tables"), "wrong").mean()
+    native = read("native")
+    native = native[native.machine == "any"].groupby("method")[["nanoseconds", "bytes"]].median()
+    methods = [method for method in native.index if method != "Nemalite, auto"]
+    width, height, left, right, top, bottom = 480, 400, 44, 16, 22, 48
+    low, high = 1, 10 ** np.ceil(np.log10(native.nanoseconds.max()))
+    floor, ceiling = np.floor(wrong[methods].min() / 2) * 2 - 2, np.ceil(wrong[methods].max() / 2) * 2 + 1
+    x = lambda ns: left + (np.log10(max(ns, low)) - np.log10(low)) / np.log10(high / low) * (width - left - right)
+    y = lambda share: top + (share - floor) / (ceiling - floor) * (height - top - bottom)
+    parts = []
+    for power in range(int(np.log10(high)) + 1):
+        parts += [line(x(10**power), top, x(10**power), height - bottom)]
+        parts += [words(x(10**power), height - bottom + 18, ["1 ns", "10", "100", "1 µs", "10", "100", "1 ms"][power], "q", "middle")]
+    for share in range(int(floor), int(ceiling) + 1, 4):
+        parts += [line(left, y(share), width - right, y(share)), words(left - 8, y(share) + 4, f"{share}%", "q", "end")]
+    parts.append(words((left + width - right) / 2, height - 8, "time for one answer, in a finished program", "q", "middle"))
+    parts.append(words(left + 6, top + 14, "↑ fewer wrong answers", "q"))
+    for method in sorted(methods, key=lambda one: -native.bytes[one]):
+        radius = 2.2 * (native.bytes[method] / 100) ** 0.28
+        cx, cy = x(native.nanoseconds[method]), y(wrong[method])
+        kind = "n" if method == OURS else "d"
+        title = f"{method}: {wrong[method]:.1f}% wrong, {moment(native.nanoseconds[method])}, {amount(native.bytes[method])}"
+        parts.append(f'<circle class="{kind}" cx="{cx:.1f}" cy="{cy:.1f}" r="{radius:.1f}"><title>{title}</title></circle>')
+        near_edge = cx > width - 150
+        name = called(method).strip("*").replace("Network, 16 neurons", "Network, 16").replace("Network, 100 neurons", "Network, 100")
+        parts.append(words(cx - radius - 5 if near_edge else cx + radius + 5, cy + 4, name, "", "end" if near_edge else "start"))
+    svg("map", width, height, "Time for one answer and share of wrong answers. " + "; ".join(
+        f"{method}: {wrong[method]:.1f}% wrong, {moment(native.nanoseconds[method])}, {amount(native.bytes[method])}" for method in methods), parts)
+
+
+def chart_strips():
+    """One line per table: how many points everybody is behind the best one."""
+    wrong = per_table(read("tables"), "wrong").drop(columns="Nemalite, auto")
+    behind = wrong.sub(wrong.min(axis=1), axis=0)
+    behind = behind.sort_values(OURS, kind="stable")
+    most, step, left, width, top = 20, 17, 158, 480, 24
+    height = top + step * len(behind) + 34
+    x = lambda points: left + min(points, most) / most * (width - left - 16)
+    parts = []
+    for points in range(0, most + 1, 5):
+        parts.append(line(x(points), top - 6, x(points), height - 30))
+        parts.append(words(x(points), top - 12, "best" if points == 0 else f"+{points}", "q", "middle"))
+    for k, (table, row) in enumerate(behind.iterrows()):
+        y = top + step * k + 8
+        short = table.split("_Epistasis")[0].replace("credit_approval_germany", "credit_germany")
+        parts.append(words(left - 12, y + 4, short.replace("_", " "), "", "end"))
+        for method, points in row.items():
+            if method != OURS:
+                parts.append(f'<circle class="d" cx="{x(points):.1f}" cy="{y}" r="3.4"><title>{table}, {method}: {wrong[method][table]:.1f}% wrong</title></circle>')
+        parts.append(f'<circle class="n" cx="{x(row[OURS]):.1f}" cy="{y}" r="5.6"><title>{table}, Nemalite: {wrong[OURS][table]:.1f}% wrong</title></circle>')
+    parts.append(words((left + width) / 2, height - 8, "percentage points behind the best one", "q", "middle"))
+    svg("strips", width, height, "How far everybody is behind the best method on each table", parts)
+
+
+def chart_rows():
+    """Wrong answers by number of rows to learn from, in two parts."""
+    parts, width, top = [], 480, 0
+    for name, title in (("labels", "all 31 tables"), ("rows", "the tables with enough rows")):
+        found = read(name)
+        wrong = found.pivot_table(index=["table", "labels"], columns="method", values="wrong").groupby("labels").mean()
+        tables = found.table.nunique()
+        left, right, height = 40, 132, 210
+        low, high = np.floor(wrong.min().min() / 2) * 2, np.ceil(wrong.max().max() / 2) * 2
+        counts = np.log(wrong.index.to_numpy(float))
+        x = lambda count: left + (np.log(count) - counts[0]) / (counts[-1] - counts[0]) * (width - left - right)
+        y = lambda share: top + 34 + (high - share) / (high - low) * (height - 70)
+        parts.append(words(left, top + 16, title.replace("31", str(tables)).replace("the tables with enough rows", f"the {tables} tables with enough rows")))
+        for share in np.linspace(low, high, 4):
+            parts += [line(left, y(share), width - right, y(share)), words(left - 7, y(share) + 4, f"{share:.0f}%", "q", "end")]
+        for count in wrong.index:
+            parts.append(words(x(count), top + height - 14, f"{count:,}", "q", "middle"))
+        ends = []
+        for method in wrong.iloc[-1].sort_values().index:
+            path = "L".join(f"{x(count):.1f} {y(value):.1f}" for count, value in wrong[method].items())
+            parts.append(f'<path class="{"m" if method == OURS else "l"}" d="M{path}"><title>{method}</title></path>')
+            at = max(y(wrong[method].iloc[-1]), (ends[-1] + 15) if ends else 0)
+            ends.append(at)
+        # Names from the bottom up would fall out of the picture, so they move apart from the top.
+        for method, at in zip(wrong.iloc[-1].sort_values(ascending=False).index, spread([y(v) for v in wrong.iloc[-1].sort_values(ascending=False)])):
+            parts.append(words(width - right + 8, at + 4, called(method).strip("*"), "" if method == OURS else "q"))
+        top += height + 14
+    svg("rows", width, top, "Wrong answers by number of rows to learn from", parts)
+
+
+def spread(places, gap=15):
+    """Moves labels apart, from top to bottom, and back up if they would leave."""
+    order = sorted(range(len(places)), key=lambda i: places[i])
+    found = [places[i] for i in order]
+    for i in range(1, len(found)):
+        found[i] = max(found[i], found[i - 1] + gap)
+    shift = max(0, found[-1] - max(places) - gap / 2)
+    found = [one - shift for one in found]
+    for i in range(1, len(found)):
+        found[i] = max(found[i], found[i - 1] + gap)
+    result = [0] * len(places)
+    for place, i in zip(found, order):
+        result[i] = place
+    return result
+
+
+PARTS = {
+    "tables": main_table, "every": every_table, "labels": lambda: growing("labels"), "rows": lambda: growing("rows"),
+    "limits": limits, "laws": laws,
+}
+
+
+def main():
+    out = ["<!-- Written by bench/report.py from the files next to it. -->"]
+    for name, part in PARTS.items():
+        out.append(f"<!-- part: {name} -->\n{part()}")
+    open(f"{RESULTS}/summary.md", "w", encoding="utf-8").write("\n\n".join(out) + "\n<!-- part: end -->\n")
+    chart_map()
+    chart_strips()
+    chart_rows()
+
+
+if __name__ == "__main__":
+    main()

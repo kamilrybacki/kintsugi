@@ -114,10 +114,16 @@ def write(path, x, y, is_flag, known):
 
 def main(folder, part):
     os.makedirs(folder, exist_ok=True)
+    about = []
     for name in names(part):
         x, y, is_flag, groups = load(name)
-        np.savez_compressed(f"{folder}/{name}.npz", x=x, y=y, is_flag=is_flag, columns=np.repeat(range(len(groups)), [len(group) for group in groups]))
-        print(f"{name}: {len(y)} rows, {len(groups)} columns, {len(is_flag)} inputs, {y.max() + 1} classes", flush=True)
+        columns = np.repeat(range(len(groups)), [len(group) for group in groups])
+        np.savez_compressed(f"{folder}/{name}.npz", x=x, y=y, is_flag=is_flag, columns=columns)
+        usual = np.bincount(y).max() / len(y)
+        about.append([name, len(y), len(groups), len(is_flag), y.max() + 1, f"{100 * usual:.2f}"])
+        print(*about[-1], flush=True)
+    head = ["table", "rows", "columns", "inputs", "classes", "most_common"]
+    pd.DataFrame(about, columns=head).to_csv(f"{folder}/about.csv", index=False)
 
 
 if __name__ == "__main__":
