@@ -80,10 +80,10 @@ Each number is the share of 100 poles that stay up for a minute while someone sh
 
 | Decided by | Up to 40 | Up to 60 | Up to 80 | Time per decision |
 |---|---|---|---|---|
-| Where the pole leans | 0% | 0% | 0% | 2 ns |
+| Where the pole leans | 0% | 0% | 0% | 1 ns |
 | Weighted sum of all four numbers | 100% | 95% | 34% | 2 ns |
 | Planner | 100% | 100% | 84% | 27 µs |
-| **Network** | 100% | 99% | 71% | 30 ns |
+| **Network** | 100% | 99% | 71% | 14 ns |
 
 The weights of the sum were fitted to the same decisions. If the shoves are gentle, use that. The network pays off when they aren't and the planner is too slow.
 

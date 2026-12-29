@@ -16,7 +16,7 @@
 3. The trainer runs eight small batches, picked at random from the last 4,096 labelled inputs.
 4. The new weights are scored on the eval suite and swapped in without a lock.
 
-If the teacher can't keep up, the queue fills and new inputs are dropped, but callers don't wait. With a teacher that took 200 ms per request, the median of 20,000 calls was 0.8 µs and the slowest took 41 µs.
+If the teacher can't keep up, the queue fills and new inputs are dropped, but callers don't wait. With a teacher that took 200 ms per request, the median of 20,000 calls was 0.13 µs and the slowest took 46 µs.
 
 ## Freezing
 
@@ -28,7 +28,7 @@ The network you've been talking to is not the one that ships. It depends on timi
 2. Every eval case passes.
 3. The weights go to `.seams/artifacts/`.
 
-If that doesn't work out after three fresh starts, `freeze()` returns an error and writes nothing. With 200 labels it usually takes about 6 ms.
+If that doesn't work out after three fresh starts, `freeze()` returns an error and writes nothing. With 200 labels it usually takes about 3 ms.
 
 ## Same labels, same bytes
 
@@ -64,3 +64,15 @@ The declaration is hashed: name, types, description, names of the eval suites, l
 ## The network
 
 It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. You can also let the network [find its own size](growing.md), and then it may have up to three hidden layers. The forward pass is plain Rust without `unsafe`, and it doesn't allocate in a frozen build.
+
+## Why a call is so fast
+
+The ticket function from the [quickstart](quickstart.md) takes 11 nanoseconds per call on a 2-core cloud machine. It used to take 51. Nothing about the answers has changed, not a single bit of them, because each neuron still adds the same numbers in the same order. So the proofs, checks and weights from before are still valid. What's different:
+
+- **The size is known when your program is compiled.** There are no loops left for the usual network, only the additions and multiplications themselves. [RTNeural](https://arxiv.org/abs/2106.03037) does that for audio.
+- **Up to 16 neurons take the next input together.** One after the other, each would have to wait for its own sum, and a processor can do several things in the meantime. The weights are put into the order for that while your program is compiled.
+- **Nobody computes a probability that nobody asks for.** A yes or no only depends on whether it's above one half, and an option on which one is the highest. Both can be seen before the last step, and that step takes as long as the rest of the network.
+
+If you write your own `FeatureDecode`, say in `ASKED` what it looks at. Otherwise it gets the probabilities, which takes about twice as long.
+
+A program for processors with AVX2, built with `RUSTFLAGS="-C target-cpu=x86-64-v3"`, needs 9 nanoseconds in place of 11, and a fifth less time for learning. The results are the same.

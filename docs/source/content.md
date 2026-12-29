@@ -226,9 +226,9 @@ This is [`examples/self_learning.rs`](https://github.com/kamilrybacki/nemalite/b
 ```text
 Run 1
 decisions  wrong in the last 200
-      200                   5.5%
-      400                   4.0%
-      600                   0.5%
+      200                   6.5%
+      400                   3.0%
+      600                   1.0%
       800                   0.0%
      1000                   0.5%
 
@@ -242,7 +242,7 @@ The network it ends up with has 700 bytes. A payment was never repeated in betwe
 ## What happens in the background
 
 1. Each decision that was told how it went is written to the folder, and becomes a label.
-2. After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. If it got everything right lately, it waits three times as long. Your program doesn't wait for any of it.
+2. After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. If it got everything right lately, it waits three times as long. The new one starts from what the one in use knows, which saves half of the work. Your program doesn't wait for any of it.
 3. It learns from everything that still holds, see [below](#self-learning-when-the-world-changes).
 4. The new network takes over if it passes every eval case and if every law is proven for it.
 5. After a restart, everything goes on from the folder. If the program is killed, it only loses what it was told in the last moment and hadn't written yet.
@@ -267,8 +267,8 @@ How well that works is on the page [Compared with others](#compared).
 |---|---|
 | Libraries it brings along | 9 |
 | Added to the size of the program | 0.8 MB |
-| All of the learning in run 1, 1,000 decisions | about 1 second of one CPU core |
-| Another 1,000 in run 2 | about 0.7 seconds |
+| All of the learning in run 1, 1,000 decisions | about 0.4 seconds of one CPU core |
+| Another 1,000 in run 2 | about 0.4 seconds |
 | A clean build of the libraries, on two cores | 10.5 seconds |
 
 ## Before you ship it
@@ -392,7 +392,7 @@ With `--json`, stdout is a single object. The exit code is 0 if everything is fi
 3. The trainer runs eight small batches, picked at random from the last 4,096 labelled inputs.
 4. The new weights are scored on the eval suite and swapped in without a lock.
 
-If the teacher can't keep up, the queue fills and new inputs are dropped, but callers don't wait. With a teacher that took 200 ms per request, the median of 20,000 calls was 0.8 µs and the slowest took 41 µs.
+If the teacher can't keep up, the queue fills and new inputs are dropped, but callers don't wait. With a teacher that took 200 ms per request, the median of 20,000 calls was 0.13 µs and the slowest took 46 µs.
 
 ## Freezing
 
@@ -404,7 +404,7 @@ The network you've been talking to is not the one that ships. It depends on timi
 2. Every eval case passes.
 3. The weights go to `.seams/artifacts/`.
 
-If that doesn't work out after three fresh starts, `freeze()` returns an error and writes nothing. With 200 labels it usually takes about 6 ms.
+If that doesn't work out after three fresh starts, `freeze()` returns an error and writes nothing. With 200 labels it usually takes about 3 ms.
 
 ## Same labels, same bytes
 
@@ -440,6 +440,18 @@ The declaration is hashed: name, types, description, names of the eval suites, l
 ## The network
 
 It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. You can also let the network [find its own size](#growing), and then it may have up to three hidden layers. The forward pass is plain Rust without `unsafe`, and it doesn't allocate in a frozen build.
+
+## Why a call is so fast
+
+The ticket function from the [quickstart](#quickstart) takes 11 nanoseconds per call on a 2-core cloud machine. It used to take 51. Nothing about the answers has changed, not a single bit of them, because each neuron still adds the same numbers in the same order. So the proofs, checks and weights from before are still valid. What's different:
+
+- **The size is known when your program is compiled.** There are no loops left for the usual network, only the additions and multiplications themselves. [RTNeural](https://arxiv.org/abs/2106.03037) does that for audio.
+- **Up to 16 neurons take the next input together.** One after the other, each would have to wait for its own sum, and a processor can do several things in the meantime. The weights are put into the order for that while your program is compiled.
+- **Nobody computes a probability that nobody asks for.** A yes or no only depends on whether it's above one half, and an option on which one is the highest. Both can be seen before the last step, and that step takes as long as the rest of the network.
+
+If you write your own `FeatureDecode`, say in `ASKED` what it looks at. Otherwise it gets the probabilities, which takes about twice as long.
+
+A program for processors with AVX2, built with `RUSTFLAGS="-C target-cpu=x86-64-v3"`, needs 9 nanoseconds in place of 11, and a fifth less time for learning. The results are the same.
 
 <!-- page: growing | Growing networks | A network that finds its own size the way evolution would, before it ships or while it runs -->
 
@@ -540,13 +552,13 @@ The `stats` that come with an answer have the current `shape`, and `cargo nemali
 
 A [program that learns](#self-learning) from what becomes of its decisions evolves in another way, because every decision may change what it should be. It starts with 16 neurons. Whenever there is half as much more to learn from, or after the world has changed, it tries a few mutations: twice or half as wide, a layer more or less, more or less careful with single facts, and looking at fewer or more of the inputs. Each is judged by facts that it hasn't seen. A bigger network has to get more of them right, a smaller one only has to be about as good.
 
-There are at most three layers with 32 neurons each. On the [streams](#compared) that nobody had seen before, such networks were as often right as those with 16 neurons, 86.3%, with half the size and in twice the time. Two spirals wound around each other are too hard for a single layer: there, 16 neurons got 21% wrong, and those that could grow 3%.
+There are at most three layers with 32 neurons each. On the [streams](#compared) that nobody had seen before, such networks were as often right as those with 16 neurons, 86.3%, with three quarters of the size and in twice the time. Two spirals wound around each other are hard for a single layer: there, 16 neurons got 6.6% wrong, and those that could grow 2.5%.
 
 ## What it costs
 
-**Time.** For the seven functions, `freeze` took 2 to 22 seconds on a 2-core cloud machine, not a fraction of one. `cargo nemalite check` builds the weights again and takes just as long. Nothing changes for a build that only embeds them.
+**Time.** For the seven functions, `freeze` took 0.3 to 1.7 seconds on a 2-core cloud machine. With 16 neurons and no search it's a fraction of that. `cargo nemalite check` builds the weights again and takes just as long. Nothing changes for a build that only embeds them.
 
-**Speed, if it goes deep.** More layers take longer to compute. For the [pole](#balance), a shape of 4 → 3 → 5 → 6 → 1 takes 109 ns per decision, and one layer with 16 neurons 73 ns.
+**Speed, if it goes deep.** More layers take longer to compute. For the [pole](#balance), a shape of 4 → 3 → 5 → 6 → 1 takes 32 ns per decision, and one layer with 16 neurons 9 ns.
 
 **Lean.** [Lean proofs](#lean) only cover networks with one hidden layer so far. Nemalite's own proofs cover all of them.
 
@@ -690,7 +702,7 @@ Nothing is free. Fewer misses mean more false alarms. The last network overlooks
 
 With `hidden = auto`, the stakes also decide which networks survive. If a network of a fixed size meets all goals anyway, it comes out exactly as it would without them.
 
-The same labels still give the same bytes. It takes longer, though: 2.8 seconds in place of 0.1 for 3,000 labels.
+The same labels still give the same bytes. It takes longer, though: 2.3 seconds in place of 0.1 for 3,000 labels.
 
 ## What to watch out for
 
@@ -1093,11 +1105,11 @@ New weights learn from all feedback that [still holds](#self-learning-when-the-w
 
 ```text
 decisions  looked at  wrong in the last 1000
-     1000        173                   2.8%
-     2000        381                   2.3%
-     3000        593                   0.6%
-     4000        803                   0.5%
-     5000        994                   0.7%
+     1000        173                   2.7%
+     2000        381                   1.7%
+     3000        593                   0.5%
+     4000        803                   0.7%
+     5000        994                   0.8%
      6000       1203                   0.3%
 ```
 
@@ -1111,7 +1123,7 @@ So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 
 
 ```text
   of the labels, 165 by feedback
-  165 labels are facts and count 64 times as much as the other 1000: wrong for 0.6% of those it hasn't seen, before 9.7%
+  165 labels are facts and count 64 times as much as the other 1000: wrong for 1.2% of those it hasn't seen, before 9.7%
 ```
 
 [`examples/feedback_sources.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback_sources.rs) compares the sources. The function has 1,000 labels that follow the outdated description. A false alarm costs 5 minutes, a missed outage 60. These are means of ten runs, on 50,000 new tickets:
@@ -1120,12 +1132,12 @@ So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 
 |---|---|---|
 | nothing | 4.26% | 1.98 |
 | 100 decisions, added like any other label | 2.90% | 1.38 |
-| 100 decisions that people have reviewed | 1.29% | 0.52 |
-| 400 decisions that people have reviewed | 0.69% | 0.35 |
-| 100 decisions with costs | 2.71% | 0.84 |
-| 400 decisions with costs | 1.80% | 0.19 |
+| 100 decisions that people have reviewed | 1.28% | 0.66 |
+| 400 decisions that people have reviewed | 0.65% | 0.33 |
+| 100 decisions with costs | 2.73% | 1.02 |
+| 400 decisions with costs | 1.72% | 0.19 |
 | 400 by a judge who is wrong about 1 in 20 | 1.89% | 0.97 |
-| 50 by people and those 400 by the judge | 1.14% | 0.51 |
+| 50 by people and those 400 by the judge | 0.97% | 0.47 |
 
 The reviewed ones are chosen as `review` does it. Those with costs are simply the next ones that came in, so there are fewer close calls among them.
 
@@ -1141,7 +1153,7 @@ decision.scored(-minutes_open);
 
 One in ten answers is the other one, on purpose. **Never where a law decides**, so say what must not happen before you turn this on.
 
-From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.24, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.45%: the rest are false alarms, which are cheap.
+From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.40, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.45%: the rest are false alarms, which are cheap.
 
 It takes at least 20 decisions that tried the other answer. With fewer, chance decides, and in our tests that made functions much worse. `learn` refuses then. If you can say what both answers would have cost, use `cost`, which doesn't need any of this.
 
@@ -1216,7 +1228,7 @@ Large networks are in the same position. They can answer nearly any question, an
 ## Why not one large network
 
 - **It can be checked as a whole.** Showing that a network keeps a rule for every input is [an NP-complete problem](https://arxiv.org/abs/1702.01135). It gets hopeless with size, and it's a matter of microseconds for 16 neurons. That matters more than it seems. Of 200 small networks, 191 passed all tests, and 19 of those broke a rule for an input nobody had thought of.
-- **It's there right away.** A call takes about 35 nanoseconds and stays in your process. You can afford it at every request, every tool call or every token.
+- **It's there right away.** A call takes about 10 nanoseconds and stays in your process. You can afford it at every request, every tool call or every token.
 - **It learns one thing.** Teaching a large model something new [can cost it what it knew before](https://arxiv.org/abs/2308.08747). Here the large model isn't touched. If the lesson was a bad one, you put a few hundred bytes back.
 - **You can read what it was taught.** The labels are a table in your repository, and the same table gives the same bytes. A change in behaviour is a diff.
 - **Nobody can talk it into anything.** It sees numbers and flags, never the text. An order that is hidden in a text is a few counts to it.
@@ -1253,34 +1265,34 @@ Everybody decides about one row after the other. After each answer they hear wha
 |---|---|---|---|---|---|---|
 | **All fourteen** | **13.7** | 15.2 | 15.5 | 15.8 | 18.1 | 18.6 |
 | **The world stays the same** | | | | | | |
-| cancer: is the tumor malignant? | **4.0** | 4.7 | 5.4 | 6.9 | 4.4 | 4.7 |
-| churn: will the customer leave the bank? | **16.1** | 16.8 | 16.3 | 17.5 | 20.2 | 20.4 |
-| credit: will the loan be paid back? | 27.8 | 29.9 | 28.3 | 30.1 | 29.0 | **27.6** |
-| diamond: does it cost more than most? | 5.6 | 6.0 | 5.5 | 6.3 | 5.5 | **5.3** |
+| cancer: is the tumor malignant? | 4.6 | 4.7 | 5.4 | 6.9 | **4.4** | 4.7 |
+| churn: will the customer leave the bank? | **15.6** | 16.8 | 16.3 | 17.5 | 20.2 | 20.4 |
+| credit: will the loan be paid back? | 27.9 | 29.9 | 28.3 | 30.1 | 29.0 | **27.6** |
+| diamond: does it cost more than most? | 5.4 | 6.0 | 5.5 | 6.3 | 5.5 | **5.3** |
 | house: is it worth over $200,000? | **14.9** | 18.1 | 19.5 | 16.7 | 18.2 | 19.4 |
-| income: is it over $50,000? | **15.9** | 18.3 | 17.1 | 18.3 | 20.1 | 18.1 |
-| ionosphere: did the radar see something? | 13.1 | **9.1** | 12.3 | 12.0 | 20.5 | 16.2 |
-| telephone: will the customer cancel? | 20.9 | 22.6 | 21.4 | 23.8 | 21.0 | **20.8** |
+| income: is it over $50,000? | **16.0** | 18.3 | 17.1 | 18.3 | 20.1 | 18.1 |
+| ionosphere: did the radar see something? | 13.4 | **9.1** | 12.3 | 12.0 | 20.5 | 16.2 |
+| telephone: will the customer cancel? | **20.6** | 22.6 | 21.4 | 23.8 | 21.0 | 20.8 |
 | **In the order in which it happened** | | | | | | |
-| bank: will the customer sign? | 10.2 | 10.8 | **9.4** | 12.1 | 11.7 | 10.3 |
+| bank: will the customer sign? | 11.2 | 10.8 | **9.4** | 12.1 | 11.7 | 10.3 |
 | taxi: will they pay by card? | **28.1** | 31.8 | 28.7 | 32.5 | 28.1 | 28.3 |
 | **Made up, and the world changes** | | | | | | |
-| clouds | **12.5** | 15.3 | 18.4 | 15.7 | 20.7 | 21.1 |
-| moons | **4.7** | 7.4 | 6.1 | 8.1 | 20.4 | 20.6 |
-| there and back | **3.1** | 7.6 | 8.5 | 8.3 | 10.7 | 10.6 |
-| by and by | 14.3 | 13.8 | 19.8 | **12.4** | 23.2 | 36.9 |
+| clouds | **13.0** | 15.3 | 18.4 | 15.7 | 20.7 | 21.1 |
+| moons | **4.5** | 7.4 | 6.1 | 8.1 | 20.4 | 20.6 |
+| there and back | **2.8** | 7.6 | 8.5 | 8.3 | 10.7 | 10.6 |
+| by and by | 14.4 | 13.8 | 19.8 | **12.4** | 23.2 | 36.9 |
 
-Nine methods took part, six of them in two versions, and the table shows the best ones. Nemalite got more right than each of the fifteen on at least ten of the fourteen streams. Where somebody else was best, it was by 0.1 to 1.9 points. Ionosphere is the exception: it has 34 columns and only 351 rows, and that's where trees are clearly better.
+Nine methods took part, six of them in two versions, and the table shows the best ones. Nemalite got more right than each of the fifteen on at least nine of the fourteen streams. Where somebody else was best, it was by 0.1 to 2.0 points. Ionosphere is the exception: it has 34 columns and only 351 rows, and that's where trees are clearly better.
 
-**Is it the memory or the network?** Both. We gave a random forest [the same memory](#self-learning-when-the-world-changes). That took it from 15.2% to 14.3%, better than all others here. A network with 16 neurons is still ahead of it, on twelve of the fourteen.
+**Is it the memory or the network?** Both. We gave a random forest [the same memory](#self-learning-when-the-world-changes). That took it from 15.2% to 14.3%, better than all others here. A network with 16 neurons is still ahead of it, on ten of the fourteen.
 
-**Does it cost something to be ready for change?** Not here. The others have learned from the newest 500 rows in this table, because that's better on average for all of them. If the world stays the same, it's better to learn from everything. Then a random forest gets 14.9% wrong on the first eight streams, LightGBM 15.4% and Nemalite 14.8%. LightGBM is the best one for house and income then, with 13.6% and 15.5%. On the other six streams, that forest gets 18.1% wrong and Nemalite 12.1%.
+**Does it cost something to be ready for change?** Not here. The others have learned from the newest 500 rows in this table, because that's better on average for all of them. If the world stays the same, it's better to learn from everything. Then a random forest gets 14.9% wrong on the first eight streams, LightGBM 15.4% and Nemalite 14.8%. LightGBM is the best one for house and income then, with 13.6% and 15.5%. On the other six streams, that forest gets 18.1% wrong and Nemalite 12.3%.
 
-**What if it finds its own size?** With [`hidden = auto`](#growing) it's 13.7% as well, with networks of half the size. It takes twice as long.
+**What if it finds its own size?** With [`hidden = auto`](#growing) it's 13.7% as well, with networks of three quarters of the size. It takes twice as long.
 
 ## The rules
 
-- **These streams were set aside.** Nobody had run anything on them before, and nothing was changed because of them.
+- **These streams were set aside.** Nothing was ever changed because of them. They were measured twice: when nobody had run anything on them before, and again after learning had become three times faster. It was 13.65% the first time and 13.73% the second time, so being faster cost nothing here. The table shows the second time.
 - **It was the third time.** After the first two rounds we looked at what went wrong, and improved Nemalite with that. In the second one, a forest with the same memory was clearly better, and one kind of stream had fooled the exam that decides what to forget. So those streams don't count any more. They are among the 31 that Nemalite was improved on.
 - **Everybody has default settings.** Nobody gets a law or an eval case. The network of scikit-learn has 16 neurons, like ours. With some tuning for each stream, all of them could do better.
 - **The others learn about as often.** River learns from every row. The rest is trained again whenever there is a twentieth more to learn from, and after 100 rows at the latest.
@@ -1291,14 +1303,14 @@ Nine methods took part, six of them in two versions, and the table shows the bes
 
 | | Size | One answer | Learning, per stream |
 |---|---|---|---|
-| Nemalite | 0.9 KB | about 35 nanoseconds, from Rust | 4 seconds |
+| Nemalite | 0.9 KB | about 10 nanoseconds, from Rust | 1 second |
 | Logistic regression | 1.7 KB | 0.2 ms, from Python | 0.3 seconds |
-| Network, scikit-learn | 21 KB | 0.2 ms | 11 seconds |
-| LightGBM | 238 KB | 0.5 ms | 1.5 seconds |
-| Random patches, River | 517 KB | 0.02 ms | 0.5 seconds |
-| Random forest | 1.6 MB | 4 ms | 9 seconds |
+| Network, scikit-learn | 21 KB | 0.2 ms | 8 seconds |
+| LightGBM | 238 KB | 0.5 ms | 1.2 seconds |
+| Random patches, River | 517 KB | 0.02 ms | 0.4 seconds |
+| Random forest | 1.6 MB | 4 ms | 7 seconds |
 
-The sizes are for telephone, as Python stores them. Most of the time for an answer goes to Python itself, and there are tools that turn some of these into C. Learning is the time that one CPU core needs for all of a stream, 3,500 rows on average.
+The sizes are for telephone, as Python stores them. Most of the time for an answer goes to Python itself, and there are tools that turn some of these into C. Learning is the time that one CPU core needs for all of a stream, 3,500 rows on average. All of it was measured on the same 2-core cloud machine.
 
 ## What the others don't do
 
@@ -1422,7 +1434,7 @@ You don't need a teacher if people have already made the decisions. The [SMS Spa
 {{src/bin/spam.rs#spam}}
 ```
 
-Training takes 40 ms on a 2-core cloud machine and gives 16.5 KB of weights. Over five random splits, 97.6% to 98.0% of the unseen messages were judged correctly. In the first split, 16 of 162 spam messages got through and 10 of 952 normal ones were blocked.
+Training takes less than 40 ms on a 2-core cloud machine and gives 16.5 KB of weights. Over five random splits, 97.6% to 98.0% of the unseen messages were judged correctly. In the first split, 16 of 162 spam messages got through and 10 of 952 normal ones were blocked.
 
 ## Learn in staging, freeze in production
 
@@ -1612,10 +1624,10 @@ Each number is the share of 100 poles that stay up for a minute while someone sh
 
 | Decided by | Up to 40 | Up to 60 | Up to 80 | Time per decision |
 |---|---|---|---|---|
-| Where the pole leans | 0% | 0% | 0% | 2 ns |
+| Where the pole leans | 0% | 0% | 0% | 1 ns |
 | Weighted sum of all four numbers | 100% | 95% | 34% | 2 ns |
 | Planner | 100% | 100% | 84% | 27 µs |
-| **Network** | 100% | 99% | 71% | 30 ns |
+| **Network** | 100% | 99% | 71% | 14 ns |
 
 The weights of the sum were fitted to the same decisions. If the shoves are gentle, use that. The network pays off when they aren't and the planner is too slow.
 

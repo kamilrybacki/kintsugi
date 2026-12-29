@@ -101,13 +101,13 @@ The `stats` that come with an answer have the current `shape`, and `cargo nemali
 
 A [program that learns](self-learning.md) from what becomes of its decisions evolves in another way, because every decision may change what it should be. It starts with 16 neurons. Whenever there is half as much more to learn from, or after the world has changed, it tries a few mutations: twice or half as wide, a layer more or less, more or less careful with single facts, and looking at fewer or more of the inputs. Each is judged by facts that it hasn't seen. A bigger network has to get more of them right, a smaller one only has to be about as good.
 
-There are at most three layers with 32 neurons each. On the [streams](compared.md) that nobody had seen before, such networks were as often right as those with 16 neurons, 86.3%, with half the size and in twice the time. Two spirals wound around each other are too hard for a single layer: there, 16 neurons got 21% wrong, and those that could grow 3%.
+There are at most three layers with 32 neurons each. On the [streams](compared.md) that nobody had seen before, such networks were as often right as those with 16 neurons, 86.3%, with three quarters of the size and in twice the time. Two spirals wound around each other are hard for a single layer: there, 16 neurons got 6.6% wrong, and those that could grow 2.5%.
 
 ## What it costs
 
-**Time.** For the seven functions, `freeze` took 2 to 22 seconds on a 2-core cloud machine, not a fraction of one. `cargo nemalite check` builds the weights again and takes just as long. Nothing changes for a build that only embeds them.
+**Time.** For the seven functions, `freeze` took 0.3 to 1.7 seconds on a 2-core cloud machine. With 16 neurons and no search it's a fraction of that. `cargo nemalite check` builds the weights again and takes just as long. Nothing changes for a build that only embeds them.
 
-**Speed, if it goes deep.** More layers take longer to compute. For the [pole](balance.md), a shape of 4 → 3 → 5 → 6 → 1 takes 109 ns per decision, and one layer with 16 neurons 73 ns.
+**Speed, if it goes deep.** More layers take longer to compute. For the [pole](balance.md), a shape of 4 → 3 → 5 → 6 → 1 takes 32 ns per decision, and one layer with 16 neurons 9 ns.
 
 **Lean.** [Lean proofs](lean.md) only cover networks with one hidden layer so far. Nemalite's own proofs cover all of them.
 

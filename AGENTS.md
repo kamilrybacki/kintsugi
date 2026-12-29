@@ -27,6 +27,9 @@ there, it goes through the `TuningBackend` trait.
   whose order matters, no threads and no clock. `compile_from_scratch.rs` and
   `docs/source/playground/check.mjs` pin checksums. If one changes, everybody's `cargo nemalite check`
   fails, so say it in the commit.
+- **The order of additions is part of the result.** `packed.rs`, which answers, has to give the same bits as
+  `mlp.rs`, and `lanes.rs`, which trains, those that are pinned in `simple_mlp_trainer.rs`. Make them as
+  fast as you like, as long as that stays true.
 - **The spec hash is part of the file format.** Changing what goes into it orphans everybody's weights.
 - **Whoever knows better wins.** A label by a person beats feedback, that beats a metric, that beats a
   judge, and that beats a teacher. No command and no learner may turn that around. How much facts count

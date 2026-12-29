@@ -72,9 +72,9 @@ This is [`examples/self_learning.rs`](https://github.com/kamilrybacki/nemalite/b
 ```text
 Run 1
 decisions  wrong in the last 200
-      200                   5.5%
-      400                   4.0%
-      600                   0.5%
+      200                   6.5%
+      400                   3.0%
+      600                   1.0%
       800                   0.0%
      1000                   0.5%
 
@@ -88,7 +88,7 @@ The network it ends up with has 700 bytes. A payment was never repeated in betwe
 ## What happens in the background
 
 1. Each decision that was told how it went is written to the folder, and becomes a label.
-2. After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. If it got everything right lately, it waits three times as long. Your program doesn't wait for any of it.
+2. After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. If it got everything right lately, it waits three times as long. The new one starts from what the one in use knows, which saves half of the work. Your program doesn't wait for any of it.
 3. It learns from everything that still holds, see [below](self-learning.md#when-the-world-changes).
 4. The new network takes over if it passes every eval case and if every law is proven for it.
 5. After a restart, everything goes on from the folder. If the program is killed, it only loses what it was told in the last moment and hadn't written yet.
@@ -113,8 +113,8 @@ How well that works is on the page [Compared with others](compared.md).
 |---|---|
 | Libraries it brings along | 9 |
 | Added to the size of the program | 0.8 MB |
-| All of the learning in run 1, 1,000 decisions | about 1 second of one CPU core |
-| Another 1,000 in run 2 | about 0.7 seconds |
+| All of the learning in run 1, 1,000 decisions | about 0.4 seconds of one CPU core |
+| Another 1,000 in run 2 | about 0.4 seconds |
 | A clean build of the libraries, on two cores | 10.5 seconds |
 
 ## Before you ship it

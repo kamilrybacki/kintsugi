@@ -10,34 +10,34 @@ Everybody decides about one row after the other. After each answer they hear wha
 |---|---|---|---|---|---|---|
 | **All fourteen** | **13.7** | 15.2 | 15.5 | 15.8 | 18.1 | 18.6 |
 | **The world stays the same** | | | | | | |
-| cancer: is the tumor malignant? | **4.0** | 4.7 | 5.4 | 6.9 | 4.4 | 4.7 |
-| churn: will the customer leave the bank? | **16.1** | 16.8 | 16.3 | 17.5 | 20.2 | 20.4 |
-| credit: will the loan be paid back? | 27.8 | 29.9 | 28.3 | 30.1 | 29.0 | **27.6** |
-| diamond: does it cost more than most? | 5.6 | 6.0 | 5.5 | 6.3 | 5.5 | **5.3** |
+| cancer: is the tumor malignant? | 4.6 | 4.7 | 5.4 | 6.9 | **4.4** | 4.7 |
+| churn: will the customer leave the bank? | **15.6** | 16.8 | 16.3 | 17.5 | 20.2 | 20.4 |
+| credit: will the loan be paid back? | 27.9 | 29.9 | 28.3 | 30.1 | 29.0 | **27.6** |
+| diamond: does it cost more than most? | 5.4 | 6.0 | 5.5 | 6.3 | 5.5 | **5.3** |
 | house: is it worth over $200,000? | **14.9** | 18.1 | 19.5 | 16.7 | 18.2 | 19.4 |
-| income: is it over $50,000? | **15.9** | 18.3 | 17.1 | 18.3 | 20.1 | 18.1 |
-| ionosphere: did the radar see something? | 13.1 | **9.1** | 12.3 | 12.0 | 20.5 | 16.2 |
-| telephone: will the customer cancel? | 20.9 | 22.6 | 21.4 | 23.8 | 21.0 | **20.8** |
+| income: is it over $50,000? | **16.0** | 18.3 | 17.1 | 18.3 | 20.1 | 18.1 |
+| ionosphere: did the radar see something? | 13.4 | **9.1** | 12.3 | 12.0 | 20.5 | 16.2 |
+| telephone: will the customer cancel? | **20.6** | 22.6 | 21.4 | 23.8 | 21.0 | 20.8 |
 | **In the order in which it happened** | | | | | | |
-| bank: will the customer sign? | 10.2 | 10.8 | **9.4** | 12.1 | 11.7 | 10.3 |
+| bank: will the customer sign? | 11.2 | 10.8 | **9.4** | 12.1 | 11.7 | 10.3 |
 | taxi: will they pay by card? | **28.1** | 31.8 | 28.7 | 32.5 | 28.1 | 28.3 |
 | **Made up, and the world changes** | | | | | | |
-| clouds | **12.5** | 15.3 | 18.4 | 15.7 | 20.7 | 21.1 |
-| moons | **4.7** | 7.4 | 6.1 | 8.1 | 20.4 | 20.6 |
-| there and back | **3.1** | 7.6 | 8.5 | 8.3 | 10.7 | 10.6 |
-| by and by | 14.3 | 13.8 | 19.8 | **12.4** | 23.2 | 36.9 |
+| clouds | **13.0** | 15.3 | 18.4 | 15.7 | 20.7 | 21.1 |
+| moons | **4.5** | 7.4 | 6.1 | 8.1 | 20.4 | 20.6 |
+| there and back | **2.8** | 7.6 | 8.5 | 8.3 | 10.7 | 10.6 |
+| by and by | 14.4 | 13.8 | 19.8 | **12.4** | 23.2 | 36.9 |
 
-Nine methods took part, six of them in two versions, and the table shows the best ones. Nemalite got more right than each of the fifteen on at least ten of the fourteen streams. Where somebody else was best, it was by 0.1 to 1.9 points. Ionosphere is the exception: it has 34 columns and only 351 rows, and that's where trees are clearly better.
+Nine methods took part, six of them in two versions, and the table shows the best ones. Nemalite got more right than each of the fifteen on at least nine of the fourteen streams. Where somebody else was best, it was by 0.1 to 2.0 points. Ionosphere is the exception: it has 34 columns and only 351 rows, and that's where trees are clearly better.
 
-**Is it the memory or the network?** Both. We gave a random forest [the same memory](self-learning.md#when-the-world-changes). That took it from 15.2% to 14.3%, better than all others here. A network with 16 neurons is still ahead of it, on twelve of the fourteen.
+**Is it the memory or the network?** Both. We gave a random forest [the same memory](self-learning.md#when-the-world-changes). That took it from 15.2% to 14.3%, better than all others here. A network with 16 neurons is still ahead of it, on ten of the fourteen.
 
-**Does it cost something to be ready for change?** Not here. The others have learned from the newest 500 rows in this table, because that's better on average for all of them. If the world stays the same, it's better to learn from everything. Then a random forest gets 14.9% wrong on the first eight streams, LightGBM 15.4% and Nemalite 14.8%. LightGBM is the best one for house and income then, with 13.6% and 15.5%. On the other six streams, that forest gets 18.1% wrong and Nemalite 12.1%.
+**Does it cost something to be ready for change?** Not here. The others have learned from the newest 500 rows in this table, because that's better on average for all of them. If the world stays the same, it's better to learn from everything. Then a random forest gets 14.9% wrong on the first eight streams, LightGBM 15.4% and Nemalite 14.8%. LightGBM is the best one for house and income then, with 13.6% and 15.5%. On the other six streams, that forest gets 18.1% wrong and Nemalite 12.3%.
 
-**What if it finds its own size?** With [`hidden = auto`](growing.md) it's 13.7% as well, with networks of half the size. It takes twice as long.
+**What if it finds its own size?** With [`hidden = auto`](growing.md) it's 13.7% as well, with networks of three quarters of the size. It takes twice as long.
 
 ## The rules
 
-- **These streams were set aside.** Nobody had run anything on them before, and nothing was changed because of them.
+- **These streams were set aside.** Nothing was ever changed because of them. They were measured twice: when nobody had run anything on them before, and again after learning had become three times faster. It was 13.65% the first time and 13.73% the second time, so being faster cost nothing here. The table shows the second time.
 - **It was the third time.** After the first two rounds we looked at what went wrong, and improved Nemalite with that. In the second one, a forest with the same memory was clearly better, and one kind of stream had fooled the exam that decides what to forget. So those streams don't count any more. They are among the 31 that Nemalite was improved on.
 - **Everybody has default settings.** Nobody gets a law or an eval case. The network of scikit-learn has 16 neurons, like ours. With some tuning for each stream, all of them could do better.
 - **The others learn about as often.** River learns from every row. The rest is trained again whenever there is a twentieth more to learn from, and after 100 rows at the latest.
@@ -48,14 +48,14 @@ Nine methods took part, six of them in two versions, and the table shows the bes
 
 | | Size | One answer | Learning, per stream |
 |---|---|---|---|
-| Nemalite | 0.9 KB | about 35 nanoseconds, from Rust | 4 seconds |
+| Nemalite | 0.9 KB | about 10 nanoseconds, from Rust | 1 second |
 | Logistic regression | 1.7 KB | 0.2 ms, from Python | 0.3 seconds |
-| Network, scikit-learn | 21 KB | 0.2 ms | 11 seconds |
-| LightGBM | 238 KB | 0.5 ms | 1.5 seconds |
-| Random patches, River | 517 KB | 0.02 ms | 0.5 seconds |
-| Random forest | 1.6 MB | 4 ms | 9 seconds |
+| Network, scikit-learn | 21 KB | 0.2 ms | 8 seconds |
+| LightGBM | 238 KB | 0.5 ms | 1.2 seconds |
+| Random patches, River | 517 KB | 0.02 ms | 0.4 seconds |
+| Random forest | 1.6 MB | 4 ms | 7 seconds |
 
-The sizes are for telephone, as Python stores them. Most of the time for an answer goes to Python itself, and there are tools that turn some of these into C. Learning is the time that one CPU core needs for all of a stream, 3,500 rows on average.
+The sizes are for telephone, as Python stores them. Most of the time for an answer goes to Python itself, and there are tools that turn some of these into C. Learning is the time that one CPU core needs for all of a stream, 3,500 rows on average. All of it was measured on the same 2-core cloud machine.
 
 ## What the others don't do
 

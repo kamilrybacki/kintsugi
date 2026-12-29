@@ -102,7 +102,7 @@ Nothing is free. Fewer misses mean more false alarms. The last network overlooks
 
 With `hidden = auto`, the stakes also decide which networks survive. If a network of a fixed size meets all goals anyway, it comes out exactly as it would without them.
 
-The same labels still give the same bytes. It takes longer, though: 2.8 seconds in place of 0.1 for 3,000 labels.
+The same labels still give the same bytes. It takes longer, though: 2.3 seconds in place of 0.1 for 3,000 labels.
 
 ## What to watch out for
 

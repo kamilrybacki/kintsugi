@@ -134,11 +134,11 @@ New weights learn from all feedback that [still holds](self-learning.md#when-the
 
 ```text
 decisions  looked at  wrong in the last 1000
-     1000        173                   2.8%
-     2000        381                   2.3%
-     3000        593                   0.6%
-     4000        803                   0.5%
-     5000        994                   0.7%
+     1000        173                   2.7%
+     2000        381                   1.7%
+     3000        593                   0.5%
+     4000        803                   0.7%
+     5000        994                   0.8%
      6000       1203                   0.3%
 ```
 
@@ -152,7 +152,7 @@ So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 
 
 ```text
   of the labels, 165 by feedback
-  165 labels are facts and count 64 times as much as the other 1000: wrong for 0.6% of those it hasn't seen, before 9.7%
+  165 labels are facts and count 64 times as much as the other 1000: wrong for 1.2% of those it hasn't seen, before 9.7%
 ```
 
 [`examples/feedback_sources.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback_sources.rs) compares the sources. The function has 1,000 labels that follow the outdated description. A false alarm costs 5 minutes, a missed outage 60. These are means of ten runs, on 50,000 new tickets:
@@ -161,12 +161,12 @@ So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 
 |---|---|---|
 | nothing | 4.26% | 1.98 |
 | 100 decisions, added like any other label | 2.90% | 1.38 |
-| 100 decisions that people have reviewed | 1.29% | 0.52 |
-| 400 decisions that people have reviewed | 0.69% | 0.35 |
-| 100 decisions with costs | 2.71% | 0.84 |
-| 400 decisions with costs | 1.80% | 0.19 |
+| 100 decisions that people have reviewed | 1.28% | 0.66 |
+| 400 decisions that people have reviewed | 0.65% | 0.33 |
+| 100 decisions with costs | 2.73% | 1.02 |
+| 400 decisions with costs | 1.72% | 0.19 |
 | 400 by a judge who is wrong about 1 in 20 | 1.89% | 0.97 |
-| 50 by people and those 400 by the judge | 1.14% | 0.51 |
+| 50 by people and those 400 by the judge | 0.97% | 0.47 |
 
 The reviewed ones are chosen as `review` does it. Those with costs are simply the next ones that came in, so there are fewer close calls among them.
 
@@ -182,7 +182,7 @@ decision.scored(-minutes_open);
 
 One in ten answers is the other one, on purpose. **Never where a law decides**, so say what must not happen before you turn this on.
 
-From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.24, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.45%: the rest are false alarms, which are cheap.
+From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.40, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.45%: the rest are false alarms, which are cheap.
 
 It takes at least 20 decisions that tried the other answer. With fewer, chance decides, and in our tests that made functions much worse. `learn` refuses then. If you can say what both answers would have cost, use `cost`, which doesn't need any of this.
 

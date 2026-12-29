@@ -22,4 +22,6 @@ what it did in the background, and `HIDDEN=auto` lets the network find its own s
 in `tune`, and measures the others once at the end. If somebody has looked at them while changing something, they
 are worth nothing any more, and new ones are needed.
 
-That has happened twice in December 2026. The first two exams are part of `tune` now.
+Measuring again is fine, as long as nothing is changed because of what comes out.
+
+They had to be replaced twice in December 2026. The first two exams are part of `tune` now.

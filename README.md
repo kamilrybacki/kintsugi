@@ -88,7 +88,7 @@ whether a language model is asked, what it gets to read and when to step in.
 
 ## What you get
 
-- **Small and fast.** The weights of this function take up 436 bytes, and a call takes about 35 nanoseconds. By
+- **Small and fast.** The weights of this function take up 436 bytes, and a call takes about 10 nanoseconds. By
   default the library has no runtime dependencies. There is no model server to run.
 - **Rules that always hold.** A law is proven for every possible input before the function can ship.
   [Lean](https://kamilrybacki.github.io/nemalite/#lean) can check that proof a second time.

@@ -240,14 +240,14 @@ cargo run --release</code></pre></div>
 </style>
 <section class="wrap row">
 <h2>It stays as you left it</h2>
-<div class="text"><p>A worm forgets. A nematic doesn't have to. It is a liquid whose molecules line up, and there are displays in which they <a href="https://patents.google.com/patent/HK1069640B/en">stay lined up without power</a>, and so does the picture.</p><p>That is what freezing is for. While a function learns, it's a liquid: every label moves it a little. Once it's frozen, nothing moves it. What ends up in your binary is 436 bytes of weights and a short loop. One call takes about 35 nanoseconds on a 2-core cloud machine, and the runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows, and in the browser.</p></div>
+<div class="text"><p>A worm forgets. A nematic doesn't have to. It is a liquid whose molecules line up, and there are displays in which they <a href="https://patents.google.com/patent/HK1069640B/en">stay lined up without power</a>, and so does the picture.</p><p>That is what freezing is for. While a function learns, it's a liquid: every label moves it a little. Once it's frozen, nothing moves it. What ends up in your binary is 436 bytes of weights and a short piece of code. One call takes about 10 nanoseconds on a 2-core cloud machine, and the runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows, and in the browser.</p></div>
 </section>
 <section class="wrap row" style="padding-top:0">
 <h2>A reflex for a large brain</h2>
 <div>
 <div class="text"><p>Your hand is off the hot stove before your brain knows about it. A large model needs such reflexes too. It isn't worse than a small network, it's just the wrong size for a question that comes up a million times a day and has two answers.</p></div>
 <div class="table"><table><thead><tr><th></th><th>Nematic function</th><th>Large model</th></tr></thead><tbody>
-<tr><td>One decision</td><td>35 nanoseconds, in your process</td><td>a request, a queue and a bill</td></tr>
+<tr><td>One decision</td><td>10 nanoseconds, in your process</td><td>a request, a queue and a bill</td></tr>
 <tr><td>“It must never …”</td><td>proven for every input</td><td>tested on some inputs</td></tr>
 <tr><td>Teach it one more thing</td><td>a few labels and a few milliseconds, and only this function changes</td><td>training that <a href="https://arxiv.org/abs/2308.08747">can cost it</a> something it knew</td></tr>
 <tr><td>Undo that</td><td>put the old 436 bytes back</td><td>load another model</td></tr>
@@ -708,9 +708,9 @@ decision.should_have_been(best);</code></pre></div>
 <p>This is <a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/self_learning.rs"><code>examples/self_learning.rs</code></a>, started twice. Nobody has written down what works. It only shows in what it's told:</p>
 <div class="code"><button type="button">Copy</button><pre><code>Run 1
 decisions  wrong in the last 200
-      200                   5.5%
-      400                   4.0%
-      600                   0.5%
+      200                   6.5%
+      400                   3.0%
+      600                   1.0%
       800                   0.0%
      1000                   0.5%
 
@@ -721,7 +721,7 @@ decisions  wrong in the last 200
 <h2 id="self-learning-what-happens-in-the-background">What happens in the background</h2>
 <ol>
 <li>Each decision that was told how it went is written to the folder, and becomes a label.</li>
-<li>After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. If it got everything right lately, it waits three times as long. Your program doesn't wait for any of it.</li>
+<li>After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. If it got everything right lately, it waits three times as long. The new one starts from what the one in use knows, which saves half of the work. Your program doesn't wait for any of it.</li>
 <li>It learns from everything that still holds, see <a href="#self-learning-when-the-world-changes">below</a>.</li>
 <li>The new network takes over if it passes every eval case and if every law is proven for it.</li>
 <li>After a restart, everything goes on from the folder. If the program is killed, it only loses what it was told in the last moment and hadn't written yet.</li>
@@ -752,11 +752,11 @@ decisions  wrong in the last 200
 </tr>
 <tr>
 <td>All of the learning in run 1, 1,000 decisions</td>
-<td data-l="">about 1 second of one CPU core</td>
+<td data-l="">about 0.4 seconds of one CPU core</td>
 </tr>
 <tr>
 <td>Another 1,000 in run 2</td>
-<td data-l="">about 0.7 seconds</td>
+<td data-l="">about 0.4 seconds</td>
 </tr>
 <tr>
 <td>A clean build of the libraries, on two cores</td>
@@ -938,7 +938,7 @@ cargo nemalite freeze needs_attention</code></pre></div>
 <li>The trainer runs eight small batches, picked at random from the last 4,096 labelled inputs.</li>
 <li>The new weights are scored on the eval suite and swapped in without a lock.</li>
 </ol>
-<p>If the teacher can't keep up, the queue fills and new inputs are dropped, but callers don't wait. With a teacher that took 200 ms per request, the median of 20,000 calls was 0.8 µs and the slowest took 41 µs.</p>
+<p>If the teacher can't keep up, the queue fills and new inputs are dropped, but callers don't wait. With a teacher that took 200 ms per request, the median of 20,000 calls was 0.13 µs and the slowest took 46 µs.</p>
 <h2 id="how-it-works-freezing">Freezing</h2>
 <p>The network you've been talking to is not the one that ships. It depends on timing: which inputs ended up in the same batch, and when.</p>
 <p><code>freeze()</code> starts over. It sorts all labels, trains a new network from them, and checks it:</p>
@@ -947,7 +947,7 @@ cargo nemalite freeze needs_attention</code></pre></div>
 <li>Every eval case passes.</li>
 <li>The weights go to <code>.seams/artifacts/</code>.</li>
 </ol>
-<p>If that doesn't work out after three fresh starts, <code>freeze()</code> returns an error and writes nothing. With 200 labels it usually takes about 6 ms.</p>
+<p>If that doesn't work out after three fresh starts, <code>freeze()</code> returns an error and writes nothing. With 200 labels it usually takes about 3 ms.</p>
 <h2 id="how-it-works-same-labels-same-bytes">Same labels, same bytes</h2>
 <p>Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes. The WebAssembly build behind the <a href="#playground">playground</a> gets the same check.</p>
 <p>The numbers you put in are up to you. If your <code>FeatureEncode</code> calls <code>log10</code>, <code>sin</code> or anything like it, round the result, because its last digit can differ between machines too. The code from the playground does that.</p>
@@ -969,6 +969,15 @@ cargo nemalite freeze needs_attention</code></pre></div>
 <p>The declaration is hashed: name, types, description, names of the eval suites, laws and goals, and network size. Change any of them and you need new weights. You can move the function to another module without retraining.</p>
 <h2 id="how-it-works-the-network">The network</h2>
 <p>It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. You can also let the network <a href="#growing">find its own size</a>, and then it may have up to three hidden layers. The forward pass is plain Rust without <code>unsafe</code>, and it doesn't allocate in a frozen build.</p>
+<h2 id="how-it-works-why-a-call-is-so-fast">Why a call is so fast</h2>
+<p>The ticket function from the <a href="#quickstart">quickstart</a> takes 11 nanoseconds per call on a 2-core cloud machine. It used to take 51. Nothing about the answers has changed, not a single bit of them, because each neuron still adds the same numbers in the same order. So the proofs, checks and weights from before are still valid. What's different:</p>
+<ul>
+<li><strong>The size is known when your program is compiled.</strong> There are no loops left for the usual network, only the additions and multiplications themselves. <a href="https://arxiv.org/abs/2106.03037">RTNeural</a> does that for audio.</li>
+<li><strong>Up to 16 neurons take the next input together.</strong> One after the other, each would have to wait for its own sum, and a processor can do several things in the meantime. The weights are put into the order for that while your program is compiled.</li>
+<li><strong>Nobody computes a probability that nobody asks for.</strong> A yes or no only depends on whether it's above one half, and an option on which one is the highest. Both can be seen before the last step, and that step takes as long as the rest of the network.</li>
+</ul>
+<p>If you write your own <code>FeatureDecode</code>, say in <code>ASKED</code> what it looks at. Otherwise it gets the probabilities, which takes about twice as long.</p>
+<p>A program for processors with AVX2, built with <code>RUSTFLAGS="-C target-cpu=x86-64-v3"</code>, needs 9 nanoseconds in place of 11, and a fifth less time for learning. The results are the same.</p>
 <div class="turn"><a href="#cli">Back: Command line</a><a href="#growing">Next: Growing networks</a></div>
 </article>
 <article id="page-growing" data-page="growing" hidden>
@@ -1086,10 +1095,10 @@ winter                                  summer
 <p>The <code>stats</code> that come with an answer have the current <code>shape</code>, and <code>cargo nemalite watch</code> lists what changed and when. <code>freeze()</code> doesn't take over the network that grew while the program ran. It starts over from the labels, so that the result doesn't depend on timing.</p>
 <h2 id="growing-with-feedback">With feedback</h2>
 <p>A <a href="#self-learning">program that learns</a> from what becomes of its decisions evolves in another way, because every decision may change what it should be. It starts with 16 neurons. Whenever there is half as much more to learn from, or after the world has changed, it tries a few mutations: twice or half as wide, a layer more or less, more or less careful with single facts, and looking at fewer or more of the inputs. Each is judged by facts that it hasn't seen. A bigger network has to get more of them right, a smaller one only has to be about as good.</p>
-<p>There are at most three layers with 32 neurons each. On the <a href="#compared">streams</a> that nobody had seen before, such networks were as often right as those with 16 neurons, 86.3%, with half the size and in twice the time. Two spirals wound around each other are too hard for a single layer: there, 16 neurons got 21% wrong, and those that could grow 3%.</p>
+<p>There are at most three layers with 32 neurons each. On the <a href="#compared">streams</a> that nobody had seen before, such networks were as often right as those with 16 neurons, 86.3%, with three quarters of the size and in twice the time. Two spirals wound around each other are hard for a single layer: there, 16 neurons got 6.6% wrong, and those that could grow 2.5%.</p>
 <h2 id="growing-what-it-costs">What it costs</h2>
-<p><strong>Time.</strong> For the seven functions, <code>freeze</code> took 2 to 22 seconds on a 2-core cloud machine, not a fraction of one. <code>cargo nemalite check</code> builds the weights again and takes just as long. Nothing changes for a build that only embeds them.</p>
-<p><strong>Speed, if it goes deep.</strong> More layers take longer to compute. For the <a href="#balance">pole</a>, a shape of 4 → 3 → 5 → 6 → 1 takes 109 ns per decision, and one layer with 16 neurons 73 ns.</p>
+<p><strong>Time.</strong> For the seven functions, <code>freeze</code> took 0.3 to 1.7 seconds on a 2-core cloud machine. With 16 neurons and no search it's a fraction of that. <code>cargo nemalite check</code> builds the weights again and takes just as long. Nothing changes for a build that only embeds them.</p>
+<p><strong>Speed, if it goes deep.</strong> More layers take longer to compute. For the <a href="#balance">pole</a>, a shape of 4 → 3 → 5 → 6 → 1 takes 32 ns per decision, and one layer with 16 neurons 9 ns.</p>
 <p><strong>Lean.</strong> <a href="#lean">Lean proofs</a> only cover networks with one hidden layer so far. Nemalite's own proofs cover all of them.</p>
 <p><strong>It trusts your labels.</strong> The pole shows what that means. Its labels come from a few long runs, so the exam asks about situations that are much like those in the lessons. Of 30 networks that found their own size, the average one kept the pole up for 99.3% of the runs with shoves of 60°/s, and with 16 neurons it was 99.5%. At 80°/s it was 62% against 66%. If what counts happens after the answer, test for that and set the size yourself.</p>
 <p><strong>It doesn't know where labels come from.</strong> <a href="https://github.com/kamilrybacki/splicedock">Splicedock</a> has a network that marks passages which give orders to a language model. What counts there is whether it recognizes attacks by an author it knows nothing of. With two neurons, a size that was chosen by hand, it marks 60% of them, averaged over ten collections of attacks that were left out one author at a time. Networks that found their own size mark 49% and are eight times bigger, because each of their exams has attacks by the same authors as the lessons. If your labels come from a few sources and new sources are what you care about, leave whole sources out when you test, and set the size yourself.</p>
@@ -1321,7 +1330,7 @@ winter                                  summer
 <li>After four rounds, the stakes that worked best are used to train the network that ships, on all labels.</li>
 </ol>
 <p>With <code>hidden = auto</code>, the stakes also decide which networks survive. If a network of a fixed size meets all goals anyway, it comes out exactly as it would without them.</p>
-<p>The same labels still give the same bytes. It takes longer, though: 2.8 seconds in place of 0.1 for 3,000 labels.</p>
+<p>The same labels still give the same bytes. It takes longer, though: 2.3 seconds in place of 0.1 for 3,000 labels.</p>
 <h2 id="goals-what-to-watch-out-for">What to watch out for</h2>
 <ul>
 <li><strong>A limit is about your labels.</strong> In the table above, the limit of 1% was kept with 0.98% on the labels, and it became 1.11% on new tickets. If a limit really matters, ask for a little more than you need.</li>
@@ -1715,18 +1724,18 @@ next: cargo nemalite freeze is_urgent</code></pre></div>
 compiler::install_with(teacher, config)?;</code></pre></div>
 <p>New weights learn from all feedback that <a href="#self-learning-when-the-world-changes">still holds</a>. They have to pass every eval case, and every law is proven again. With <a href="#goals">goals</a>, they also have to do better on the newest feedback, which is set aside for that. This is <a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback.rs"><code>examples/feedback.rs</code></a>. Its description says 40% failed requests and 2,500 users, but by now it's 30% and 4,000:</p>
 <div class="code"><button type="button">Copy</button><pre><code>decisions  looked at  wrong in the last 1000
-     1000        173                   2.8%
-     2000        381                   2.3%
-     3000        593                   0.6%
-     4000        803                   0.5%
-     5000        994                   0.7%
+     1000        173                   2.7%
+     2000        381                   1.7%
+     3000        593                   0.5%
+     4000        803                   0.7%
+     5000        994                   0.8%
      6000       1203                   0.3%</code></pre></div>
 <p>Decisions that nobody says anything about go to the teacher, as a judge with the same exam. If you don't want that, set <code>judge_passes_at: 101</code>. If there is no teacher at all, install <code>NoTeacher</code>.</p>
 <h2 id="feedback-why-a-few-answers-are-enough">Why a few answers are enough</h2>
 <p>A teacher makes a thousand labels in no time. People look at a hundred decisions. If all labels counted the same, the hundred would be outvoted, even where the thousand are wrong.</p>
 <p>So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 16 or 64 times as much as other labels, and asks each about feedback that it hasn't seen. The factor after which they know most about it is used. <code>freeze</code> prints it:</p>
 <div class="code"><button type="button">Copy</button><pre><code>  of the labels, 165 by feedback
-  165 labels are facts and count 64 times as much as the other 1000: wrong for 0.6% of those it hasn't seen, before 9.7%</code></pre></div>
+  165 labels are facts and count 64 times as much as the other 1000: wrong for 1.2% of those it hasn't seen, before 9.7%</code></pre></div>
 <p><a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback_sources.rs"><code>examples/feedback_sources.rs</code></a> compares the sources. The function has 1,000 labels that follow the outdated description. A false alarm costs 5 minutes, a missed outage 60. These are means of ten runs, on 50,000 new tickets:</p>
 <table class="stack">
 <thead>
@@ -1749,22 +1758,22 @@ compiler::install_with(teacher, config)?;</code></pre></div>
 </tr>
 <tr>
 <td>100 decisions that people have reviewed</td>
-<td data-l="Wrong answers">1.29%</td>
-<td data-l="Minutes lost per ticket">0.52</td>
+<td data-l="Wrong answers">1.28%</td>
+<td data-l="Minutes lost per ticket">0.66</td>
 </tr>
 <tr>
 <td>400 decisions that people have reviewed</td>
-<td data-l="Wrong answers">0.69%</td>
-<td data-l="Minutes lost per ticket">0.35</td>
+<td data-l="Wrong answers">0.65%</td>
+<td data-l="Minutes lost per ticket">0.33</td>
 </tr>
 <tr>
 <td>100 decisions with costs</td>
-<td data-l="Wrong answers">2.71%</td>
-<td data-l="Minutes lost per ticket">0.84</td>
+<td data-l="Wrong answers">2.73%</td>
+<td data-l="Minutes lost per ticket">1.02</td>
 </tr>
 <tr>
 <td>400 decisions with costs</td>
-<td data-l="Wrong answers">1.80%</td>
+<td data-l="Wrong answers">1.72%</td>
 <td data-l="Minutes lost per ticket">0.19</td>
 </tr>
 <tr>
@@ -1774,8 +1783,8 @@ compiler::install_with(teacher, config)?;</code></pre></div>
 </tr>
 <tr>
 <td>50 by people and those 400 by the judge</td>
-<td data-l="Wrong answers">1.14%</td>
-<td data-l="Minutes lost per ticket">0.51</td>
+<td data-l="Wrong answers">0.97%</td>
+<td data-l="Minutes lost per ticket">0.47</td>
 </tr>
 </tbody>
 </table>
@@ -1786,7 +1795,7 @@ compiler::install_with(teacher, config)?;</code></pre></div>
 <span class="c">// Much later. The more the better.
 </span>decision.scored(-minutes_open);</code></pre></div>
 <p>One in ten answers is the other one, on purpose. <strong>Never where a law decides</strong>, so say what must not happen before you turn this on.</p>
-<p>From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.24, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.45%: the rest are false alarms, which are cheap.</p>
+<p>From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.40, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.45%: the rest are false alarms, which are cheap.</p>
 <p>It takes at least 20 decisions that tried the other answer. With fewer, chance decides, and in our tests that made functions much worse. <code>learn</code> refuses then. If you can say what both answers would have cost, use <code>cost</code>, which doesn't need any of this.</p>
 <h2 id="feedback-what-to-watch-out-for">What to watch out for</h2>
 <ul>
@@ -1894,7 +1903,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <h2 id="large-models-why-not-one-large-network">Why not one large network</h2>
 <ul>
 <li><strong>It can be checked as a whole.</strong> Showing that a network keeps a rule for every input is <a href="https://arxiv.org/abs/1702.01135">an NP-complete problem</a>. It gets hopeless with size, and it's a matter of microseconds for 16 neurons. That matters more than it seems. Of 200 small networks, 191 passed all tests, and 19 of those broke a rule for an input nobody had thought of.</li>
-<li><strong>It's there right away.</strong> A call takes about 35 nanoseconds and stays in your process. You can afford it at every request, every tool call or every token.</li>
+<li><strong>It's there right away.</strong> A call takes about 10 nanoseconds and stays in your process. You can afford it at every request, every tool call or every token.</li>
 <li><strong>It learns one thing.</strong> Teaching a large model something new <a href="https://arxiv.org/abs/2308.08747">can cost it what it knew before</a>. Here the large model isn't touched. If the lesson was a bad one, you put a few hundred bytes back.</li>
 <li><strong>You can read what it was taught.</strong> The labels are a table in your repository, and the same table gives the same bytes. A change in behaviour is a diff.</li>
 <li><strong>Nobody can talk it into anything.</strong> It sees numbers and flags, never the text. An order that is hidden in a text is a few counts to it.</li>
@@ -1948,16 +1957,16 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>cancer: is the tumor malignant?</td>
-<td data-l="Nemalite"><strong>4.0</strong></td>
+<td data-l="Nemalite">4.6</td>
 <td data-l="Random forest">4.7</td>
 <td data-l="Random patches, River">5.4</td>
 <td data-l="LightGBM">6.9</td>
-<td data-l="Network, scikit-learn">4.4</td>
+<td data-l="Network, scikit-learn"><strong>4.4</strong></td>
 <td data-l="Logistic regression">4.7</td>
 </tr>
 <tr>
 <td>churn: will the customer leave the bank?</td>
-<td data-l="Nemalite"><strong>16.1</strong></td>
+<td data-l="Nemalite"><strong>15.6</strong></td>
 <td data-l="Random forest">16.8</td>
 <td data-l="Random patches, River">16.3</td>
 <td data-l="LightGBM">17.5</td>
@@ -1966,7 +1975,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>credit: will the loan be paid back?</td>
-<td data-l="Nemalite">27.8</td>
+<td data-l="Nemalite">27.9</td>
 <td data-l="Random forest">29.9</td>
 <td data-l="Random patches, River">28.3</td>
 <td data-l="LightGBM">30.1</td>
@@ -1975,7 +1984,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>diamond: does it cost more than most?</td>
-<td data-l="Nemalite">5.6</td>
+<td data-l="Nemalite">5.4</td>
 <td data-l="Random forest">6.0</td>
 <td data-l="Random patches, River">5.5</td>
 <td data-l="LightGBM">6.3</td>
@@ -1993,7 +2002,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>income: is it over $50,000?</td>
-<td data-l="Nemalite"><strong>15.9</strong></td>
+<td data-l="Nemalite"><strong>16.0</strong></td>
 <td data-l="Random forest">18.3</td>
 <td data-l="Random patches, River">17.1</td>
 <td data-l="LightGBM">18.3</td>
@@ -2002,7 +2011,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>ionosphere: did the radar see something?</td>
-<td data-l="Nemalite">13.1</td>
+<td data-l="Nemalite">13.4</td>
 <td data-l="Random forest"><strong>9.1</strong></td>
 <td data-l="Random patches, River">12.3</td>
 <td data-l="LightGBM">12.0</td>
@@ -2011,12 +2020,12 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>telephone: will the customer cancel?</td>
-<td data-l="Nemalite">20.9</td>
+<td data-l="Nemalite"><strong>20.6</strong></td>
 <td data-l="Random forest">22.6</td>
 <td data-l="Random patches, River">21.4</td>
 <td data-l="LightGBM">23.8</td>
 <td data-l="Network, scikit-learn">21.0</td>
-<td data-l="Logistic regression"><strong>20.8</strong></td>
+<td data-l="Logistic regression">20.8</td>
 </tr>
 <tr>
 <td><strong>In the order in which it happened</strong></td>
@@ -2029,7 +2038,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>bank: will the customer sign?</td>
-<td data-l="Nemalite">10.2</td>
+<td data-l="Nemalite">11.2</td>
 <td data-l="Random forest">10.8</td>
 <td data-l="Random patches, River"><strong>9.4</strong></td>
 <td data-l="LightGBM">12.1</td>
@@ -2056,7 +2065,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>clouds</td>
-<td data-l="Nemalite"><strong>12.5</strong></td>
+<td data-l="Nemalite"><strong>13.0</strong></td>
 <td data-l="Random forest">15.3</td>
 <td data-l="Random patches, River">18.4</td>
 <td data-l="LightGBM">15.7</td>
@@ -2065,7 +2074,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>moons</td>
-<td data-l="Nemalite"><strong>4.7</strong></td>
+<td data-l="Nemalite"><strong>4.5</strong></td>
 <td data-l="Random forest">7.4</td>
 <td data-l="Random patches, River">6.1</td>
 <td data-l="LightGBM">8.1</td>
@@ -2074,7 +2083,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>there and back</td>
-<td data-l="Nemalite"><strong>3.1</strong></td>
+<td data-l="Nemalite"><strong>2.8</strong></td>
 <td data-l="Random forest">7.6</td>
 <td data-l="Random patches, River">8.5</td>
 <td data-l="LightGBM">8.3</td>
@@ -2083,7 +2092,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 <tr>
 <td>by and by</td>
-<td data-l="Nemalite">14.3</td>
+<td data-l="Nemalite">14.4</td>
 <td data-l="Random forest">13.8</td>
 <td data-l="Random patches, River">19.8</td>
 <td data-l="LightGBM"><strong>12.4</strong></td>
@@ -2092,13 +2101,13 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </tr>
 </tbody>
 </table>
-<p>Nine methods took part, six of them in two versions, and the table shows the best ones. Nemalite got more right than each of the fifteen on at least ten of the fourteen streams. Where somebody else was best, it was by 0.1 to 1.9 points. Ionosphere is the exception: it has 34 columns and only 351 rows, and that's where trees are clearly better.</p>
-<p><strong>Is it the memory or the network?</strong> Both. We gave a random forest <a href="#self-learning-when-the-world-changes">the same memory</a>. That took it from 15.2% to 14.3%, better than all others here. A network with 16 neurons is still ahead of it, on twelve of the fourteen.</p>
-<p><strong>Does it cost something to be ready for change?</strong> Not here. The others have learned from the newest 500 rows in this table, because that's better on average for all of them. If the world stays the same, it's better to learn from everything. Then a random forest gets 14.9% wrong on the first eight streams, LightGBM 15.4% and Nemalite 14.8%. LightGBM is the best one for house and income then, with 13.6% and 15.5%. On the other six streams, that forest gets 18.1% wrong and Nemalite 12.1%.</p>
-<p><strong>What if it finds its own size?</strong> With <a href="#growing"><code>hidden = auto</code></a> it's 13.7% as well, with networks of half the size. It takes twice as long.</p>
+<p>Nine methods took part, six of them in two versions, and the table shows the best ones. Nemalite got more right than each of the fifteen on at least nine of the fourteen streams. Where somebody else was best, it was by 0.1 to 2.0 points. Ionosphere is the exception: it has 34 columns and only 351 rows, and that's where trees are clearly better.</p>
+<p><strong>Is it the memory or the network?</strong> Both. We gave a random forest <a href="#self-learning-when-the-world-changes">the same memory</a>. That took it from 15.2% to 14.3%, better than all others here. A network with 16 neurons is still ahead of it, on ten of the fourteen.</p>
+<p><strong>Does it cost something to be ready for change?</strong> Not here. The others have learned from the newest 500 rows in this table, because that's better on average for all of them. If the world stays the same, it's better to learn from everything. Then a random forest gets 14.9% wrong on the first eight streams, LightGBM 15.4% and Nemalite 14.8%. LightGBM is the best one for house and income then, with 13.6% and 15.5%. On the other six streams, that forest gets 18.1% wrong and Nemalite 12.3%.</p>
+<p><strong>What if it finds its own size?</strong> With <a href="#growing"><code>hidden = auto</code></a> it's 13.7% as well, with networks of three quarters of the size. It takes twice as long.</p>
 <h2 id="compared-the-rules">The rules</h2>
 <ul>
-<li><strong>These streams were set aside.</strong> Nobody had run anything on them before, and nothing was changed because of them.</li>
+<li><strong>These streams were set aside.</strong> Nothing was ever changed because of them. They were measured twice: when nobody had run anything on them before, and again after learning had become three times faster. It was 13.65% the first time and 13.73% the second time, so being faster cost nothing here. The table shows the second time.</li>
 <li><strong>It was the third time.</strong> After the first two rounds we looked at what went wrong, and improved Nemalite with that. In the second one, a forest with the same memory was clearly better, and one kind of stream had fooled the exam that decides what to forget. So those streams don't count any more. They are among the 31 that Nemalite was improved on.</li>
 <li><strong>Everybody has default settings.</strong> Nobody gets a law or an eval case. The network of scikit-learn has 16 neurons, like ours. With some tuning for each stream, all of them could do better.</li>
 <li><strong>The others learn about as often.</strong> River learns from every row. The rest is trained again whenever there is a twentieth more to learn from, and after 100 rows at the latest.</li>
@@ -2119,8 +2128,8 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <tr>
 <td>Nemalite</td>
 <td data-l="Size">0.9 KB</td>
-<td data-l="One answer">about 35 nanoseconds, from Rust</td>
-<td data-l="Learning, per stream">4 seconds</td>
+<td data-l="One answer">about 10 nanoseconds, from Rust</td>
+<td data-l="Learning, per stream">1 second</td>
 </tr>
 <tr>
 <td>Logistic regression</td>
@@ -2132,29 +2141,29 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <td>Network, scikit-learn</td>
 <td data-l="Size">21 KB</td>
 <td data-l="One answer">0.2 ms</td>
-<td data-l="Learning, per stream">11 seconds</td>
+<td data-l="Learning, per stream">8 seconds</td>
 </tr>
 <tr>
 <td>LightGBM</td>
 <td data-l="Size">238 KB</td>
 <td data-l="One answer">0.5 ms</td>
-<td data-l="Learning, per stream">1.5 seconds</td>
+<td data-l="Learning, per stream">1.2 seconds</td>
 </tr>
 <tr>
 <td>Random patches, River</td>
 <td data-l="Size">517 KB</td>
 <td data-l="One answer">0.02 ms</td>
-<td data-l="Learning, per stream">0.5 seconds</td>
+<td data-l="Learning, per stream">0.4 seconds</td>
 </tr>
 <tr>
 <td>Random forest</td>
 <td data-l="Size">1.6 MB</td>
 <td data-l="One answer">4 ms</td>
-<td data-l="Learning, per stream">9 seconds</td>
+<td data-l="Learning, per stream">7 seconds</td>
 </tr>
 </tbody>
 </table>
-<p>The sizes are for telephone, as Python stores them. Most of the time for an answer goes to Python itself, and there are tools that turn some of these into C. Learning is the time that one CPU core needs for all of a stream, 3,500 rows on average.</p>
+<p>The sizes are for telephone, as Python stores them. Most of the time for an answer goes to Python itself, and there are tools that turn some of these into C. Learning is the time that one CPU core needs for all of a stream, 3,500 rows on average. All of it was measured on the same 2-core cloud machine.</p>
 <h2 id="compared-what-the-others-don-t-do">What the others don't do</h2>
 <p>The libraries above don't prove a rule for you. A forest with 99% right answers can still send the one refund that must never go out, and you find out when it does. Here you write that down as a <a href="#laws">law</a>, and until it's proven for every input there are no new weights, however good they are. The same goes for <a href="#goals">goals</a> and <a href="#cli">eval cases</a>.</p>
 <p>It's also one crate instead of a second language, a model server and a pipeline between them. The function is declared in the code that calls it, and if it doesn't fit any more, that code doesn't compile.</p>
@@ -2468,7 +2477,7 @@ labels.extend(Dataset::new(known.to_vec()));
     laws: 0,
 };
 FsArtifactStore::new().save(&amp;task.spec, &amp;weights, provenance)?;</code></pre></div>
-<p>Training takes 40 ms on a 2-core cloud machine and gives 16.5 KB of weights. Over five random splits, 97.6% to 98.0% of the unseen messages were judged correctly. In the first split, 16 of 162 spam messages got through and 10 of 952 normal ones were blocked.</p>
+<p>Training takes less than 40 ms on a 2-core cloud machine and gives 16.5 KB of weights. Over five random splits, 97.6% to 98.0% of the unseen messages were judged correctly. In the first split, 16 of 162 spam messages got through and 10 of 952 normal ones were blocked.</p>
 <h2 id="advanced-learn-in-staging-freeze-in-production">Learn in staging, freeze in production</h2>
 <div class="code"><button type="button">Copy</button><pre><code>curl localhost:3000/triage -H <span class="s">'content-type: application/json'</span> <span class="s">\
 </span>  -d <span class="s">'{"error_rate": 60, "affected_users": 500,
@@ -2722,7 +2731,7 @@ println!(<span class="s">"</span><span class="s">sure about {} of {}, {wrong} of
 <td data-l="Up to 40">0%</td>
 <td data-l="Up to 60">0%</td>
 <td data-l="Up to 80">0%</td>
-<td data-l="Time per decision">2 ns</td>
+<td data-l="Time per decision">1 ns</td>
 </tr>
 <tr>
 <td>Weighted sum of all four numbers</td>
@@ -2743,7 +2752,7 @@ println!(<span class="s">"</span><span class="s">sure about {} of {}, {wrong} of
 <td data-l="Up to 40">100%</td>
 <td data-l="Up to 60">99%</td>
 <td data-l="Up to 80">71%</td>
-<td data-l="Time per decision">30 ns</td>
+<td data-l="Time per decision">14 ns</td>
 </tr>
 </tbody>
 </table>
