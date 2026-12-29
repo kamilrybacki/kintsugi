@@ -2,7 +2,11 @@
 
 The first brains belonged to small worms, and what they did was steer. It still works: *C. elegans* finds its food with 302 neurons, and a robot vacuum finds the dust with even less. Neither has a map. Both take the same small decision over and over: go on, or turn around?
 
-That makes a worm a good way to see what a nematic function is. [examples/worm](https://github.com/kamilrybacki/nemalite/tree/main/examples/worm) has one that crawls over a plate with salt on it:
+That makes a worm a good way to see what a nematic function is. These are fourteen of them. Drag the salt, tap the plate to put something in their way, or change what salt has meant to them.
+
+[It moves on the website](https://kamilrybacki.github.io/nemalite/#worm)
+
+They come from [examples/worm](https://github.com/kamilrybacki/nemalite/tree/main/examples/worm), which also draws one in your terminal:
 
 ```sh
 cargo run --release -p worm

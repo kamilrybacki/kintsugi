@@ -4,7 +4,11 @@
 
 The first brains belonged to small worms, and what they did was steer. It still works: *C. elegans* finds its food with 302 neurons, and a robot vacuum finds the dust with even less. Neither has a map. Both take the same small decision over and over: go on, or turn around?
 
-That makes a worm a good way to see what a nematic function is. [examples/worm](https://github.com/kamilrybacki/nemalite/tree/main/examples/worm) has one that crawls over a plate with salt on it:
+That makes a worm a good way to see what a nematic function is. These are fourteen of them. Drag the salt, tap the plate to put something in their way, or change what salt has meant to them.
+
+<!-- live: worm -->
+
+They come from [examples/worm](https://github.com/kamilrybacki/nemalite/tree/main/examples/worm), which also draws one in your terminal:
 
 ```sh
 cargo run --release -p worm
@@ -194,6 +198,12 @@ If you add cases to a suite later, nothing forces you to retrain. This unit test
 # A program that learns
 
 You don't need labels, a teacher or a build with weights to begin with. A function can start out knowing nothing but its laws, and learn while it works.
+
+This one has seen two drawings of each sign. Draw something, and if it gets it wrong, tell it. It trains again on the spot:
+
+<!-- live: signs -->
+
+[signs.rs](https://github.com/kamilrybacki/nemalite/blob/main/docs/source/playground/src/signs.rs) has the whole function. The rest of this page is about one that learns inside your program.
 
 ## 1. Declare what goes in and what comes out
 
@@ -1590,7 +1600,11 @@ So 5 mistakes are left instead of 31, and 97 images go to a person.
 
 Sometimes you already have code that gives the right answer, but it's too slow to run every time. Then it can be the teacher.
 
-[examples/balance](https://github.com/kamilrybacki/nemalite/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:
+[examples/balance](https://github.com/kamilrybacki/nemalite/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. Shove it, and change who decides:
+
+<!-- live: pole -->
+
+This draws it in your terminal and shoves the pole every two seconds:
 
 ```sh
 cargo run --release -p balance
@@ -1728,7 +1742,11 @@ Two small programs, one from physics and one from engineering. Both compare the 
 
 ## Physics: when does a crystal melt?
 
-[examples/melting](https://github.com/kamilrybacki/nemalite/tree/main/examples/melting) simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal:
+[examples/melting](https://github.com/kamilrybacki/nemalite/tree/main/examples/melting) simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal. This box has 256 of them, seen from the front:
+
+<!-- live: crystal -->
+
+The whole example runs in a terminal:
 
 ```sh
 cargo run --release -p melting

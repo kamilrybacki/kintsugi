@@ -1,0 +1,42 @@
+<!-- The figures that move, for build.py. What they do is in live.js. COPY is different in each place where one of them stands. -->
+<!-- live: worm -->
+<figure class="live worm" data-live="worm">
+<div class="stage"><canvas tabindex="0" role="application" aria-label="Worms on a round plate with salt in one spot. The arrow keys move the salt, Enter puts something in front of the golden worm."></canvas></div>
+<noscript><img src="images/worm.svg" width="970" height="470" alt="Two worms on the same plate for an hour. The one that has found food in salt before crawls to the salt and stays there. The one that has starved in salt leaves it and crawls everywhere else."></noscript>
+<div class="desk">
+<div class="pick" role="radiogroup" aria-label="Where the salt was, the worms have"><span>Where the salt was, they have</span><div><label><input class="vh" type="radio" name="worm-COPY" value="0" checked>found food</label><label><input class="vh" type="radio" name="worm-COPY" value="1">starved</label></div></div>
+<pre class="call"><code data-is="call">turn_when_fed(Sensed { … })</code></pre>
+<p class="tally"><span>In the salt <b data-is="near">0 of 14</b></span><span>Time on the plate <b data-is="time">0 min</b></span></p>
+<div class="acts"><button type="button" data-is="pause">Pause</button><button type="button" data-is="again">New plate</button></div>
+</div>
+</figure>
+<!-- live: pole -->
+<figure class="live pole" data-live="pole">
+<div class="stage"><canvas tabindex="0" role="application" aria-label="A cart that keeps a pole upright. The left and right arrow keys shove the pole."></canvas></div>
+<div class="desk">
+<div class="pick" role="radiogroup" aria-label="Who decides"><span>Who decides</span><div><label><input class="vh" type="radio" name="pole-COPY" value="0" checked>the network</label><label><input class="vh" type="radio" name="pole-COPY" value="1">its teacher</label><label><input class="vh" type="radio" name="pole-COPY" value="2">an <code>if</code></label></div></div>
+<div class="acts"><button type="button" data-is="left">Shove it left</button><button type="button" data-is="right">Shove it right</button><button type="button" data-is="pause">Pause</button></div>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<dl class="facts"><div><dt>Upright for</dt><dd data-is="up"></dd></div><div><dt>Shoves so far</dt><dd data-is="shoves"></dd></div><div><dt>One decision, on your device</dt><dd data-is="cost"></dd></div></dl>
+</div>
+</figure>
+<!-- live: crystal -->
+<figure class="live crystal" data-live="crystal">
+<div class="stage"><canvas role="img" aria-label="256 atoms, seen from the front of their crystal. Atoms that the network counts as part of the crystal are filled, the others are rings."></canvas></div>
+<div class="desk">
+<div class="curve"><canvas role="img" aria-label="The share of atoms in the crystal at every temperature so far"></canvas><input type="range" data-is="heat" min="0.3" max="2.1" step="0.01" value="0.6" aria-label="Temperature"></div>
+<p class="tally"><span>Temperature <b data-is="now">0.60</b></span><span>In the crystal <b data-is="share"></b></span></p>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<div class="acts"><button type="button" data-is="pause">Pause</button><button type="button" data-is="again">New crystal</button></div>
+</div>
+</figure>
+<!-- live: signs -->
+<figure class="live signs" data-live="signs">
+<div class="stage"><canvas aria-label="Draw a sign here with a finger or the mouse."></canvas></div>
+<div class="desk">
+<div class="slots" data-is="slots"></div>
+<p class="tally"><span>Drawings <b data-is="count"></b></span><span>Trained in <b data-is="cost"></b></span><span>Weights <b data-is="size"></b></span></p>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<div class="acts"><button type="button" data-is="clear" disabled>Wipe the pad</button><button type="button" data-is="undo" disabled>Forget the last one</button><button type="button" data-is="again">Start from nothing</button></div>
+</div>
+</figure>

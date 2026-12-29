@@ -1,13 +1,17 @@
 // Draws the two pictures at the top of the README: the worm from the start page, learning.
 //
-//     node docs/source/banner.mjs <EB Garamond as .ttf or .woff> <fonttools>
+//     node docs/source/banner.mjs <EB Garamond as .ttf or .woff> <fonttools> [Chrome]
 //
 // GitHub shows no scripts in pictures, so every thread gets a CSS animation with what the network said about its ticket at each
 // checkpoint. The letters become outlines, because a picture can't load a typeface. `fonttools` is a Python with fontTools.
+// With Chrome it also makes card.png, which chats and social networks show next to a link to the website.
 import {execFileSync} from 'node:child_process';
-import {readFileSync, writeFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
-const [font, python = 'python3'] = process.argv.slice(2);
+const [font, python = 'python3', chrome] = process.argv.slice(2);
 const here = new URL('.', import.meta.url);
 const page = readFileSync(new URL('template.html', here), 'utf8');
 const part = (from, to) => page.slice(page.indexOf(from), page.indexOf(to));
@@ -56,5 +60,12 @@ const frames = [...patterns].map(([key, name]) => {
 const title = 'Describe a function in plain words. Ship it as 436 bytes.';
 for (const [name, ink, mark] of [['light', '#000', '#b88a1e'], ['dark', '#fff', '#d8b04a']]) {
   writeFileSync(new URL(`../images/banner-${name}.svg`, here), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520" role="img" aria-label="${title}"><title>${title}</title><style>.w path{fill:none;stroke:${ink};stroke-width:4.8;stroke-linecap:round;transform-box:fill-box;transform-origin:center}.w .cord{stroke:${mark}}${frames}@media(prefers-reduced-motion:reduce){.w path{animation:none}}</style><path fill="${ink}" d="${words}"/><g class="w" transform="translate(985 260) scale(.525)">${lines.join('')}</g></svg>\n`);
+}
+if (chrome) {
+  const page = join(mkdtempSync(join(tmpdir(), 'card-')), 'card.html');
+  const picture = readFileSync(new URL('../images/banner-light.svg', here), 'utf8');
+  writeFileSync(page, `<!DOCTYPE html><style>body{margin:0;height:630px;display:grid;place-items:center;background:#fff}svg{width:1080px}</style>${picture}`);
+  execFileSync(chrome, ['--headless', '--no-sandbox', '--hide-scrollbars', '--force-prefers-reduced-motion', '--window-size=1200,630',
+    `--screenshot=${fileURLToPath(new URL('../images/card.png', here))}`, page], {stdio: 'ignore'});
 }
 console.log(patterns.size, 'ways to learn a ticket');

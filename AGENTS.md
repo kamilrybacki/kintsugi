@@ -70,6 +70,11 @@ writes `docs/index.html`, `docs/md/`, `docs/llms.txt`, `docs/llms-full.txt` and 
 don't edit those. Code on the website comes from `docs/source/example/`, where it can be compiled. Numbers
 on the website were measured. If you can't measure one, leave it out.
 
+The figures that move are in `docs/source/live.html` (what they consist of) and `docs/source/live.js` (how they are
+drawn). What happens in them is Rust: `docs/source/playground` runs the examples in the browser. So a figure never shows
+anything that the example doesn't do. After a change of an example that is on the page, or of its weights, build
+`docs/playground.wasm` again. The website loads nothing from elsewhere, its typefaces are in `docs/fonts/`.
+
 ## Commits
 
 `type: what it does`, with `feat`, `fix`, `docs`, `ci`, `test`, `refactor` or `chore`, and `!` if existing

@@ -2,7 +2,11 @@
 
 Sometimes you already have code that gives the right answer, but it's too slow to run every time. Then it can be the teacher.
 
-[examples/balance](https://github.com/kamilrybacki/nemalite/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:
+[examples/balance](https://github.com/kamilrybacki/nemalite/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. Shove it, and change who decides:
+
+[It moves on the website](https://kamilrybacki.github.io/nemalite/#balance)
+
+This draws it in your terminal and shoves the pole every two seconds:
 
 ```sh
 cargo run --release -p balance

@@ -14,6 +14,9 @@ Cells of a notebook work the same way: `{{digits.ipynb#train}}` inserts the code
 that tag and `{{digits.ipynb#train:text}}` what it printed. `:image` writes its picture to
 docs/images/ and inserts the path.
 
+`<!-- live: worm -->` in content.md puts the figure of that name from live.html there, and
+`{{LIVE:worm}}` does the same in template.html. live.js brings them to life.
+
 playground.wasm next to the page has its own instructions in playground/src/lib.rs.
 """
 
@@ -36,6 +39,15 @@ SITE = "https://kamilrybacki.github.io/nemalite"
 # Pages that the `nemalite` skill brings along, so that agents can read them offline.
 SKILL_REFERENCES = HERE.parents[1] / "plugins/nemalite/skills/nemalite/references"
 SKILL_PAGES = ["advanced", "examples", "feedback", "goals", "laws", "reference", "self-learning"]
+# The menu, in parts. Each begins with this page.
+PARTS = {
+    "worm": "First steps",
+    "how-it-works": "What's inside",
+    "shadow-mode": "Who teaches it",
+    "large-models": "When to use it",
+    "examples": "Examples",
+    "agents": "To look up",
+}
 LEXERS = {
     "js": "javascript",
     "lean": "lean4",
@@ -135,7 +147,12 @@ def article(page, text, previous, following):
         blocks.append(code_block(match[2].rstrip("\n"), match[1]))
         return f"\n\nBLOCK{len(blocks) - 1}X\n\n"
 
+    def set_alive(match):
+        blocks.append(live(match[1], page))
+        return f"\n\nBLOCK{len(blocks) - 1}X\n\n"
+
     text = re.sub(r"```(\w+)\n(.*?)```", set_aside, text, flags=re.S)
+    text = re.sub(r"<!-- live: (\w+) -->", set_alive, text)
     body = markdown.markdown(text, extensions=["tables"])
     body = re.sub(r"<p>BLOCK(\d+)X</p>", lambda m: blocks[int(m[1])], body)
     body = re.sub(
@@ -158,6 +175,26 @@ def article(page, text, previous, following):
         f'<article id="page-{page}" data-page="{page}" hidden>\n{body}\n'
         f'<div class="turn">{links}</div>\n</article>\n'
     )
+
+
+def menu(pages, articles):
+    """Links to all pages, and to the headings of the one that is open."""
+    out = ""
+    for page, title, *_ in pages:
+        if page in PARTS:
+            out += f'<p class="part">{PARTS[page]}</p>'
+        out += f'<a href="#{page}">{title}</a>'
+        inside = re.findall(rf'<h2 id="({page}-[^"]+)">(.*?)</h2>', articles[page])
+        out += '<div class="inside">' if len(inside) > 1 else ""
+        out += "".join(f'<a href="#{i}">{plain(t)}</a>' for i, t in inside if len(inside) > 1)
+        out += "</div>" if len(inside) > 1 else ""
+    return out
+
+
+def live(name, copy):
+    """Returns a figure that moves. Every copy needs a name of its own for its switches."""
+    parts = re.split(r"<!-- live: (\w+) -->\n", (HERE / "live.html").read_text(encoding="utf-8"))
+    return dict(zip(parts[1::2], parts[2::2]))[name].strip().replace("COPY", copy)
 
 
 def dot_chart(kept=172, broke=19, total=200):
@@ -206,6 +243,12 @@ def write_markdown(pages):
     names = [page for page, *_ in pages]
     MARKDOWN.mkdir(exist_ok=True)
     SKILL_REFERENCES.mkdir(exist_ok=True)
+    # A figure that moves stays on the website.
+    figure = r"<!-- live: \w+ -->"
+    pages = [
+        (page, title, topic, re.sub(figure, f"[It moves on the website]({SITE}/#{page})", text))
+        for page, title, topic, text in pages
+    ]
     for page, _, _, text in pages:
         (MARKDOWN / f"{page}.md").write_text(localize(text, names, names), encoding="utf-8")
         if page in SKILL_PAGES:
@@ -229,11 +272,11 @@ def main():
     # Name, title, what it is about, and text.
     pages = list(zip(parts[::4], parts[1::4], parts[2::4], parts[3::4]))
 
-    articles = ""
+    articles = {}
     for i, (page, _, _, text) in enumerate(pages):
         previous = pages[i - 1] if i else ("home", "Start")
         following = pages[i + 1] if i + 1 < len(pages) else None
-        articles += article(page, text, previous, following)
+        articles[page] = article(page, text, previous, following)
 
     # The start page shows the declaration without its imports.
     declaration = snippet("src/lib.rs#declaration").split("\n\n", 1)[1]
@@ -241,13 +284,15 @@ def main():
         "LANDING_CODE": code_block(declaration + "\n\n" + snippet("src/lib.rs#law"), "rust"),
         "ORDINARY": code_block(snippet("src/bin/ordinary.rs#ordinary"), "rust"),
         "DOTS": dot_chart(),
-        "SIDE": "".join(f'<a href="#{page}">{title}</a>' for page, title, *_ in pages),
-        "PAGES": articles,
+        "SIDE": menu(pages, articles),
+        "PAGES": "".join(articles.values()),
         "DATA": (HERE / "training.json").read_text(encoding="utf-8"),
+        "LIVE_JS": (HERE / "live.js").read_text(encoding="utf-8").strip(),
     }
     output = (HERE / "template.html").read_text(encoding="utf-8")
     for name, value in values.items():
         output = output.replace("{{" + name + "}}", value)
+    output = re.sub(r"\{\{LIVE:(\w+)\}\}", lambda m: live(m[1], "home"), output)
     OUTPUT.write_text(output, encoding="utf-8")
     write_markdown(pages)
     print(f"{OUTPUT.name}: {len(pages)} pages, {len(output) // 1024} KB")
