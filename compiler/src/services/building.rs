@@ -6,7 +6,7 @@ use super::growing::{Generation, Grower, GrowthConfig, Split};
 use super::learning::{Apprentice, Habits};
 use super::weighing::{Attention, Weigher};
 use crate::domain::{
-    EncodedSample, EvalReport, LabelSet, LockedError, Measured, RawSample, Region, Rng,
+    EncodedSample, EvalReport, LabelSet, LockedError, Measured, Mutation, RawSample, Region, Rng,
     SampleError, Task, TrainingSession, losses, measured::size_of,
 };
 use crate::ports::{EvalRunner, LawProver, ModelTrainer, TrainError, Verdict};
@@ -298,7 +298,8 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             .take(CANDIDATES)
         {
             // Until now it has not seen the labels it was graded on.
-            let mut session = TrainingSession::new(grown.weights, Rng::seeded(seed));
+            let weights = filled(&grown.weights, labels, seed);
+            let mut session = TrainingSession::new(weights, Rng::seeded(seed));
             let mut samples = samples.clone();
             let found = self.teach_laws(
                 task,
@@ -420,8 +421,10 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                 Ok(session.weights)
             })?;
             // Until now it has not seen the labels it was graded on.
-            let mut session = TrainingSession::new(grown.weights.clone(), Rng::seeded(seed));
             let mut samples = balancer.staked(&balanced.stakes);
+            let weights = Some(filled(&grown.weights, &samples, seed)).filter(fits);
+            let weights = weights.unwrap_or_else(|| grown.weights.clone());
+            let mut session = TrainingSession::new(weights, Rng::seeded(seed));
             samples.extend(found_by_laws.iter().cloned());
             let wishes = Wishes::of(&balancer, &balanced);
             let found = self.teach_laws(
@@ -584,6 +587,14 @@ fn with_goals(weights: WeightArtifact, balanced: Balanced) -> Built {
         attention: None,
         habits: None,
     }
+}
+
+/// The same network, with a few more neurons if that makes it faster. They say nothing at first, and find
+/// something to do in the training that follows.
+fn filled(weights: &WeightArtifact, samples: &[EncodedSample], seed: u64) -> WeightArtifact {
+    let mut rng = Rng::seeded(seed);
+    let apply = |weights: WeightArtifact, one: Mutation| one.apply(&weights, samples, &mut rng);
+    Mutation::fill(weights.shape).fold(weights.clone(), apply)
 }
 
 fn mean_loss(weights: &WeightArtifact, samples: &[EncodedSample]) -> f64 {

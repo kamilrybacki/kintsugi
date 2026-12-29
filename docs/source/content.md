@@ -488,7 +488,7 @@ The network now finds its own size. Everything else stays as it is: the same com
 6. [Laws](#laws) take part from the beginning. In every generation the best candidate is searched for inputs that break one, and everybody has to learn from what turns up.
 7. After five generations without a better network, neurons are only taken away.
 
-The smallest network that isn't measurably worse than the best one then learns from all labels. It has to keep every law and pass every eval case, like any other network. If it can't, the next bigger ones get a try.
+The smallest network that isn't measurably worse than the best one then learns from all labels. If that leaves two or three neurons of a wide layer outside of a [group of four](#how-it-works-why-a-call-is-so-fast), it gets one or two more first, because ten neurons can take longer than twelve. It has to keep every law and pass every eval case, like any other network. If it can't, the next bigger ones get a try.
 
 There are never more than three hidden layers with 64 neurons each. The search is as [reproducible](#how-it-works-same-labels-same-bytes) as the rest: the same labels give the same family tree and the same bytes.
 
