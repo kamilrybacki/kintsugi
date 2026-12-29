@@ -198,9 +198,12 @@ impl Measured {
         }
         if self.is_share {
             let share = if is_least { 1.0 - limit } else { limit };
+            if share >= 1.0 {
+                // No answer can break it.
+                return Some(limit);
+            }
             let most = most_hits(self.whole_labels(), share)? as f64 / self.labels;
-            // Nothing is as good as nothing.
-            return Some(if is_least { 1.0 - most } else { most.min(1.0) });
+            return Some(if is_least { 1.0 - most } else { most });
         }
         let margin = Some(DEVIATIONS * self.spread).filter(|margin| margin.is_finite())?;
         Some(if is_least {
@@ -480,6 +483,21 @@ mod tests {
         };
         assert!(worst(misses().at_most(0.1)) < 0.004);
         assert!(worst(misses().weighted_by("load").at_most(0.1)) > 0.07);
+    }
+
+    /// Three labels that count 1, 2 and 2 say as much as 2.8 equal ones, which isn't a whole number.
+    #[test]
+    fn a_limit_that_nothing_can_break_is_never_missed() {
+        let samples = [1.0, 2.0, 2.0].map(|load| RawSample::new([load, 0.0], [1.0]));
+        for (answer, goal) in [
+            (0.1, misses().weighted_by("load").at_most(1.0)),
+            (0.9, misses().weighted_by("load").at_least(0.0)),
+        ] {
+            let answer = [answer];
+            let pairs = samples.iter().map(|sample| (sample, &answer[..]));
+            let measured = Measured::of(&goal.named("goal"), &SPEC, 372, pairs);
+            assert!(measured.is_met(), "{measured}");
+        }
     }
 
     #[test]

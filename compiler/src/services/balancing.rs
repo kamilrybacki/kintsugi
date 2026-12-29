@@ -13,6 +13,8 @@ const ROUNDS: usize = 4;
 /// Steps of looking for stakes between two rounds. They only move the line between yes and no, so
 /// they are cheap.
 const STEPS: usize = 200;
+/// How far a line is from the last answer if all of them are on one side. More than rounding can make up for.
+const BEYOND: f32 = 0.01;
 /// The smallest step towards a limit. Even if only a single label is in the way, the price starts far from
 /// where it makes a difference.
 const HASTE: f64 = 0.25;
@@ -572,8 +574,8 @@ fn lean(weights: &mut WeightArtifact, leans: &[f32]) {
     }
 }
 
-/// The line above which as many of these are as possible to `count`. Zero if it's as good as any other, and
-/// otherwise in the middle between two of them.
+/// The line for which the number of these above it is closest to `count`. Zero if it's as good as any other,
+/// and otherwise in the middle between two of them, or a little beyond all.
 fn line(logits: impl Iterator<Item = f32>, count: usize) -> f32 {
     let mut logits: Vec<_> = logits.collect();
     logits.sort_by(|a, b| b.total_cmp(a));
@@ -585,6 +587,14 @@ fn line(logits: impl Iterator<Item = f32>, count: usize) -> f32 {
         // Between equal ones there's no line.
         if pair[0] > line && off < best.0 {
             best = (off, line);
+        }
+    }
+    if let (Some(highest), Some(lowest)) = (logits.first(), logits.last()) {
+        for (above, line) in [(0, highest + BEYOND), (logits.len(), lowest - BEYOND)] {
+            let off = above.abs_diff(count);
+            if off < best.0 {
+                best = (off, line);
+            }
         }
     }
     best.1
@@ -898,6 +908,11 @@ mod tests {
         assert_eq!(line(&[2.0, 1.0, 1.0, 1.0, -1.0], 3), 0.0);
         assert_eq!(line(&[1.0, 1.0], 1), 0.0);
         assert_eq!(line(&[], 0), 0.0);
+        // Everybody or nobody.
+        assert!(line(&[3.0, 2.0, 1.0], 0) > 3.0);
+        assert!(line(&[-3.0, -2.0, -1.0], 3) < -3.0);
+        assert_eq!(line(&[-3.0, -2.0], 0), 0.0);
+        assert_eq!(line(&[3.0, 2.0], 2), 0.0);
         // There is no number between these two.
         let next = f32::from_bits(1.0_f32.to_bits() + 1);
         assert!(line(&[next, 1.0], 1) == 1.0);
