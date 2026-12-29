@@ -1,8 +1,46 @@
 # Benchmark
 
-Compares Nemalite with other ways to learn a decision, on streams in which each row has to be answered before
-the right answer comes in. The results and the rules are on the page
-[Compared with others](https://kamilrybacki.github.io/nemalite/#compared).
+Compares Nemalite with other ways to learn a decision. The results are on the page
+[Compared with others](https://kamilrybacki.github.io/nemalite/#compared), and as they came out in
+[`results/`](results/).
+
+There are two kinds of data. In a **table**, all rows are there from the beginning. In a **stream**, each row has to
+be answered before the right answer comes in.
+
+## Tables
+
+```sh
+pip install numpy pandas scipy pyyaml scikit-learn lightgbm xgboost-cpu catboost
+cargo build --release -p bench
+python3 bench/tables.py tables exam
+for what in tables labels rows limits laws; do python3 bench/run.py tables bench/results $what; done
+```
+
+These rules were written down and pushed before anything was measured on the tables in `exam`:
+
+- **Nobody picked the tables.** They are those of [PMLB](https://epistasislab.github.io/pmlb/) with a class to predict, at
+  least 1,000 rows, and at most 60 columns and 10 classes. Without the ones that PMLB calls deprecated. If several
+  describe the same things or come from the same generator, the first name counts. Those that Nemalite was improved
+  on, or that come from the same generator, are left out. That makes 31. `tables.py` has the rule and all exceptions.
+- **The version is the one in `main`**, `1992093`. Nothing about how it learns changes because of what comes out.
+- **Everybody gets the same.** Up to 3,000 rows to learn from, the same columns, categories as flags, one CPU core. Up
+  to 5,000 other rows are asked about. That happens with three random splits, and each table counts once.
+- **Everybody has default settings**, and most of the others are also tuned: 20 settings tried on a quarter of the
+  rows, the best one trained on all. Nemalite looks for its own settings while it learns, with the same rows. Labels
+  are marked as measured (`--by metric`), as the command line does for recorded outcomes.
+- **Main result: the share of wrong answers**, and in how many tables somebody is better. Next to it the loss of the
+  probabilities, and the mean rank.
+- **Limits:** at most 5% of misses, on tables with two classes and at least 300 yeses to ask about, 20 splits. The
+  others get the line that keeps the limit in five exams, once as it is and once with the margin that Nemalite uses.
+- **Laws:** on tables with two classes. The rule is the one with at most two conditions that covers most rows and that all
+  of them obey. It counts how many models break it for at least one of 100,000 inputs that are made of values that do
+  occur.
+- **All results are published**, also where Nemalite loses.
+
+Tables named in `TUNED_ON` are for trying this code out. That's what happened before, and it's how we found that labels
+have to be marked as measured.
+
+## Streams
 
 ```sh
 pip install river scikit-learn lightgbm
