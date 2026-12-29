@@ -72,11 +72,11 @@ This is [`examples/self_learning.rs`](https://github.com/kamilrybacki/nemalite/b
 ```text
 Run 1
 decisions  wrong in the last 200
-      200                   8.0%
-      400                   5.0%
-      600                   2.0%
+      200                   5.5%
+      400                   4.0%
+      600                   0.5%
       800                   0.0%
-     1000                   1.5%
+     1000                   0.5%
 
 Run 2
 decisions  wrong in the last 200
@@ -88,7 +88,7 @@ The network it ends up with has 700 bytes. A payment was never repeated in betwe
 ## What happens in the background
 
 1. Each decision that was told how it went is written to the folder, and becomes a label.
-2. After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. Your program doesn't wait for it.
+2. After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. If it got everything right lately, it waits three times as long. Your program doesn't wait for any of it.
 3. It learns from everything that still holds, see [below](self-learning.md#when-the-world-changes).
 4. The new network takes over if it passes every eval case and if every law is proven for it.
 5. After a restart, everything goes on from the folder. If the program is killed, it only loses what it was told in the last moment and hadn't written yet.
@@ -97,7 +97,7 @@ It remembers the last 20,000 decisions. `compiler::install_in` lets you change t
 
 ## When the world changes
 
-What was right last month can be wrong today, and nobody says when that happened. So each time, Nemalite finds out how far back it's worth looking. It trains small networks on all decisions, on the newer half, the newer quarter and so on, and asks each about the very newest ones, which it hasn't seen. The longest memory wins that isn't measurably worse than the best.
+What was right last month can be wrong today, and nobody says when that happened. So each time, Nemalite finds out how far back it's worth looking. It trains small networks on all decisions, on the newer half, the newer quarter and so on, and asks each about the very newest ones, which it hasn't seen. The longest memory wins that isn't measurably worse than the best. After a sudden run of mistakes, only the last few decisions are in that exam, because they are the ones that know about the change.
 
 Nothing is deleted. If the old days come back, the next network remembers them.
 
@@ -113,8 +113,8 @@ How well that works is on the page [Compared with others](compared.md).
 |---|---|
 | Libraries it brings along | 9 |
 | Added to the size of the program | 0.8 MB |
-| All of the learning in run 1, 1,000 decisions | about 9 seconds of one CPU core |
-| Another 1,000 in run 2 | about 5 seconds |
+| All of the learning in run 1, 1,000 decisions | about 1 second of one CPU core |
+| Another 1,000 in run 2 | about 0.7 seconds |
 | A clean build of the libraries, on two cores | 10.5 seconds |
 
 ## Before you ship it

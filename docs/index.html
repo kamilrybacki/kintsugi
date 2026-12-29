@@ -708,11 +708,11 @@ decision.should_have_been(best);</code></pre></div>
 <p>This is <a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/self_learning.rs"><code>examples/self_learning.rs</code></a>, started twice. Nobody has written down what works. It only shows in what it's told:</p>
 <div class="code"><button type="button">Copy</button><pre><code>Run 1
 decisions  wrong in the last 200
-      200                   8.0%
-      400                   5.0%
-      600                   2.0%
+      200                   5.5%
+      400                   4.0%
+      600                   0.5%
       800                   0.0%
-     1000                   1.5%
+     1000                   0.5%
 
 Run 2
 decisions  wrong in the last 200
@@ -721,14 +721,14 @@ decisions  wrong in the last 200
 <h2 id="self-learning-what-happens-in-the-background">What happens in the background</h2>
 <ol>
 <li>Each decision that was told how it went is written to the folder, and becomes a label.</li>
-<li>After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. Your program doesn't wait for it.</li>
+<li>After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. If it got everything right lately, it waits three times as long. Your program doesn't wait for any of it.</li>
 <li>It learns from everything that still holds, see <a href="#self-learning-when-the-world-changes">below</a>.</li>
 <li>The new network takes over if it passes every eval case and if every law is proven for it.</li>
 <li>After a restart, everything goes on from the folder. If the program is killed, it only loses what it was told in the last moment and hadn't written yet.</li>
 </ol>
 <p>It remembers the last 20,000 decisions. <code>compiler::install_in</code> lets you change that and everything else, and add a <a href="#teachers">teacher</a>.</p>
 <h2 id="self-learning-when-the-world-changes">When the world changes</h2>
-<p>What was right last month can be wrong today, and nobody says when that happened. So each time, Nemalite finds out how far back it's worth looking. It trains small networks on all decisions, on the newer half, the newer quarter and so on, and asks each about the very newest ones, which it hasn't seen. The longest memory wins that isn't measurably worse than the best.</p>
+<p>What was right last month can be wrong today, and nobody says when that happened. So each time, Nemalite finds out how far back it's worth looking. It trains small networks on all decisions, on the newer half, the newer quarter and so on, and asks each about the very newest ones, which it hasn't seen. The longest memory wins that isn't measurably worse than the best. After a sudden run of mistakes, only the last few decisions are in that exam, because they are the ones that know about the change.</p>
 <p>Nothing is deleted. If the old days come back, the next network remembers them.</p>
 <p>If you have labels by a <a href="#teachers">teacher</a> as well, they can be out of date, too. Then they count less, up to 64 times less than what your program says, or not at all.</p>
 <p><strong>It only forgets if your program says how at least half of its decisions went.</strong> Somebody who only reports mistakes, or only checks the alarms, doesn't mention what else is still right. Nemalite can't tell that from a changed world, so it plays safe and keeps everything. Only decisions made with <code>decide</code> are counted, so use it also where you won't have anything to say.</p>
@@ -752,11 +752,11 @@ decisions  wrong in the last 200
 </tr>
 <tr>
 <td>All of the learning in run 1, 1,000 decisions</td>
-<td data-l="">about 9 seconds of one CPU core</td>
+<td data-l="">about 1 second of one CPU core</td>
 </tr>
 <tr>
 <td>Another 1,000 in run 2</td>
-<td data-l="">about 5 seconds</td>
+<td data-l="">about 0.7 seconds</td>
 </tr>
 <tr>
 <td>A clean build of the libraries, on two cores</td>
@@ -1084,6 +1084,9 @@ winter                                  summer
 <p>Temperature goes from left to right and humidity from bottom to top. <code>#</code> is what the network calls comfortable.</p>
 <p>Ten tasks were streamed one label after the other. For the first 200, a network that starts with one neuron got 24.9% wrong and one with 16 neurons 24.0%. From label 2,000 to 4,000 it was 3.8% against 6.9%, with about the same number of weights.</p>
 <p>The <code>stats</code> that come with an answer have the current <code>shape</code>, and <code>cargo nemalite watch</code> lists what changed and when. <code>freeze()</code> doesn't take over the network that grew while the program ran. It starts over from the labels, so that the result doesn't depend on timing.</p>
+<h2 id="growing-with-feedback">With feedback</h2>
+<p>A <a href="#self-learning">program that learns</a> from what becomes of its decisions evolves in another way, because every decision may change what it should be. It starts with 16 neurons. Whenever there is half as much more to learn from, or after the world has changed, it tries a few mutations: twice or half as wide, a layer more or less, more or less careful with single facts, and looking at fewer or more of the inputs. Each is judged by facts that it hasn't seen. A bigger network has to get more of them right, a smaller one only has to be about as good.</p>
+<p>There are at most three layers with 32 neurons each. On the <a href="#compared">streams</a> that nobody had seen before, such networks were as often right as those with 16 neurons, 86.3%, with half the size and in twice the time. Two spirals wound around each other are too hard for a single layer: there, 16 neurons got 21% wrong, and those that could grow 3%.</p>
 <h2 id="growing-what-it-costs">What it costs</h2>
 <p><strong>Time.</strong> For the seven functions, <code>freeze</code> took 2 to 22 seconds on a 2-core cloud machine, not a fraction of one. <code>cargo nemalite check</code> builds the weights again and takes just as long. Nothing changes for a build that only embeds them.</p>
 <p><strong>Speed, if it goes deep.</strong> More layers take longer to compute. For the <a href="#balance">pole</a>, a shape of 4 → 3 → 5 → 6 → 1 takes 109 ns per decision, and one layer with 16 neurons 73 ns.</p>
@@ -1714,16 +1717,16 @@ compiler::install_with(teacher, config)?;</code></pre></div>
 <div class="code"><button type="button">Copy</button><pre><code>decisions  looked at  wrong in the last 1000
      1000        173                   2.8%
      2000        381                   2.3%
-     3000        593                   1.1%
-     4000        803                   0.6%
-     5000        994                   0.9%
-     6000       1203                   0.7%</code></pre></div>
+     3000        593                   0.6%
+     4000        803                   0.5%
+     5000        994                   0.7%
+     6000       1203                   0.3%</code></pre></div>
 <p>Decisions that nobody says anything about go to the teacher, as a judge with the same exam. If you don't want that, set <code>judge_passes_at: 101</code>. If there is no teacher at all, install <code>NoTeacher</code>.</p>
 <h2 id="feedback-why-a-few-answers-are-enough">Why a few answers are enough</h2>
 <p>A teacher makes a thousand labels in no time. People look at a hundred decisions. If all labels counted the same, the hundred would be outvoted, even where the thousand are wrong.</p>
 <p>So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 16 or 64 times as much as other labels, and asks each about feedback that it hasn't seen. The factor after which they know most about it is used. <code>freeze</code> prints it:</p>
 <div class="code"><button type="button">Copy</button><pre><code>  of the labels, 165 by feedback
-  165 labels are facts and count 16 times as much as the other 1000: wrong for 1.8% of those it hasn't seen, before 9.7%</code></pre></div>
+  165 labels are facts and count 64 times as much as the other 1000: wrong for 0.6% of those it hasn't seen, before 9.7%</code></pre></div>
 <p><a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback_sources.rs"><code>examples/feedback_sources.rs</code></a> compares the sources. The function has 1,000 labels that follow the outdated description. A false alarm costs 5 minutes, a missed outage 60. These are means of ten runs, on 50,000 new tickets:</p>
 <table class="stack">
 <thead>
@@ -1746,23 +1749,23 @@ compiler::install_with(teacher, config)?;</code></pre></div>
 </tr>
 <tr>
 <td>100 decisions that people have reviewed</td>
-<td data-l="Wrong answers">1.14%</td>
+<td data-l="Wrong answers">1.29%</td>
 <td data-l="Minutes lost per ticket">0.52</td>
 </tr>
 <tr>
 <td>400 decisions that people have reviewed</td>
-<td data-l="Wrong answers">0.73%</td>
-<td data-l="Minutes lost per ticket">0.36</td>
+<td data-l="Wrong answers">0.69%</td>
+<td data-l="Minutes lost per ticket">0.35</td>
 </tr>
 <tr>
 <td>100 decisions with costs</td>
-<td data-l="Wrong answers">2.31%</td>
-<td data-l="Minutes lost per ticket">0.79</td>
+<td data-l="Wrong answers">2.71%</td>
+<td data-l="Minutes lost per ticket">0.84</td>
 </tr>
 <tr>
 <td>400 decisions with costs</td>
-<td data-l="Wrong answers">1.56%</td>
-<td data-l="Minutes lost per ticket">0.18</td>
+<td data-l="Wrong answers">1.80%</td>
+<td data-l="Minutes lost per ticket">0.19</td>
 </tr>
 <tr>
 <td>400 by a judge who is wrong about 1 in 20</td>
@@ -1771,8 +1774,8 @@ compiler::install_with(teacher, config)?;</code></pre></div>
 </tr>
 <tr>
 <td>50 by people and those 400 by the judge</td>
-<td data-l="Wrong answers">1.10%</td>
-<td data-l="Minutes lost per ticket">0.50</td>
+<td data-l="Wrong answers">1.14%</td>
+<td data-l="Minutes lost per ticket">0.51</td>
 </tr>
 </tbody>
 </table>
@@ -1783,7 +1786,7 @@ compiler::install_with(teacher, config)?;</code></pre></div>
 <span class="c">// Much later. The more the better.
 </span>decision.scored(-minutes_open);</code></pre></div>
 <p>One in ten answers is the other one, on purpose. <strong>Never where a law decides</strong>, so say what must not happen before you turn this on.</p>
-<p>From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.22, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.70%: the rest are false alarms, which are cheap.</p>
+<p>From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.24, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.45%: the rest are false alarms, which are cheap.</p>
 <p>It takes at least 20 decisions that tried the other answer. With fewer, chance decides, and in our tests that made functions much worse. <code>learn</code> refuses then. If you can say what both answers would have cost, use <code>cost</code>, which doesn't need any of this.</p>
 <h2 id="feedback-what-to-watch-out-for">What to watch out for</h2>
 <ul>
@@ -1909,7 +1912,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </article>
 <article id="page-compared" data-page="compared" hidden>
 <h1>Compared with others</h1>
-<p>There are many ways to let a program learn a decision. Most of them are older than this one, and some are better at parts of it. Here are both.</p>
+<p>There are many ways to let a program learn a decision. Most of them are older than this one, and some are better at parts of it. This page says which.</p>
 <h2 id="compared-who-gets-more-right">Who gets more right</h2>
 <p>Everybody decides about one row after the other. After each answer they hear what would have been right, and may learn from it. These are the shares of wrong answers, in percent:</p>
 <table class="stack">
@@ -1918,150 +1921,188 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <th></th>
 <th>Nemalite</th>
 <th>Random forest</th>
+<th>Random patches, River</th>
 <th>LightGBM</th>
-<th>Adaptive random forest, River</th>
 <th>Network, scikit-learn</th>
 <th>Logistic regression</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>All ten</strong></td>
-<td data-l="Nemalite"><strong>11.8</strong></td>
-<td data-l="Random forest">14.1</td>
-<td data-l="LightGBM">14.4</td>
-<td data-l="Adaptive random forest, River">15.4</td>
-<td data-l="Network, scikit-learn">20.4</td>
-<td data-l="Logistic regression">19.9</td>
+<td><strong>All fourteen</strong></td>
+<td data-l="Nemalite"><strong>13.7</strong></td>
+<td data-l="Random forest">15.2</td>
+<td data-l="Random patches, River">15.5</td>
+<td data-l="LightGBM">15.8</td>
+<td data-l="Network, scikit-learn">18.1</td>
+<td data-l="Logistic regression">18.6</td>
 </tr>
 <tr>
-<td><strong>The world changes halfway</strong></td>
+<td><strong>The world stays the same</strong></td>
 <td data-l="Nemalite"></td>
 <td data-l="Random forest"></td>
+<td data-l="Random patches, River"></td>
 <td data-l="LightGBM"></td>
-<td data-l="Adaptive random forest, River"></td>
 <td data-l="Network, scikit-learn"></td>
 <td data-l="Logistic regression"></td>
 </tr>
 <tr>
-<td>sine</td>
+<td>cancer: is the tumor malignant?</td>
 <td data-l="Nemalite"><strong>4.0</strong></td>
-<td data-l="Random forest">5.6</td>
-<td data-l="LightGBM">6.6</td>
-<td data-l="Adaptive random forest, River">5.6</td>
-<td data-l="Network, scikit-learn">11.6</td>
-<td data-l="Logistic regression">10.9</td>
+<td data-l="Random forest">4.7</td>
+<td data-l="Random patches, River">5.4</td>
+<td data-l="LightGBM">6.9</td>
+<td data-l="Network, scikit-learn">4.4</td>
+<td data-l="Logistic regression">4.7</td>
 </tr>
 <tr>
-<td>mixed</td>
-<td data-l="Nemalite"><strong>6.6</strong></td>
-<td data-l="Random forest">13.6</td>
-<td data-l="LightGBM">13.5</td>
-<td data-l="Adaptive random forest, River">8.4</td>
-<td data-l="Network, scikit-learn">17.5</td>
-<td data-l="Logistic regression">17.6</td>
+<td>churn: will the customer leave the bank?</td>
+<td data-l="Nemalite"><strong>16.1</strong></td>
+<td data-l="Random forest">16.8</td>
+<td data-l="Random patches, River">16.3</td>
+<td data-l="LightGBM">17.5</td>
+<td data-l="Network, scikit-learn">20.2</td>
+<td data-l="Logistic regression">20.4</td>
 </tr>
 <tr>
-<td>agrawal</td>
-<td data-l="Nemalite">9.0</td>
-<td data-l="Random forest">11.8</td>
-<td data-l="LightGBM"><strong>8.9</strong></td>
-<td data-l="Adaptive random forest, River">20.2</td>
-<td data-l="Network, scikit-learn">19.7</td>
-<td data-l="Logistic regression">24.7</td>
+<td>credit: will the loan be paid back?</td>
+<td data-l="Nemalite">27.8</td>
+<td data-l="Random forest">29.9</td>
+<td data-l="Random patches, River">28.3</td>
+<td data-l="LightGBM">30.1</td>
+<td data-l="Network, scikit-learn">29.0</td>
+<td data-l="Logistic regression"><strong>27.6</strong></td>
 </tr>
 <tr>
-<td><strong>It changes all the time</strong></td>
+<td>diamond: does it cost more than most?</td>
+<td data-l="Nemalite">5.6</td>
+<td data-l="Random forest">6.0</td>
+<td data-l="Random patches, River">5.5</td>
+<td data-l="LightGBM">6.3</td>
+<td data-l="Network, scikit-learn">5.5</td>
+<td data-l="Logistic regression"><strong>5.3</strong></td>
+</tr>
+<tr>
+<td>house: is it worth over $200,000?</td>
+<td data-l="Nemalite"><strong>14.9</strong></td>
+<td data-l="Random forest">18.1</td>
+<td data-l="Random patches, River">19.5</td>
+<td data-l="LightGBM">16.7</td>
+<td data-l="Network, scikit-learn">18.2</td>
+<td data-l="Logistic regression">19.4</td>
+</tr>
+<tr>
+<td>income: is it over $50,000?</td>
+<td data-l="Nemalite"><strong>15.9</strong></td>
+<td data-l="Random forest">18.3</td>
+<td data-l="Random patches, River">17.1</td>
+<td data-l="LightGBM">18.3</td>
+<td data-l="Network, scikit-learn">20.1</td>
+<td data-l="Logistic regression">18.1</td>
+</tr>
+<tr>
+<td>ionosphere: did the radar see something?</td>
+<td data-l="Nemalite">13.1</td>
+<td data-l="Random forest"><strong>9.1</strong></td>
+<td data-l="Random patches, River">12.3</td>
+<td data-l="LightGBM">12.0</td>
+<td data-l="Network, scikit-learn">20.5</td>
+<td data-l="Logistic regression">16.2</td>
+</tr>
+<tr>
+<td>telephone: will the customer cancel?</td>
+<td data-l="Nemalite">20.9</td>
+<td data-l="Random forest">22.6</td>
+<td data-l="Random patches, River">21.4</td>
+<td data-l="LightGBM">23.8</td>
+<td data-l="Network, scikit-learn">21.0</td>
+<td data-l="Logistic regression"><strong>20.8</strong></td>
+</tr>
+<tr>
+<td><strong>In the order in which it happened</strong></td>
 <td data-l="Nemalite"></td>
 <td data-l="Random forest"></td>
+<td data-l="Random patches, River"></td>
 <td data-l="LightGBM"></td>
-<td data-l="Adaptive random forest, River"></td>
 <td data-l="Network, scikit-learn"></td>
 <td data-l="Logistic regression"></td>
 </tr>
 <tr>
-<td>hyperplane</td>
-<td data-l="Nemalite">9.4</td>
-<td data-l="Random forest">13.7</td>
-<td data-l="LightGBM">14.8</td>
-<td data-l="Adaptive random forest, River">15.6</td>
-<td data-l="Network, scikit-learn">14.4</td>
-<td data-l="Logistic regression"><strong>8.5</strong></td>
+<td>bank: will the customer sign?</td>
+<td data-l="Nemalite">10.2</td>
+<td data-l="Random forest">10.8</td>
+<td data-l="Random patches, River"><strong>9.4</strong></td>
+<td data-l="LightGBM">12.1</td>
+<td data-l="Network, scikit-learn">11.7</td>
+<td data-l="Logistic regression">10.3</td>
 </tr>
 <tr>
-<td>electricity</td>
-<td data-l="Nemalite">15.3</td>
-<td data-l="Random forest">20.8</td>
-<td data-l="LightGBM">20.6</td>
-<td data-l="Adaptive random forest, River"><strong>13.1</strong></td>
-<td data-l="Network, scikit-learn">19.1</td>
-<td data-l="Logistic regression">19.0</td>
+<td>taxi: will they pay by card?</td>
+<td data-l="Nemalite"><strong>28.1</strong></td>
+<td data-l="Random forest">31.8</td>
+<td data-l="Random patches, River">28.7</td>
+<td data-l="LightGBM">32.5</td>
+<td data-l="Network, scikit-learn">28.1</td>
+<td data-l="Logistic regression">28.3</td>
 </tr>
 <tr>
-<td><strong>It stays about the same</strong></td>
+<td><strong>Made up, and the world changes</strong></td>
 <td data-l="Nemalite"></td>
 <td data-l="Random forest"></td>
+<td data-l="Random patches, River"></td>
 <td data-l="LightGBM"></td>
-<td data-l="Adaptive random forest, River"></td>
 <td data-l="Network, scikit-learn"></td>
 <td data-l="Logistic regression"></td>
 </tr>
 <tr>
-<td>weather</td>
-<td data-l="Nemalite"><strong>19.9</strong></td>
-<td data-l="Random forest">21.4</td>
-<td data-l="LightGBM">22.4</td>
-<td data-l="Adaptive random forest, River">22.4</td>
-<td data-l="Network, scikit-learn">23.0</td>
-<td data-l="Logistic regression">23.2</td>
+<td>clouds</td>
+<td data-l="Nemalite"><strong>12.5</strong></td>
+<td data-l="Random forest">15.3</td>
+<td data-l="Random patches, River">18.4</td>
+<td data-l="LightGBM">15.7</td>
+<td data-l="Network, scikit-learn">20.7</td>
+<td data-l="Logistic regression">21.1</td>
 </tr>
 <tr>
-<td>phishing</td>
-<td data-l="Nemalite">11.3</td>
-<td data-l="Random forest">10.2</td>
-<td data-l="LightGBM">11.0</td>
-<td data-l="Adaptive random forest, River"><strong>9.5</strong></td>
-<td data-l="Network, scikit-learn">10.9</td>
-<td data-l="Logistic regression">10.7</td>
+<td>moons</td>
+<td data-l="Nemalite"><strong>4.7</strong></td>
+<td data-l="Random forest">7.4</td>
+<td data-l="Random patches, River">6.1</td>
+<td data-l="LightGBM">8.1</td>
+<td data-l="Network, scikit-learn">20.4</td>
+<td data-l="Logistic regression">20.6</td>
 </tr>
 <tr>
-<td>bananas</td>
-<td data-l="Nemalite"><strong>11.4</strong></td>
-<td data-l="Random forest">12.5</td>
-<td data-l="LightGBM">13.2</td>
-<td data-l="Adaptive random forest, River">12.0</td>
-<td data-l="Network, scikit-learn">45.4</td>
-<td data-l="Logistic regression">46.9</td>
+<td>there and back</td>
+<td data-l="Nemalite"><strong>3.1</strong></td>
+<td data-l="Random forest">7.6</td>
+<td data-l="Random patches, River">8.5</td>
+<td data-l="LightGBM">8.3</td>
+<td data-l="Network, scikit-learn">10.7</td>
+<td data-l="Logistic regression">10.6</td>
 </tr>
 <tr>
-<td>segments</td>
-<td data-l="Nemalite">6.0</td>
-<td data-l="Random forest"><strong>5.5</strong></td>
-<td data-l="LightGBM">6.1</td>
-<td data-l="Adaptive random forest, River">18.6</td>
-<td data-l="Network, scikit-learn">16.7</td>
-<td data-l="Logistic regression">13.3</td>
-</tr>
-<tr>
-<td>led</td>
-<td data-l="Nemalite">25.1</td>
-<td data-l="Random forest">25.9</td>
-<td data-l="LightGBM">26.8</td>
-<td data-l="Adaptive random forest, River">28.7</td>
-<td data-l="Network, scikit-learn">26.0</td>
-<td data-l="Logistic regression"><strong>23.9</strong></td>
+<td>by and by</td>
+<td data-l="Nemalite">14.3</td>
+<td data-l="Random forest">13.8</td>
+<td data-l="Random patches, River">19.8</td>
+<td data-l="LightGBM"><strong>12.4</strong></td>
+<td data-l="Network, scikit-learn">23.2</td>
+<td data-l="Logistic regression">36.9</td>
 </tr>
 </tbody>
 </table>
-<p>Nemalite is wrong least often on average. On six of the ten streams somebody else is better, by 2.2 points at most.</p>
-<p><strong>That's the memory, not the network.</strong> We gave a random forest <a href="#self-learning-when-the-world-changes">the same memory</a>, and it was wrong for 11.5%. So a network of 16 neurons is about as good as a hundred trees, if both know what to forget. It takes 564 bytes and the forest takes a megabyte.</p>
-<p><strong>If nothing ever changes, forget nothing.</strong> The others have learned from the newest 500 rows here, because that's better for all of them on average. A forest that learns from all rows beats everybody on four of the streams that stay about the same: 4.2% on segments, 9.4% on phishing, and just ahead of Nemalite on weather and bananas. On the three where the world changes halfway, it's wrong for 11%, 40% and 23%.</p>
-<p>The rules:</p>
+<p>Nine methods took part, six of them in two versions, and the table shows the best ones. Nemalite got more right than each of the fifteen on at least ten of the fourteen streams. Where somebody else was best, it was by 0.1 to 1.9 points. Ionosphere is the exception: it has 34 columns and only 351 rows, and that's where trees are clearly better.</p>
+<p><strong>Is it the memory or the network?</strong> Both. We gave a random forest <a href="#self-learning-when-the-world-changes">the same memory</a>. That took it from 15.2% to 14.3%, better than all others here. A network with 16 neurons is still ahead of it, on twelve of the fourteen.</p>
+<p><strong>Does it cost something to be ready for change?</strong> Not here. The others have learned from the newest 500 rows in this table, because that's better on average for all of them. If the world stays the same, it's better to learn from everything. Then a random forest gets 14.9% wrong on the first eight streams, LightGBM 15.4% and Nemalite 14.8%. LightGBM is the best one for house and income then, with 13.6% and 15.5%. On the other six streams, that forest gets 18.1% wrong and Nemalite 12.1%.</p>
+<p><strong>What if it finds its own size?</strong> With <a href="#growing"><code>hidden = auto</code></a> it's 13.7% as well, with networks of half the size. It takes twice as long.</p>
+<h2 id="compared-the-rules">The rules</h2>
 <ul>
-<li><strong>These streams were set aside.</strong> Nemalite was improved on seven other ones. After that, these were measured, and nothing was changed because of them. One generator, agrawal, is in both groups, with other functions.</li>
+<li><strong>These streams were set aside.</strong> Nobody had run anything on them before, and nothing was changed because of them.</li>
+<li><strong>It was the third time.</strong> After the first two rounds we looked at what went wrong, and improved Nemalite with that. In the second one, a forest with the same memory was clearly better, and one kind of stream had fooled the exam that decides what to forget. So those streams don't count any more. They are among the 31 that Nemalite was improved on.</li>
 <li><strong>Everybody has default settings.</strong> Nobody gets a law or an eval case. The network of scikit-learn has 16 neurons, like ours. With some tuning for each stream, all of them could do better.</li>
 <li><strong>The others learn about as often.</strong> River learns from every row. The rest is trained again whenever there is a twentieth more to learn from, and after 100 rows at the latest.</li>
-<li><strong>Most of the streams are made up.</strong> Electricity, weather, phishing and segments are recorded. Bananas is an artificial set of points. The other five come from generators that people use to test such methods, and their numbers are means of three runs.</li>
+<li><strong>Numbers from generators are means of three runs.</strong> The recorded streams have up to 5,000 rows and ran once. Differences of half a point on a single stream mean little.</li>
 <li><strong>You can repeat it</strong> with <a href="https://github.com/kamilrybacki/nemalite/tree/main/bench"><code>bench/</code></a>.</li>
 </ul>
 <h2 id="compared-what-it-takes">What it takes</h2>
@@ -2071,43 +2112,49 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 <th></th>
 <th>Size</th>
 <th>One answer</th>
+<th>Learning, per stream</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Nemalite</td>
-<td data-l="Size">564 bytes</td>
+<td data-l="Size">0.9 KB</td>
 <td data-l="One answer">about 35 nanoseconds, from Rust</td>
+<td data-l="Learning, per stream">4 seconds</td>
 </tr>
 <tr>
 <td>Logistic regression</td>
-<td data-l="Size">1.4 KB</td>
+<td data-l="Size">1.7 KB</td>
 <td data-l="One answer">0.2 ms, from Python</td>
+<td data-l="Learning, per stream">0.3 seconds</td>
 </tr>
 <tr>
 <td>Network, scikit-learn</td>
-<td data-l="Size">18 KB</td>
+<td data-l="Size">21 KB</td>
 <td data-l="One answer">0.2 ms</td>
-</tr>
-<tr>
-<td>Adaptive random forest, River</td>
-<td data-l="Size">105 KB</td>
-<td data-l="One answer">0.02 ms</td>
+<td data-l="Learning, per stream">11 seconds</td>
 </tr>
 <tr>
 <td>LightGBM</td>
-<td data-l="Size">246 KB</td>
+<td data-l="Size">238 KB</td>
 <td data-l="One answer">0.5 ms</td>
+<td data-l="Learning, per stream">1.5 seconds</td>
+</tr>
+<tr>
+<td>Random patches, River</td>
+<td data-l="Size">517 KB</td>
+<td data-l="One answer">0.02 ms</td>
+<td data-l="Learning, per stream">0.5 seconds</td>
 </tr>
 <tr>
 <td>Random forest</td>
-<td data-l="Size">973 KB</td>
+<td data-l="Size">1.6 MB</td>
 <td data-l="One answer">4 ms</td>
+<td data-l="Learning, per stream">9 seconds</td>
 </tr>
 </tbody>
 </table>
-<p>The sizes are for electricity, as Python stores them after the newest 500 rows. River has learned from all of them. Most of the time goes to Python itself, and there are tools that turn some of these into C.</p>
-<p>Training is where Nemalite is slow. For 3,000 rows it kept a CPU core busy for 12 to 20 seconds, about as long as the forest. For the 5,000 of electricity it took 73, because prices kept surprising it and it tried 427 times. LightGBM took 4 seconds on average and River less than one.</p>
+<p>The sizes are for telephone, as Python stores them. Most of the time for an answer goes to Python itself, and there are tools that turn some of these into C. Learning is the time that one CPU core needs for all of a stream, 3,500 rows on average.</p>
 <h2 id="compared-what-the-others-don-t-do">What the others don't do</h2>
 <p>The libraries above don't prove a rule for you. A forest with 99% right answers can still send the one refund that must never go out, and you find out when it does. Here you write that down as a <a href="#laws">law</a>, and until it's proven for every input there are no new weights, however good they are. The same goes for <a href="#goals">goals</a> and <a href="#cli">eval cases</a>.</p>
 <p>It's also one crate instead of a second language, a model server and a pipeline between them. The function is declared in the code that calls it, and if it doesn't fit any more, that code doesn't compile.</p>
@@ -2145,8 +2192,8 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
 </table>
 <h2 id="compared-when-to-take-something-else">When to take something else</h2>
 <ul>
-<li><strong>Your data sits in a table and stays the same.</strong> A random forest or LightGBM in Python is less work, and often better.</li>
-<li><strong>You have hundreds of columns.</strong> Nothing here was measured with more than 18.</li>
+<li><strong>You have many columns and few rows.</strong> Trees cope better with that, as with ionosphere.</li>
+<li><strong>Your data sits in a table and you live in Python.</strong> A random forest or LightGBM is less work, and if nothing ever changes it's about as good.</li>
 <li><strong>You need to know why.</strong> You can read a small decision tree. You can't read this.</li>
 <li><strong>The input is a text, a picture or a sound.</strong> Ask a <a href="#large-models">large model</a>.</li>
 <li><strong>You can write the rule down.</strong> Then do that.</li>
@@ -3330,7 +3377,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <p><strong>Editing a suite or a law doesn't invalidate weights.</strong> Nemalite only tracks their names. Add the unit test from the <a href="#quickstart">quickstart</a> or <a href="#advanced-catch-stale-weights-in-ci">rebuild the weights in CI</a> and you'll notice.</p>
 <p><strong>A small suite is easy to pass.</strong> The network on the start page passes all six cases after 40 tickets and still gets 5% of random ones wrong. Add cases close to your thresholds, where it's most likely to slip.</p>
 <p><strong>The network in shadow mode forgets.</strong> It practises on the latest 4,096 inputs. If one kind stops coming in, it gets worse at that kind. Frozen weights don't have this problem as long as your eval cases cover it. See <a href="#shadow-mode-watch-it-learn">shadow mode</a>.</p>
-<p><strong>Learning while it runs takes seconds, not milliseconds.</strong> It happens on another thread, but it keeps a CPU core busy for about 9 seconds in the first 1,000 decisions. With <code>hidden = auto</code> it's several times as much, and the smaller networks it finds were wrong more often in our tests.</p>
+<p><strong>Many columns and few rows are not its strength.</strong> With 34 columns and 351 rows, it was wrong for 13.1% and a random forest for 9.1%. See <a href="#compared">Compared with others</a>.</p>
 <p><strong>Labels are only as good as the description.</strong> One language model has been measured, and it was perfect where the description says exactly where the line is. Where it doesn't, <a href="#feedback-a-language-model-as-judge">its answers changed</a> with what it was told. The judge in the comparison of <a href="#feedback-why-a-few-answers-are-enough">feedback</a> is made up.</p>
 <p><strong>Declarations need module level.</strong> <code>#[nematic_fn]</code> doesn't work inside another function.</p>
 <p><strong>It's not on crates.io.</strong> The <code>nemalite</code> crate there is an unrelated project, so use the Git dependency.</p>
