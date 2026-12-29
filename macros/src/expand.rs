@@ -174,6 +174,7 @@ fn generate(
             inputs: <#input as ::nemalite::FeatureEncode>::FEATURES,
             outputs: <#output as ::nemalite::FeatureEncode>::FEATURES,
             activation: <#output as ::nemalite::FeatureDecode>::ACTIVATION,
+            asked: <#output as ::nemalite::FeatureDecode>::ASKED,
             hidden: #hidden,
             sealed: #sealed,
             crate_root: #crate_root,

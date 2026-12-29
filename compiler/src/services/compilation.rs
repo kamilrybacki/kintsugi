@@ -164,8 +164,8 @@ mod tests {
     use super::*;
     use crate::adapters::BoundProver;
     use crate::domain::{
-        Dataset, EncodedSample, EvalFailure, EvalReport, EvalSuite, Progress, RawSample, Rng,
-        SAMPLE_SPEC, TrainingSession,
+        Dataset, EncodedSample, EvalFailure, EvalReport, EvalSuite, LockedError, Progress,
+        RawSample, Rng, SAMPLE_SPEC, TrainingSession,
     };
     use crate::ports::Practice;
     use crate::ports::TrainError;
@@ -228,6 +228,10 @@ mod tests {
     struct FakeTrainer(&'static Log);
 
     impl ModelTrainer for FakeTrainer {
+        fn secret(&self, _: &FunctionSpec) -> Result<u64, LockedError> {
+            Ok(0)
+        }
+
         fn initialize_in(&self, spec: &FunctionSpec, shape: Shape, _: &mut Rng) -> WeightArtifact {
             WeightArtifact::zeroed_in(spec, shape)
         }

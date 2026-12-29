@@ -1,3 +1,4 @@
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, VecDeque};
 
 use nemalite::feedback::Report;
@@ -122,26 +123,56 @@ impl History {
         self.collect(self.live.len(), &LabelSet::default())
     }
 
-    /// The newest `count` live samples without a recorded label, and all labels for other inputs
-    /// that came before them.
+    /// Which of these labels nobody should learn from, because somebody who knows better has said something
+    /// about the same input that still holds.
+    pub fn outranked(&self, new: &[RawSample]) -> Vec<bool> {
+        let labels = OnceCell::new();
+        let is_outranked = |one: &RawSample| {
+            let recorded = self.recorded.source_of(&one.input).into_iter();
+            let recorded = recorded.filter(|by| *by > one.source);
+            // In this order, because most labels are from the same source and there are a lot of them.
+            let is_better =
+                |other: &&RawSample| other.source > one.source && other.input == one.input;
+            let live = self.live.iter().filter(is_better);
+            let mut is_fact = false;
+            for source in recorded.chain(live.map(|other| other.source)) {
+                match source {
+                    Source::Person => return true,
+                    fact if fact.is_fact() => is_fact = true,
+                    opinion if opinion >= self.current.opinions => return true,
+                    _ => {}
+                }
+            }
+            // Only after the world has changed is there a need to look which facts still hold.
+            let all_hold = self.current.facts == usize::MAX;
+            let known = || labels.get_or_init(|| self.labels()).source_of(&one.input);
+            is_fact && (all_hold || known() > Some(one.source))
+        };
+        new.iter().map(is_outranked).collect()
+    }
+
+    /// The newest `count` live samples, except those about inputs with a recorded label that is trusted as
+    /// much, and all labels for other inputs that came before them.
     pub fn hold_out(&self, count: usize) -> (Vec<RawSample>, LabelSet) {
         let end = self.live.len().saturating_sub(count);
         let newest = self.live.range(end..);
         let newest: Vec<_> = newest
-            .filter(|sample| !self.recorded.contains(&sample.input))
+            .filter(|one| self.recorded.source_of(&one.input) < Some(one.source))
             .cloned()
             .collect();
         let held_out = newest.iter().cloned().collect();
         (newest, self.collect(end, &held_out))
     }
 
-    /// All recorded labels, and the first `end` live ones without inputs that are in `except`.
+    /// All recorded labels and the first `end` live ones, without inputs that are in `except`.
     fn collect(&self, end: usize, except: &LabelSet) -> LabelSet {
         let holds = |one: &&RawSample| {
             one.source == Source::Person
                 || (!one.source.is_fact() && one.source >= self.current.opinions)
         };
-        let mut labels: LabelSet = self.recorded.samples().filter(holds).cloned().collect();
+        let recorded = self.recorded.samples().filter(holds);
+        let recorded = recorded.filter(|one| !except.contains(&one.input));
+        let mut labels: LabelSet = recorded.cloned().collect();
         for sample in self.live.range(..end).rev().filter(holds) {
             if !except.contains(&sample.input) {
                 labels.insert(sample.clone());
@@ -263,6 +294,47 @@ mod tests {
         let (newest, labels) = history(&[(1.0, 7.0)], &live, 9).hold_out(1);
         assert!(newest.is_empty());
         assert_eq!(pairs(&labels), [(1.0, 7.0), (2.0, 0.0)]);
+    }
+
+    #[test]
+    fn a_recorded_label_makes_way_for_somebody_who_knows_better() {
+        let mut history = history(&[(1.0, 7.0)], &[(2.0, 0.0)], 9);
+        history.push(fact(1.0, 3.0));
+        let (newest, labels) = history.hold_out(1);
+        assert_eq!(newest, [fact(1.0, 3.0)]);
+        // The old label must not teach the opposite.
+        assert_eq!(pairs(&labels), [(2.0, 0.0)]);
+        assert_eq!(pairs(&history.labels()), [(1.0, 3.0), (2.0, 0.0)]);
+    }
+
+    #[test]
+    fn who_knows_better_is_heard_as_long_as_it_holds() {
+        let teacher = |input: f32| RawSample::new([input], [0.0]);
+        let person = RawSample::new([1.0], [1.0]).by(Source::Person);
+        let judge = |input: f32| RawSample::new([input], [1.0]).by(Source::Judge);
+        let mut history = History::new([person].into_iter().collect(), 9);
+        history.push(fact(2.0, 1.0));
+        history.push(fact(3.0, 1.0));
+        history.push(judge(4.0));
+        history.push(teacher(5.0));
+        let new = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0].map(teacher);
+        let expected = [true, true, true, true, false, false];
+        assert_eq!(history.outranked(&new), expected);
+        assert_eq!(
+            history.outranked(&[judge(1.0), judge(2.0), judge(4.0)]),
+            [true, true, false]
+        );
+        assert_eq!(
+            history.outranked(&[fact(1.0, 0.0), fact(2.0, 0.0)]),
+            [true, false]
+        );
+        // The older of the two facts is from a world that is gone. What a person has said isn't.
+        history.go_by(Current {
+            facts: 1,
+            ..Current::ALL
+        });
+        let expected = [true, false, true, true, false, false];
+        assert_eq!(history.outranked(&new), expected);
     }
 
     fn fact(input: f32, target: f32) -> RawSample {

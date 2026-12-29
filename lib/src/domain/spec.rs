@@ -10,6 +10,19 @@ pub enum Hidden {
     Grown,
 }
 
+/// What a function wants to know about the probabilities that come out of its network. If that isn't their
+/// value, nobody computes them, and [`FeatureDecode::read`](crate::FeatureDecode::read) gets a 1 for yes and
+/// a 0 for no.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Asked {
+    /// How high they are.
+    Values,
+    /// Only which of them are above 0.5.
+    YesOrNo,
+    /// Only which one is the highest. It's the first one if there are several.
+    Largest,
+}
+
 /// Everything there is to know about a nematic function except its eval cases.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FunctionSpec {
@@ -27,6 +40,8 @@ pub struct FunctionSpec {
     pub outputs: &'static [Feature],
     /// What the output layer ends with.
     pub activation: Activation,
+    /// What the function reads from the outputs, and with that what counts as the right answer.
+    pub asked: Asked,
     /// Size of the network in between.
     pub hidden: Hidden,
     /// Whether its weights and labels are only stored encrypted, see the module

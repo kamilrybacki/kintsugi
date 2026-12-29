@@ -65,7 +65,8 @@ pub struct OnlineTuningConfig {
     /// that knows little learns fast that way, and one that knows a lot doesn't keep the machine busy.
     pub freeze_after_growth: usize,
     /// Write down what becomes of decisions, and go on from there after a restart. As many as
-    /// `label_capacity` are kept, in `.seams/decisions/`, which Git ignores. They contain live inputs.
+    /// `label_capacity` are kept, in `.seams/decisions/`, which Git ignores. They contain live inputs. Older
+    /// ones are thrown away now and then, before there are three times as many.
     pub remember_decisions: bool,
     /// Percent of the questions that the teacher has to answer like people do before anybody listens to
     /// it as a judge of decisions that nobody else has said anything about. 101 for no judge at all.
@@ -277,7 +278,7 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T
         labels: &[RawSample],
     ) -> Result<f32, BoxError> {
         let raw: Vec<_> = labels.iter().map(|one| task.overrule(one)).collect();
-        let is_choice = is_choice(&raw);
+        let is_choice = is_choice(&task.spec, &raw);
         let (mut wrong, mut all) = (0.0, 0.0);
         for (one, weight) in raw.iter().zip(base_weights(&raw)) {
             let encoded = one.encode(&task.spec)?;
@@ -357,19 +358,25 @@ where
         let labels = store.load_labels(&task.spec)?;
         let mut replay = ReplayBuffer::new(config.replay_capacity);
         for sample in labels.samples() {
-            replay.push(task.overrule(sample).encode(&task.spec)?);
+            replay.push(task.overrule(sample).encode(&task.spec)?, sample.source);
         }
         let mut known = labels.len();
         let mut history = History::new(labels, config.label_capacity);
         if config.remember_decisions {
+            let mut told = Vec::new();
             for report in store.recall(&task.spec, config.label_capacity)? {
                 if let Some(label) = label_of(&report) {
-                    replay.push(task.overrule(&label).encode(&task.spec)?);
-                    history.push(label);
+                    history.push(label.clone());
+                    told.push(label);
                     known += 1;
                 } else if matches!(report.verdict, Outcome::Score(_)) {
                     history.push_score(report);
                     known += 1;
+                }
+            }
+            for (label, is_outranked) in told.iter().zip(history.outranked(&told)) {
+                if !is_outranked {
+                    replay.push(task.overrule(label).encode(&task.spec)?, label.source);
                 }
             }
         }
@@ -405,6 +412,7 @@ where
             surprise: Surprise::default(),
             told: Told::default(),
             judge: Judge::default(),
+            remembered: 0,
             next_note: 0,
         };
         let checkpoint = Checkpoint {
@@ -464,6 +472,8 @@ struct OnlineLearner<T, M, E, P, S> {
     surprise: Surprise,
     told: Told,
     judge: Judge,
+    /// Decisions that were written down since old ones were last thrown away.
+    remembered: usize,
     /// Number of samples at which to note progress again.
     next_note: u64,
 }
@@ -816,8 +826,8 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
             // The network that learns all the time has to let go of it, too.
             self.replay = ReplayBuffer::new(shared.config.replay_capacity);
             for sample in labels.samples() {
-                let sample = self.task.overrule(sample).encode(&self.task.spec)?;
-                self.replay.push(sample);
+                let encoded = self.task.overrule(sample).encode(&self.task.spec)?;
+                self.replay.push(encoded, sample.source);
             }
         }
         Ok((Some(built.weights), event))
@@ -923,8 +933,16 @@ where
         let mut labels: Vec<_> = reports.iter().filter_map(label_of).collect();
         (labels.iter()).try_for_each(|one| one.encode(&self.task.spec).map(|_| ()))?;
         if self.shared.config.remember_decisions {
+            let (store, spec) = (&self.shared.store, &self.task.spec);
             for report in reports.iter().filter(|one| one.verdict != Outcome::Unknown) {
-                self.shared.store.remember(&self.task.spec, report)?;
+                store.remember(spec, report)?;
+                self.remembered += 1;
+            }
+            let capacity = self.shared.config.label_capacity;
+            if self.remembered > capacity {
+                // The store throws old ones away when it's asked for the newest.
+                store.recall(spec, capacity)?;
+                self.remembered = 0;
             }
         }
         reports.iter().for_each(|report| self.told.note(report));
@@ -1012,9 +1030,22 @@ impl<T: TeacherProvider, M: ModelTrainer, E: EvalRunner, P: LawProver, S: Artifa
             }
             self.recent.push_back(agreement == 1.0);
         }
-        let new = (labels.iter())
-            .map(|sample| self.task.overrule(sample).encode(&spec))
-            .collect::<Result<Vec<_>, _>>()?;
+        let outranked = {
+            let mut history = shared.history();
+            let history = history.get_mut(&spec.hash);
+            let outranked = history.map(|history| {
+                let outranked = history.outranked(&labels);
+                labels.iter().for_each(|label| history.push(label.clone()));
+                outranked
+            });
+            outranked.unwrap_or_else(|| vec![false; labels.len()])
+        };
+        let lessons = labels.iter().zip(outranked).filter(|(_, is)| !is);
+        let (mut new, mut sources) = (Vec::new(), Vec::new());
+        for (label, _) in lessons {
+            new.push(self.task.overrule(label).encode(&spec)?);
+            sources.push(label.source);
+        }
         if let Some((growth, _)) = &mut self.growth {
             growth.test(&self.session, &new);
         }
@@ -1024,15 +1055,11 @@ impl<T: TeacherProvider, M: ModelTrainer, E: EvalRunner, P: LawProver, S: Artifa
                 None => what,
             });
         };
-        if !new.is_empty() {
-            for sample in new {
-                self.replay.push(sample);
-            }
-            if let Some(history) = shared.history().get_mut(&spec.hash) {
-                for sample in labels {
-                    history.push(sample);
-                }
-            }
+        for (sample, source) in new.into_iter().zip(sources) {
+            self.replay.push(sample, source);
+        }
+        // Even if there was nothing new to learn, there is something to practise.
+        if !labels.is_empty() {
             shared
                 .trainer
                 .step(&mut self.session, self.replay.samples())?;
@@ -1392,6 +1419,98 @@ mod tests {
         let sources = store.load_labels(&SAMPLE_SPEC).unwrap().sources();
         assert_eq!(sources[0].0, Source::Feedback);
         assert_eq!(sources[1], (Source::Unsaid, 800));
+    }
+
+    fn says(weights: &WeightArtifact, input: &[f32]) -> bool {
+        let sample = RawSample::new(input, [0.0]).encode(&SAMPLE_SPEC).unwrap();
+        super::super::balancing::logits(weights, &sample)[0] > 0.0
+    }
+
+    #[test]
+    fn a_teacher_cannot_talk_the_network_out_of_what_somebody_knows() {
+        let input = vec![7.0, 0.0];
+        let correction =
+            |input: &Vec<f32>| report(input.clone(), true, 1.0, Outcome::Right(flag(false)));
+        let dir = tempfile::tempdir().unwrap();
+        let service = service(teacher(), dir.path(), false);
+        let (_, mut learner) = service.start(task()).unwrap();
+        // The teacher is wrong about this one and says so again and again, before and after.
+        for _ in 0..50 {
+            learner.learn(std::slice::from_ref(&input)).unwrap();
+        }
+        let mut latest = learner.hear(&[correction(&input)]).unwrap();
+        for _ in 0..300 {
+            latest = learner.learn(std::slice::from_ref(&input)).unwrap();
+        }
+        assert!(!says(&latest.weights, &input));
+        // What it says about others still counts.
+        for input in live_inputs(300) {
+            latest = learner.learn(&[input]).unwrap();
+        }
+        assert!(says(&latest.weights, &[9.0, 0.0]));
+    }
+
+    #[test]
+    fn what_a_person_recorded_counts_from_the_start() {
+        let dir = tempfile::tempdir().unwrap();
+        let input = vec![7.0, 0.0];
+        let person = RawSample::new(input.clone(), [0.0]).by(Source::Person);
+        let store = FsArtifactStore::rooted_at(dir.path());
+        store
+            .save_labels(&SAMPLE_SPEC, &LabelSet::from_iter([person]))
+            .unwrap();
+        let service = service(teacher(), dir.path(), false);
+        let (_, mut learner) = service.start(task()).unwrap();
+        let mut latest = None;
+        for _ in 0..300 {
+            latest = Some(learner.learn(std::slice::from_ref(&input)).unwrap());
+        }
+        assert!(!says(&latest.unwrap().weights, &input));
+    }
+
+    #[test]
+    fn who_knows_better_than_a_recorded_label_can_change_what_is_frozen() {
+        let dir = tempfile::tempdir().unwrap();
+        let before = wrong(&taught(dir.path()), TRUTH);
+        let judge = MockTeacher::new(1).with_rule("overloaded", |row| {
+            row.number("load") > TRUTH && !row.flag("idle")
+        });
+        let (_, mut learner) = watchful(judge, dir.path(), 5_000).start(task()).unwrap();
+        // The very inputs that the teacher has labelled.
+        let mut frozen = None;
+        for input in live_inputs(800) {
+            let open = report(input, true, 1.0, Outcome::Unknown);
+            frozen = learner.hear(&[open]).unwrap().frozen.or(frozen);
+        }
+        let after = wrong(&frozen.expect("the judge knows better"), TRUTH);
+        assert!(after < before / 2.0, "{after}, before {before}");
+    }
+
+    #[test]
+    fn what_it_remembers_does_not_grow_while_it_runs() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = OnlineTuningConfig {
+            label_capacity: 20,
+            ..OnlineTuningConfig::self_learning()
+        };
+        let service = OnlineTuningService {
+            shared: Arc::new(Shared {
+                config,
+                ..Arc::into_inner(service(teacher(), dir.path(), false).shared).unwrap()
+            }),
+        };
+        let (_, mut learner) = service.start(task()).unwrap();
+        for input in live_inputs(300) {
+            let right = Outcome::Right(flag(input[0] > 5.0 && input[1] == 0.0));
+            learner.hear(&[report(input, true, 1.0, right)]).unwrap();
+        }
+        let logs = std::fs::read_dir(dir.path().join(".seams/decisions")).unwrap();
+        let mut logs = logs.map(|file| file.unwrap().path());
+        let log = logs.find(|path| path.extension().is_some()).unwrap();
+        let lines = std::fs::read_to_string(log).unwrap().lines().count();
+        assert!((21..=61).contains(&lines), "{lines}");
+        let newest = FsArtifactStore::rooted_at(dir.path()).recall(&SAMPLE_SPEC, 20);
+        assert_eq!(newest.unwrap()[19].input, live_inputs(300)[299]);
     }
 
     #[test]

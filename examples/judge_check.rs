@@ -19,7 +19,7 @@ use std::time::Instant;
 use compiler::adapters::{OpenAiConfig, OpenAiTeacher};
 use compiler::domain::Rng;
 use compiler::ports::TeacherProvider;
-use nemalite::domain::{Activation, Feature, FunctionSpec, Hidden, SpecHash};
+use nemalite::domain::{Activation, Asked, Feature, FunctionSpec, Hidden, SpecHash};
 use pollster::block_on;
 
 const TICKET: [Feature; 4] = [
@@ -40,6 +40,7 @@ const BLIND: FunctionSpec = FunctionSpec {
     inputs: &TICKET,
     outputs: &[Feature::flag("urgent")],
     activation: Activation::Sigmoid,
+    asked: Asked::Values,
     hidden: Hidden::Neurons(16),
     sealed: false,
     crate_root: "",

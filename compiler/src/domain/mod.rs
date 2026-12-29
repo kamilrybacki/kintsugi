@@ -1,4 +1,4 @@
-//! Training-side vocabulary. Plain data, no I/O except for the key in `seal`.
+//! Training-side vocabulary. Plain data, no I/O.
 
 mod dataset;
 #[cfg(feature = "online-tuning")]
@@ -8,6 +8,7 @@ mod eval_report;
 mod history;
 mod labels;
 mod layers;
+mod locked;
 mod lockfile;
 mod loss;
 pub(crate) mod measured;
@@ -18,7 +19,6 @@ mod rng;
 mod sample;
 mod sampler;
 mod scale;
-pub(crate) mod seal;
 mod session;
 mod task;
 
@@ -30,6 +30,7 @@ pub use eval_report::{EvalFailure, EvalReport};
 pub use history::{Current, History};
 pub use labels::{Correction, LabelSet, LabelsError};
 pub use layers::Layers;
+pub use locked::LockedError;
 pub use lockfile::{LockEntry, Lockfile, LockfileError};
 pub use loss::{loss, losses, sample_loss};
 pub use measured::Measured;
@@ -41,14 +42,13 @@ pub use rng::Rng;
 pub use sample::{EncodedSample, RawSample, SampleError, Source, Stake};
 pub use sampler::InputSampler;
 pub use scale::Scale;
-pub use seal::LockedError;
 pub use session::TrainingSession;
 pub use task::{GoalError, LawError, Region, Task, TaskError};
 
 /// Spec shared by unit tests across the crate.
 #[cfg(test)]
 pub(crate) const SAMPLE_SPEC: nemalite::FunctionSpec = {
-    use nemalite::domain::{Activation, Feature, FunctionSpec, Hidden, SpecHash};
+    use nemalite::domain::{Activation, Asked, Feature, FunctionSpec, Hidden, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::range("load", 0.0, 10.0), Feature::flag("idle")];
     const OUTPUTS: &[Feature] = &[Feature::flag("result")];
@@ -61,6 +61,7 @@ pub(crate) const SAMPLE_SPEC: nemalite::FunctionSpec = {
         inputs: INPUTS,
         outputs: OUTPUTS,
         activation: Activation::Sigmoid,
+        asked: Asked::Values,
         hidden: Hidden::Neurons(8),
         sealed: false,
         crate_root: "/nonexistent",

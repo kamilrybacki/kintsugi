@@ -1,4 +1,5 @@
-use nemalite::domain::FeatureKind;
+use nemalite::domain::{Asked, Feature, FeatureKind};
+use nemalite::macro_support::likeliest;
 use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::{EvalFailure, EvalReport, EvalSuite, loss};
@@ -35,16 +36,21 @@ impl EvalRunner for LocalEvalRunner {
             total_loss += loss(weights.activation, &output, &encoded.target);
 
             network.forward(&encoded.input, &mut hidden, &mut output);
-            let correct = spec
-                .outputs
-                .iter()
-                .zip(output.iter().zip(&encoded.target))
-                .all(|(feature, (&actual, &expected))| match feature.kind {
+            let is_right =
+                |(feature, (&actual, &expected)): (&Feature, (&f32, &f32))| match feature.kind {
                     FeatureKind::Flag => (actual > 0.5) == (expected > 0.5),
                     FeatureKind::Range { .. } | FeatureKind::Real => {
                         (actual - expected).abs() <= self.tolerance
                     }
-                });
+                };
+            let correct = match spec.asked {
+                // The function takes the likeliest one, however unlikely that is.
+                Asked::Largest => encoded.target[likeliest(&output)] > 0.5,
+                Asked::Values | Asked::YesOrNo => {
+                    let pairs = output.iter().zip(&encoded.target);
+                    spec.outputs.iter().zip(pairs).all(is_right)
+                }
+            };
             if !correct {
                 failures.push(EvalFailure {
                     input: raw.input.clone(),
@@ -70,7 +76,7 @@ impl EvalRunner for LocalEvalRunner {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nemalite::domain::{Activation, Feature, Hidden, RawCase, SpecHash};
+    use nemalite::domain::{Activation, Hidden, RawCase, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::real("value")];
     const NUMBER: &[Feature] = &[Feature::real("result")];
@@ -89,6 +95,7 @@ mod tests {
             inputs: INPUTS,
             outputs,
             activation,
+            asked: Asked::Values,
             hidden: Hidden::Neurons(1),
             sealed: false,
             crate_root: "",
@@ -121,6 +128,36 @@ mod tests {
             }]
         );
         assert!((report.loss - (0.04f32 * 0.04 + 1.0) / 3.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn of_several_options_the_likeliest_is_the_answer() {
+        const OPTIONS: &[Feature] = &[
+            Feature::flag("retry"),
+            Feature::flag("wait"),
+            Feature::flag("give_up"),
+        ];
+        let (spec, _) = fixture(Activation::Sigmoid, OPTIONS);
+        let mut weights = WeightArtifact::zeroed(&spec);
+        // None of them is likelier than not, whatever comes in.
+        let biases = weights.params.len() - 3;
+        weights.params[biases..].copy_from_slice(&[-0.4, -0.9, -1.4]);
+        let case = |answer: usize| RawCase {
+            input: vec![1.0],
+            expected: (0..3).map(|i| f32::from(u8::from(i == answer))).collect(),
+        };
+        let passes = |asked: Asked, answer: usize| {
+            let spec = FunctionSpec { asked, ..spec };
+            let suite = EvalSuite::new(&spec, [case(answer)]).unwrap();
+            let report = LocalEvalRunner::default().evaluate(&spec, &weights, &suite);
+            report.is_perfect()
+        };
+        assert_eq!(
+            [0, 1, 2].map(|one| passes(Asked::Largest, one)),
+            [true, false, false]
+        );
+        // A function that looks at each of them on its own answers no three times.
+        assert_eq!([0, 1, 2].map(|one| passes(Asked::YesOrNo, one)), [false; 3]);
     }
 
     #[test]

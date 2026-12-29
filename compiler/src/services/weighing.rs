@@ -390,7 +390,7 @@ impl<'a> Weigher<'a> {
 
     /// How each network does in its exam.
     fn grades(&self, networks: &[WeightArtifact], exams: &[Vec<usize>]) -> Vec<Grade> {
-        let is_choice = is_choice(self.raw);
+        let is_choice = is_choice(&self.task.spec, self.raw);
         let all = networks.iter().zip(exams);
         all.flat_map(|(network, exam)| {
             exam.iter().map(move |&label| {

@@ -2,7 +2,8 @@ use std::fmt::Write as _;
 use std::io::Read;
 
 use nemalite::WeightArtifact;
-use nemalite::domain::{Feature, FeatureKind, Hidden, Shape};
+use nemalite::domain::{Asked, Feature, FeatureKind, Hidden, Shape};
+use nemalite::macro_support::likeliest;
 use serde_json::{Value, json};
 
 use super::arguments::Arguments;
@@ -421,9 +422,14 @@ impl Session<'_> {
         let output = rounded(spec.outputs, &output);
         let names = crate::domain::feature_names(spec.outputs);
         let mut text = String::new();
-        for ((name, feature), value) in names.iter().zip(spec.outputs).zip(&output) {
+        let is_yes = |slot: usize| match spec.asked {
+            Asked::Largest => slot == likeliest(&output),
+            Asked::Values | Asked::YesOrNo => output[slot] > 0.5,
+        };
+        for (slot, (name, feature)) in names.iter().zip(spec.outputs).enumerate() {
+            let value = output[slot];
             let _ = match feature.kind {
-                FeatureKind::Flag => writeln!(text, "{name}: {} ({value})", *value > 0.5),
+                FeatureKind::Flag => writeln!(text, "{name}: {} ({value})", is_yes(slot)),
                 _ => writeln!(text, "{name}: {value}"),
             };
         }

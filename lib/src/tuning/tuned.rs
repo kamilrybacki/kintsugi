@@ -341,6 +341,7 @@ mod tests {
         inputs: <f32 as FeatureEncode>::FEATURES,
         outputs: <f32 as FeatureEncode>::FEATURES,
         activation: <f32 as FeatureDecode>::ACTIVATION,
+        asked: <f32 as FeatureDecode>::ASKED,
         hidden: Hidden::Neurons(1),
         sealed: false,
         crate_root: "",

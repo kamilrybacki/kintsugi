@@ -70,7 +70,7 @@ pub(super) fn remember(
             })
         })
         .collect::<Result<Vec<EncodedSample>, SampleError>>()?;
-    let is_choice = is_choice(&raw);
+    let is_choice = is_choice(&task.spec, &raw);
 
     let mut exam = (count / 4).clamp(EXAM.0, EXAM.1);
     if let Some(suspects) = suspects {

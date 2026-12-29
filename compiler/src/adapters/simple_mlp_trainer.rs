@@ -2,7 +2,8 @@ use nemalite::domain::{Activation, Shape};
 use nemalite::{FunctionSpec, WeightArtifact};
 
 use super::lanes::{Order, Update, Workout};
-use crate::domain::{EncodedSample, Rng, TrainingSession};
+use super::seal;
+use crate::domain::{EncodedSample, LockedError, Rng, TrainingSession};
 use crate::ports::{ModelTrainer, Practice, TrainError};
 
 /// How [`SimpleMlpTrainer`] trains. Other values give other weights for the same labels.
@@ -41,6 +42,10 @@ pub struct SimpleMlpTrainer {
 }
 
 impl ModelTrainer for SimpleMlpTrainer {
+    fn secret(&self, spec: &FunctionSpec) -> Result<u64, LockedError> {
+        seal::seed(spec)
+    }
+
     /// He initialization, which suits ReLU; biases start at zero.
     fn initialize_in(&self, spec: &FunctionSpec, shape: Shape, rng: &mut Rng) -> WeightArtifact {
         let mut weights = WeightArtifact::zeroed_in(spec, shape);
@@ -193,7 +198,7 @@ impl SimpleMlpTrainer {
 mod tests {
     use super::*;
     use crate::domain::{RawSample, Stake};
-    use nemalite::domain::{Feature, Hidden, SpecHash};
+    use nemalite::domain::{Asked, Feature, Hidden, SpecHash};
 
     const INPUTS: &[Feature] = &[Feature::real("a"), Feature::real("b"), Feature::real("c")];
     const FLAGS: &[Feature] = &[Feature::flag("x"), Feature::flag("y")];
@@ -218,6 +223,7 @@ mod tests {
             inputs: INPUTS,
             outputs,
             activation,
+            asked: Asked::Values,
             hidden: Hidden::Neurons(5),
             sealed: false,
             crate_root: "",

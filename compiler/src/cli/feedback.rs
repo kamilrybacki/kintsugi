@@ -10,9 +10,9 @@ use serde_json::{Value, json};
 use super::arguments::Arguments;
 use super::report::{number, plural};
 use super::{Answer, Failure, Session};
-use crate::adapters::SimpleMlpTrainer;
+use crate::adapters::{SimpleMlpTrainer, read_log};
 use crate::domain::{
-    LabelSet, Measured, RawSample, Rng, Source, Task, label_of, measured::size_of, read_log,
+    LabelSet, Measured, RawSample, Rng, Source, Task, label_of, measured::size_of,
 };
 use crate::ports::TeacherProvider;
 use crate::services::{ENOUGH_TRIED, examine, pool, settle};

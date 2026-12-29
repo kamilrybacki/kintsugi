@@ -18,5 +18,5 @@ pub(crate) use hash::Fnv1a;
 pub use hash::SpecHash;
 pub use law::{Condition, Law, LawFn, RawLaw};
 pub use row::FeatureRow;
-pub use spec::{FunctionSpec, Hidden, schema_fingerprint};
+pub use spec::{Asked, FunctionSpec, Hidden, schema_fingerprint};
 pub use stats::TrainingStats;
