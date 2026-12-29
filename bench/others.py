@@ -19,7 +19,7 @@ os.environ["OMP_NUM_THREADS"] = "1"
 
 import lightgbm
 import numpy as np
-from river import compose, forest, linear_model, multiclass, preprocessing, tree
+from river import ensemble, forest, tree
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
@@ -40,6 +40,7 @@ BATCH = {
 ONLINE = {
     "Hoeffding tree": lambda: tree.HoeffdingAdaptiveTreeClassifier(seed=0),
     "adaptive random forest": lambda: forest.ARFClassifier(seed=0),
+    "streaming random patches": lambda: ensemble.SRPClassifier(n_models=10, seed=0),
 }
 
 
@@ -62,7 +63,7 @@ def with_memory(make, try_out, x, y):
     """Looks as far back as Nemalite does, and is trained again when Nemalite is. `try_out` makes the ones that
     are only trained to find out how far back to look. Nemalite trains those for a shorter time, too."""
     said, model, window = np.zeros(len(y), int), None, 0
-    last, wrong, expected, before = 0, 0, None, (0, 0)
+    last, wrong, expected, before, looked = 0, 0, None, (0, 0), (0, None)
     for at, right in enumerate(y):
         if model is not None:
             said[at] = model.predict(x[at : at + 1])[0]
@@ -71,19 +72,25 @@ def with_memory(make, try_out, x, y):
         wrong += said[at] != right
         count, since = at + 1, at + 1 - last
         likely = None if expected is None else expected * since
-        surprised = since >= 5 and likely is not None and wrong > likely + 3 * max(likely, 1) ** 0.5 + 1
-        if since < max(10, window // 20) and not surprised:
+        surprised = since >= 5 and likely is not None and wrong > likely + 2 * max(likely, 1) ** 0.5 + 1
+        patience = 3 if wrong == 0 and model is not None else 1
+        if since < patience * max(10, window // 20) and not surprised:
             continue
         kept, error = count, None
-        if count >= 40:
-            start = count - min(100, max(10, count // 4))
+        is_calm = likely is not None and wrong <= likely + max(likely, 1) ** 0.5 and 10 * count < 13 * looked[0]
+        if is_calm and looked[1] is not None:
+            kept, error = window + since, looked[1]
+        elif count >= 40:
+            size = min(100, max(10, count // 4))
+            start = count - (min(size, max(20, 2 * since)) if surprised else size)
             halves = [count // 2**i for i in range(1, 12) if count // 2**i >= 20]
             now = [window + since] if 20 <= window + since < count else []
+            half_of = np.random.default_rng(count).permutation(count - start) % 2
             tried = []
             for length in sorted({count, *halves, *now}, reverse=True):
                 losses, faults = np.zeros(count - start), np.zeros(count - start)
                 for half in range(2):
-                    exam = np.arange(start + half, count, 2)
+                    exam = start + np.flatnonzero(half_of == half)
                     lessons = np.setdiff1d(np.arange(count - length, count), exam)
                     one = try_out().fit(x[lessons], y[lessons])
                     chances = one.predict_proba(x[exam])
@@ -99,6 +106,7 @@ def with_memory(make, try_out, x, y):
                 if gaps.mean() <= tolerance * gaps.std(ddof=1) / len(gaps) ** 0.5:
                     kept, error = length, share
                     break
+            looked = (count, error)
         model, window = make().fit(x[count - kept : count], y[count - kept : count]), kept
         before = (before[0] + since, before[1] + wrong)
         expected = None if error is None else min(error, before[1] / before[0])

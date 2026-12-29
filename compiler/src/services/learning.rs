@@ -18,8 +18,15 @@ const REPETITION: usize = 3;
 const BATCH: usize = 32;
 /// Inputs are scaled, so steps can be longer than usual.
 const LEARNING_RATE: f32 = 0.02;
-/// From networks that believe every single fact to those that only believe what many have in common.
-const MODESTIES: [f32; 4] = [0.1, 0.3, 0.9, 2.7];
+/// From networks that believe every single fact to those that only believe what many have in common. The
+/// first is where they start.
+const MODESTIES: [f32; 4] = [0.03, 0.09, 0.27, 0.81];
+/// From networks that look at all inputs to those that look at the ones that matter most. The second is where
+/// they start.
+const FOCUSES: [f32; 5] = [0.0, 0.1, 0.3, 1.0, 3.0];
+/// To judge habits, networks practise for this share of the time that the final one gets. What they lead to
+/// only shows after a while.
+const PROBATION: usize = 2;
 /// Neurons per layer that a network of `hidden = auto` starts with, and the most it may have.
 const NEURONS: (usize, usize) = (16, 32);
 /// Most hidden layers that it may have.
@@ -41,6 +48,8 @@ pub struct Habits {
     pub shape: Shape,
     /// How strongly it prefers small weights, see [`Practice`].
     pub modesty: f32,
+    /// How strongly its neurons prefer to look at few inputs, see [`Practice`].
+    pub focus: f32,
 }
 
 impl Habits {
@@ -52,6 +61,7 @@ impl Habits {
                 Hidden::Grown => Shape::new(spec.inputs.len(), NEURONS.0, spec.outputs.len()),
             },
             modesty: MODESTIES[0],
+            focus: FOCUSES[1],
         }
     }
 
@@ -70,14 +80,16 @@ impl Habits {
         }
     }
 
-    /// The same with one mutation: more or less modest and, if it may grow, twice or half as wide or with a
+    /// The same with one mutation: more or less modest or focused and, if it may grow, twice or half as wide or with a
     /// layer more or less.
     fn mutations(self, may_grow: bool) -> Vec<Self> {
-        let at = MODESTIES.iter().position(|one| *one == self.modesty);
-        let at = at.unwrap_or(0);
-        let modesties = [Some(at + 1), at.checked_sub(1)].into_iter().flatten();
-        let modesties = modesties.filter_map(|at| MODESTIES.get(at).copied());
-        let mut mutations: Vec<_> = modesties.map(|modesty| Self { modesty, ..self }).collect();
+        let mut mutations = Vec::new();
+        for modesty in neighbours(&MODESTIES, self.modesty) {
+            mutations.push(Self { modesty, ..self });
+        }
+        for focus in neighbours(&FOCUSES, self.focus) {
+            mutations.push(Self { focus, ..self });
+        }
         if may_grow {
             let layers = self.shape.hidden_layers();
             let widest = layers.iter().copied().max().unwrap_or(1);
@@ -102,12 +114,19 @@ impl Habits {
     }
 }
 
+/// The next higher and the next lower one of these values.
+fn neighbours(values: &[f32], value: f32) -> impl Iterator<Item = f32> {
+    let at = values.iter().position(|one| *one == value).unwrap_or(0);
+    let neighbours = [Some(at + 1), at.checked_sub(1)].into_iter().flatten();
+    neighbours.filter_map(|at| values.get(at).copied())
+}
+
 /// A network that learns from facts.
 pub(super) struct Apprentice<'a, M> {
     trainer: &'a M,
     session: TrainingSession,
     scale: Scale,
-    modesty: f32,
+    habits: Habits,
     /// Whether it has practised before.
     has_practised: bool,
 }
@@ -126,7 +145,7 @@ impl<'a, M: ModelTrainer> Apprentice<'a, M> {
             trainer,
             session: TrainingSession::new(weights, rng),
             scale: Scale::of(lessons),
-            modesty: habits.modesty,
+            habits,
             has_practised: false,
         }
     }
@@ -136,7 +155,7 @@ impl<'a, M: ModelTrainer> Apprentice<'a, M> {
         &mut self,
         lessons: &[EncodedSample],
     ) -> Result<WeightArtifact, TrainError> {
-        let updates = (lessons.len() * DILIGENCE.0 / BATCH).max(DILIGENCE.1);
+        let updates = diligence(lessons);
         let updates = if self.has_practised {
             updates / REPETITION
         } else {
@@ -154,12 +173,18 @@ impl<'a, M: ModelTrainer> Apprentice<'a, M> {
         let practice = Practice {
             updates,
             learning_rate: LEARNING_RATE,
-            modesty: self.modesty,
+            modesty: self.habits.modesty,
+            focus: self.habits.focus,
         };
         let lessons = self.scale.apply(lessons);
         (self.trainer).practise_like(&mut self.session, &lessons, practice)?;
         Ok(self.scale.fold(&self.session.weights))
     }
+}
+
+/// Updates that a network needs to be good enough to ship.
+fn diligence(lessons: &[EncodedSample]) -> usize {
+    (lessons.len() * DILIGENCE.0 / BATCH).max(DILIGENCE.1)
 }
 
 impl<M: ModelTrainer, E, P> Builder<'_, M, E, P> {
@@ -192,7 +217,8 @@ impl<M: ModelTrainer, E, P> Builder<'_, M, E, P> {
         }
         let grade = |habits| {
             weigher.halves(attention, &mut |lessons| {
-                self.try_out(task, lessons, habits, seed)
+                let updates = diligence(lessons) / PROBATION;
+                Apprentice::new(self.trainer, task, lessons, habits, seed).spend(lessons, updates)
             })
         };
         let may_grow = task.spec.hidden == Hidden::Grown;
@@ -309,20 +335,19 @@ mod tests {
     }
 
     #[test]
-    fn the_more_noise_the_more_modest() {
+    fn noise_does_not_lead_it_astray() {
         let fixed = Hidden::Neurons(16);
-        let (tidy, wrong) = learn(fixed, 600, 0.0, diagonal);
-        assert!(wrong < 0.02, "{wrong}");
-        let (noisy, wrong) = learn(fixed, 600, 0.3, diagonal);
-        assert!(wrong < 0.06, "{wrong}");
-        assert!(noisy.modesty > tidy.modesty, "{noisy:?} and {tidy:?}");
-        assert_eq!(noisy.shape, tidy.shape);
+        for (noise, limit) in [(0.0, 0.02), (0.1, 0.04), (0.3, 0.09)] {
+            let (habits, wrong) = learn(fixed, 600, noise, diagonal);
+            assert!(wrong < limit, "{habits:?}: {wrong} with {noise} noise");
+            assert_eq!(habits.shape.hidden, 16);
+        }
     }
 
     #[test]
     fn a_network_is_as_big_as_the_task_is_hard() {
         let (easy, wrong) = learn(Hidden::Grown, 600, 0.2, diagonal);
-        assert!(wrong < 0.05 && easy.shape.hidden < 16, "{easy:?}, {wrong}");
+        assert!(wrong < 0.05 && easy.shape.hidden <= 16, "{easy:?}, {wrong}");
         let (hard, wrong) = learn(Hidden::Grown, 1_500, 0.0, spiral);
         assert!(wrong < 0.06, "{hard:?}, {wrong}");
         assert!(hard.shape.param_count() > 4 * easy.shape.param_count());

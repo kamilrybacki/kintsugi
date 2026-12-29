@@ -1,5 +1,5 @@
 use super::balancing::is_choice;
-use super::weighing::{Train, WORST, base_weights, fault, with_weight};
+use super::weighing::{Train, WORST, base_weights, fault, in_halves, with_weight};
 use crate::domain::{EncodedSample, RawSample, SampleError, Task, losses};
 use crate::ports::TrainError;
 
@@ -77,6 +77,7 @@ pub(super) fn remember(
         exam = exam.min((2 * suspects).max(FEWEST));
     }
     let start = count - exam;
+    let halves = in_halves(count - start);
     let mut lengths = vec![count];
     if may_forget {
         let halves = std::iter::successors(Some(count / 2), |half| Some(half / 2));
@@ -89,8 +90,8 @@ pub(super) fn remember(
     for length in lengths {
         let mut losses_of = vec![0.0; count - start];
         let mut faults = vec![0.0; count - start];
-        for half in 0..2 {
-            let is_asked = |i: usize| i >= start && (i - start) % 2 == half;
+        for half in [false, true] {
+            let is_asked = |i: usize| i >= start && halves[i - start] == half;
             let lessons = (count - length..count).filter(|&i| !is_asked(i));
             let lessons: Vec<_> = lessons.map(|i| encoded[i].clone()).collect();
             let network = train(&lessons)?;
@@ -173,13 +174,31 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_forgotten_as_long_as_the_world_stays_the_same() {
+    fn little_is_forgotten_as_long_as_the_world_stays_the_same() {
         for count in [30, 100, 700] {
             let memory = look_back(&facts(&[(6.0, count)]), usize::MAX, true);
-            assert_eq!(memory.newest, count);
+            // Half of what there is can be as good by chance, but not a quarter.
+            assert!(memory.newest >= count / 2, "{memory:?}");
             assert_eq!(memory.error.is_some(), count >= 40);
             assert!(memory.error.is_none_or(|error| error < 0.1), "{memory:?}");
         }
+    }
+
+    #[test]
+    fn facts_that_come_in_turns_are_no_problem() {
+        let mut facts = facts(&[(6.0, 200)]);
+        let (mut yes, mut no) = (Vec::new(), Vec::new());
+        for fact in facts.drain(..) {
+            if fact.target[0] > 0.5 {
+                yes.push(fact)
+            } else {
+                no.push(fact)
+            }
+        }
+        let turns: Vec<_> = yes.into_iter().zip(no).flat_map(|(a, b)| [a, b]).collect();
+        let memory = look_back(&turns, usize::MAX, true);
+        assert_eq!(memory.newest, turns.len());
+        assert!(memory.error.unwrap() < 0.1, "{memory:?}");
     }
 
     #[test]

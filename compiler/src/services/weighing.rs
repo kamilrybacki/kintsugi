@@ -244,9 +244,15 @@ impl<'a> Weigher<'a> {
         attention: Option<&Attention>,
         train: &mut Train<'_>,
     ) -> Result<Vec<Grade>, TrainError> {
-        let half = |odd: usize| self.facts.iter().skip(odd).step_by(2).copied().collect();
+        let halves = in_halves(self.facts.len());
+        let half = |which: bool| {
+            let all = self.facts.iter().zip(&halves);
+            all.filter(|(_, half)| **half == which)
+                .map(|(&fact, _)| fact)
+                .collect()
+        };
         let choice = attention.map_or(Choice::EQUAL, Attention::choice);
-        self.grade(choice, &[half(0), half(1)], train)
+        self.grade(choice, &[half(false), half(true)], train)
     }
 
     /// Groups of facts to grade networks on that haven't seen them, as positions among all labels. `None`
@@ -438,6 +444,14 @@ pub(super) fn base_weights(samples: &[RawSample]) -> Vec<f32> {
             _ => one.weight,
         })
         .collect()
+}
+
+/// Puts everybody in one of two halves, by chance. Every other one would be easier, but facts can come in
+/// turns, and then one half would never have heard of what the other one is asked about.
+pub(super) fn in_halves(count: usize) -> Vec<bool> {
+    let mut halves: Vec<_> = (0..count).map(|i| i % 2 == 1).collect();
+    Rng::seeded(count as u64).shuffle(&mut halves);
+    halves
 }
 
 #[cfg(test)]

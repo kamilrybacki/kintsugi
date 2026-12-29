@@ -63,4 +63,7 @@ pub struct Practice {
     pub learning_rate: f32,
     /// How strongly it prefers small weights. It counts like this many more labels.
     pub modesty: f32,
+    /// How strongly its first neurons prefer to look at few inputs, in the same measure. Without it, they
+    /// look at all of them a little, also at those that don't matter.
+    pub focus: f32,
 }

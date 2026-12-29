@@ -105,6 +105,8 @@ fn practise_with<const W: usize>(
     let mut second_moment = layout.read::<W>(&session.second_moment);
     let mut pass = Pass::new(&layout);
     let modesty = practice.modesty / samples.len() as f32;
+    let focus = practice.focus / samples.len() as f32;
+    let inputs = layout.layers[0].0;
     // The loss of late, or 1 where a loss says by itself how likely the labels are.
     let mut noise = None;
     let updates = practice.updates;
@@ -130,9 +132,11 @@ fn practise_with<const W: usize>(
         session.decay[1] *= BETA_2;
         let correction = session.decay.map(|decay| 1.0 / (1.0 - decay));
         let moments = first_moment.iter_mut().zip(&mut second_moment);
-        for ((param, gradient), (m, v)) in params.iter_mut().zip(&pass.gradient).zip(moments) {
+        let rows = params.iter_mut().zip(&pass.gradient).zip(moments);
+        for (row, ((param, gradient), (m, v))) in rows.enumerate() {
+            let focus = if row < inputs { focus } else { 0.0 };
             for i in 0..W {
-                let gradient = scale * gradient[i] + pull * param[i];
+                let gradient = scale * gradient[i] + pull * param[i] + focus * sign(param[i]);
                 m[i] = BETA_1 * m[i] + (1.0 - BETA_1) * gradient;
                 v[i] = BETA_2 * v[i] + (1.0 - BETA_2) * gradient * gradient;
                 let step = (m[i] * correction[0]) / ((v[i] * correction[1]).sqrt() + EPSILON);
@@ -241,6 +245,14 @@ impl<'a, const W: usize> Pass<'a, W> {
             Activation::Sigmoid => 0.0,
         }
     }
+}
+
+/// 1 or -1, and 0 for 0. A neuron that isn't there must stay that way.
+#[inline(always)]
+pub(super) fn sign(value: f32) -> f32 {
+    let positive = if value > 0.0 { 1.0 } else { 0.0 };
+    let negative = if value < 0.0 { 1.0 } else { 0.0 };
+    positive - negative
 }
 
 /// `target += factor * row`

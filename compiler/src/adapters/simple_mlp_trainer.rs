@@ -72,7 +72,8 @@ impl ModelTrainer for SimpleMlpTrainer {
             let mut sum = 0.0;
             for batch in order.chunks(self.config.batch_size) {
                 let rate = self.config.learning_rate;
-                let batch_loss = self.update(session, &mut backprop, samples, batch, rate, 0.0)?;
+                let batch_loss =
+                    self.update(session, &mut backprop, samples, batch, rate, (0.0, 0.0))?;
                 sum += batch_loss * batch.len() as f32;
             }
             epoch_loss = sum / samples.len() as f32;
@@ -97,7 +98,7 @@ impl ModelTrainer for SimpleMlpTrainer {
         for _ in 0..self.config.batches_per_step {
             batch.fill_with(|| session.rng.below(samples.len()));
             let rate = self.config.learning_rate;
-            sum += self.update(session, &mut backprop, samples, &batch, rate, 0.0)?;
+            sum += self.update(session, &mut backprop, samples, &batch, rate, (0.0, 0.0))?;
         }
         Ok(sum / self.config.batches_per_step as f32)
     }
@@ -112,6 +113,7 @@ impl ModelTrainer for SimpleMlpTrainer {
             updates,
             learning_rate: self.config.learning_rate,
             modesty: self.config.modesty,
+            focus: 0.0,
         };
         if samples.is_empty() {
             return Err(TrainError::NoData);
@@ -154,7 +156,8 @@ impl SimpleMlpTrainer {
             let rate = practice.learning_rate * (2.0 * left).clamp(0.02, 1.0);
             batch.fill_with(|| session.rng.below(samples.len()));
             let pull = modesty * noise;
-            let loss = self.update(session, &mut backprop, samples, &batch, rate, pull)?;
+            let pulls = (pull, practice.focus / samples.len() as f32);
+            let loss = self.update(session, &mut backprop, samples, &batch, rate, pulls)?;
             if session.weights.activation == Activation::Identity {
                 noise = if update == 0 {
                     loss
@@ -168,7 +171,8 @@ impl SimpleMlpTrainer {
 
     /// One Adam update on the samples at the given indices. Returns their mean loss.
     ///
-    /// `pull` is how much each weight wants to be zero, next to what the samples want.
+    /// `pull` is how much each weight wants to be zero, next to what the samples want, and `focus` the same for
+    /// those of the inputs, however small they are already.
     fn update(
         &self,
         session: &mut TrainingSession,
@@ -176,7 +180,7 @@ impl SimpleMlpTrainer {
         samples: &[EncodedSample],
         batch: &[usize],
         learning_rate: f32,
-        pull: f32,
+        (pull, focus): (f32, f32),
     ) -> Result<f32, TrainError> {
         const BETA_1: f32 = 0.9;
         const BETA_2: f32 = 0.999;
@@ -185,6 +189,14 @@ impl SimpleMlpTrainer {
         let loss = backprop.run(&session.weights, batch.iter().map(|&i| &samples[i]));
         if pull > 0.0 {
             accumulate(&mut backprop.gradient, pull, &session.weights.params);
+        }
+        if focus > 0.0 {
+            let shape = session.weights.shape;
+            let inputs = shape.inputs * shape.hidden_layers()[0];
+            let weights = session.weights.params[..inputs].iter();
+            for (gradient, weight) in backprop.gradient.iter_mut().zip(weights) {
+                *gradient += focus * lanes::sign(*weight);
+            }
         }
         if !loss.is_finite() || backprop.gradient.iter().any(|g| !g.is_finite()) {
             return Err(TrainError::Diverged);
@@ -670,6 +682,7 @@ mod tests {
                 updates: 30,
                 learning_rate: 0.02,
                 modesty: 0.5,
+                focus: 0.2,
             };
             let mut fast = TrainingSession::new(weights.clone(), Rng::seeded(1));
             let mut slow = TrainingSession::new(weights, Rng::seeded(1));
