@@ -49,7 +49,7 @@ impl MockTeacher {
             .into_iter()
             .map(|input| {
                 let target = rule(FeatureRow::new(spec.inputs, &input));
-                RawSample { input, target }
+                RawSample::new(input, target)
             })
             .collect();
         Ok(Dataset::new(samples))

@@ -23,16 +23,23 @@ pub(crate) struct Args {
     pub(crate) behavior: String,
     pub(crate) eval_suite: Vec<Path>,
     pub(crate) always: Vec<Path>,
+    pub(crate) goals: Vec<Path>,
     pub(crate) hidden: Hidden,
+    /// Whether its files are encrypted.
+    pub(crate) sealed: bool,
 }
 
 impl Parse for Args {
     fn parse(input: ParseStream<'_>) -> Result<Self> {
         let (mut behavior, mut eval_suite, mut always, mut hidden) = (None, None, None, None);
+        let (mut goals, mut sealed) = (None, false);
         while !input.is_empty() {
             let key: Ident = input.parse()?;
-            input.parse::<Token![=]>()?;
+            if key != "sealed" {
+                input.parse::<Token![=]>()?;
+            }
             let repeated = match key.to_string().as_str() {
+                "sealed" => std::mem::replace(&mut sealed, true),
                 "behavior" => behavior.replace(parse_behavior(input)?).is_some(),
                 "acceptance" => {
                     return Err(Error::new(
@@ -42,11 +49,12 @@ impl Parse for Args {
                 }
                 "eval_suite" => eval_suite.replace(parse_eval_suite(input)?).is_some(),
                 "always" => always.replace(parse_paths(input)?.1).is_some(),
+                "goals" => goals.replace(parse_paths(input)?.1).is_some(),
                 "hidden" => hidden.replace(parse_hidden(input)?).is_some(),
                 _ => {
                     return Err(Error::new(
                         key.span(),
-                        "expected `behavior`, `eval_suite`, `always` or `hidden`",
+                        "expected `behavior`, `eval_suite`, `always`, `goals`, `hidden` or `sealed`",
                     ));
                 }
             };
@@ -65,7 +73,9 @@ impl Parse for Args {
             behavior: behavior.ok_or_else(|| missing("behavior"))?,
             eval_suite: eval_suite.ok_or_else(|| missing("eval_suite"))?,
             always: always.unwrap_or_default(),
+            goals: goals.unwrap_or_default(),
             hidden: hidden.unwrap_or(DEFAULT_HIDDEN),
+            sealed,
         })
     }
 }
@@ -195,6 +205,11 @@ mod tests {
         let grown = r#"behavior = "x", eval_suite = [t], hidden = auto"#;
         assert_eq!(parse_str::<Args>(grown).unwrap().hidden, Hidden::Auto);
 
+        let sealed = |text| parse_str::<Args>(text).unwrap().sealed;
+        assert!(!sealed(r#"behavior = "x", eval_suite = [t]"#));
+        assert!(sealed(r#"behavior = "x", eval_suite = [t], sealed"#));
+        assert!(sealed(r#"sealed, behavior = "x", eval_suite = [t],"#));
+
         let declaration: Declaration =
             parse_str("pub fn is_urgent(input: TicketFeatures) -> bool;").unwrap();
         assert_eq!(declaration.name, "is_urgent");
@@ -210,6 +225,8 @@ mod tests {
             (r#"behaviour = "x""#.into(), "expected `behavior`"),
             (format!("{base}, hidden = 0"), "at least one neuron"),
             (format!("{base}, hidden = 4, hidden = 5"), "more than once"),
+            (format!("{base}, sealed, sealed"), "more than once"),
+            (format!("{base}, sealed = true"), "expected `,`"),
             (format!("{base}, hidden = many"), "or `auto`"),
             (format!("{base}, hidden = \"4\""), "a number of neurons"),
             (base.replace("[t]", "[]"), "at least one eval suite"),

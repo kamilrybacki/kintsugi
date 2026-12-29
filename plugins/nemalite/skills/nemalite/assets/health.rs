@@ -1,30 +1,17 @@
 // The file is named after the input. It can't have the name of the function, because in tuning builds
 // `needs_attention` is a module as well.
 use nemalite::law::{Law, is};
-use nemalite::{EvalCase, Feature, FeatureEncode, nematic_fn};
+use nemalite::{EvalCase, Features, nematic_fn};
 
-#[derive(Clone, Copy, Debug)]
+// Ranges cover every value that can occur. Whatever is outside gets clamped.
+#[derive(Clone, Copy, Debug, Features)]
 pub struct Health {
     /// In percent.
+    #[range(0.0..=100.0)]
     pub cpu: f32,
+    #[range(0.0..=500.0)]
     pub errors_per_minute: f32,
     pub in_maintenance: bool,
-}
-
-impl FeatureEncode for Health {
-    // Ranges cover every value that can occur. Whatever is outside gets clamped.
-    const FEATURES: &'static [Feature] = &[
-        Feature::range("cpu", 0.0, 100.0),
-        Feature::range("errors_per_minute", 0.0, 500.0),
-        Feature::flag("in_maintenance"),
-    ];
-
-    // In the same order as above.
-    fn write(&self, out: &mut [f32]) {
-        out[0] = self.cpu;
-        out[1] = self.errors_per_minute;
-        out[2] = f32::from(self.in_maintenance);
-    }
 }
 
 // Whoever labels the inputs only sees this description, so it has to say where the line is.

@@ -1,13 +1,18 @@
 use nemalite::WeightArtifact;
-use nemalite::domain::Hidden;
+use nemalite::domain::{Activation, FunctionSpec, Hidden, Shape};
 
-use super::growing::{Generation, Grower, GrowthConfig};
+use super::balancing::{Balanced, Balancer, Mistakes};
+use super::growing::{Generation, Grower, GrowthConfig, Split};
+use super::learning::{Apprentice, Habits};
+use super::weighing::{Attention, Weigher};
 use crate::domain::{
-    EncodedSample, EvalReport, LabelSet, RawSample, Region, Rng, SampleError, Task,
-    TrainingSession, losses,
+    EncodedSample, EvalReport, LabelSet, LockedError, Measured, RawSample, Region, Rng,
+    SampleError, Task, TrainingSession, losses, measured::size_of, seal,
 };
 use crate::ports::{EvalRunner, LawProver, ModelTrainer, TrainError, Verdict};
 
+/// Neurons of the networks that find out what has to be at stake before one grows.
+const SCOUT: usize = 16;
 /// Shapes to try per attempt of a network that found its own.
 const CANDIDATES: usize = 4;
 
@@ -41,6 +46,8 @@ pub enum BuildError {
     Train(#[from] TrainError),
     #[error("invalid label: {0}")]
     InvalidLabel(#[from] SampleError),
+    #[error(transparent)]
+    Locked(#[from] LockedError),
     #[error("{0}")]
     NotReady(Shortcomings),
 }
@@ -51,14 +58,52 @@ pub struct Shortcomings {
     pub report: EvalReport,
     /// Laws that could not be proven, with the reason.
     pub unproven_laws: Vec<String>,
+    /// Goals whose limits were missed, and by how much.
+    pub unmet_goals: Vec<String>,
+}
+
+/// Weights that are ready to ship.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Built {
+    pub weights: WeightArtifact,
+    /// What networks like this one make of labels that they haven't seen.
+    pub goals: Vec<Measured>,
+    /// What the goals cost, if there are any and the function returns flags.
+    pub mistakes: Option<Mistakes>,
+    /// How much feedback counts, if there is any next to other labels.
+    pub attention: Option<Attention>,
+    /// How it learned, if it learned from facts.
+    pub habits: Option<Habits>,
+}
+
+/// What earlier builds of the same function have found out, so that not all of it has to be found again.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Experience<'a> {
+    pub habits: Option<Habits>,
+    /// Whether to look for better ones, starting from these.
+    pub adapts: bool,
+    pub attention: Option<Attention>,
+    /// The network that the new one takes over from.
+    pub network: Option<&'a WeightArtifact>,
+}
+
+impl Experience<'_> {
+    pub(super) const fn none() -> Self {
+        Self {
+            habits: None,
+            adapts: true,
+            attention: None,
+            network: None,
+        }
+    }
 }
 
 impl std::fmt::Display for Shortcomings {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let (failed, cases) = (self.report.failures.len(), self.report.cases);
         write!(f, "{failed} of {cases} eval cases fail")?;
-        for law in &self.unproven_laws {
-            write!(f, "; {law}")?;
+        for problem in self.unproven_laws.iter().chain(&self.unmet_goals) {
+            write!(f, "; {problem}")?;
         }
         Ok(())
     }
@@ -66,7 +111,8 @@ impl std::fmt::Display for Shortcomings {
 
 /// Turns labels into weights that pass every eval case and obey every law.
 ///
-/// A pure function: the same task, labels and config yield the same weights, byte for byte.
+/// A pure function: the same task, labels and config yield the same weights, byte for byte. If the
+/// function is sealed, the key of this process has a say as well.
 #[derive(Debug)]
 pub struct Builder<'a, M, E, P> {
     pub trainer: &'a M,
@@ -77,33 +123,113 @@ pub struct Builder<'a, M, E, P> {
 
 impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
     pub fn build(&self, task: &Task, labels: &LabelSet) -> Result<WeightArtifact, BuildError> {
-        self.build_watched(task, labels, &mut |_| {})
+        let built = self.build_watched(task, labels, &mut |_| {})?;
+        Ok(built.weights)
     }
 
-    /// Like [`build`](Self::build), and tells `watch` how a network of `hidden = auto` evolves.
+    /// Like [`build`](Self::build), but also says what became of the goals, and tells `watch` how a
+    /// network of `hidden = auto` evolves.
     pub fn build_watched(
         &self,
         task: &Task,
         labels: &LabelSet,
         watch: &mut dyn FnMut(Generation),
-    ) -> Result<WeightArtifact, BuildError> {
+    ) -> Result<Built, BuildError> {
+        self.build_with(Experience::none(), task, labels, watch)
+    }
+
+    pub(super) fn build_with(
+        &self,
+        known: Experience<'_>,
+        task: &Task,
+        labels: &LabelSet,
+        watch: &mut dyn FnMut(Generation),
+    ) -> Result<Built, BuildError> {
         let spec = &task.spec;
-        let samples = labels
-            .samples()
-            .map(|sample| task.overrule(sample).encode(spec))
-            .collect::<Result<Vec<_>, _>>()?;
+        let raw: Vec<_> = labels.samples().map(|one| task.overrule(one)).collect();
+        let samples =
+            (raw.iter().map(|sample| sample.encode(spec))).collect::<Result<Vec<_>, _>>()?;
+        let seed = self.seed(spec)?;
+        let weigher = Weigher::new(task, &raw, &samples);
+        let mut habits = known.habits.unwrap_or(Habits::first(spec));
+        let attention = match known.attention {
+            Some(attention) => Some(weigher.renewed(attention)),
+            None => weigher.attention(&self.config.growth, seed, &mut |lessons| {
+                self.try_out(task, lessons, habits, seed)
+            })?,
+        };
+        let has_facts = weigher.facts() > 0;
+        if has_facts && known.adapts && task.goals().is_empty() {
+            habits = self.adapt(task, &weigher, attention.as_ref(), habits, seed)?;
+        }
+        let samples = weigher.weighed(attention.as_ref());
+        let say = weigher.say(attention.as_ref());
         let mut best = None;
         for attempt in 0..self.config.attempts.max(1) {
-            let seed = self.config.seed ^ spec.hash.as_raw() ^ (attempt << 32);
+            let seed = seed ^ (attempt << 32);
             let found = match spec.hidden {
-                Hidden::Neurons(_) => self.attempt(task, samples.clone(), seed, &mut best)?,
-                Hidden::Grown => self.evolve(task, &samples, seed, &mut best, watch)?,
+                _ if !task.goals().is_empty() => {
+                    self.pursue(task, &raw, &samples, &say, seed, &mut best, watch)?
+                }
+                _ if has_facts => {
+                    // If it can't do what the laws and the eval cases ask for, it may be too small.
+                    let habits = match spec.hidden {
+                        Hidden::Neurons(_) => habits,
+                        Hidden::Grown => habits.wider(1 << attempt),
+                    };
+                    self.attempt(
+                        task,
+                        samples.clone(),
+                        Some((habits, known.network.filter(|_| attempt == 0))),
+                        seed,
+                        &mut best,
+                        &no_goals,
+                    )?
+                    .map(|weights| Built {
+                        habits: Some(habits),
+                        ..without_goals(weights)
+                    })
+                }
+                Hidden::Neurons(_) => self
+                    .attempt(task, samples.clone(), None, seed, &mut best, &no_goals)?
+                    .map(without_goals),
+                Hidden::Grown => self
+                    .evolve(task, &samples, seed, &mut best, watch)?
+                    .map(without_goals),
             };
-            if let Some(weights) = found {
-                return Ok(weights);
+            if let Some(built) = found {
+                return Ok(Built { attention, ..built });
             }
         }
         Err(BuildError::NotReady(best.expect("there was an attempt")))
+    }
+
+    pub(super) fn seed(&self, spec: &FunctionSpec) -> Result<u64, LockedError> {
+        Ok(self.config.seed ^ seal::seed(spec)? ^ spec.hash.as_raw())
+    }
+
+    /// Quickly trains a network that only has to find something out. If the function looks for its own
+    /// shape, it's about as big as most networks turn out to be.
+    fn scout(
+        &self,
+        task: &Task,
+        lessons: &[EncodedSample],
+        seed: u64,
+        config: &GrowthConfig,
+    ) -> Result<WeightArtifact, TrainError> {
+        let mut rng = Rng::seeded(seed);
+        if task.spec.hidden == Hidden::Grown {
+            let shape = Shape::new(task.spec.inputs.len(), SCOUT, task.spec.outputs.len());
+            let weights = self.trainer.initialize_in(&task.spec, shape, &mut rng);
+            let mut session = TrainingSession::new(weights, rng);
+            let updates = config.updates(lessons.len());
+            self.trainer.practise(&mut session, lessons, updates)?;
+            return Ok(session.weights);
+        }
+        let weights = self.trainer.initialize(&task.spec, &mut rng);
+        let mut session = TrainingSession::new(weights, rng);
+        self.trainer.fit(&mut session, lessons)?;
+        Ok(session.weights)
     }
 
     /// Trains, looks for inputs that break a law, adds them to the training set, and repeats.
@@ -111,11 +237,21 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         &self,
         task: &Task,
         mut samples: Vec<EncodedSample>,
+        habits: Option<(Habits, Option<&WeightArtifact>)>,
         seed: u64,
         best: &mut Option<Shortcomings>,
+        unmet: &Unmet<'_>,
     ) -> Result<Option<WeightArtifact>, BuildError> {
         let labels = samples.len();
-        self.teach_laws(task, &mut samples, labels, seed, best, |samples| {
+        if let Some((habits, before)) = habits {
+            // What really happens is never as tidy as what a teacher says. Whoever wants to get all of it
+            // right learns the noise by heart, so this one stops in time.
+            let mut apprentice =
+                Apprentice::new(self.trainer, task, &samples, habits, seed).taking_over(before);
+            let train = |samples: &[_]| apprentice.practise(samples);
+            return self.teach_laws(task, &mut samples, labels, seed, best, unmet, train);
+        }
+        self.teach_laws(task, &mut samples, labels, seed, best, unmet, |samples| {
             let mut rng = Rng::seeded(seed);
             let weights = self.trainer.initialize(&task.spec, &mut rng);
             let mut session = TrainingSession::new(weights, rng);
@@ -164,12 +300,19 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             // Until now it has not seen the labels it was graded on.
             let mut session = TrainingSession::new(grown.weights, Rng::seeded(seed));
             let mut samples = samples.clone();
-            let found =
-                self.teach_laws(task, &mut samples, labels.len(), seed, best, |samples| {
+            let found = self.teach_laws(
+                task,
+                &mut samples,
+                labels.len(),
+                seed,
+                best,
+                &no_goals,
+                |samples| {
                     let updates = self.config.growth.updates(samples.len());
                     self.trainer.practise(&mut session, samples, updates)?;
                     Ok(session.weights.clone())
-                })?;
+                },
+            )?;
             let Some(weights) = found else { continue };
             let loss = mean_loss(&weights, labels);
             if loss <= acceptable {
@@ -182,9 +325,131 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         Ok(fallback.map(|(_, weights)| weights))
     }
 
+    /// Finds out what has to be at stake with each label to reach the goals, and trains with that.
+    #[allow(clippy::too_many_arguments)]
+    fn pursue(
+        &self,
+        task: &Task,
+        raw: &[RawSample],
+        labels: &[EncodedSample],
+        say: &[f32],
+        seed: u64,
+        best: &mut Option<Shortcomings>,
+        watch: &mut dyn FnMut(Generation),
+    ) -> Result<Option<Built>, BuildError> {
+        // Everybody sits an exam. A goal may be about few of the labels, so none can be spared.
+        let config = GrowthConfig {
+            enough_grades: usize::MAX,
+            ..self.config.growth
+        };
+        let split = Split::new(labels.len(), &config, &mut Rng::seeded(seed));
+        let exams = split.ok_or(TrainError::NoData)?.exams();
+        let balancer = Balancer::new(task, raw, labels, say, exams);
+        let balanced = balancer.balance(None, &mut |lessons, _| {
+            self.scout(task, lessons, seed, &config)
+        })?;
+        if task.spec.hidden == Hidden::Grown {
+            return self.evolve_with(
+                task, raw, labels, say, &balanced, seed, best, watch, &config,
+            );
+        }
+        let samples = balancer.staked(&balanced.stakes);
+        let unmet = |weights: &WeightArtifact| unmet(&balancer, &balanced.measured, weights);
+        let has_facts = raw.iter().any(|one| one.source.is_fact());
+        let habits = has_facts.then(|| Habits::first(&task.spec));
+        let habits = habits.map(|habits| (habits, None));
+        let weights = self.attempt(task, samples, habits, seed, best, &unmet)?;
+        Ok(weights.map(|weights| with_goals(weights, balanced.clone())))
+    }
+
+    /// Like [`evolve`](Self::evolve), but fitness is what matters for the goals, and a network is only
+    /// good enough if it reaches them.
+    #[allow(clippy::too_many_arguments)]
+    fn evolve_with(
+        &self,
+        task: &Task,
+        raw: &[RawSample],
+        labels: &[EncodedSample],
+        say: &[f32],
+        scouted: &Balanced,
+        seed: u64,
+        best: &mut Option<Shortcomings>,
+        watch: &mut dyn FnMut(Generation),
+        config: &GrowthConfig,
+    ) -> Result<Option<Built>, BuildError> {
+        let grower = Grower {
+            trainer: self.trainer,
+            config: *config,
+        };
+        let staked = Balancer::new(task, raw, labels, say, Vec::new()).staked(&scouted.stakes);
+        let mut found_by_laws = Vec::new();
+        let mut hunts = 0;
+        let mut hunt = |weights: &WeightArtifact| {
+            hunts += 1;
+            let found = self.breaks(task, weights, labels.len(), seed ^ hunts);
+            // Should there be an error, it comes up again when the network learns the laws for good.
+            let (_, examples) = found.unwrap_or_default();
+            found_by_laws.extend(examples.iter().cloned());
+            examples
+        };
+        let growth = grower.grow(&task.spec, &staked, seed, &mut hunt, watch)?;
+
+        // From the one that is good enough to bigger ones, and only then to smaller ones. A limit for the
+        // size can rule out any of them.
+        let fits = |weights: &WeightArtifact| {
+            let goals = task.goals().iter();
+            goals
+                .filter(|goal| goal.is_about_size())
+                .all(|goal| Measured::of(goal, &task.spec, size_of(weights), []).is_met())
+        };
+        let (smaller, bigger) = growth.front.split_at(growth.choice);
+        let mut candidates: Vec<_> = (bigger.iter().chain(smaller.iter().rev()))
+            .filter(|grown| fits(&grown.weights))
+            .collect();
+        if candidates.is_empty() {
+            candidates.extend(smaller.first().or(bigger.first()));
+        }
+        for grown in candidates.into_iter().take(CANDIDATES) {
+            let balancer = Balancer::new(task, raw, labels, say, growth.exams.clone());
+            let start = (grown.networks.clone(), scouted.stakes.clone());
+            let mut balanced = balancer.balance(Some(start), &mut |lessons, weights| {
+                let weights = weights.expect("everybody has learned something already");
+                let mut session = TrainingSession::new(weights.clone(), Rng::seeded(seed));
+                let updates = config.updates(lessons.len()) / 2;
+                self.trainer.practise(&mut session, lessons, updates)?;
+                Ok(session.weights)
+            })?;
+            // Until now it has not seen the labels it was graded on.
+            let mut session = TrainingSession::new(grown.weights.clone(), Rng::seeded(seed));
+            let mut samples = balancer.staked(&balanced.stakes);
+            samples.extend(found_by_laws.iter().cloned());
+            let unmet = |weights: &WeightArtifact| unmet(&balancer, &balanced.measured, weights);
+            let found = self.teach_laws(
+                task,
+                &mut samples,
+                labels.len(),
+                seed,
+                best,
+                &unmet,
+                |samples| {
+                    let updates = config.updates(samples.len());
+                    self.trainer.practise(&mut session, samples, updates)?;
+                    Ok(session.weights.clone())
+                },
+            )?;
+            if let Some(weights) = found {
+                // These never were without goals.
+                balanced.mistakes.without_goals = scouted.mistakes.without_goals;
+                return Ok(Some(with_goals(weights, balanced)));
+            }
+        }
+        Ok(None)
+    }
+
     /// Trains until every law holds. What a law was broken by joins the samples.
     ///
-    /// Returns weights only if they pass every eval case too. Otherwise `best` keeps what was missing.
+    /// Returns weights only if they pass every eval case and meet every goal too. Otherwise `best` keeps what was missing.
+    #[allow(clippy::too_many_arguments)]
     fn teach_laws(
         &self,
         task: &Task,
@@ -192,6 +457,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         labels: usize,
         seed: u64,
         best: &mut Option<Shortcomings>,
+        unmet: &Unmet<'_>,
         mut train: impl FnMut(&[EncodedSample]) -> Result<WeightArtifact, TrainError>,
     ) -> Result<Option<WeightArtifact>, BuildError> {
         for round in 0.. {
@@ -199,14 +465,19 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             let (unproven_laws, examples) = self.breaks(task, &weights, labels, seed ^ round)?;
             if examples.is_empty() || round >= self.config.law_rounds as u64 {
                 let report = self.evaluator.evaluate(&task.spec, &weights, &task.suite);
-                if unproven_laws.is_empty() && report.is_perfect() {
+                let unmet_goals = unmet(&weights);
+                if unproven_laws.is_empty() && unmet_goals.is_empty() && report.is_perfect() {
                     return Ok(Some(weights));
                 }
                 let new = Shortcomings {
                     report,
                     unproven_laws,
+                    unmet_goals,
                 };
-                let badness = |s: &Shortcomings| (s.report.failures.len(), s.unproven_laws.len());
+                let badness = |s: &Shortcomings| {
+                    let failures = s.report.failures.len();
+                    (failures, s.unproven_laws.len(), s.unmet_goals.len())
+                };
                 if (best.as_ref()).is_none_or(|best| badness(&new) < badness(best)) {
                     *best = Some(new);
                 }
@@ -251,6 +522,50 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         }
         Ok((unproven_laws, examples))
     }
+}
+
+/// Says which goals these weights miss, and by how much.
+type Unmet<'a> = dyn Fn(&WeightArtifact) -> Vec<String> + 'a;
+
+fn no_goals(_: &WeightArtifact) -> Vec<String> {
+    Vec::new()
+}
+
+fn without_goals(weights: WeightArtifact) -> Built {
+    Built {
+        weights,
+        goals: Vec::new(),
+        mistakes: None,
+        attention: None,
+        habits: None,
+    }
+}
+
+fn with_goals(weights: WeightArtifact, balanced: Balanced) -> Built {
+    let is_numeric = weights.activation == Activation::Identity;
+    Built {
+        weights,
+        goals: balanced.measured,
+        mistakes: (!is_numeric).then_some(balanced.mistakes),
+        attention: None,
+        habits: None,
+    }
+}
+
+/// `measured` is what similar networks make of labels that they haven't seen, which is what counts.
+/// Still, the one that ships has to be as good on those that it knows.
+fn unmet(balancer: &Balancer<'_>, measured: &[Measured], weights: &WeightArtifact) -> Vec<String> {
+    let missed = |measured: &[Measured]| {
+        let missed = measured.iter().filter(|measured| !measured.is_met());
+        missed.map(Measured::to_string).collect::<Vec<_>>()
+    };
+    let unmet = missed(measured);
+    if !unmet.is_empty() {
+        return unmet;
+    }
+    (missed(&balancer.measure_seen(weights)).into_iter())
+        .map(|goal| format!("{goal}, on labels that it has learned from"))
+        .collect()
 }
 
 fn mean_loss(weights: &WeightArtifact, samples: &[EncodedSample]) -> f64 {
@@ -408,7 +723,7 @@ mod tests {
                 generations.push(generation);
             })
             .unwrap();
-        assert_eq!(watched, build(&task, &labels).unwrap());
+        assert_eq!(watched.weights, build(&task, &labels).unwrap());
         assert!(generations.len() > 2);
         for (number, generation) in generations.iter().enumerate() {
             assert_eq!(generation.number, number);

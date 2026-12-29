@@ -28,6 +28,7 @@ const XOR: FunctionSpec = FunctionSpec {
     outputs: &[Feature::flag("result")],
     activation: Activation::Sigmoid,
     hidden: Hidden::Neurons(8),
+    sealed: false,
     crate_root: "",
 };
 
@@ -401,4 +402,31 @@ fn silent_and_absent_servers_do_not_block_forever() {
     // Port 9 is reserved for a service nobody runs.
     assert!(label_two(impatient("http://127.0.0.1:9/v1")).is_err());
     assert!(start.elapsed() < Duration::from_secs(10));
+}
+
+#[test]
+fn servers_that_know_fewer_formats_work_too() {
+    // DeepSeek's doesn't know schemas, and some don't know any format.
+    for known in ["json_object", "none"] {
+        let server = Server::start(
+            move |_, request| match request.body["response_format"]["type"].as_str() {
+                Some(format) if format != known => status(
+                    400,
+                    json!({ "error": { "message": "This response_format type is unavailable now" } }),
+                ),
+                _ => solves(request),
+            },
+        );
+        let config = OpenAiConfig {
+            parallel_requests: 1,
+            batch_size: 10,
+            ..server.config()
+        };
+        let teacher = OpenAiTeacher::new(config);
+        let dataset = block_on(teacher.synthesize_dataset(&XOR, 40)).unwrap();
+        assert_eq!(dataset.len(), 40);
+        // It only has to find that out once.
+        let refused = if known == "none" { 2 } else { 1 };
+        assert_eq!(server.request_count(), 4 + refused);
+    }
 }

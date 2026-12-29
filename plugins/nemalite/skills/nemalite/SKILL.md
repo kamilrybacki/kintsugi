@@ -36,6 +36,7 @@ Start from `assets/health.rs`. Its rule is simpler than one you would need a net
 - Give every number the range it really has. Values outside are clamped.
 - Write 5 to 15 eval cases. Put most of them close to the line, on both sides, because that is where networks slip. Take the expected answers from the user or the existing code, not from your own guess.
 - Turn everything that must never happen into a law (`references/laws.md`). A law is proven for all inputs, while a case only covers one. Laws work for functions that return flags.
+- If some mistakes are worse than others, or the user names a number such as "at most 1% missed", state it as a goal (`references/goals.md`). Ask what a miss and a false alarm cost, don't make that up. Read the line about wrong answers that `freeze` prints, and tell the user what the goals cost.
 - Don't name the file after the function. In tuning builds the function is also a module, and the two would clash.
 
 ## 3. Label
@@ -69,12 +70,24 @@ Never delete a case, move a threshold or drop a law to get past this step. They 
 
 Tell the user where the labels came from, how many there are, which laws are proven and what the comparison showed. If Lean is installed, `cargo nemalite prove` adds a proof that doesn't rely on Nemalite.
 
+## 6. Learn from what became of it
+
+If the program finds out later whether an answer was right, or what it cost, let it say so (`references/feedback.md`): `f::decide(input)` in place of `f(input)`, with the feature `feedback` of `nemalite` and a `FileLog`. Ask the user first, because the log contains live inputs. Then `cargo nemalite learn <function> <log>`, and `freeze`.
+
+- Only use `explore` if the user agrees that some answers are wrong on purpose, and after everything that must never happen is a law.
+- If you label open decisions yourself, record them with `label --by judge`, never `--by person`. Go by the behavior and don't look at what the function said.
+- `learn` prints how often the function is right out there. Tell the user, also if it's worse than on the eval cases.
+
+If the program should learn where it runs, without anybody training it, use `compiler::learn_in(folder)` (`references/self-learning.md`). Say plainly what that means: weights that nobody has reviewed, and a folder with live inputs. State the laws first.
+
 ## When something changes later
 
 | Change | What to do |
 |---|---|
-| Behavior, types, name, `hidden`, or the list of suites or laws | The build asks for new weights. Label again, or pass the old `.seams/labels/<hash>.csv` to `label` if its answers still apply. Then remove the files of the old hash |
-| Cases inside a suite, or the content of a law | The build doesn't notice. Run `cargo nemalite check`, then `freeze` if it fails |
+| Behavior, types, name, `hidden`, or the list of suites, laws or goals | The build asks for new weights. Label again, or pass the old `.seams/labels/<hash>.csv` to `label` if its answers still apply. Then remove the files of the old hash |
+| Cases inside a suite, or the content of a law or goal | The build doesn't notice. Run `cargo nemalite check`, then `freeze` if it fails |
+| The world: the behavior no longer describes what is right | Change the behavior if you can say how. If all you have are decisions that went wrong, use step 6 |
 | A wrong label | Put the row with the right answer into a CSV, `label` it, `freeze` |
+| Weights and labels should be secret | Seal the function: https://kamilrybacki.github.io/nemalite/#sealed. The user makes and keeps the key, so don't print it or write it into a file |
 
 `cargo nemalite status --json` lists every function with its inputs, labels, state and next step. `cargo nemalite call <function> <values>` tries one input. If a program runs in shadow mode with `record_progress`, `cargo nemalite watch --json` tells how its learning is going.

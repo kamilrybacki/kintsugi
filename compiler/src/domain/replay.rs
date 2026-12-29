@@ -49,6 +49,7 @@ mod tests {
             buffer.push(EncodedSample {
                 input: vec![i as f32],
                 target: vec![],
+                stakes: vec![],
             });
         }
         let mut kept: Vec<_> = buffer.samples().iter().map(|s| s.input[0]).collect();

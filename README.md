@@ -5,7 +5,7 @@
   <img src="docs/images/banner-light.svg" alt="Describe a function in plain words. Ship it as 436 bytes." width="100%">
 </picture>
 
-<sub>Each thread is a support ticket. It lines up once the network answers it correctly, as recorded in a real training run. There are 302, as many as the worm *C. elegans* has neurons.</sub>
+<sub>Each thread is a support ticket. It lines up once the network answers it correctly, as recorded in a real training run. There are 302, as many as the worm *C. elegans* has neurons. One still swims at the end: its ticket is right at the limit, and the network gets it wrong.</sub>
 
 [![CI](https://github.com/kamilrybacki/nemalite/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kamilrybacki/nemalite/actions/workflows/ci.yml)
 
@@ -44,6 +44,26 @@ if is_urgent(ticket) {
 }
 ```
 
+## It learns by itself
+
+One line, and the function learns from what becomes of its decisions. It can start out knowing nothing, and it
+remembers after a restart:
+
+```rust
+compiler::learn_in("state")?;
+
+let decision = is_urgent::decide(ticket);
+if decision.answer {
+    page_someone(ticket);
+}
+// Later, when somebody knows.
+decision.should_have_been(true);
+```
+
+New weights only take over if they pass every eval case and keep every law, proven again each time. When the world
+changes, it lets go of what no longer holds.
+[Three steps to a program that learns](https://kamilrybacki.github.io/nemalite/#self-learning)
+
 ## Like a worm, then like a nematic
 
 A worm with 302 neurons finds food with one small decision: go on or turn around. It has three things that a nematic
@@ -68,10 +88,17 @@ whether a language model is asked, what it gets to read and when to step in.
 
 ## What you get
 
-- **Small and fast.** The weights of this function take up 436 bytes, and a call takes about 35 nanoseconds. By
+- **Small and fast.** The weights of this function take up 436 bytes, and a call takes about 10 nanoseconds. By
   default the library has no runtime dependencies. There is no model server to run.
 - **Rules that always hold.** A law is proven for every possible input before the function can ship.
   [Lean](https://kamilrybacki.github.io/nemalite/#lean) can check that proof a second time.
+- **Goals of your own.** Say that at most 1% may be missed, or that a miss is ten times as bad as a false alarm, and
+  the network is [trained for that](https://kamilrybacki.github.io/nemalite/#goals).
+- **It learns from what became of it.** Tell it what was right, what a decision cost, or let a language model
+  judge. A hundred reviewed decisions can [outweigh a thousand outdated labels](https://kamilrybacki.github.io/nemalite/#feedback).
+- **Better than much bigger models.** On fourteen streams of decisions that it had never seen, it was wrong for
+  13.7%, a random forest for 15.2% and LightGBM for 15.8%. It takes less than a kilobyte, and it notices when the
+  world changes. [Compared with others](https://kamilrybacki.github.io/nemalite/#compared), also where they win.
 - **Weights you can trace.** The same labels give the same bytes on Linux, macOS, Windows and in WebAssembly,
   so CI can train again and compare.
 - **Errors while you build.** If weights are missing, damaged or out of date, the code doesn't compile, and the
@@ -82,8 +109,10 @@ whether a language model is asked, what it gets to read and when to step in.
 
 ## Try it
 
-The [playground](https://kamilrybacki.github.io/nemalite/#playground) runs the library in your browser: click
-on a map, and it trains and proves a network from your clicks.
+The [playground](https://kamilrybacki.github.io/nemalite/#playground) runs the library in your browser. Measure
+water at any temperature and pressure, and watch a network work out where it freezes and boils. Next to it are
+[more figures that move](https://kamilrybacki.github.io/nemalite/#figures): shove a pole that a network keeps upright,
+heat a crystal until it melts, and teach a network the signs that you draw.
 
 Or on your machine:
 
@@ -99,6 +128,12 @@ cargo run --release --example live_learning --features cli
 
 # Starts with a single neuron and grows while the program runs
 cargo run --release --example growing --features online-tuning
+
+# Starts out knowing nothing and learns from what it's told. Run it twice, it remembers
+cargo run --release --example self_learning --features online-tuning
+
+# Is told how its decisions went, and corrects a description that has become wrong
+cargo run --release --example feedback --features online-tuning
 
 # The same function in a build without any training code
 cargo run --release --example production --features frozen

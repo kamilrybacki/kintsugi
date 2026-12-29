@@ -3,8 +3,8 @@ mod config;
 mod labelling;
 
 use std::panic::resume_unwind;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -31,7 +31,8 @@ use crate::ports::{TeacherError, TeacherProvider};
 /// covers the input space evenly, which models are bad at, and a label takes far fewer tokens than
 /// a complete example.
 ///
-/// Temporary failures and malformed replies are retried. Everything else, such as a wrong key or an
+/// If the server doesn't know a [`ReplyFormat`], the next simpler one is used from then on. Temporary
+/// failures and malformed replies are retried. Everything else, such as a wrong key or an
 /// exhausted budget, is reported right away.
 ///
 /// The futures do not depend on a particular async runtime and do not block it.
@@ -44,6 +45,8 @@ pub struct OpenAiTeacher {
 #[derive(Debug)]
 struct Shared {
     config: OpenAiConfig,
+    /// The one from the config, until the server turns out not to know it.
+    format: Mutex<ReplyFormat>,
     client: ChatClient,
     requests: AtomicU64,
     prompt_tokens: AtomicU64,
@@ -75,6 +78,7 @@ impl OpenAiTeacher {
             sampler: InputSampler::seeded(config.seed),
             shared: Arc::new(Shared {
                 client: ChatClient::new(&config),
+                format: Mutex::new(config.reply_format),
                 config,
                 requests: AtomicU64::new(0),
                 prompt_tokens: AtomicU64::new(0),
@@ -179,7 +183,9 @@ impl Shared {
         inputs: &[Vec<f32>],
         cancelled: &AtomicBool,
     ) -> Result<Vec<RawSample>, ChatError> {
-        let body = labelling::request(&self.config, spec, inputs);
+        let format = || *self.format.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut used = format();
+        let mut body = labelling::request(&self.config, used, spec, inputs);
         let mut delay = self.config.retry_delay;
         let mut attempt = 1;
         loop {
@@ -187,6 +193,18 @@ impl Shared {
                 Ok(samples) => return Ok(samples),
                 Err(error) => error,
             };
+            if error.is_about_format()
+                && let Some(simpler) = used.simpler()
+            {
+                let mut format = self.format.lock().unwrap_or_else(PoisonError::into_inner);
+                // Another batch may have found out already.
+                if *format == used {
+                    *format = simpler;
+                }
+                used = *format;
+                body = labelling::request(&self.config, used, spec, inputs);
+                continue;
+            }
             let Retry::After(requested) = error.retry() else {
                 return Err(error);
             };
@@ -220,7 +238,7 @@ impl Shared {
             labelling::read_reply(spec, inputs.len(), &reply.text).map_err(ChatError::Unusable)?;
         let samples = inputs.iter().cloned().zip(targets);
         Ok(samples
-            .map(|(input, target)| RawSample { input, target })
+            .map(|(input, target)| RawSample::new(input, target))
             .collect())
     }
 }

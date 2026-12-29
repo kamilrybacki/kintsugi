@@ -6,7 +6,8 @@ use compiler::adapters::{
 use compiler::domain::Task;
 use compiler::ports::{ArtifactStore, EvalRunner};
 use compiler::services::{CompilationConfig, CompilationService, CompileError};
-use nemalite::domain::{Activation, Feature, FunctionSpec, Hidden, RawCase, SpecHash};
+use nemalite::domain::{Activation, Feature, FeatureRow, FunctionSpec, Hidden, RawCase, SpecHash};
+use nemalite::goal::{false_alarms, mean, misses};
 use pollster::block_on;
 
 /// The sign of `x * y`: XOR on a plane, which no linear model can represent.
@@ -19,6 +20,7 @@ const XOR: FunctionSpec = FunctionSpec {
     outputs: &[Feature::flag("result")],
     activation: Activation::Sigmoid,
     hidden: Hidden::Neurons(8),
+    sealed: false,
     crate_root: "",
 };
 
@@ -100,6 +102,33 @@ fn grown_weights_are_identical_on_every_platform() {
     let bytes = outcome.weights.to_bytes();
     assert_eq!(outcome.weights.shape.to_string(), "2 → 4 → 3 → 3 → 1");
     assert_eq!(hex(&bytes[40..48]), "06afcd3455e04d7a");
+}
+
+/// And for one with goals, although it takes a search to find out what they ask for.
+#[test]
+fn weights_with_goals_are_identical_on_every_platform() {
+    let far_out = |point: FeatureRow<'_>, right: bool, answer: bool| {
+        f32::from(right != answer) * (point.number("x") * point.number("x") + 0.1)
+    };
+    let goals = [
+        misses().at_most(0.002).named("few_misses"),
+        (mean(far_out) * 3.0 + false_alarms())
+            .minimize()
+            .named("little_trouble"),
+    ];
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    for (hidden, checksum) in [
+        (XOR.hidden, "3f871ea425f163ce"),
+        (Hidden::Grown, "cfbe52d2b3630180"),
+    ] {
+        let task = xor_task(FunctionSpec { hidden, ..XOR });
+        let task = task.with_goals(goals.clone()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let outcome = block_on(service(1, dir.path()).compile(&task)).unwrap();
+        let lockfile = std::fs::read_to_string(dir.path().join("nemalite.lock")).unwrap();
+        assert!(lockfile.contains("few_misses: "), "{lockfile}");
+        assert_eq!(hex(&outcome.weights.to_bytes()[40..48]), checksum);
+    }
 }
 
 #[test]

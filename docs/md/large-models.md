@@ -7,7 +7,7 @@ Large networks are in the same position. They can answer nearly any question, an
 ## Why not one large network
 
 - **It can be checked as a whole.** Showing that a network keeps a rule for every input is [an NP-complete problem](https://arxiv.org/abs/1702.01135). It gets hopeless with size, and it's a matter of microseconds for 16 neurons. That matters more than it seems. Of 200 small networks, 191 passed all tests, and 19 of those broke a rule for an input nobody had thought of.
-- **It's there right away.** A call takes about 35 nanoseconds and stays in your process. You can afford it at every request, every tool call or every token.
+- **It's there right away.** A call takes about 10 nanoseconds and stays in your process. You can afford it at every request, every tool call or every token.
 - **It learns one thing.** Teaching a large model something new [can cost it what it knew before](https://arxiv.org/abs/2308.08747). Here the large model isn't touched. If the lesson was a bad one, you put a few hundred bytes back.
 - **You can read what it was taught.** The labels are a table in your repository, and the same table gives the same bytes. A change in behaviour is a diff.
 - **Nobody can talk it into anything.** It sees numbers and flags, never the text. An order that is hidden in a text is a few counts to it.

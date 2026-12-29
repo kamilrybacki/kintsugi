@@ -3,43 +3,13 @@ use nemalite::EvalCase;
 use triage::Ticket;
 // docs:route
 use nemalite::law::{Law, is};
-use nemalite::{
-    Feature, FeatureDecode, FeatureEncode, domain::Activation, nematic_fn,
-};
+use nemalite::{Features, nematic_fn};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Features, PartialEq)]
 pub enum Queue {
     Billing,
     Infrastructure,
     Support,
-}
-
-const QUEUES: [Queue; 3] =
-    [Queue::Billing, Queue::Infrastructure, Queue::Support];
-
-impl FeatureEncode for Queue {
-    const FEATURES: &'static [Feature] = &[
-        Feature::flag("billing"),
-        Feature::flag("infrastructure"),
-        Feature::flag("support"),
-    ];
-
-    fn write(&self, out: &mut [f32]) {
-        for (slot, queue) in out.iter_mut().zip(QUEUES) {
-            *slot = f32::from(*self == queue);
-        }
-    }
-}
-
-impl FeatureDecode for Queue {
-    const ACTIVATION: Activation = Activation::Sigmoid;
-
-    /// Picks the most likely queue.
-    fn read(out: &[f32]) -> Self {
-        let best =
-            (0..QUEUES.len()).max_by(|&a, &b| out[a].total_cmp(&out[b]));
-        QUEUES[best.unwrap()]
-    }
 }
 
 #[nematic_fn(

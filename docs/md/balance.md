@@ -2,7 +2,11 @@
 
 Sometimes you already have code that gives the right answer, but it's too slow to run every time. Then it can be the teacher.
 
-[examples/balance](https://github.com/kamilrybacki/nemalite/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:
+[examples/balance](https://github.com/kamilrybacki/nemalite/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. Shove it, and change who decides:
+
+[It moves on the website](https://kamilrybacki.github.io/nemalite/#balance)
+
+This draws it in your terminal and shoves the pole every two seconds:
 
 ```sh
 cargo run --release -p balance
@@ -80,10 +84,10 @@ Each number is the share of 100 poles that stay up for a minute while someone sh
 
 | Decided by | Up to 40 | Up to 60 | Up to 80 | Time per decision |
 |---|---|---|---|---|
-| Where the pole leans | 0% | 0% | 0% | 2 ns |
+| Where the pole leans | 0% | 0% | 0% | 1 ns |
 | Weighted sum of all four numbers | 100% | 95% | 34% | 2 ns |
 | Planner | 100% | 100% | 84% | 27 µs |
-| **Network** | 100% | 99% | 71% | 30 ns |
+| **Network** | 100% | 99% | 71% | 14 ns |
 
 The weights of the sum were fitted to the same decisions. If the shoves are gentle, use that. The network pays off when they aren't and the planner is too slow.
 

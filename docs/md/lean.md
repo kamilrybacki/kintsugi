@@ -44,7 +44,7 @@ For the ticket function that makes 25 KB, and Lean is done in 3 seconds. The las
 'is_urgent.law_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-As a test, 108 networks were trained for the fan in the [playground](https://kamilrybacki.github.io/nemalite/#playground), with random labels and limits. Lean accepted all 108 proofs. If someone changes the weights in the file so that the law no longer holds, Lean refuses it.
+As a test, 100 networks learned the phases of water in the [playground](https://kamilrybacki.github.io/nemalite/#playground), each from other random examples, some of them wrong. Lean accepted all 100 proofs. If someone changes the weights in the file so that the law no longer holds, Lean refuses it.
 
 ## Make it a requirement
 

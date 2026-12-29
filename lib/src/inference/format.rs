@@ -16,6 +16,10 @@
 //! Weights with one hidden layer are written as version 1, which only knows these. Version 2 is the same
 //! with more of them.
 //!
+//! With the feature `sealed` there are encrypted files as well. Their magic is `NRLS`, their checksum
+//! is zero, and in place of the parameters they have 24 bytes of nonce, the encrypted parameters, and
+//! 16 bytes that prove nobody has changed them.
+//!
 //! Parsing is `const`, so weights baked in with `include_bytes!` are validated by the compiler and
 //! a broken or outdated artifact cannot make it into a binary.
 
@@ -27,6 +31,8 @@ use crate::domain::{Activation, Fnv1a, MAX_HIDDEN_LAYERS, Shape, SpecHash, Weigh
 pub const HEADER_LEN: usize = 48;
 
 const MAGIC: [u8; 4] = *b"NRLW";
+#[cfg(feature = "sealed")]
+pub(crate) const SEALED_MAGIC: [u8; 4] = *b"NRLS";
 /// Has one hidden layer.
 const FLAT: u16 = 1;
 /// Has several.
@@ -91,10 +97,35 @@ pub struct Header {
 impl Header {
     /// Validates the complete file, parameters included.
     pub const fn parse(bytes: &[u8]) -> Result<Self, FormatError> {
-        if bytes.len() < HEADER_LEN {
+        let header = match Self::parse_layout(bytes, MAGIC, 0) {
+            Ok(header) => header,
+            Err(error) => return Err(error),
+        };
+        if read_u64(bytes, CHECKSUM_AT) != checksum(bytes) {
+            return Err(FormatError::ChecksumMismatch);
+        }
+        Ok(header)
+    }
+
+    #[cfg(feature = "sealed")]
+    pub(crate) const CHECKSUM_AT: usize = CHECKSUM_AT;
+
+    /// Validates everything about a sealed file that can be seen without the key.
+    #[cfg(feature = "sealed")]
+    pub const fn parse_sealed(bytes: &[u8]) -> Result<Self, FormatError> {
+        Self::parse_layout(bytes, SEALED_MAGIC, crate::sealed::OVERHEAD)
+    }
+
+    /// `overhead` is what the file has besides header and parameters.
+    const fn parse_layout(
+        bytes: &[u8],
+        magic: [u8; 4],
+        overhead: usize,
+    ) -> Result<Self, FormatError> {
+        if bytes.len() < HEADER_LEN + overhead {
             return Err(FormatError::Truncated);
         }
-        if read_u32(bytes, 0) != u32::from_le_bytes(MAGIC) {
+        if read_u32(bytes, 0) != u32::from_le_bytes(magic) {
             return Err(FormatError::BadMagic);
         }
         let further = match u16::from_le_bytes([bytes[4], bytes[5]]) {
@@ -128,7 +159,7 @@ impl Header {
             }
             i += 1;
         }
-        if (bytes.len() - HEADER_LEN) as u128 != params * 4 {
+        if (bytes.len() - HEADER_LEN - overhead) as u128 != params * 4 {
             return Err(FormatError::WrongLength);
         }
         let shape = match (second, third) {
@@ -136,9 +167,6 @@ impl Header {
             (_, 0) => Shape::deep(inputs, &[first, second], outputs),
             _ => Shape::deep(inputs, &[first, second, third], outputs),
         };
-        if read_u64(bytes, CHECKSUM_AT) != checksum(bytes) {
-            return Err(FormatError::ChecksumMismatch);
-        }
         Ok(Self {
             spec: SpecHash::from_raw(read_u64(bytes, 24)),
             schema: read_u64(bytes, 32),

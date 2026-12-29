@@ -4,8 +4,6 @@ use nemalite::{FunctionSpec, WeightArtifact};
 use crate::domain::{EncodedSample, Layers, Mutation, Rng, TrainingSession, losses};
 use crate::ports::{ModelTrainer, TrainError};
 
-/// Labels that are enough to tell two networks apart.
-const ENOUGH_GRADES: usize = 1000;
 /// How many standard errors a network may be worse than the best without that being held against it.
 const MEASURABLE: f64 = 0.5;
 
@@ -32,6 +30,8 @@ pub struct GrowthConfig {
     pub min_updates: usize,
     /// Most ways to split the labels into those to learn from and those to be graded on.
     pub folds: usize,
+    /// Labels to be graded on that are enough to tell two networks apart.
+    pub enough_grades: usize,
 }
 
 impl Default for GrowthConfig {
@@ -46,6 +46,7 @@ impl Default for GrowthConfig {
             epochs: 20,
             min_updates: 400,
             folds: 5,
+            enough_grades: 1000,
         }
     }
 }
@@ -81,12 +82,16 @@ pub struct Growth {
     pub choice: usize,
     pub generations: usize,
     pub networks: usize,
+    /// Positions of the labels that each network of [`Grown::networks`] was graded on and hasn't seen.
+    pub exams: Vec<Vec<usize>>,
 }
 
 /// A network and its loss on labels it has not seen.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Grown {
     pub weights: WeightArtifact,
+    /// One per exam. The first one is `weights`.
+    pub networks: Vec<WeightArtifact>,
     pub loss: f64,
 }
 
@@ -102,6 +107,50 @@ pub struct Grown {
 pub struct Grower<'a, M> {
     pub trainer: &'a M,
     pub config: GrowthConfig,
+}
+
+/// A shuffled deck of labels, cut into exams.
+#[derive(Debug)]
+pub(super) struct Split {
+    order: Vec<usize>,
+    /// Labels per exam.
+    exam: usize,
+    exams: usize,
+}
+
+impl Split {
+    /// `None` without labels.
+    pub(super) fn new(labels: usize, config: &GrowthConfig, rng: &mut Rng) -> Option<Self> {
+        let mut order: Vec<usize> = (0..labels).collect();
+        if labels > 1 {
+            rng.shuffle(&mut order);
+        }
+        let enough = config.enough_grades.max(1);
+        let exam = (labels / 5).clamp(1, enough);
+        let exams = enough.div_ceil(exam).min(config.folds.max(1));
+        (labels > 0).then_some(Self { order, exam, exams })
+    }
+
+    /// Positions of the labels in each exam.
+    pub(super) fn exams(&self) -> Vec<Vec<usize>> {
+        let exams = self.order.chunks_exact(self.exam).take(self.exams);
+        exams.map(<[_]>::to_vec).collect()
+    }
+
+    fn folds(&self, samples: &[EncodedSample]) -> Vec<Fold> {
+        let pick = |order: &[usize]| order.iter().map(|&i| samples[i].clone()).collect();
+        let exams = self.exams().into_iter().enumerate();
+        let fold = |(i, exam): (usize, Vec<usize>)| {
+            let before = &self.order[..i * self.exam];
+            let lessons = [before, &self.order[(i + 1) * self.exam..]].concat();
+            Fold {
+                // Somebody with a single label has to learn from it, too.
+                lessons: pick(if lessons.is_empty() { &exam } else { &lessons }),
+                exam: pick(&exam),
+            }
+        };
+        exams.map(fold).collect()
+    }
 }
 
 /// Labels to learn from and labels to be graded on.
@@ -178,9 +227,10 @@ impl<M: ModelTrainer> Grower<'_, M> {
     ) -> Result<Growth, TrainError> {
         let config = &self.config;
         let mut rng = Rng::seeded(seed);
+        let split = self.split(samples, &mut rng)?;
         let mut run = Run {
             spec,
-            folds: self.split(samples, &mut rng)?,
+            folds: split.folds(samples),
             front: Front::new(negligible(spec.activation, samples)),
             generations: 0,
             networks: 0,
@@ -231,13 +281,15 @@ impl<M: ModelTrainer> Grower<'_, M> {
         Ok(Growth {
             choice: run.front.choice(),
             front: (run.front.survivors.into_iter())
-                .map(|mut individual| Grown {
-                    weights: individual.networks.swap_remove(0),
+                .map(|individual| Grown {
+                    weights: individual.networks[0].clone(),
+                    networks: individual.networks,
                     loss: individual.loss,
                 })
                 .collect(),
             generations: run.generations,
             networks: run.networks,
+            exams: split.exams(),
         })
     }
 
@@ -293,24 +345,8 @@ impl<M: ModelTrainer> Grower<'_, M> {
 
     /// Every label is in one exam at most. With few labels all of them are, or luck would decide
     /// which network looks best.
-    fn split(&self, samples: &[EncodedSample], rng: &mut Rng) -> Result<Vec<Fold>, TrainError> {
-        if samples.is_empty() {
-            return Err(TrainError::NoData);
-        }
-        if let [only] = samples {
-            let (lessons, exam) = (vec![only.clone()], vec![only.clone()]);
-            return Ok(vec![Fold { lessons, exam }]);
-        }
-        let mut order: Vec<usize> = (0..samples.len()).collect();
-        rng.shuffle(&mut order);
-        let pick = |order: &[usize]| order.iter().map(|&i| samples[i].clone()).collect();
-        let exam = (samples.len() / 5).clamp(1, ENOUGH_GRADES);
-        let folds = ENOUGH_GRADES.div_ceil(exam).min(self.config.folds.max(1));
-        let folds = (order.chunks_exact(exam).take(folds).enumerate()).map(|(i, chunk)| Fold {
-            lessons: pick(&[&order[..i * exam], &order[(i + 1) * exam..]].concat()),
-            exam: pick(chunk),
-        });
-        Ok(folds.collect())
+    fn split(&self, samples: &[EncodedSample], rng: &mut Rng) -> Result<Split, TrainError> {
+        Split::new(samples.len(), &self.config, rng).ok_or(TrainError::NoData)
     }
 
     /// Trains and grades one network per fold, for one `part`th of the usual time. `None` if any of
@@ -471,6 +507,7 @@ mod tests {
             EncodedSample {
                 input: vec![x, y],
                 target: vec![f32::from(u8::from(rule(x, y)))],
+                stakes: vec![],
             }
         };
         (0..count).map(|_| sample()).collect()
@@ -548,6 +585,7 @@ mod tests {
         let trap = |x: f32| EncodedSample {
             input: vec![x, 0.9],
             target: vec![0.0],
+            stakes: vec![],
         };
         let mut hunts = 0;
         let mut critic = |weights: &WeightArtifact| {

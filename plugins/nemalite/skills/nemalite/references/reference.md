@@ -9,7 +9,9 @@
 | `behavior` | yes | `"Is this ticket urgent?"` |
 | `eval_suite` | yes | `[outages, billing]` |
 | `always` | no | `[never_for_billing]` |
+| `goals` | no | `[few_overlooked, little_trouble]`, see [goals](goals.md) |
 | `hidden` | no, default 16 | `32`, or `auto` to let the network [find its size](https://kamilrybacki.github.io/nemalite/md/growing.md) |
+| `sealed` | no | no value, [encrypts](https://kamilrybacki.github.io/nemalite/md/sealed.md) weights and labels |
 
 The function takes exactly one argument by value, returns something, has no body and sits at module level.
 
@@ -21,23 +23,37 @@ The function takes exactly one argument by value, returns something, has no body
 | `Feature::range(name, min, max)` | numbers with known limits | scaled to -1..1, clamped |
 | `Feature::real(name)` | numbers you scale yourself | the value as it is |
 
+`#[derive(Features)]` picks them for you:
+
+| Field or type | Becomes |
+|---|---|
+| `bool` | a flag |
+| any number with `#[range(0.0..=100.0)]` | a range. Values beyond it count as the end |
+| any number with `#[unscaled]` | a real |
+| an enum without data | one flag per option, named like it in lower case: `is("infrastructure")` |
+| a type with features of its own | those features, in place of the field |
+
+Enums also work as outputs, and so do structs with nothing but `bool`s or nothing but `f32`s. For anything else, implement `FeatureEncode` and `FeatureDecode` yourself.
+
 `bool`, `f32` and `[f32; N]` work as inputs without any code. `bool` and `f32` also work as outputs.
 
 ## Generated functions
 
-These exist only with `online-tuning`.
-
-| Function | Returns |
-|---|---|
-| `f::unfreeze()` | `&'static Tuned<Input, Output>` |
-| `f::freeze()` | `Result<(), FreezeError>` |
+| Function | Returns | Exists |
+|---|---|---|
+| `f::unfreeze()` | `&'static Tuned<Input, Output>` | with `online-tuning` |
+| `f::freeze()` | `Result<(), FreezeError>` | with `online-tuning` |
+| `f::decide(input)` | [`Decision<Output>`](feedback.md) | with `feedback` or `online-tuning` |
+| `f::explore(input, share)` | the same, sometimes with the other answer | the same, if the function returns `bool` |
+| `f::recall(text)` | `Result<Decision<Output>, RecallError>` | with `feedback` or `online-tuning` |
+| `f::unlock()` | `Result<(), SealError>` | if the function is [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) |
 
 ## FreezeError
 
 | Variant | When |
 |---|---|
 | `NotStarted` | there are no labels yet |
-| `NotReady` | eval cases fail or a law can't be proven |
+| `NotReady` | eval cases fail, a law can't be proven or a [goal](goals.md) isn't reached |
 | `Failed` | something else went wrong, such as writing the file |
 
 ## Dispatch
@@ -53,6 +69,8 @@ These exist only with `online-tuning`.
 | Crate | Feature | Adds |
 |---|---|---|
 | `nemalite` | `online-tuning` | `unfreeze` and `freeze` |
+| `nemalite` | `feedback` | `decide` and the log for it, made for production |
+| both | `sealed` | [sealed functions](https://kamilrybacki.github.io/nemalite/md/sealed.md) |
 | `compiler` | `online-tuning` | `compiler::install` |
 | `compiler` | `cli` | `compiler::cli::run`, the [command line](https://kamilrybacki.github.io/nemalite/md/cli.md) |
 | `compiler` | `openai` | `OpenAiTeacher` |
@@ -62,9 +80,11 @@ These exist only with `online-tuning`.
 | Path | Contents |
 |---|---|
 | `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
-| `.seams/labels/<hash>.csv` | labels, if you record them |
+| `.seams/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](feedback.md) |
+| `.seams/*/<hash>.sealed` | the same two for a [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) function, encrypted |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](https://kamilrybacki.github.io/nemalite/md/lean.md), if you save them |
-| `nemalite.lock` | which weights each function uses |
+| `.seams/decisions/` | what a [learning program](self-learning.md) was told, ignored by Git |
+| `nemalite.lock` | which weights each function uses, and what became of its goals |
 | `.seams/live/<hash>.csv` | scores for `watch`, ignored by Git |
 
-Commit all of them but the last. They live next to the `Cargo.toml` of the crate that declares the function.
+Commit all of them but those that Git ignores. They live next to the `Cargo.toml` of the crate that declares the function.

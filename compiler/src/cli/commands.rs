@@ -6,17 +6,22 @@ use nemalite::domain::{Feature, FeatureKind, Hidden, Shape};
 use serde_json::{Value, json};
 
 use super::arguments::Arguments;
+use super::feedback::sources;
 use super::report::{
     Report, failure_json, failure_text, json_values, named_values, number, plural, rounded, schema,
 };
 use super::{Answer, Failure, Session};
 use crate::adapters::{BoundProver, LeanProver, LocalEvalRunner, SimpleMlpTrainer};
-use crate::domain::{EvalFailure, EvalReport, InputSampler, LabelSet, RawSample, Task};
+use crate::domain::{
+    Correction, EvalFailure, EvalReport, InputSampler, LabelSet, RawSample, Source, Task,
+};
 use crate::ports::{ArtifactStore, EvalRunner, LawProver, Provenance, StoreError, Verdict};
-use crate::services::{BuildConfig, BuildError, Builder, Generation, Shortcomings};
+use crate::services::{
+    Attention, BuildConfig, BuildError, Builder, Built, Generation, Mistakes, Shortcomings,
+};
 
 /// Failing cases to print; `--json` has all of them.
-const SHOWN: usize = 5;
+pub(super) const SHOWN: usize = 5;
 
 impl Session<'_> {
     pub(super) fn status(&self, tasks: &[Task]) -> Result<Answer, Failure> {
@@ -53,17 +58,17 @@ impl Session<'_> {
                 report.problems.push(why.into());
                 report.state = "broken";
                 report.next = Some(format!(
-                    "commit `.seams/labels/{}.csv`, or pass `--without-labels` if they have to stay \
+                    "commit `.seams/labels/{}.{}`, or pass `--without-labels` if they have to stay \
                      out of the repository",
-                    task.spec.hash
+                    task.spec.hash,
+                    if task.spec.sealed { "sealed" } else { "csv" }
                 ));
                 return Ok(report);
             }
             match build(task, &labels) {
-                Ok(rebuilt) if rebuilt == weights => {
-                    report
-                        .facts
-                        .push("the labels give exactly these weights".into());
+                Ok(rebuilt) if rebuilt.weights == weights => {
+                    let fact = "the labels give exactly these weights";
+                    report.facts.push(fact.into());
                 }
                 Ok(_) => report.problems.push(
                     "the recorded labels give other weights than the ones in `.seams/artifacts/`"
@@ -98,14 +103,33 @@ impl Session<'_> {
             }
             let mut lineage = Lineage::default();
             match build_watched(task, &labels, &mut |generation| lineage.add(generation)) {
-                Ok(weights) => {
+                Ok(Built {
+                    weights,
+                    goals,
+                    mistakes,
+                    attention,
+                    ..
+                }) => {
                     let provenance = Provenance {
                         labels: labels.len(),
                         eval_cases: task.suite.cases().len(),
                         laws: task.laws().len(),
                     };
+                    let readable = !self.store.readable(&task.spec).is_empty();
                     (self.store.save(&task.spec, &weights, provenance)).map_err(Failure::other)?;
+                    (self.store.note_goals(&task.spec, &goals)).map_err(Failure::other)?;
                     let mut report = self.inspect(task)?;
+                    if let Some(mistakes) = mistakes {
+                        report.pay(mistakes);
+                    }
+                    if let Some(attention) = attention {
+                        report.heed(attention);
+                    }
+                    if readable {
+                        let fact = "it's sealed now, but what was readable before is still in the \
+                                    history of your repository";
+                        report.facts.push(fact.into());
+                    }
                     report.next = Some("commit `.seams/` and `nemalite.lock`".into());
                     lineage.tell(&mut report, weights.shape);
                     Ok(report)
@@ -117,7 +141,12 @@ impl Session<'_> {
                     report.next = Some(if shortcomings.report.failures.is_empty() {
                         "look for labels or cases that contradict the law".into()
                     } else {
-                        format!("cargo nemalite sample {} --near-failures", task.spec.name)
+                        let step =
+                            format!("cargo nemalite sample {} --near-failures", task.spec.name);
+                        let has_facts = labels.samples().any(|label| label.source.is_fact());
+                        let or =
+                            ". If feedback is right and the case isn't anymore, change the case";
+                        step + if has_facts { or } else { "" }
                     });
                     Ok(report)
                 }
@@ -139,6 +168,10 @@ impl Session<'_> {
             let proof = LeanProver::export(task, &weights)
                 .and_then(|proof| LeanProver::default().check(&proof).map(|()| proof));
             match proof {
+                Ok(_) if task.spec.sealed => {
+                    let fact = "Lean agrees. The proof isn't kept, because it contains the weights";
+                    report.facts.push(fact.into());
+                }
                 Ok(proof) => {
                     let path =
                         (self.store.save_proof(&task.spec, &proof)).map_err(Failure::other)?;
@@ -240,30 +273,94 @@ impl Session<'_> {
         read.map_err(|error| Failure::Other(format!("{path}: {error}").into()))?;
         let new = LabelSet::from_csv(&task.spec, &text)
             .map_err(|error| Failure::Other(format!("{path}: {error}").into()))?;
-        self.record(task, new)
+        let new = match arguments.by {
+            Source::Unsaid => new,
+            by => new.by(by),
+        };
+        self.record(task, new, arguments.replace)
     }
 
-    /// Adds labels to the recorded ones and says what that means.
-    fn record(&self, task: &Task, new: LabelSet) -> Result<Answer, Failure> {
+    /// The table that `label --replace` takes back.
+    pub(super) fn labels_as_csv(&mut self, task: &Task) -> Result<Answer, Failure> {
+        let labels = self.labels(task)?;
+        self.json = false;
+        Ok(Answer {
+            ok: true,
+            text: labels.to_csv(&task.spec),
+            json: Value::Null,
+        })
+    }
+
+    #[cfg(feature = "sealed")]
+    pub(super) fn key(&mut self) -> Result<Answer, Failure> {
+        let mut bytes = [0; 32];
+        getrandom::fill(&mut bytes)
+            .map_err(|error| Failure::Other(format!("no random numbers: {error}").into()))?;
+        let _ = writeln!(
+            self.hints,
+            "Put it into `{}` and keep it out of the repository. Without it nobody can read sealed \
+             weights and labels again, not even you.",
+            nemalite::sealed::VARIABLE
+        );
+        self.json = false;
+        let key = nemalite::sealed::Key::from_bytes(bytes);
+        Ok(Answer {
+            ok: true,
+            text: format!("{}\n", *key.to_hex()),
+            json: Value::Null,
+        })
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    pub(super) fn key(&self) -> Result<Answer, Failure> {
+        let hint = "`key` needs the feature `compiler/sealed`";
+        Err(Failure::Usage(hint.into()))
+    }
+
+    /// Adds labels to the recorded ones, or puts them in their place, and says what that means.
+    pub(super) fn record(
+        &self,
+        task: &Task,
+        new: LabelSet,
+        replace: bool,
+    ) -> Result<Answer, Failure> {
         let spec = &task.spec;
         let mut labels = self.labels(task)?;
-        let (mut added, mut changed, mut overruled) = (0, 0, 0);
+        let removed = if replace {
+            labels.keep_inputs_of(&new)
+        } else {
+            0
+        };
+        let (mut added, mut changed, mut refused, mut overruled) = (0, 0, 0, 0);
         for sample in new.samples() {
             overruled += usize::from(task.overrule(sample).target != sample.target);
             match labels.correct(sample.clone()) {
-                None => added += 1,
-                Some(old) => changed += usize::from(old.target != sample.target),
+                Correction::Added => added += 1,
+                Correction::Changed => changed += 1,
+                Correction::Confirmed => {}
+                Correction::Refused => refused += 1,
             }
         }
         (self.store.save_labels(spec, &labels)).map_err(Failure::other)?;
 
         let total = labels.len();
+        let gone = if replace {
+            format!(", {removed} removed")
+        } else {
+            String::new()
+        };
         let mut text = format!(
-            "{} added, {changed} changed, {total} in total\n",
+            "{} added, {changed} changed{gone}, {total} in total\n",
             plural(added, "label")
         );
         if overruled > 0 {
             let _ = writeln!(text, "{overruled} contradict a law, which wins");
+        }
+        if refused > 0 {
+            let _ = writeln!(
+                text,
+                "{refused} left out, because somebody who is trusted more has labelled them"
+            );
         }
         let next = format!("cargo nemalite freeze {}", spec.name);
         let _ = writeln!(text, "next: {next}");
@@ -275,6 +372,8 @@ impl Session<'_> {
                 "function": spec.path(),
                 "added": added,
                 "changed": changed,
+                "removed": removed,
+                "refused": refused,
                 "total": total,
                 "overruled_by_laws": overruled,
                 "next": next,
@@ -294,7 +393,7 @@ impl Session<'_> {
         dataset.encode(&task.spec).map_err(Failure::other)?;
         let mut new = LabelSet::default();
         new.extend(dataset);
-        self.record(task, new)
+        self.record(task, new, false)
     }
 
     #[cfg(not(feature = "openai"))]
@@ -344,7 +443,9 @@ impl Session<'_> {
     /// Everything that can be said about a function without training.
     fn inspect(&self, task: &Task) -> Result<Report, Failure> {
         let spec = &task.spec;
-        let labels = self.labels(task)?.len();
+        let labels = self.labels(task)?;
+        let sources = sources(&labels);
+        let labels = labels.len();
         let (cases, laws) = (task.suite.cases().len(), task.laws().len());
         let Some(weights) = self.weights(task)? else {
             let mut report = Report::new(task, "not frozen");
@@ -376,15 +477,22 @@ impl Session<'_> {
         }
 
         let mut report = Report::new(task, "frozen");
+        let noted = self.store.load_goals(spec).map_err(Failure::other)?;
         let bytes = weights.to_bytes().len();
+        let sealed = if spec.sealed { " before sealing" } else { "" };
         report.facts.push(format!(
-            "{bytes} bytes, {}, {} of {} pass, {} of {} proven",
+            "{bytes} bytes{sealed}, {}, {} of {} pass, {} of {} proven",
             plural(labels, "label"),
             cases - evaluation.failures.len(),
             plural(cases, "eval case"),
             laws - unproven_laws.len(),
             plural(laws, "law"),
         ));
+        if let Some((text, json)) = sources {
+            report.facts.push(format!("of the labels, {text}"));
+            (report.details).insert("labels_by".into(), json);
+        }
+        report.goals(&noted);
         if spec.hidden == Hidden::Grown {
             report.facts.push(format!("its shape is {}", weights.shape));
         }
@@ -393,11 +501,13 @@ impl Session<'_> {
         (report.details).insert("shape".into(), json!(shape));
         (report.details).insert("bytes".into(), json!(bytes));
         (report.details).insert("artifact".into(), json!(artifact(task)));
+        (report.details).insert("sealed".into(), json!(spec.sealed));
         report.fall_short(
             task,
             &Shortcomings {
                 report: evaluation,
                 unproven_laws,
+                unmet_goals: Vec::new(),
             },
         );
         if !report.problems.is_empty() {
@@ -407,11 +517,11 @@ impl Session<'_> {
         Ok(report)
     }
 
-    fn weights(&self, task: &Task) -> Result<Option<WeightArtifact>, Failure> {
+    pub(super) fn weights(&self, task: &Task) -> Result<Option<WeightArtifact>, Failure> {
         self.store.load(&task.spec).map_err(Failure::other)
     }
 
-    fn labels(&self, task: &Task) -> Result<LabelSet, Failure> {
+    pub(super) fn labels(&self, task: &Task) -> Result<LabelSet, Failure> {
         (self.store.load_labels(&task.spec)).map_err(|error: StoreError| Failure::other(error))
     }
 
@@ -438,6 +548,50 @@ impl Report {
         self.details.insert("laws".into(), json!(laws));
     }
 
+    /// What became of the goals when the weights were frozen.
+    fn goals(&mut self, goals: &[String]) {
+        self.facts.extend(goals.iter().cloned());
+        if !goals.is_empty() {
+            self.details.insert("goals".into(), json!(goals));
+        }
+    }
+
+    /// What the goals cost.
+    fn pay(&mut self, mistakes: Mistakes) {
+        let Mistakes {
+            count,
+            without_goals,
+            labels,
+        } = mistakes;
+        let percent = |count: usize| format!("{:.1}%", 100.0 * count as f64 / labels as f64);
+        self.facts.push(format!(
+            "wrong answers to labels it hasn't seen: {}, without the goals {}",
+            percent(count),
+            percent(without_goals)
+        ));
+        let details = json!({
+            "count": count,
+            "without_goals": without_goals,
+            "labels": labels,
+        });
+        (self.details).insert("mistakes".into(), details);
+    }
+
+    /// What feedback has changed.
+    fn heed(&mut self, attention: Attention) {
+        self.facts.push(attention.to_string());
+        let share = |share: f32| number((share * 1000.0).round() / 1000.0);
+        let details = json!({
+            "facts": attention.facts,
+            "opinions": attention.opinions,
+            "factor": attention.factor,
+            "judge_trusted": attention.trusted > 0,
+            "wrong_before": share(attention.before),
+            "wrong_after": share(attention.after),
+        });
+        (self.details).insert("feedback".into(), details);
+    }
+
     fn fall_short(&mut self, task: &Task, shortcomings: &Shortcomings) {
         let EvalReport {
             cases, failures, ..
@@ -453,6 +607,9 @@ impl Report {
                 .collect();
         }
         self.problems.extend(shortcomings.unproven_laws.clone());
+        let goals = shortcomings.unmet_goals.iter();
+        self.problems
+            .extend(goals.map(|goal| format!("goal {goal}")));
     }
 }
 
@@ -506,7 +663,7 @@ impl Lineage {
 }
 
 /// Exactly what `freeze()` does.
-fn build(task: &Task, labels: &LabelSet) -> Result<WeightArtifact, BuildError> {
+fn build(task: &Task, labels: &LabelSet) -> Result<Built, BuildError> {
     build_watched(task, labels, &mut |_| {})
 }
 
@@ -514,7 +671,7 @@ fn build_watched(
     task: &Task,
     labels: &LabelSet,
     watch: &mut dyn FnMut(Generation),
-) -> Result<WeightArtifact, BuildError> {
+) -> Result<Built, BuildError> {
     Builder {
         trainer: &SimpleMlpTrainer::default(),
         evaluator: &LocalEvalRunner::default(),
@@ -531,7 +688,8 @@ fn functions(answer: &mut Value) -> impl Iterator<Item = &mut Value> {
 }
 
 fn artifact(task: &Task) -> String {
-    format!(".seams/artifacts/{}.bin", task.spec.hash)
+    let extension = if task.spec.sealed { "sealed" } else { "bin" };
+    format!(".seams/artifacts/{}.{extension}", task.spec.hash)
 }
 
 /// Rounds to about a thousandth of the range. Easier to read, and cheaper to send to a model.

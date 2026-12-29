@@ -1,4 +1,4 @@
-use super::{FeatureDecode, FeatureEncode};
+use super::{Asked, FeatureDecode, FeatureEncode};
 use crate::domain::{Activation, Feature};
 
 impl FeatureEncode for bool {
@@ -11,6 +11,7 @@ impl FeatureEncode for bool {
 
 impl FeatureDecode for bool {
     const ACTIVATION: Activation = Activation::Sigmoid;
+    const ASKED: Asked = Asked::YesOrNo;
 
     fn read(out: &[f32]) -> Self {
         out[0] > 0.5

@@ -56,7 +56,8 @@ impl OpenAiConfig {
     }
 
     /// Reads `OPENAI_MODEL`, `OPENAI_BASE_URL` (default: OpenAI itself) and `OPENAI_API_KEY`
-    /// (required for OpenAI itself).
+    /// (required for OpenAI itself). `OPENAI_EXTRA_BODY` is a JSON object with fields for
+    /// [`extra_body`](Self::extra_body).
     pub fn from_env() -> Result<Self, ConfigError> {
         Self::from_variables(|name| env::var(name).ok())
     }
@@ -69,14 +70,22 @@ impl OpenAiConfig {
         if api_key.is_none() && base_url.starts_with(OPENAI) {
             return Err(ConfigError::MissingApiKey);
         }
+        let extra_body = match variable("OPENAI_EXTRA_BODY").map(|text| serde_json::from_str(&text))
+        {
+            None => Map::new(),
+            Some(Ok(Value::Object(fields))) => fields,
+            Some(_) => return Err(ConfigError::MalformedExtraBody),
+        };
         Ok(Self {
             api_key,
+            extra_body,
             ..Self::new(base_url, model)
         })
     }
 }
 
-/// How the model is made to answer in JSON. Which one works depends on the server and the model.
+/// How the model is made to answer in JSON. Which one works depends on the server and the model. If the
+/// server doesn't know one, the next is tried.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ReplyFormat {
     /// `response_format: json_schema`. The server guarantees one well-typed answer per input.
@@ -86,6 +95,17 @@ pub enum ReplyFormat {
     JsonObject,
     /// No `response_format`, the prompt alone has to do. Works everywhere.
     Text,
+}
+
+impl ReplyFormat {
+    /// What to try if a server doesn't know this one.
+    pub(super) fn simpler(self) -> Option<Self> {
+        match self {
+            Self::JsonSchema => Some(Self::JsonObject),
+            Self::JsonObject => Some(Self::Text),
+            Self::Text => None,
+        }
+    }
 }
 
 /// A secret that does not show up in debug output.
@@ -115,6 +135,8 @@ pub enum ConfigError {
     MissingModel,
     #[error("set OPENAI_API_KEY, or OPENAI_BASE_URL to use a server other than OpenAI's")]
     MissingApiKey,
+    #[error("OPENAI_EXTRA_BODY has to be a JSON object, such as {{\"temperature\": 0}}")]
+    MalformedExtraBody,
 }
 
 #[cfg(test)]
@@ -151,6 +173,21 @@ mod tests {
         .unwrap();
         assert_eq!(config.base_url, "http://localhost:11434/v1");
         assert_eq!(config.api_key, None);
+    }
+
+    #[test]
+    fn more_fields_come_as_json() {
+        let from = |extra| {
+            from(&[
+                ("OPENAI_MODEL", "m"),
+                ("OPENAI_BASE_URL", "http://localhost"),
+                ("OPENAI_EXTRA_BODY", extra),
+            ])
+        };
+        let config = from(r#"{"thinking": {"type": "disabled"}}"#).unwrap();
+        assert_eq!(config.extra_body["thinking"]["type"], "disabled");
+        assert_eq!(from("[1]"), Err(ConfigError::MalformedExtraBody));
+        assert_eq!(from("{"), Err(ConfigError::MalformedExtraBody));
     }
 
     #[test]

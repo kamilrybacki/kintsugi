@@ -3,15 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nemalite docs</title>
+<title>Nemalite: describe a function, ship it as a tiny network</title>
 <meta name="description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
 <meta property="og:title" content="Nemalite">
 <meta property="og:description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://kamilrybacki.github.io/nemalite/">
+<meta property="og:image" content="https://kamilrybacki.github.io/nemalite/images/card.png">
+<meta property="og:image:alt" content="Describe a function in plain words. Ship it as 436 bytes.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2027%2027'%3E%3Cstyle%3E.b%7Bstroke:%23000%7D@media(prefers-color-scheme:dark)%7B.b%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill='none'%20stroke-linecap='round'%3E%3Cpath%20class='b'%20d='M3.5%2017.5C6%208.5%2010%207%2013%2013s7%205%2010.5-3.5'%20stroke-width='6.5'/%3E%3Cpath%20d='M3.5%2017.5C6%208.5%2010%207%2013%2013s7%205%2010.5-3.5'%20stroke='%23b88a1e'%20stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Hanken+Grotesk:wght@400..700&family=EB+Garamond:wght@400;500&display=swap">
+<link rel="preload" href="fonts/eb-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"EB Garamond";src:url(fonts/eb-garamond-latin-wght-normal.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"EB Garamond";src:url(fonts/eb-garamond-latin-wght-italic.woff2) format("woff2");font-weight:400 800;font-style:italic;font-display:swap}
+@font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken-grotesk-latin-wght-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(fonts/geist-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* Ink on paper, like a plate in an old book about worms. One colour, for the thread that runs through all of it. */
 :root{--serif:"EB Garamond",Garamond,Georgia,serif;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#666,#a0a0a0);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f6,#141414);--thread:light-dark(#b88a1e,#d8b04a);--threadtext:light-dark(#83610c,#dcb95f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -40,11 +49,10 @@ body::-webkit-scrollbar-track{background:linear-gradient(var(--line),var(--line)
 ::-webkit-scrollbar-thumb{border:5px solid transparent;border-radius:9px;background:var(--thread) padding-box}
 ::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{border-width:3px}
 pre::-webkit-scrollbar-thumb{background-color:var(--soft)}pre::-webkit-scrollbar-thumb:hover,pre::-webkit-scrollbar-thumb:active{background-color:var(--thread)}
-.side::-webkit-scrollbar{display:none}
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--thread) transparent}pre{scrollbar-color:var(--soft) transparent}}
 @property --fade{syntax:"<length>";inherits:false;initial-value:0px}
 @keyframes more{0%,90%{--fade:44px}100%{--fade:0px}}
-@supports(animation-timeline:scroll()){pre,.side{mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:more linear both;animation-timeline:scroll(self inline)}}
+@supports(animation-timeline:scroll()){pre{mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:more linear both;animation-timeline:scroll(self inline)}}
 </style>
 <style>
 header .wrap{display:flex;align-items:center;gap:8px 28px;padding-block:22px}
@@ -55,7 +63,7 @@ header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:cente
 </style>
 <header><div class="wrap">
 <a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M3.5 17.5C6 8.5 10 7 13 13s7 5 10.5-3.5" stroke="currentColor" stroke-width="6.5"/><path d="M3.5 17.5C6 8.5 10 7 13 13s7 5 10.5-3.5" stroke="var(--thread)" stroke-width="1.6"/></g></svg>nemalite</a>
-<nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#advanced" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/nemalite">GitHub</a></nav>
+<nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#examples" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/nemalite">GitHub</a></nav>
 </div></header>
 
 <main id="home" data-page="home">
@@ -64,7 +72,7 @@ header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:cente
 .hero h1{margin-bottom:28px}.hero .lead{max-width:31em}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:36px}.go a{display:flex;align-items:center;min-height:48px}
 .solid{background:var(--ink);color:var(--bg);padding-inline:28px;text-decoration:none}.solid:hover{background:var(--thread);color:#000}
-.plate{position:relative}.plate svg{display:block;width:100%;aspect-ratio:1;overflow:visible;touch-action:manipulation}
+.plate{position:relative}.plate svg{display:block;width:100%;aspect-ratio:100/71;overflow:visible;touch-action:manipulation}
 .plate svg{cursor:pointer}
 .thread{transform-box:fill-box;transform-origin:center;transition:transform 1s cubic-bezier(.3,.05,.15,1)}
 .thread path{stroke:var(--ink);stroke-width:5;stroke-linecap:round;transform-box:fill-box;transform-origin:center;transition:stroke 1s}
@@ -72,7 +80,6 @@ header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:cente
 .thread.loose path{stroke:var(--soft);animation:swim 3s ease-in-out infinite alternate}
 .thread.on path{stroke:var(--thread);stroke-width:12}
 @keyframes swim{from{transform:translate(-5px,-4px) rotate(-9deg)}to{transform:translate(5px,4px) rotate(9deg)}}
-.greek{position:absolute;top:0;right:0;font:400 25px/1.1 var(--serif);text-align:right;color:var(--soft)}.greek small{display:block;font:400 13px/1.5 "Hanken Grotesk",system-ui,sans-serif}
 .dial{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px;align-items:center;margin-top:8px}
 .dial label{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
 .dial output{font-weight:600}
@@ -93,8 +100,7 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 <div class="go"><a class="solid" href="#quickstart">Get started</a><a href="https://github.com/kamilrybacki/nemalite">View on GitHub</a></div>
 </div>
 <div class="plate">
-<svg id="plate" viewBox="-500 -500 1000 1000" role="img" aria-label="302 short threads, one for each neuron of the worm C. elegans. The more tickets the network learns from, the more of them line up, until together they are the worm."></svg>
-<p class="greek"><span lang="el">νῆμα</span><small>thread</small></p>
+<svg id="plate" viewBox="-500 -355 1000 710" role="img" aria-label="302 short threads, one for each neuron of the worm C. elegans. The more tickets the network learns from, the more of them line up, until together they are the worm."></svg>
 <div class="dial"><label for="seen"><span>Tickets the network has learned from</span><output id="count" for="seen">0</output></label><button id="play" type="button">Replay</button><input id="seen" type="range" min="0" max="10" step="1" value="0"></div>
 <div class="score"><span>Eval cases passed <b id="evals"></b></span><span>Random tickets answered right <b id="right"></b></span></div>
 <p class="note" id="note"></p>
@@ -102,26 +108,53 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 </section>
 
 <style>
-.fig{margin:40px 0 0}.fig img{display:block;width:100%;max-width:820px;height:auto}.fig figcaption{max-width:46em;margin-top:18px;font-size:15px;line-height:1.65;color:var(--soft)}
+/* A figure that moves, and the desk with what one can do to it. */
+.live{margin:0;display:grid;gap:22px}.live .stage{position:relative}
+.live canvas{display:block;width:100%;height:100%;color:var(--ink);background-color:var(--bg);outline-color:var(--soft);border:0 solid;border-top-color:var(--thread);border-bottom-color:var(--line)}
+.live canvas:focus-visible{outline:2px solid var(--thread);outline-offset:3px}
+.live .desk{display:grid;gap:16px;align-content:start}.live .pick>span{margin-inline-end:0}.live .call{grid-column:auto;min-height:5.6em}
+.live .say{min-height:3.5em}.live .facts{grid-template-columns:repeat(3,minmax(0,auto))}
+.live noscript img{display:block;width:100%;height:auto}
+.tally{display:flex;flex-wrap:wrap;gap:2px 32px}.tally b{font-weight:600;font-variant-numeric:tabular-nums}
+.worm .stage{aspect-ratio:1;touch-action:manipulation}
+.pole .stage{height:clamp(300px,34vw,400px);touch-action:manipulation;cursor:pointer}
+.crystal .stage{aspect-ratio:1}.curve{display:grid}.curve canvas{height:112px}
+.signs .stage{aspect-ratio:1;cursor:crosshair}.signs .stage canvas{touch-action:none}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.slots button{display:grid;gap:8px;padding:10px 10px 12px;font:inherit;font-size:15px;line-height:1.3;color:inherit;background:none;border:1px solid var(--line);cursor:pointer}
+.slots button:not(:disabled){border-color:var(--ink)}.slots button:disabled{cursor:default}.slots button:not(:disabled):hover{background:var(--panel)}.slots .on:not(:disabled){border-color:var(--thread);box-shadow:inset 0 0 0 1px var(--thread)}
+.slots svg{width:min(100%,104px);aspect-ratio:1;margin-inline:auto;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.slots .bar{height:4px;background:var(--line)}.slots .bar i{display:block;height:100%;background:var(--thread);transform:scaleX(0);transform-origin:0 0;transition:transform .15s}
+article .live{margin:36px 0 44px}article .live:not(.pole){max-width:540px}article .live p{max-width:none;margin:0}
+
+.worms{display:grid;grid-template:"figure intro" auto "figure rest" 1fr/minmax(0,1fr) minmax(0,1fr);gap:30px clamp(28px,5vw,72px);padding-block:clamp(48px,6vw,88px);align-items:start}
+.worms .live{grid-area:figure}.worms .intro{grid-area:intro}.worms .rest{grid-area:rest}.worms h2{margin-bottom:18px}.worms .steps{gap:30px}.worms .steps li{gap:6px}.worms .aside{margin-top:32px}
+.aside{color:var(--soft);font-size:15px;line-height:1.7}.aside a{color:inherit}
+@media(max-width:860px){.worms{grid-template:"intro" auto "figure" auto "rest" auto/minmax(0,1fr);gap:36px}.worms .live{max-width:620px}}
+@media(max-width:560px){.live .pick div{width:100%}.live .pick label{flex:1 1 auto;justify-content:center}.live .facts{grid-template-columns:auto auto}.live .facts div:last-child{grid-column:1/-1}}
 </style>
-<section class="wrap row" id="small-brains" style="padding-bottom:clamp(20px,3vw,40px)">
+<section class="wrap worms" id="small-brains">
+<div class="intro">
 <h2>Start with a worm</h2>
-<div>
-<div class="text"><p>The worm <i>C. elegans</i> has 302 neurons and no idea where it is. It tastes whether the salt at its nose gets stronger or weaker, and then goes on or turns around. That is enough to find food on a plate. A robot vacuum gets by on the same: dust, a bumper, go on or turn around.</p></div>
-<ol class="steps" style="margin-top:40px">
-<li><h3>It steers</h3><p>A few senses go in, one decision comes out. This is all that a nematic function does.</p></li>
-<li><h3>It learns</h3><p>A worm that has found food near salt looks for salt. One that has starved there stays away from it. The worm is the same, only its experience is different. Here, experience is a list of labels.</p></li>
-<li><h3>It has reflexes</h3><p>When something touches its nose it turns around, whatever it has learned. Here, that is a law, and it is proven for every input there can be.</p></li>
+<p>The worm <i>C. elegans</i> has 302 neurons and no idea where it is. It tastes whether the salt at its nose gets stronger or weaker, and then goes on or turns around. That is enough to find food on a plate. A robot vacuum gets by on the same: dust, a bumper, go on or turn around.</p>
+</div>
+{{LIVE:worm}}
+<div class="rest">
+<ol class="steps">
+<li><h3>It steers</h3><p>A few senses go in, one decision comes out. This is all that a nematic function does. Drag the salt somewhere else and watch them follow.</p></li>
+<li><h3>It learns</h3><p>Worms that have found food near salt look for salt. Those that have starved there stay away from it. The worms are the same, only their experience is different. Here, experience is a list of labels.</p></li>
+<li><h3>It has reflexes</h3><p>When something touches its nose, a worm turns around, whatever it has learned. Here, that is a law, and it is proven for every input there can be. Tap the plate to put something in the way.</p></li>
 </ol>
-<figure class="fig"><img src="images/worm.svg" width="970" height="470" loading="lazy" alt="Two worms on the same plate for an hour. The one that has found food in salt before crawls to the salt and stays there. The one that has starved in salt leaves it and crawls everywhere else."><figcaption>An hour in the life of two worms, from the same spot on the same plate. The dotted lines are salt. The left one has found food in salt before, the right one has starved in it. Both are simulated, with 372 bytes of weights each. <a href="#worm">See how it's made</a></figcaption></figure>
+<p class="aside">A simulation, with 372 bytes of weights for each kind of worm. They are drawn nine times too long, and an hour passes in a minute. <a href="#worm">See how it's made</a></p>
 </div>
 </section>
 
 <style>
-.lab{display:grid;grid-template:"map head" auto "map tools" 1fr/minmax(0,6fr) minmax(0,5fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
+.lab{display:grid;grid-template:"head map" auto "tools map" 1fr/minmax(0,5fr) minmax(0,6fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
 .lab header{grid-area:head}.lab header p{margin-top:16px}.tools{grid-area:tools;display:grid;gap:22px;align-content:start}
 .bench{grid-area:map;align-self:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:14px;color:var(--soft)}
-.bench .axis{display:flex;justify-content:space-between}.bench .up{writing-mode:vertical-rl;transform:rotate(180deg)}.bench .across{grid-column:2}
+.bench .axis{display:flex;justify-content:space-between}.bench .axis span{flex:0 0 0;min-width:0;min-height:0;display:flex;justify-content:center;white-space:nowrap}.bench .axis span:first-child{justify-content:flex-start}.bench .axis span:last-child{justify-content:flex-end}
+.bench .axis .what{color:var(--ink)}.bench .up{writing-mode:vertical-rl;transform:rotate(180deg)}.bench .across{grid-column:2}
 .map{--tile:light-dark(#000,#f1f1f1);--mark:light-dark(#fff,#000);--set:light-dark(#c99a2c,#b88a1e);position:relative;aspect-ratio:1;background:var(--tile);color:var(--mark);cursor:crosshair;overflow:hidden}
 .map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%;display:block}.map canvas{pointer-events:none}.map svg{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .map svg:focus-visible{outline-offset:-4px}.map .hair{stroke:var(--mark);stroke-width:1;opacity:0}.map svg:focus-visible .hair{opacity:.5}
@@ -129,49 +162,74 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 .call{grid-column:2;padding:14px 18px;background:var(--panel);color:var(--ink);white-space:pre-wrap;mask:none;animation:none}
 .lean{margin-top:-14px}.lean span{margin-inline-start:8px;font-size:14px;color:var(--soft)}
 @media(max-width:560px){.lean span{display:block;margin:0}}
-.limit{stroke:var(--mark);stroke-width:1;stroke-dasharray:3 5;opacity:.75}
-.dot{fill:var(--tile);stroke:var(--mark);stroke-width:2;cursor:grab}.dot.on{fill:var(--set);stroke:var(--tile)}.dot.over{stroke-dasharray:3 3}.miss{fill:none;stroke:var(--mark);stroke-width:1.2}
+.real{fill:none;stroke:var(--mark);stroke-width:2.6;stroke-dasharray:.1 7;stroke-linecap:round}.limit{fill:none;stroke:var(--set);stroke-width:1.4}
+.dot{fill:var(--mark);stroke:var(--mark);stroke-width:2.4;cursor:grab}.dot.gas{fill:var(--tile)}.dot.over{opacity:.45}.halo{fill:var(--tile);stroke:var(--tile);stroke-width:9;stroke-linejoin:round}.miss{fill:none;stroke:var(--mark);stroke-width:1.2}
 .cross{stroke:var(--mark);stroke-width:2.4;stroke-linecap:round}
 .tag{position:absolute;padding:2px 8px;font-size:13px;line-height:1.5;background:var(--tile);pointer-events:none;white-space:nowrap}
+.tag.name{padding:0 10px;font:400 clamp(22px,2.6vw,30px)/1.25 "EB Garamond",serif;transform:translate(-50%,-50%)}.tag.spot{right:0;padding-inline:6px 14px;transform:translateY(-50%)}.tag.spot::after{content:"";position:absolute;right:0;top:50%;width:9px;border-top:1.5px solid}
 .pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:0;border:0}.pick>span{margin-inline-end:auto}
-.pick div{display:flex}.pick label{display:flex;align-items:center;gap:9px;min-height:44px;padding-inline:18px;border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--thread);outline-offset:3px}
-.pick i{width:13px;height:13px;border-radius:50%;border:2px solid}.pick .y i{background:var(--thread);border-color:var(--thread)}
+.pick div{display:flex}.pick label{display:flex;align-items:center;gap:8px;min-height:44px;padding-inline:clamp(9px,1.1vw,15px);border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--thread);outline-offset:3px}
+.pick svg{width:15px;height:15px;overflow:visible;fill:currentColor;stroke:currentColor;stroke-width:2}.pick .hollow{fill:none}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .rule{display:grid;gap:0}.rule label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
 .rule [type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1px solid var(--ink);background:none;cursor:pointer}.rule [type=checkbox]:checked{border-color:var(--thread);background:linear-gradient(var(--bg),var(--bg)) center/8px 8px no-repeat var(--thread)}
 .say{min-height:5.4em}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin:0;padding-block:16px;border-block:1px solid var(--line)}.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.facts .wide{grid-column:1/-1}.facts .wide dd{font:500 14px/1.6 "Geist Mono",ui-monospace,monospace}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:12px 16px;margin:0;padding-block:16px;border-block:1px solid var(--line)}.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.facts .wide{grid-column:1/-1}.facts .wide dd{font:500 14px/1.6 "Geist Mono",ui-monospace,monospace}
 .acts{display:flex;flex-wrap:wrap;gap:10px}.acts button{min-height:44px;padding-inline:18px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.acts button:hover:not(:disabled){background:var(--ink);color:var(--bg)}.acts button:disabled{border-color:var(--line);color:var(--soft);cursor:default}
 .take{grid-column:1/-1}.take summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}.take summary span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}.take summary::-webkit-details-marker{display:none}.take summary:hover span{text-decoration-color:var(--thread)}.take[open]{max-width:860px}.take pre{max-height:520px}
-@media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.map{max-width:620px}}
+@media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.bench{width:100%;max-width:660px}}
 </style>
 <section class="wrap lab" id="playground">
-<header><h2>Be the teacher</h2><p>This is Nemalite itself, running in your browser. Click or tap the map to show it when a rack fan should be on. The network trains from scratch after every change, usually within a few milliseconds.</p></header>
+<header><h2>Be the teacher</h2><p>This is Nemalite itself, running in your browser. At every temperature and pressure, water is solid, liquid or gas. Click or tap the map to measure it. The network trains from scratch on your measurements, usually within a few milliseconds. The dotted lines are the real borders, which it never gets to see.</p></header>
 <div class="bench">
-<div class="axis up"><span>20 °C</span><span>temperature</span><span>100 °C</span></div>
-<div class="map" id="map"><canvas id="shade" width="81" height="81"></canvas>
-<svg id="field" tabindex="0" role="application" aria-label="Map of load and temperature. Move with the arrow keys, press Enter to place or flip a label and Delete to remove one."></svg>
-<span class="tag" id="limit-tag" hidden></span><span class="tag" id="cross-tag" hidden></span></div>
-<div class="axis across"><span>0%</span><span>load</span><span>100%</span></div>
-<pre class="call"><code id="call">fan_on(Rack { load: 0.0, temperature: 85.0 })</code></pre>
+<div class="axis up"><span>1 mbar</span><span>10</span><span class="what">pressure</span><span>1 bar</span><span>10 bar</span></div>
+<div class="map" id="map"><canvas id="shade"></canvas><span class="tag name">solid</span><span class="tag name">liquid</span><span class="tag name">gas</span>
+<svg id="field" tabindex="0" role="application" aria-label="Map of temperature and pressure. Move with the arrow keys, press Enter to add an example or change one and Delete to remove one."></svg>
+<span class="tag" id="law-tag" hidden>always gas</span><span class="tag" id="cross-tag" hidden></span></div>
+<div class="axis across"><span>−50 °C</span><span>0</span><span class="what">temperature</span><span>100</span><span>150 °C</span></div>
+<pre class="call"><code id="call">phase(Water { temperature: 20.0, pressure: 1000.0 })</code></pre>
 </div>
 <div class="tools">
-<div class="pick" role="radiogroup" aria-label="A new label says"><span>A new label says</span><div><label class="y"><input class="vh" type="radio" name="says" value="1" checked><i></i>on</label><label><input class="vh" type="radio" name="says" value="0"><i></i>off</label></div></div>
-<div class="rule"><label><input type="checkbox" id="rule"><span>Always on from <b id="degrees">85</b> °C</span></label><input type="range" id="limit" min="60" max="99" step="1" value="85" aria-label="Temperature from which the fan is always on"></div>
+<div class="pick" role="radiogroup" aria-label="A new example is"><span>A new example is</span><div><label><input class="vh" type="radio" name="says" value="" checked>measured</label><label><input class="vh" type="radio" name="says" value="0"><svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M7 0 3.5 6.1-3.5 6.1-7 0-3.5-6.1 3.5-6.1Z"/></svg>solid</label><label><input class="vh" type="radio" name="says" value="1"><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6"/></svg>liquid</label><label><input class="vh" type="radio" name="says" value="2"><svg class="hollow" viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6"/></svg>gas</label></div></div>
+<div class="rule"><label><input type="checkbox" id="rule"><span>Law: below 6.1 mbar, water above 0 °C is always gas</span></label></div>
 <p class="say" id="say" aria-live="polite">Loading the program.</p>
 <p class="lean" id="lean" hidden><a id="lean-link" href="https://live.lean-lang.org/" target="_blank" rel="noopener">Check the proof with Lean</a> <span>opens the official editor</span></p>
-<dl class="facts"><div><dt>Trained in</dt><dd id="f-time"></dd></div><div><dt>Weights</dt><dd id="f-size"></dd></div><div><dt>One call</dt><dd id="f-call"></dd></div><div class="wide"><dt>Checksum of the weights</dt><dd id="f-sum"></dd></div></dl>
+<dl class="facts"><div><dt>Like real water</dt><dd id="f-real"></dd></div><div><dt>Trained in</dt><dd id="f-time"></dd></div><div><dt>Weights</dt><dd id="f-size"></dd></div><div><dt>One call</dt><dd id="f-call"></dd></div><div class="wide"><dt>Checksum of the weights</dt><dd id="f-sum"></dd></div></dl>
 <div class="acts"><button type="button" id="undo" disabled>Undo</button><button type="button" id="clear">Clear</button><button type="button" id="again">Start over</button></div>
-<p class="note" style="min-height:0;margin:0">Drag a label to move it, click it to flip it, drag it off the map to remove it.</p>
+<p class="note" style="min-height:0;margin:0">Drag an example to move it, click it to change what it says, drag it off the map to remove it.</p>
 <span class="vh" id="spot" aria-live="polite"></span>
 </div>
 <details class="take"><summary><span>Take this function home as Rust code</span></summary>
-<p style="margin-top:14px">It trains on your labels in a terminal and ends up with the same checksum, <code id="same"></code>.</p>
-<div class="code"><button type="button">Copy</button><pre><code>cargo new fan && cd fan
+<p style="margin-top:14px">It trains on your examples in a terminal and ends up with the same checksum, <code id="same"></code>.</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo new water && cd water
 cargo add nemalite compiler --git https://github.com/kamilrybacki/nemalite --features compiler/online-tuning
 cargo run --release</code></pre></div>
 <div class="code"><button type="button">Copy</button><pre><code id="handout"></code></pre></div>
 </details>
+</section>
+
+<style>
+.more{padding-block:clamp(48px,6vw,88px)}.more>header{max-width:44em;margin-bottom:clamp(32px,4vw,56px)}.more>header p{margin-top:16px}
+.more h3{font:400 clamp(24px,2.3vw,30px)/1.25 var(--serif);letter-spacing:-.008em;margin-bottom:12px}
+.broad{display:grid;gap:26px}.broad .words{max-width:42em}
+.broad .desk{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px clamp(28px,5vw,72px)}.broad .desk .acts{justify-content:flex-end}.broad .desk .say{min-height:3.5em;max-width:40em}.broad .desk .facts{align-self:start}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(56px,7vw,96px) clamp(28px,6vw,88px);margin-top:clamp(56px,7vw,104px)}
+.pair>div{display:grid;gap:26px;align-content:start;grid-template-rows:subgrid;grid-row:span 2}.pair .words p{min-height:5.3em}
+.words .aside{margin-top:10px;min-height:0!important}
+@media(max-width:860px){.broad .desk{grid-template-columns:minmax(0,1fr)}.broad .desk .acts{justify-content:flex-start}.pair{grid-template-columns:minmax(0,1fr)}.pair>div{max-width:560px}.pair .words p{min-height:0}}
+</style>
+<section class="wrap more" id="figures">
+<header><h2>Shove it, melt it, draw on it</h2><p>The pole and the crystal are examples from the repository, with the weights they come with. The last one starts to learn when you do. All of it runs on your device, and nothing you do here leaves it.</p></header>
+<div class="broad">
+<div class="words"><h3>It learned from something slower</h3><p>A planner keeps this pole upright by trying out what would happen. It's thorough, and it takes its time. The network has only watched it, and now it does the same in a tiny part of that time. Every stroke below the track is one decision, up for right and down for left. <a href="#balance">A slow algorithm as the teacher</a></p></div>
+{{LIVE:pole}}
+</div>
+<div class="pair">
+<div><div class="words"><h3>It sees order in a crowd</h3><p>256 atoms in a box. For each of them, a network of 308 bytes looks at the nearest neighbours and says whether it is still part of the crystal. <a href="#science">Compared with the usual rules</a></p></div>
+{{LIVE:crystal}}</div>
+<div><div class="words"><h3>It learns from you</h3><p>A sign that nobody has thought of can't come with the program. So teach it one: draw it twice, say which it is, and the network trains while you lift the pen. <a href="#self-learning">A program that learns</a></p></div>
+{{LIVE:signs}}</div>
+</div>
 </section>
 
 <style>
@@ -183,14 +241,6 @@ cargo run --release</code></pre></div>
 @media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>h2{grid-column:1;grid-row:auto}}
 </style>
 <section class="wrap row">
-<h2>It's an ordinary function</h2>
-<div>
-<div class="text"><p>There is no client to set up, nothing to <code>await</code> and no error to handle. You call it like the rest of your code:</p></div>
-{{ORDINARY}}
-<div class="text"><p>The compiler checks the types, your tests can call it, and your editor shows the description when you hover over the name.</p></div>
-</div>
-</section>
-<section class="wrap row" style="padding-top:0">
 <h2>From words to weights</h2>
 <ol class="steps">
 <li><h3>Describe it</h3><p>Say what the function should do, list a few cases with the right answer, and add the rules that must never be broken.</p>{{LANDING_CODE}}</li>
@@ -199,6 +249,14 @@ cargo run --release</code></pre></div>
 </ol>
 </section>
 
+<section class="wrap row" style="padding-top:0">
+<h2>It's an ordinary function</h2>
+<div>
+<div class="text"><p>There is no client to set up, nothing to <code>await</code> and no error to handle. You call it like the rest of your code:</p></div>
+{{ORDINARY}}
+<div class="text"><p>The compiler checks the types, your tests can call it, and your editor shows the description when you hover over the name.</p></div>
+</div>
+</section>
 <style>
 .dark{background:light-dark(#000,#0f0f0f);color:#fff}
 .dots{display:block;width:100%;max-width:760px;height:auto;overflow:visible}
@@ -221,14 +279,14 @@ cargo run --release</code></pre></div>
 </style>
 <section class="wrap row">
 <h2>It stays as you left it</h2>
-<div class="text"><p>A worm forgets. A nematic doesn't have to. It is a liquid whose molecules line up, and there are displays in which they <a href="https://patents.google.com/patent/HK1069640B/en">stay lined up without power</a>, and so does the picture.</p><p>That is what freezing is for. While a function learns, it's a liquid: every label moves it a little. Once it's frozen, nothing moves it. What ends up in your binary is 436 bytes of weights and a short loop. One call takes about 35 nanoseconds on a 2-core cloud machine, and the runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows, and in the browser.</p></div>
+<div class="text"><p>A worm forgets. A nematic doesn't have to. It is a liquid whose molecules line up, and there are displays in which they <a href="https://patents.google.com/patent/HK1069640B/en">stay lined up without power</a>, and so does the picture.</p><p>That is what freezing is for. While a function learns, it's a liquid: every label moves it a little. Once it's frozen, nothing moves it. What ends up in your binary is 436 bytes of weights and a short piece of code. One call takes about 10 nanoseconds on a 2-core cloud machine, and the runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows, and in the browser.</p></div>
 </section>
 <section class="wrap row" style="padding-top:0">
 <h2>A reflex for a large brain</h2>
 <div>
 <div class="text"><p>Your hand is off the hot stove before your brain knows about it. A large model needs such reflexes too. It isn't worse than a small network, it's just the wrong size for a question that comes up a million times a day and has two answers.</p></div>
 <div class="table"><table><thead><tr><th></th><th>Nematic function</th><th>Large model</th></tr></thead><tbody>
-<tr><td>One decision</td><td>35 nanoseconds, in your process</td><td>a request, a queue and a bill</td></tr>
+<tr><td>One decision</td><td>10 nanoseconds, in your process</td><td>a request, a queue and a bill</td></tr>
 <tr><td>“It must never …”</td><td>proven for every input</td><td>tested on some inputs</td></tr>
 <tr><td>Teach it one more thing</td><td>a few labels and a few milliseconds, and only this function changes</td><td>training that <a href="https://arxiv.org/abs/2308.08747">can cost it</a> something it knew</td></tr>
 <tr><td>Undo that</td><td>put the old 436 bytes back</td><td>load another model</td></tr>
@@ -251,9 +309,15 @@ cargo run --release</code></pre></div>
 </main>
 
 <style>
-.docs{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(32px,6vw,96px);padding-block:clamp(16px,3vw,40px) 96px}
-.side{align-self:start;position:sticky;top:28px;display:grid}.side a{display:flex;align-items:center;min-height:40px;text-decoration:none;color:var(--soft);font-size:15.5px}.side a:hover{color:var(--ink)}.side a[aria-current]{color:var(--ink);font-weight:600}
-.side a[aria-current]::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--thread);margin-inline-end:10px}
+.docs{display:grid;grid-template-columns:216px minmax(0,1fr);gap:clamp(32px,6vw,96px);padding-block:clamp(16px,3vw,40px) 96px}
+.side{align-self:start;position:sticky;top:0;max-height:100vh;overflow-y:auto;padding-block:28px 40px;padding-inline-start:6px;margin:-28px 0 0 -6px;scrollbar-width:none}.side::-webkit-scrollbar{display:none}
+.side a{display:flex;align-items:baseline;padding-block:6px;text-decoration:none;color:var(--soft);font-size:15.5px;line-height:1.5}.side a:hover{color:var(--ink)}.side a[aria-current]{color:var(--ink);font-weight:600}
+.side a[aria-current]::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--thread);margin-inline-end:10px}
+.side .part{font:400 19px/1.3 var(--serif);letter-spacing:0;margin:26px 0 6px}.side .part:first-child{margin-top:0}
+.inside{display:none;margin:2px 0 8px 4px;padding-inline-start:14px;border-inline-start:1px solid var(--line)}.side a[aria-current]+.inside{display:block}.inside a{padding-block:4px;font-size:14px;line-height:1.45}.inside a.here{color:var(--ink);box-shadow:-15px 0 0 var(--bg),-16px 0 0 var(--thread)}
+.find{display:block;width:100%;min-height:44px;margin-bottom:26px;padding:0 12px;font:inherit;font-size:15px;color:inherit;background:none;border:1px solid var(--line);border-radius:0;-webkit-appearance:none;appearance:none}.find::placeholder{color:var(--soft);opacity:1}.find:hover,.find:focus{border-color:var(--ink)}
+.found a{display:block;padding-block:10px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5}.found b{display:block;color:var(--ink);font-size:15.5px;font-weight:600}.found mark{background:none;color:var(--threadtext);font-weight:600}.found p{font-size:15px;color:var(--soft)}
+.menu{display:none}
 article{max-width:760px}article h1{margin-bottom:26px}article h2{margin:68px 0 16px}article h3{margin:40px 0 12px}
 article video{display:block;width:100%;aspect-ratio:16/9;background:#000}article p img{display:block;width:100%;height:auto}article p,article ul,article ol{max-width:41em}article p+p,article ul+p,article ol+p{margin-top:1.1em}
 article ul,article ol{margin:1em 0;padding-inline-start:1.3em}article li{margin-block:.45em}article li::marker{color:var(--threadtext)}
@@ -263,11 +327,11 @@ article strong{font-weight:700}
 blockquote{margin:26px 0;padding:18px 24px;border:1px solid var(--thread)}
 table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;line-height:1.65}th,td{text-align:start;vertical-align:top;padding:11px 20px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:600;border-color:var(--ink)}th:empty{border-color:var(--ink)}
 .turn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin-top:80px;padding-top:22px;border-top:1px solid var(--ink)}.turn a{min-height:44px;display:flex;align-items:center}
-@media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;scrollbar-width:none;display:flex;gap:4px 24px;overflow-x:auto;padding-bottom:6px}.side a{flex:none;min-height:44px}pre{padding:20px 18px;font-size:13px}.code pre{padding-top:42px}}
+@media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;max-height:none;margin:0;padding:0;border-block:1px solid var(--ink)}.menu{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0;font:inherit;font-weight:600;color:inherit;background:none;border:0;text-align:start;cursor:pointer}.menu::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 4px auto;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.menu[aria-expanded=true]::after{transform:translateY(5px) rotate(225deg)}.menu[aria-expanded=false]+.list{display:none}.list{padding-block:14px 22px}.side a{min-height:44px;align-items:center}.inside a{min-height:40px}pre{padding:20px 18px;font-size:13px}.code pre{padding-top:42px}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
-<nav class="side" aria-label="Documentation">{{SIDE}}</nav>
+<nav class="side" aria-label="Documentation"><button class="menu" id="menu" type="button" aria-expanded="false">All pages</button><div class="list"><input class="find" id="find" type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><div class="found" id="found" hidden></div><div id="pages">{{SIDE}}</div></div></nav>
 <div>
 {{PAGES}}
 </div>
@@ -344,7 +408,7 @@ const threads = lineUp(step).sort((a, b) => b.skin - a.skin).slice(0, THREADS).m
     ...place,
     ticket: {errors: draw() * 100, users: draw() * 10000, outage: draw() < .5, billing: draw() < .3},
     // Where it swims while the network gets it wrong.
-    away: [far * Math.cos(to) - place.x, far * Math.sin(to) - place.y, (drift() - .5) * 180],
+    away: [far * Math.cos(to) - place.x, .7 * far * Math.sin(to) - place.y, (drift() - .5) * 180],
   };
 });
 // ---- end of the worm
@@ -369,6 +433,12 @@ function describe(thread) {
   const answer = b => b ? 'urgent' : 'not urgent';
   return `This thread: ${t.billing ? 'a billing' : 'a'} ticket, ${t.errors.toFixed(0)}% of requests failing, ${Math.round(t.users).toLocaleString('en')} users affected, ${t.outage ? 'mentions an outage' : 'no mention of an outage'}. The network says ${answer(says)} (${thread.p.toFixed(2)}), the teacher says ${answer(yes)}.`;
 }
+// At the end, one thread may be left. Without a word about it, it looks like a mistake in the picture.
+function farewell() {
+  const left = threads.filter(thread => !thread.home), [{ticket} = {}] = left;
+  if (slider.value !== slider.max || left.length !== 1 || !ticket.outage || Math.abs(ticket.users - 2500) > 100) return '';
+  return `${threads.length - 1} of ${threads.length} threads have lined up. The one that still swims is a close call: an outage that affects ${Math.round(ticket.users).toLocaleString('en')} users. The teacher calls that urgent from 2,500, the network doesn't yet. Every thread is a random support ticket. Tap one to see it.`;
+}
 function show() {
   const c = checkpoints[slider.value];
   for (const thread of threads) {
@@ -385,7 +455,7 @@ function show() {
   $('evals').textContent = Math.round(c.passRate * 6) + ' of 6';
   $('right').textContent = percent(c.agreement);
   $('note').textContent = chosen < 0
-    ? 'Each thread is a random support ticket. It swims about until the network answers it the way its teacher does, then it lines up. There are 302 of them, as many as the worm C. elegans has neurons. The weights are real and run in your browser. Tap a thread to see its ticket.'
+    ? farewell() || 'Each thread is a random support ticket. It swims about until the network answers it the way its teacher does, then it lines up. There are 302 of them, as many as the worm C. elegans has neurons. The weights are real and run in your browser. Tap a thread to see its ticket.'
     : describe(threads[chosen]);
 }
 function pick(i) {
@@ -426,56 +496,153 @@ function route() {
   document.querySelectorAll('.side a').forEach(a => {
     const here = a.hash === '#' + page.dataset.page;
     if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    if (here && innerWidth <= 860) a.parentElement.scrollLeft = a.offsetLeft - 40;
+    if (here) $('menu').textContent = a.textContent;
   });
+  $('menu').setAttribute('aria-expanded', 'false');
   if (target && target !== page) target.scrollIntoView(); else scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 if (location.hash) route();
 
+// ---- the menu of the docs: opens on phones, follows the reader, and searches
+$('menu').addEventListener('click', event => {
+  const open = event.currentTarget.getAttribute('aria-expanded') === 'true';
+  event.currentTarget.setAttribute('aria-expanded', !open);
+});
+{
+let waiting = false;
+const follow = () => {
+  waiting = false;
+  const open = document.querySelector('.side a[aria-current]+.inside');
+  if (!open || $('docs').hidden) return;
+  const passed = [...open.children].filter(a => $(a.hash.slice(1)).getBoundingClientRect().top < 140).at(-1);
+  for (const a of open.children) a.classList.toggle('here', a === passed);
+};
+addEventListener('scroll', () => { if (!waiting) { waiting = true; requestAnimationFrame(follow); } }, {passive: true});
+
+// Every heading with the text below it.
+let places;
+const collect = () => [...document.querySelectorAll('article')].flatMap(article => {
+  const title = article.querySelector('h1').textContent, list = [];
+  for (const part of article.children) {
+    if (/^H[123]$/.test(part.tagName)) list.push({title, heading: part.textContent, id: part.id || article.dataset.page, text: ''});
+    else if (list.length && !part.matches('.turn,.live')) list.at(-1).text += ' ' + part.textContent.replace(/\s+/g, ' ');
+  }
+  return list;
+});
+const safe = words => words.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const search = () => {
+  const words = $('find').value.toLowerCase().split(/\s+/).filter(Boolean);
+  $('pages').hidden = words.length > 0;
+  $('found').hidden = !words.length;
+  if (!words.length) return;
+  const hits = (places ??= collect()).map(place => {
+    const [heading, text, title] = [place.heading, place.text, place.title].map(part => part.toLowerCase());
+    let score = 0;
+    for (const word of words) {
+      const points = (heading.includes(word) && 12) + (title.includes(word) && 6) + Math.min(5, text.split(word).length - 1);
+      if (!points) return null;
+      score += points;
+    }
+    return {...place, score};
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12);
+  $('found').innerHTML = hits.map(({title, heading, id, text}) => {
+    const at = Math.max(0, text.toLowerCase().indexOf(words[0])), from = at < 30 ? 0 : text.lastIndexOf(' ', at - 24) + 1;
+    const piece = safe((from ? '… ' : '') + text.slice(from, from + 96).trim());
+    const marked = words.reduce((all, word) => all.replace(new RegExp(safe(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), hit => `\u0001${hit}\u0002`), piece).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>');
+    return `<a href="#${id}"><b>${safe(heading)}</b>${heading === title ? '' : safe(title) + '. '}${marked}</a>`;
+  }).join('') || '<p>Nothing about that. Try one word less.</p>';
+};
+$('find').addEventListener('input', search);
+$('find').addEventListener('keydown', event => {
+  const links = [...$('found').querySelectorAll('a')];
+  if (event.key === 'Enter' && links[0]) links[0].click();
+  if (event.key === 'ArrowDown' && links[0]) { links[0].focus(); event.preventDefault(); }
+  if (event.key === 'Escape') { event.target.value = ''; search(); }
+});
+$('found').addEventListener('keydown', event => {
+  const next = {ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling'}[event.key];
+  if (next) { (document.activeElement[next] ?? $('find')).focus(); event.preventDefault(); }
+});
+$('found').addEventListener('click', () => { $('find').value = ''; search(); });
+addEventListener('keydown', event => {
+  if (event.key !== '/' || $('docs').hidden || event.target.matches('input,textarea,canvas,[role=application]')) return;
+  event.preventDefault();
+  $('menu').setAttribute('aria-expanded', 'true');
+  $('find').focus();
+});
+}
+
+{{LIVE_JS}}
 // ---- the playground: the library itself, compiled to WebAssembly
 {
 const map = $('map'), field = $('field'), shade = $('shade'), brush = shade.getContext('2d');
-const rule = $('rule'), limit = $('limit'), say = $('say');
-const SAMPLE = [[80, 75, 1], [92, 66, 1], [70, 84, 1], [97, 55, 1], [60, 88, 1], [10, 30, 0],
-  [20, 48, 0], [6, 64, 0], [34, 52, 0], [50, 38, 0], [14, 76, 0], [70, 40, 0]];
+const rule = $('rule'), say = $('say'), names = map.querySelectorAll('.name');
+// Temperature in °C, pressure in mbar, and what is there.
+const SAMPLE = [[-40, 1000, 0], [-10, 3000, 0], [-15, 40, 0], [-30, 6, 0], [12, 100, 1], [25, 1000, 1],
+  [60, 4000, 1], [110, 7000, 1], [90, 50, 2], [120, 4, 2], [130, 900, 2]].map(label => [...label, true]);
+const PHASES = ['solid', 'liquid', 'gas'], TRIPLE = [.01, 10 ** .785];
 const copy = list => list.map(label => [...label]);
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-const side = shade.width, MOST = 200;
+const side = 81, cells = side * side, MOST = 200;
 
 let wasm, labels = copy(SAMPLE), past = [];
 let state = null, drag = null, tap = false, spot = [.5, .5];
-let goal = new Float32Array(side * side), shown = null;
+// How much likelier each phase is than the others, for every cell of the map.
+let goal = PHASES.map(() => new Float32Array(cells)), shown = null, real = null, curve = null;
 let stale = false, looping = false, cost = 0, last = 0;
 
-// Load and temperature are placed in steps of a half; a map position runs from 0 to 1, bottom up.
-const place = ([load, heat]) => [load / 100, (heat - 20) / 80];
-const half = (value, min, max) => Math.min(max, Math.max(min, Math.round(value * 2) / 2));
-const read = (x, y) => [half(x * 100, 0, 100), half(20 + y * 80, 20, 100)];
-const overruled = ([, heat, on]) => rule.checked && !on && heat >= +limit.value;
-const wanted = label => label[2] || overruled(label);
+// A map position runs from 0 to 1, bottom up. Pressure has a logarithmic scale.
+const place = ([heat, pressure]) => [(heat + 50) / 200, Math.log10(pressure) / 4];
+const clip = value => Math.min(1, Math.max(0, value));
+const read = (x, y) => [Math.round(clip(x) * 400) / 2 - 50, +(10 ** (clip(y) * 4)).toPrecision(3)];
+const bars = pressure => pressure < 1000 ? pressure + ' mbar' : pressure / 1000 + ' bar';
+const overruled = ([heat, pressure, says]) =>
+  rule.checked && says !== 2 && heat >= TRIPLE[0] && pressure <= TRIPLE[1];
+const wanted = label => overruled(label) ? 2 : label[2];
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+// The molecules on the map: a lattice, a crowd and a few loners. Each shows up where its phase is.
+const molecules = (() => {
+  let seed = 7;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const spread = (count, shake) => Array.from({length: count}, (_, i) =>
+    [(i * .7548776662 + shake * random()) % 1, (i * .5698402910 + shake * random()) % 1]);
+  const lattice = [], step = 1 / 34;
+  for (let row = 0; row * step * .866 < 1; row++) for (let i = 0; i < 34; i++)
+    lattice.push([(i + (row % 2 ? .75 : .25)) * step, (row + .5) * step * .866]);
+  return [lattice, spread(1050, .006), spread(120, .05)];
+})();
 
 function train() {
   // The address comes first: asking for it can move the memory.
   const at = wasm.labels();
-  new Float32Array(wasm.memory.buffer, at, labels.length * 3).set(labels.flat());
+  new Float32Array(wasm.memory.buffer, at, labels.length * 3).set(labels.flatMap(label => label.slice(0, 3)));
   const start = performance.now();
-  const outcome = wasm.train(labels.length, rule.checked ? +limit.value : NaN);
+  const outcome = wasm.train(labels.length, rule.checked);
   cost = performance.now() - start;
   const size = wasm.bytes_len(), bytes = wasm.bytes();
   state = {frozen: outcome === 0, empty: outcome === 2, size};
   if (size) {
     const sum = new DataView(wasm.memory.buffer, bytes, size).getBigUint64(40, true);
     state.sum = sum.toString(16).padStart(16, '0');
-    state.wrong = labels.filter(l => (wasm.answer(l[0], l[1]) > .5) !== !!wanted(l));
-    if (wasm.prove(+limit.value) === 1) {
+    state.wrong = labels.filter(l => wasm.answer(l[0], l[1]) !== wanted(l));
+    if (wasm.prove() === 1) {
       const found = wasm.counterexample();
       state.cross = [...new Float32Array(wasm.memory.buffer, found, 2)];
     }
-    const cells = wasm.map();
-    goal = new Float32Array(wasm.memory.buffer, cells, side * side)
+    const likely = new Float32Array(wasm.memory.buffer, wasm.map(), 3 * cells)
       .map(p => Math.max(-9, Math.min(9, Math.log(p / (1 - p)))));
+    const of = (phase, i) => likely[phase * cells + i];
+    goal = PHASES.map((_, k) => Float32Array.from({length: cells}, (_, i) =>
+      of(k, i) - Math.max(of((k + 1) % 3, i), of((k + 2) % 3, i))));
+    let same = 0;
+    for (let i = 0; i < cells; i++) same += goal[real[i]][i] > 0;
+    state.like = same / cells;
+    // One place where the law is broken is enough. The warmest one says the most.
+    for (let i = 0; state.cross && i < cells; i++) {
+      const [heat, pressure] = [i % side * 200 / (side - 1) - 50, 10 ** (Math.floor(i / side) * 4 / (side - 1))];
+      if (goal[2][i] < 0 && heat > state.cross[0] && pressure <= TRIPLE[1]) state.cross = [heat, pressure];
+    }
   }
   stale = false;
   last = performance.now();
@@ -483,27 +650,26 @@ function train() {
 }
 
 function report() {
-  const {frozen, empty, wrong, cross, size, sum} = state, n = labels.length, heat = limit.value;
+  const {frozen, empty, wrong, cross, size, sum, like} = state, n = labels.length;
   $('f-time').textContent = empty ? 'nothing yet' : cost < 10 ? cost.toFixed(1) + ' ms' : Math.round(cost) + ' ms';
   $('f-size').textContent = size ? size + ' bytes' : 'none';
+  $('f-real').textContent = size ? Math.floor(like * 100) + '%' : 'not yet';
   $('f-sum').textContent = $('same').textContent = sum ?? 'none';
-  const match = n === 1 ? 'The label matches' : `All ${n} labels match`;
+  const match = n === 1 ? 'The example matches' : `All ${n} examples match`;
   const lost = labels.filter(overruled).length;
   let text;
-  if (empty) text = 'Without labels there is no network. Click the map to add one.';
+  if (empty) text = 'Without examples there is no network. Click the map to add one.';
   else if (!frozen) text = wrong.length
-    ? `The network gets ${wrong.length} of ${n} labels wrong, so Nemalite refuses to freeze it. The border stays a thin line.`
-    : 'The network can\'t match every label and keep the rule, so Nemalite refuses to freeze it. The border stays a thin line.';
+    ? `The network gets ${wrong.length} of ${plural(n, 'example')} wrong, so Nemalite refuses to freeze it. The border stays a thin line.`
+    : 'The network can\'t match every example and keep the law, so Nemalite refuses to freeze it. The border stays a thin line.';
   else if (rule.checked) text = lost
-    ? `The rule is proven: from ${heat} °C the fan runs at every load. It overrules ${plural(lost, 'label')}, the rest match.`
-    : `${match} and the rule is proven. From ${heat} °C the fan runs at every load.`;
-  else if (labels.every(l => l[2] === labels[0][2])) text = `Every label says ${labels[0][2] ? 'on' : 'off'}, so the network says that everywhere. Add one that disagrees.`;
-  else if (cross) text = `${match}, and still: at ${Math.round(cross[1])} °C and ${Math.round(cross[0])}% load the fan stays off. No label covers that. Switch on the rule to forbid it.`;
-  else text = `${match}. This network also runs the fan everywhere from ${heat} °C, but only the rule makes sure the next one does too.`;
+    ? `The law is proven for every temperature and pressure. It overrules ${plural(lost, 'example')}, the rest match.`
+    : `${match} and the law is proven for every temperature and pressure, not only where you measured.`;
+  else if (labels.every(l => l[2] === labels[0][2])) text = `Every example says ${PHASES[labels[0][2]]}, so the network says that everywhere. Add one that disagrees.`;
+  else if (cross) text = `${match}, and still: at ${Math.round(cross[0])} °C and ${bars(+cross[1].toPrecision(2))} the network expects ${['ice', 'liquid water'][wasm.answer(...cross)]}. That can't exist there, but no example says so. Switch on the law to forbid it.`;
+  else text = `${match}. This network also keeps the law, but only switching it on makes sure the next one does too.`;
   if (say.textContent !== text) say.textContent = text;
   $('lean').hidden = !(frozen && rule.checked);
-  $('degrees').textContent = heat;
-  limit.style.setProperty('--p', (heat - limit.min) / (limit.max - limit.min));
   $('undo').disabled = !past.length;
   $('clear').disabled = !n;
   if (document.querySelector('.take').open) handout();
@@ -512,18 +678,18 @@ function report() {
 
 // The function at work, for whatever input the pointer is on.
 let perCall = '', pointed = null;
-function call([load, heat] = pointed ?? state.cross ?? [50, 60]) {
-  pointed = [load, heat];
-  const now = state.empty ? 'there is no network yet' : (wasm.answer(load, heat) > .5) + perCall;
-  $('call').innerHTML = `fan_on(Rack { load: ${load.toFixed(1)}, temperature: ${heat.toFixed(1)} })\n<span class="c">// ${now}</span>`;
+function call([heat, pressure] = pointed ?? [20, 1000]) {
+  pointed = [heat, pressure];
+  const now = state.empty ? 'there is no network yet' : 'Phase::' + ['Solid', 'Liquid', 'Gas'][wasm.answer(heat, pressure)] + perCall;
+  $('call').innerHTML = `phase(Water { temperature: ${heat.toFixed(1)}, pressure: ${Number.isInteger(pressure) ? pressure + '.0' : pressure} })\n<span class="c">// ${now}</span>`;
 }
 
 // Every grid cell the border runs through contributes one short line.
-function border(width, height) {
+function border(grid, width, height) {
   let path = '';
   const step = side - 1, px = x => (x / step * width).toFixed(1), py = y => ((1 - y / step) * height).toFixed(1);
   for (let y = 0; y < step; y++) for (let x = 0; x < step; x++) {
-    const i = y * side + x, a = shown[i], b = shown[i + 1], c = shown[i + side + 1], d = shown[i + side];
+    const i = y * side + x, a = grid[i], b = grid[i + 1], c = grid[i + side + 1], d = grid[i + side];
     const hits = [];
     if (a > 0 !== b > 0) hits.push([x + a / (a - b), y]);
     if (b > 0 !== c > 0) hits.push([x + 1, y + b / (b - c)]);
@@ -535,39 +701,69 @@ function border(width, height) {
   return path;
 }
 
+const phaseAt = i => shown[0][i] > 0 ? 0 : shown[1][i] > 0 ? 1 : 2;
+const cellAt = (x, y) => Math.round(y * (side - 1)) * side + Math.round(x * (side - 1));
+
+function paint(width, height) {
+  const sharp = Math.min(devicePixelRatio || 1, 2);
+  if (shade.width !== Math.round(width * sharp)) {
+    shade.width = Math.round(width * sharp);
+    shade.height = Math.round(height * sharp);
+  }
+  brush.setTransform(sharp, 0, 0, sharp, 0, 0);
+  brush.clearRect(0, 0, width, height);
+  brush.fillStyle = getComputedStyle(map).color;
+  const size = Math.max(2.2, width / 165), middle = PHASES.map(() => [0, 0, 0]);
+  if (!state.empty) {
+    brush.globalAlpha = .42;
+    brush.beginPath();
+    molecules.forEach((list, phase) => list.forEach(([x, y]) => {
+      if (phaseAt(cellAt(x, y)) !== phase) return;
+      brush.moveTo(x * width + size, (1 - y) * height);
+      brush.arc(x * width, (1 - y) * height, size, 0, 7);
+    }));
+    brush.fill();
+    for (let i = 0; i < cells; i += 7) {
+      const sum = middle[phaseAt(i)];
+      sum[0]++; sum[1] += i % side; sum[2] += Math.floor(i / side);
+    }
+  }
+  // A name sits in the middle of its phase, unless there is hardly any.
+  middle.forEach(([count, x, y], phase) => {
+    names[phase].hidden = count < 30;
+    names[phase].style.cssText = `left:${x / count / (side - 1) * 100}%;top:${100 - y / count / (side - 1) * 100}%`;
+  });
+}
+
+const HEXAGON = [0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * Math.PI / 3), Math.sin(i * Math.PI / 3)]);
+const mark = (phase, x, y, size, kind) => phase
+  ? `<circle class="${kind}" cx="${x}" cy="${y}" r="${size}"/>`
+  : `<path class="${kind}" d="M${HEXAGON.map(([a, b]) => `${(x + a * size * 1.12).toFixed(1)} ${(y + b * size * 1.12).toFixed(1)}`).join('L')}Z"/>`;
+
 function draw() {
   const width = map.clientWidth, height = map.clientHeight;
-  const mark = getComputedStyle(map).color.match(/[\d.]+/g).map(Number);
-  const image = brush.createImageData(side, side);
-  if (!state.empty) shown.forEach((logit, i) => {
-    const at = ((side - 1 - Math.floor(i / side)) * side + i % side) * 4;
-    image.data.set(mark.slice(0, 3), at);
-    image.data[at + 3] = 46 / (1 + Math.exp(-logit));
-  });
-  brush.putImageData(image, 0, 0);
-
+  paint(width, height);
   const px = ([x, y]) => [x * width, (1 - y) * height];
-  const [, line] = px(place([0, +limit.value]));
-  let art = state.empty ? '' : `<path class="border${state.frozen ? ' set' : ''}" d="${border(width, height)}"/>`;
-  if (rule.checked) art += `<path class="limit" d="M0 ${line}H${width}"/>`;
+  const [tx, ty] = px(place(TRIPLE));
+  let art = `<path class="real" d="M${curve.map(point => px(point).map(v => v.toFixed(1)).join(' ')).join('L')}M${tx} ${ty}V0"/>`;
+  if (!state.empty) art += `<path class="border${state.frozen ? ' set' : ''}" d="${shown.slice(0, 2).map(grid => border(grid, width, height)).join('')}"/>`;
+  if (rule.checked) art += `<path class="limit" d="M${tx} ${height}V${ty}H${width}"/>`;
   labels.forEach(label => {
     const [x, y] = px(place(label));
-    if (state.wrong?.includes(label)) art += `<circle class="miss" cx="${x}" cy="${y}" r="14"/>`;
-    art += `<circle class="dot${label[2] ? ' on' : ''}${overruled(label) ? ' over' : ''}" cx="${x}" cy="${y}" r="8"/>`;
+    if (state.wrong?.includes(label)) art += `<circle class="miss" cx="${x}" cy="${y}" r="16"/>`;
+    art += mark(label[2], x, y, 7, 'halo') + mark(label[2], x, y, 7, 'dot' + (label[2] === 2 ? ' gas' : '') + (overruled(label) ? ' over' : ''));
   });
   const cross = !rule.checked && state.frozen && state.cross && px(place(state.cross));
   if (cross) {
-    const [x, y] = [Math.min(width - 12, Math.max(12, cross[0])), Math.min(height - 12, Math.max(12, cross[1]))];
+    const [x, y] = [Math.min(width - 12, Math.max(12, cross[0])), Math.min(height - 14, Math.max(12, cross[1]))];
     art += `<path class="cross" d="M${x - 6} ${y - 6}l12 12m0-12l-12 12"/>`;
     const tag = $('cross-tag'), right = x > width / 2;
-    tag.textContent = 'off, at ' + Math.round(state.cross[1]) + ' °C';
+    tag.textContent = `${PHASES[wasm.answer(...state.cross)]} at ${Math.round(state.cross[0])} °C?`;
     tag.style.cssText = `top:${y - 12}px;${right ? 'right' : 'left'}:${(right ? width - x : x) + 14}px`;
   }
   $('cross-tag').hidden = !cross;
-  const tag = $('limit-tag');
-  tag.hidden = !rule.checked;
-  tag.textContent = 'always on';
-  tag.style.cssText = `top:${line - 28}px;right:10px;background:none`;
+  $('law-tag').hidden = !rule.checked;
+  $('law-tag').style.cssText = `top:${ty + 5}px;left:${tx + 6}px;background:none`;
   const [hx, hy] = px(spot);
   art += `<path class="hair" d="M${hx} 0V${height}M0 ${hy}H${width}"/>`;
   field.innerHTML = art;
@@ -576,11 +772,13 @@ function draw() {
 function frame(now) {
   if (stale && (!drag || cost < 24 || now - last > cost * 3)) train();
   let moving = false;
-  if (!shown || still.matches) shown = goal.slice();
-  else for (let i = 0; i < goal.length; i++) {
-    const gap = goal[i] - shown[i];
-    if (Math.abs(gap) > .02) { shown[i] += gap * .24; moving = true; } else shown[i] = goal[i];
-  }
+  if (!shown || still.matches) shown = goal.map(grid => grid.slice());
+  else shown.forEach((grid, phase) => {
+    for (let i = 0; i < cells; i++) {
+      const gap = goal[phase][i] - grid[i];
+      if (Math.abs(gap) > .02) { grid[i] += gap * .24; moving = true; } else grid[i] = goal[phase][i];
+    }
+  });
   draw();
   looping = moving || stale;
   if (looping) requestAnimationFrame(frame);
@@ -604,7 +802,8 @@ function near([x, y], reach) {
 function add(position) {
   if (labels.length >= MOST) return -1;
   remember();
-  labels.push([...read(...position), +document.querySelector('[name=says]:checked').value]);
+  const says = document.querySelector('[name=says]:checked').value, at = read(...position);
+  labels.push([...at, says ? +says : wasm.measure(...at), !says]);
   change();
   return labels.length - 1;
 }
@@ -636,14 +835,17 @@ field.addEventListener('pointermove', event => {
   if (!drag.moved) return;
   const position = inside(event), out = position.some(v => v < -.05 || v > 1.05);
   [drag.label[0], drag.label[1]] = read(...position);
+  if (drag.label[3]) drag.label[2] = wasm.measure(drag.label[0], drag.label[1]);
   const known = labels.indexOf(drag.label);
   if (out && known >= 0) labels.splice(known, 1);
   if (!out && known < 0) labels.push(drag.label);
   change();
 });
+// From then on it says what somebody wants, wherever it goes.
+const flip = label => { label[2] = (label[2] + 1) % 3; label[3] = false; };
 const drop = () => {
   if (!drag) return;
-  if (!drag.moved && !drag.fresh) drag.label[2] = 1 - drag.label[2];
+  if (!drag.moved && !drag.fresh) flip(drag.label);
   drag = null;
   change();
 };
@@ -654,13 +856,13 @@ field.addEventListener('keydown', event => {
   const move = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step]}[event.key];
   const hit = near(spot, 16);
   if (move) {
-    spot = spot.map((v, i) => Math.min(1, Math.max(0, v + move[i])));
+    spot = spot.map((v, i) => clip(v + move[i]));
     if (state) call(read(...spot));
-    const [load, heat] = read(...spot), on = state && !state.empty && wasm.answer(load, heat) > .5;
-    $('spot').textContent = `${load}% load, ${heat} °C, ${on ? 'on' : 'off'}`;
+    const [heat, pressure] = read(...spot);
+    $('spot').textContent = `${heat} °C, ${bars(pressure)}` + (state && !state.empty ? `, ${PHASES[wasm.answer(heat, pressure)]}` : '');
     wake();
   } else if (event.key === 'Enter' || event.key === ' ') {
-    if (hit < 0) add(spot); else { remember(); labels[hit][2] = 1 - labels[hit][2]; change(); }
+    if (hit < 0) add(spot); else { remember(); flip(labels[hit]); change(); }
   } else if (event.key === 'Delete' || event.key === 'Backspace') {
     if (hit >= 0) { remember(); labels.splice(hit, 1); change(); }
   } else return;
@@ -674,56 +876,93 @@ $('lean-link').addEventListener('click', event => {
   event.currentTarget.href = 'https://live.lean-lang.org/#code=' + encodeURIComponent(text);
 });
 rule.addEventListener('change', change);
-limit.addEventListener('input', change);
 $('undo').addEventListener('click', () => { if (past.length) { labels = past.pop(); change(); } });
 $('clear').addEventListener('click', () => { remember(); labels = []; change(); });
-$('again').addEventListener('click', () => { remember(); labels = copy(SAMPLE); rule.checked = false; limit.value = 85; change(); });
+$('again').addEventListener('click', () => { remember(); labels = copy(SAMPLE); rule.checked = false; change(); });
 
 // ---- the same function as a Rust program
 function handout() {
-  const number = value => value.toFixed(1), law = rule.checked;
+  const number = value => Number.isInteger(value) ? value + '.0' : `${value}`, law = rule.checked;
+  const kinds = ['Solid', 'Liquid', 'Gas'];
   const rows = labels.map(label =>
-    `        (${number(label[0])}, ${number(label[1])}, ${!!wanted(label)}),${overruled(label) ? ' // was off, but the rule wins' : ''}`);
-  const code = `use compiler::{adapters::*, domain::*, ports::*, services::*};
-${law ? 'use nemalite::law::{Law, at_least};\n' : ''}use nemalite::{EvalCase, Feature, FeatureEncode, nematic_fn};
+    `        (${number(label[0])}, ${number(label[1])}, ${kinds[wanted(label)]}),${overruled(label) ? ` // said ${PHASES[label[2]]}, but the law wins` : ''}`);
+  const code = `use Phase::*;
+use compiler::{adapters::*, domain::*, ports::*, services::*};
+use nemalite::${law ? 'law::{Law, at_least, at_most};\nuse nemalite::' : ''}{EvalCase, Feature, FeatureDecode, FeatureEncode, domain::Activation, nematic_fn};
 
 #[derive(Clone, Copy)]
-struct Rack {
-    load: f32,
+struct Water {
+    /// In degrees Celsius.
     temperature: f32,
+    /// In millibar.
+    pressure: f32,
 }
 
-impl FeatureEncode for Rack {
+impl FeatureEncode for Water {
     const FEATURES: &'static [Feature] = &[
-        Feature::range("load", 0.0, 100.0),
-        Feature::range("temperature", 20.0, 100.0),
+        Feature::range("temperature", -50.0, 150.0),
+        Feature::range("pressure_log10", 0.0, 4.0),
     ];
 
     fn write(&self, out: &mut [f32]) {
-        out.copy_from_slice(&[self.load, self.temperature]);
+        out[0] = self.temperature;
+        // Logarithms differ between platforms in the last digit. Rounded, they don't.
+        out[1] = (self.pressure.log10() * 1000.0).round() / 1000.0;
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Phase {
+    Solid,
+    Liquid,
+    Gas,
+}
+
+impl FeatureEncode for Phase {
+    const FEATURES: &'static [Feature] = &[
+        Feature::flag("solid"),
+        Feature::flag("liquid"),
+        Feature::flag("gas"),
+    ];
+
+    fn write(&self, out: &mut [f32]) {
+        for (slot, phase) in out.iter_mut().zip([Solid, Liquid, Gas]) {
+            *slot = f32::from(*self == phase);
+        }
+    }
+}
+
+impl FeatureDecode for Phase {
+    const ACTIVATION: Activation = Activation::Sigmoid;
+
+    fn read(out: &[f32]) -> Self {
+        let likelier = |best, next| if out[next] > out[best] { next } else { best };
+        [Solid, Liquid, Gas][(1..3).fold(0, likelier)]
     }
 }
 
 #[nematic_fn(
-    behavior = "Decides whether the rack fan should run.",
-    eval_suite = [my_labels]${law ? ',\n    always = [on_when_too_hot]' : ''}
+    behavior = "Says whether water is solid, liquid or gas.",
+    eval_suite = [measured]${law ? ',\n    always = [below_the_triple_point]' : ''}
 )]
-fn fan_on(rack: Rack) -> bool;
+fn phase(water: Water) -> Phase;
 ${law ? `
-fn on_when_too_hot() -> Law<bool> {
-    Law::when(at_least("temperature", ${number(+limit.value)})).returns(true)
+fn below_the_triple_point() -> Law<Phase> {
+    Law::when(at_least("temperature", 0.01))
+        .and(at_most("pressure_log10", 0.785))
+        .returns(Gas)
 }
 ` : ''}
-fn my_labels() -> Vec<EvalCase<Rack, bool>> {
+fn measured() -> Vec<EvalCase<Water, Phase>> {
     [
 ${rows.join('\n')}
     ]
-    .map(|(load, temperature, on)| EvalCase::new(Rack { load, temperature }, on))
+    .map(|(temperature, pressure, phase)| EvalCase::new(Water { temperature, pressure }, phase))
     .into()
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let declared = fan_on::unfreeze().task();
+    let declared = phase::unfreeze().task();
     let task = Task::new(declared.spec, declared.eval_suite.clone(), declared.laws)?;
     let mut labels = LabelSet::default();
     for case in declared.eval_suite {
@@ -754,17 +993,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `;
   const html = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   $('handout').innerHTML = labels.length ? html.replace(
-    /("[^"\n]*")|(\/\/.*)|\b(use|struct|impl|for|const|fn|let|mut|in|true|false)\b/g,
+    /("[^"\n]*")|(\/\/.*)|\b(use|struct|enum|impl|for|const|fn|let|mut|in|true|false)\b/g,
     (_, text, note, word) => text ? `<span class="s">${text}</span>` : note ? `<span class="c">${note}</span>` : `<span class="k">${word}</span>`,
-  ) : '// Add a label first.';
+  ) : '// Add an example first.';
 }
 document.querySelector('.take').addEventListener('toggle', () => { if (state) handout(); });
 
 async function start() {
   try {
-    const reply = await fetch('playground.wasm');
-    if (!reply.ok) throw new Error(reply.status);
-    wasm = (await WebAssembly.instantiate(await reply.arrayBuffer())).instance.exports;
+    wasm = await instance();
+    real = Uint8Array.from({length: cells}, (_, i) =>
+      wasm.measure(i % side * 200 / (side - 1) - 50, 10 ** (Math.floor(i / side) * 4 / (side - 1))));
+    curve = Array.from({length: 401}, (_, i) => i / 2 - 50)
+      .map(heat => [heat, wasm.vapour_pressure(heat)]).filter(([, pressure]) => pressure >= 1).map(place);
     train();
     wake();
   } catch (problem) {

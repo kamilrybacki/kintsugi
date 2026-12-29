@@ -1,7 +1,8 @@
-//! The `#[nematic_fn]` attribute macro, re-exported as `nemalite::nematic_fn`.
+//! `#[nematic_fn]` and `#[derive(Features)]`, re-exported by `nemalite`.
 
 mod args;
 mod expand;
+mod features;
 mod hash;
 
 use proc_macro::TokenStream;
@@ -43,4 +44,39 @@ pub fn nematic_fn(args: TokenStream, item: TokenStream) -> TokenStream {
     let args = parse_macro_input!(args as args::Args);
     let declaration = parse_macro_input!(item as args::Declaration);
     expand::expand(&args, &declaration).into()
+}
+
+/// Lets a network read a type, and answer with it.
+///
+/// ```ignore
+/// #[derive(Features)]
+/// struct Ticket {
+///     /// In percent.
+///     #[range(0.0..=100.0)]
+///     error_rate: f32,
+///     #[range(0..=10_000)]
+///     affected_users: u32,
+///     mentions_outage: bool,
+///     plan: Plan,
+/// }
+///
+/// #[derive(Features)]
+/// enum Plan { Free, Team, Enterprise }
+/// ```
+///
+/// - A `bool` is a yes or no.
+/// - A number needs the range of its values, or `#[unscaled]` if it's always about as big as 1.
+///   Values beyond the range count as the end of it.
+/// - An enum without data is one option out of several. Each is a flag with its name in lower case,
+///   which laws can refer to: `is("enterprise")`.
+/// - Any other field has to implement `nemalite::FeatureEncode`, for example with this derive. Its
+///   features take the place of the field.
+///
+/// Enums also work as an answer, and so do structs with nothing but `bool`s or nothing but `f32`s.
+#[proc_macro_derive(Features, attributes(range, unscaled))]
+pub fn features(item: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(item as syn::DeriveInput);
+    features::expand(&input)
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
 }

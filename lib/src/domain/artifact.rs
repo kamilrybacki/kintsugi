@@ -57,6 +57,7 @@ impl Shape {
     }
 
     /// Neurons of each hidden layer, from the input to the output.
+    #[inline]
     pub const fn hidden_layers(&self) -> &[usize] {
         let mut layers = 1;
         while layers < MAX_HIDDEN_LAYERS && self.layers[layers] > 0 {
@@ -66,6 +67,7 @@ impl Shape {
     }
 
     /// Number of `f32` parameters: weights and biases of all layers.
+    #[inline]
     pub const fn param_count(&self) -> usize {
         let hidden = self.hidden_layers();
         let (mut params, mut from) = (0, self.inputs);

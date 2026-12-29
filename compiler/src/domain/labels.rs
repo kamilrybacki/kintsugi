@@ -4,7 +4,7 @@ use std::fmt::Write;
 
 use nemalite::FunctionSpec;
 
-use super::{Dataset, RawSample, SampleError, feature_names};
+use super::{Dataset, RawSample, SampleError, Source, feature_names};
 
 /// Everything a teacher has labelled for one function, with one label per input.
 ///
@@ -12,6 +12,19 @@ use super::{Dataset, RawSample, SampleError, feature_names};
 /// this makes weights a pure function of their labels.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LabelSet(BTreeMap<Vec<i32>, RawSample>);
+
+/// What became of a label that was meant to replace another one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Correction {
+    /// The input had none.
+    Added,
+    /// It had another one.
+    Changed,
+    /// It had the same one.
+    Confirmed,
+    /// It has one that is trusted more, which stays.
+    Refused,
+}
 
 /// What is wrong with a label file, and in which line.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
@@ -26,6 +39,22 @@ pub enum LabelsError {
     Invalid { line: usize, source: SampleError },
     #[error("line {line}: this input has a different label further up")]
     Contradiction { line: usize },
+    #[error(
+        "line {line}: a label is by `person`, `feedback`, `metric` or `judge`, not by `{name}`"
+    )]
+    UnknownSource { line: usize, name: String },
+    #[error("line {line}: a weight has to be a number above 0")]
+    Weight { line: usize },
+}
+
+impl FromIterator<RawSample> for LabelSet {
+    fn from_iter<I: IntoIterator<Item = RawSample>>(samples: I) -> Self {
+        let mut labels = Self::default();
+        for sample in samples {
+            labels.insert(sample);
+        }
+        labels
+    }
 }
 
 impl LabelSet {
@@ -42,14 +71,24 @@ impl LabelSet {
         self.0.contains_key(&sort_key(input))
     }
 
+    /// Who has labelled this input, given in natural units.
+    pub fn source_of(&self, input: &[f32]) -> Option<Source> {
+        self.0.get(&sort_key(input)).map(|one| one.source)
+    }
+
     pub fn samples(&self) -> impl Iterator<Item = &RawSample> {
         self.0.values()
     }
 
-    /// Keeps the label an input already has, if any. Returns whether the sample was added.
+    /// Keeps the label an input already has, if any, unless the new one is from a source that is
+    /// trusted more. Returns whether the sample was added.
     pub fn insert(&mut self, sample: RawSample) -> bool {
         match self.0.entry(sort_key(&sample.input)) {
             Entry::Vacant(entry) => {
+                entry.insert(sample);
+                true
+            }
+            Entry::Occupied(mut entry) if entry.get().source < sample.source => {
                 entry.insert(sample);
                 true
             }
@@ -57,9 +96,45 @@ impl LabelSet {
         }
     }
 
-    /// Puts the label in place of the one the input already has, which it returns.
-    pub fn correct(&mut self, sample: RawSample) -> Option<RawSample> {
-        self.0.insert(sort_key(&sample.input), sample)
+    /// Puts the label in place of the one the input already has, unless that is from a source that is
+    /// trusted more. What the language model says doesn't undo what a person has said.
+    pub fn correct(&mut self, sample: RawSample) -> Correction {
+        match self.0.entry(sort_key(&sample.input)) {
+            Entry::Vacant(entry) => {
+                entry.insert(sample);
+                Correction::Added
+            }
+            Entry::Occupied(entry) if entry.get().source > sample.source => Correction::Refused,
+            Entry::Occupied(mut entry) => {
+                let old = entry.insert(sample);
+                if old.target == entry.get().target {
+                    Correction::Confirmed
+                } else {
+                    Correction::Changed
+                }
+            }
+        }
+    }
+
+    /// The same labels, all said by this source.
+    #[must_use]
+    pub fn by(mut self, source: Source) -> Self {
+        self.0.values_mut().for_each(|one| one.source = source);
+        self
+    }
+
+    /// How many labels each source has given, without those that have none.
+    pub fn sources(&self) -> Vec<(Source, usize)> {
+        let count = |source| self.samples().filter(|one| one.source == source).count();
+        let counts = Source::ALL.into_iter().rev().map(|one| (one, count(one)));
+        counts.filter(|(_, count)| *count > 0).collect()
+    }
+
+    /// Forgets every input that `other` doesn't have. Returns how many that were.
+    pub fn keep_inputs_of(&mut self, other: &Self) -> usize {
+        let before = self.len();
+        self.0.retain(|input, _| other.0.contains_key(input));
+        before - self.len()
     }
 
     pub fn extend(&mut self, dataset: Dataset) {
@@ -68,14 +143,25 @@ impl LabelSet {
         }
     }
 
-    /// One line per input, readable and editable by people. Outputs are marked with `=`.
+    /// One line per input, readable and editable by people. Outputs are marked with `=`. There are
+    /// columns for the source and the weight if any label has one.
     pub fn to_csv(&self, spec: &FunctionSpec) -> String {
+        let has_source = self.samples().any(|one| one.source != Source::Unsaid);
+        let has_weight = self.samples().any(|one| one.weight != 1.0);
         let mut text = header(spec);
+        text.push_str(if has_source { ",by" } else { "" });
+        text.push_str(if has_weight { ",weight" } else { "" });
         text.push('\n');
         for sample in self.samples() {
             for (index, value) in sample.input.iter().chain(&sample.target).enumerate() {
                 let separator = if index == 0 { "" } else { "," };
                 let _ = write!(text, "{separator}{value}");
+            }
+            if has_source {
+                let _ = write!(text, ",{}", sample.source.name());
+            }
+            if has_weight {
+                let _ = write!(text, ",{}", sample.weight);
             }
             text.push('\n');
         }
@@ -85,27 +171,51 @@ impl LabelSet {
     pub fn from_csv(spec: &FunctionSpec, text: &str) -> Result<Self, LabelsError> {
         let expected = header(spec);
         let mut lines = text.lines().map(str::trim).enumerate();
-        if lines.next().is_none_or(|(_, line)| line != expected) {
-            return Err(LabelsError::Header { expected });
-        }
+        let more = lines
+            .next()
+            .and_then(|(_, line)| line.strip_prefix(&expected));
+        let (has_source, has_weight) = match more {
+            Some("") => (false, false),
+            Some(",by") => (true, false),
+            Some(",weight") => (false, true),
+            Some(",by,weight") => (true, true),
+            _ => return Err(LabelsError::Header { expected }),
+        };
         let mut labels = Self::default();
         for (index, text) in lines.filter(|(_, text)| !text.is_empty()) {
             let line = index + 1;
-            let mut values = text
-                .split(',')
+            let mut cells: Vec<_> = text.split(',').map(str::trim).collect();
+            let columns = spec.inputs.len() + spec.outputs.len();
+            let mut more = cells.split_off(columns.min(cells.len())).into_iter();
+            let mut values = cells
+                .into_iter()
                 .enumerate()
-                .map(|(slot, value)| match value.trim() {
+                .map(|(slot, value)| match value {
                     "" if slot >= spec.inputs.len() => Err(LabelsError::Unlabelled { line }),
-                    "true" => Ok(1.0),
-                    "false" => Ok(0.0),
-                    value => value.parse().map_err(|_| LabelsError::NotANumber {
+                    value => number(value).ok_or_else(|| LabelsError::NotANumber {
                         line,
                         value: value.to_owned(),
                     }),
                 })
                 .collect::<Result<Vec<f32>, _>>()?;
             let target = values.split_off(spec.inputs.len().min(values.len()));
-            let sample = RawSample::new(values, target);
+            let mut sample = RawSample::new(values, target);
+            if has_source {
+                let name = more.next().unwrap_or_default();
+                let unknown = || LabelsError::UnknownSource {
+                    line,
+                    name: name.to_owned(),
+                };
+                sample.source = Source::from_name(name).ok_or_else(unknown)?;
+            }
+            if has_weight {
+                let weight = more.next().unwrap_or_default().parse();
+                let weight = weight.ok().filter(|weight: &f32| weight.is_finite());
+                let weight = weight.filter(|weight| *weight > 0.0);
+                sample.weight = weight.ok_or(LabelsError::Weight { line })?;
+            }
+            // Whatever is left has no column.
+            sample.target.extend(more.map(|_| f32::NAN));
             if let Err(source) = sample.encode(spec) {
                 return Err(LabelsError::Invalid { line, source });
             }
@@ -116,6 +226,15 @@ impl LabelSet {
             labels.insert(sample);
         }
         Ok(labels)
+    }
+}
+
+/// What somebody has written into a table.
+pub(crate) fn number(cell: &str) -> Option<f32> {
+    match cell {
+        "true" => Some(1.0),
+        "false" => Some(0.0),
+        cell => cell.parse().ok(),
     }
 }
 
@@ -173,10 +292,48 @@ mod tests {
     #[test]
     fn corrections_replace_a_label() {
         let mut labels = labels(&[([1.0, 0.0], 1.0)]);
-        let old = labels.correct(RawSample::new([1.0, 0.0], [0.0]));
-        assert_eq!(old.unwrap().target, [1.0]);
+        let label = |target| RawSample::new([1.0, 0.0], [target]);
+        assert_eq!(labels.correct(label(0.0)), Correction::Changed);
+        assert_eq!(labels.correct(label(0.0)), Correction::Confirmed);
         assert_eq!(labels.samples().next().unwrap().target, [0.0]);
         assert_eq!(labels.len(), 1);
+    }
+
+    #[test]
+    fn a_judge_does_not_undo_what_a_person_has_said() {
+        let mut labels = labels(&[([1.0, 0.0], 1.0)]);
+        let label = |target, source| RawSample::new([1.0, 0.0], [target]).by(source);
+        assert!(labels.insert(label(0.0, Source::Person)));
+        assert_eq!(
+            labels.correct(label(1.0, Source::Judge)),
+            Correction::Refused
+        );
+        assert!(!labels.insert(label(1.0, Source::Metric)));
+        assert_eq!(labels.samples().next().unwrap().target, [0.0]);
+        assert_eq!(labels.sources(), [(Source::Person, 1)]);
+        assert_eq!(
+            labels.correct(label(1.0, Source::Person)),
+            Correction::Changed
+        );
+    }
+
+    #[test]
+    fn sources_and_weights_get_a_column_once_there_are_any() {
+        let mut labels = labels(&[([1.0, 0.0], 1.0)]);
+        labels.insert(RawSample::new([2.0, 0.0], [0.0]).by(Source::Person));
+        let csv = labels.to_csv(&SPEC);
+        assert_eq!(csv, "load,idle,=result,by\n1,0,1,\n2,0,0,person\n");
+        assert_eq!(LabelSet::from_csv(&SPEC, &csv).as_ref(), Ok(&labels));
+
+        let costly = RawSample::new([3.0, 0.0], [1.0]).by(Source::Metric);
+        labels.insert(RawSample {
+            weight: 7.5,
+            ..costly
+        });
+        let csv = labels.to_csv(&SPEC);
+        assert!(csv.starts_with("load,idle,=result,by,weight\n1,0,1,,1\n"));
+        assert!(csv.ends_with("3,0,1,metric,7.5\n"));
+        assert_eq!(LabelSet::from_csv(&SPEC, &csv), Ok(labels));
     }
 
     #[test]
@@ -208,6 +365,13 @@ mod tests {
                 "line 4: expected 1 output",
             ),
             ("load,idle,=result\n1,0,0.5\n", "line 2: output `result`"),
+            ("load,idle,=result\n1,0,1,1\n", "line 2: expected 1 output"),
+            ("load,idle,=result,by\n1,0,1,me\n", "not by `me`"),
+            ("load,idle,=result,weight\n1,0,1,0\n", "a number above 0"),
+            (
+                "load,idle,=result,by,weight\n1,0,1,judge\n",
+                "a number above 0",
+            ),
             (
                 "load,idle,=result\n1,0,1\n1,0,0\n",
                 "line 3: this input has",

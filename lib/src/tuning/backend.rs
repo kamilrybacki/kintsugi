@@ -2,10 +2,9 @@ use std::fmt;
 use std::sync::{Arc, OnceLock};
 
 use super::FreezeError;
-use crate::domain::{FunctionSpec, RawCase, RawLaw, WeightArtifact};
-
-/// Whatever went wrong in a backend.
-pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
+use crate::domain::{FunctionSpec, RawCase, RawGoal, RawLaw, WeightArtifact};
+pub use crate::feedback::BoxError;
+use crate::feedback::Report;
 
 /// What a backend needs to know to tune one function.
 #[derive(Clone, Debug, PartialEq)]
@@ -16,6 +15,8 @@ pub struct TuningTask {
     pub eval_suite: Vec<RawCase>,
     /// What has to be proven before weights can be frozen.
     pub laws: Vec<RawLaw>,
+    /// What to optimize for, and which limits to keep.
+    pub goals: Vec<RawGoal>,
 }
 
 /// Weights together with the scores measured for exactly these weights.
@@ -40,6 +41,11 @@ pub struct Checkpoint {
 pub trait Learner: Send {
     /// Learns from live inputs, given in natural units, and returns the improved network.
     fn learn(&mut self, inputs: &[Vec<f32>]) -> Result<Checkpoint, BoxError>;
+
+    /// Learns from what became of decisions, and returns the improved network.
+    fn hear(&mut self, _reports: &[Report]) -> Result<Checkpoint, BoxError> {
+        Err("this backend doesn't learn from feedback".into())
+    }
 }
 
 /// Does the learning and freezing on behalf of shadow mode.

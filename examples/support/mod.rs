@@ -1,34 +1,18 @@
 //! The nematic function both examples share, declared the way an application would do it.
 
 use nemalite::law::{Law, is};
-use nemalite::{EvalCase, Feature, FeatureEncode, nematic_fn};
+use nemalite::{EvalCase, Features, nematic_fn};
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Features)]
 pub(crate) struct TicketFeatures {
     /// Failed requests in percent.
+    #[range(0.0..=100.0)]
     pub(crate) error_rate: f32,
+    #[range(0.0..=10_000.0)]
     pub(crate) affected_users: f32,
     /// The text mentions an outage or downtime.
     pub(crate) mentions_outage: bool,
     pub(crate) is_billing: bool,
-}
-
-impl FeatureEncode for TicketFeatures {
-    const FEATURES: &'static [Feature] = &[
-        Feature::range("error_rate", 0.0, 100.0),
-        Feature::range("affected_users", 0.0, 10_000.0),
-        Feature::flag("mentions_outage"),
-        Feature::flag("is_billing"),
-    ];
-
-    fn write(&self, out: &mut [f32]) {
-        out.copy_from_slice(&[
-            self.error_rate,
-            self.affected_users,
-            f32::from(self.mentions_outage),
-            f32::from(self.is_billing),
-        ]);
-    }
 }
 
 #[nematic_fn(

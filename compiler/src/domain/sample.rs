@@ -1,5 +1,3 @@
-use std::fmt;
-
 use nemalite::domain::{Feature, FeatureKind, FunctionSpec, RawCase};
 
 /// A labelled example in natural units, as a teacher produces it. Untrusted until encoded.
@@ -7,6 +5,58 @@ use nemalite::domain::{Feature, FeatureKind, FunctionSpec, RawCase};
 pub struct RawSample {
     pub input: Vec<f32>,
     pub target: Vec<f32>,
+    /// Who says so.
+    pub source: Source,
+    /// How much it matters, 1 unless a metric says otherwise: then it's the difference between what
+    /// the wrong and the right answer would have cost.
+    pub weight: f32,
+}
+
+/// Where a label comes from. The later ones are trusted more: they win if two sources disagree about
+/// the same input.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Source {
+    /// Nobody has said. That's what labels of a teacher have, and of any list without a column for it.
+    #[default]
+    Unsaid,
+    /// A language model that has looked at a real decision.
+    Judge,
+    /// A measured outcome.
+    Metric,
+    /// The program was told what would have been right.
+    Feedback,
+    /// Somebody has looked at it.
+    Person,
+}
+
+impl Source {
+    pub const ALL: [Self; 5] = [
+        Self::Unsaid,
+        Self::Judge,
+        Self::Metric,
+        Self::Feedback,
+        Self::Person,
+    ];
+
+    /// How label files call it.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Unsaid => "",
+            Self::Judge => "judge",
+            Self::Metric => "metric",
+            Self::Feedback => "feedback",
+            Self::Person => "person",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|source| source.name() == name)
+    }
+
+    /// Whether it knows how things really are, rather than what a description says about them.
+    pub fn is_fact(self) -> bool {
+        self >= Self::Metric
+    }
 }
 
 /// A validated example in network units, ready for training.
@@ -14,6 +64,18 @@ pub struct RawSample {
 pub struct EncodedSample {
     pub input: Vec<f32>,
     pub target: Vec<f32>,
+    /// What is at stake with each output, or nothing if no goal has a say. See [`Stake`].
+    pub stakes: Vec<Stake>,
+}
+
+/// How much an answer matters, and to which side it should lean if in doubt.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stake {
+    /// Next to 1 for an ordinary sample.
+    pub weight: f32,
+    /// Comes on top of the logit that the labels alone would give. Positive if a wrong no is more
+    /// expensive than a wrong yes.
+    pub lean: f32,
 }
 
 /// Why some values do not fit the features of a function.
@@ -43,7 +105,16 @@ impl RawSample {
         Self {
             input: input.into(),
             target: target.into(),
+            source: Source::Unsaid,
+            weight: 1.0,
         }
+    }
+
+    /// The same label, said by somebody else.
+    #[must_use]
+    pub fn by(mut self, source: Source) -> Self {
+        self.source = source;
+        self
     }
 
     /// Checks the sample against the schema of `spec` and scales it to network units.
@@ -51,6 +122,7 @@ impl RawSample {
         Ok(EncodedSample {
             input: encode_side("input", spec.inputs, &self.input)?,
             target: encode_side("output", spec.outputs, &self.target)?,
+            stakes: Vec::new(),
         })
     }
 }
@@ -96,76 +168,6 @@ fn encode_side(
         .collect()
 }
 
-/// Feature names, numbered if they are not unique, as with plain arrays.
-pub fn feature_names(features: &[Feature]) -> Vec<String> {
-    let is_unique = |feature: &Feature| {
-        let same = features.iter().filter(|other| other.name == feature.name);
-        same.count() == 1
-    };
-    features
-        .iter()
-        .enumerate()
-        .map(|(index, feature)| {
-            if is_unique(feature) {
-                feature.name.to_owned()
-            } else {
-                format!("{}_{}", feature.name, index + 1)
-            }
-        })
-        .collect()
-}
-
-/// Read access to feature values by name.
-#[derive(Clone, Copy, Debug)]
-pub struct FeatureRow<'a> {
-    features: &'a [Feature],
-    values: &'a [f32],
-}
-
-impl<'a> FeatureRow<'a> {
-    /// # Panics
-    /// If there is not exactly one value per feature.
-    pub fn new(features: &'a [Feature], values: &'a [f32]) -> Self {
-        assert_eq!(features.len(), values.len(), "one value per feature");
-        Self { features, values }
-    }
-
-    pub fn values(&self) -> &'a [f32] {
-        self.values
-    }
-
-    /// # Panics
-    /// If there is no feature called `name`.
-    pub fn number(&self, name: &str) -> f32 {
-        self.features
-            .iter()
-            .position(|feature| feature.name == name)
-            .map(|slot| self.values[slot])
-            .unwrap_or_else(|| panic!("no feature called `{name}`"))
-    }
-
-    /// # Panics
-    /// If there is no feature called `name`.
-    pub fn flag(&self, name: &str) -> bool {
-        self.number(name) > 0.5
-    }
-}
-
-/// `name = value` pairs, for people to read.
-impl fmt::Display for FeatureRow<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (slot, (feature, value)) in self.features.iter().zip(self.values).enumerate() {
-            let separator = if slot == 0 { "" } else { ", " };
-            write!(f, "{separator}{} = ", feature.name)?;
-            match feature.kind {
-                FeatureKind::Flag => write!(f, "{}", *value > 0.5)?,
-                FeatureKind::Range { .. } | FeatureKind::Real => write!(f, "{value}")?,
-            }
-        }
-        Ok(())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::SAMPLE_SPEC as SPEC;
@@ -203,13 +205,5 @@ mod tests {
                 ..
             })
         ));
-    }
-
-    #[test]
-    fn rows_are_readable_by_name() {
-        let row = FeatureRow::new(SPEC.inputs, &[7.5, 1.0]);
-        assert_eq!(row.number("load"), 7.5);
-        assert!(row.flag("idle"));
-        assert_eq!(row.to_string(), "load = 7.5, idle = true");
     }
 }

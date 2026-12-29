@@ -10,31 +10,21 @@ use std::time::Duration;
 
 use compiler::adapters::MockTeacher;
 use compiler::domain::{FeatureRow, Rng};
-use nemalite::{EvalCase, Feature, FeatureEncode, nematic_fn};
+use nemalite::{EvalCase, Features, nematic_fn};
 
 /// Winter until here, then summer comes too.
 const WINTER: usize = 6_000;
 const READINGS: usize = 16_000;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Features)]
 struct Room {
     /// In °C.
+    #[range(14.0..=32.0)]
     temperature: f32,
     /// Relative, in percent.
+    #[range(10.0..=90.0)]
     humidity: f32,
     summer: bool,
-}
-
-impl FeatureEncode for Room {
-    const FEATURES: &'static [Feature] = &[
-        Feature::range("temperature", 14.0, 32.0),
-        Feature::range("humidity", 10.0, 90.0),
-        Feature::flag("summer"),
-    ];
-
-    fn write(&self, out: &mut [f32]) {
-        out.copy_from_slice(&[self.temperature, self.humidity, f32::from(self.summer)]);
-    }
 }
 
 // docs:declare

@@ -72,6 +72,20 @@ pub(super) enum Retry {
 }
 
 impl ChatError {
+    /// Whether the server doesn't know the way in which it was asked for JSON.
+    pub(super) fn is_about_format(&self) -> bool {
+        let Self::Rejected {
+            status, message, ..
+        } = self
+        else {
+            return false;
+        };
+        let message = message.to_lowercase();
+        let hints = ["response_format", "json_schema", "json_object", "json mode"];
+        matches!(status, 400 | 404 | 415 | 422 | 501)
+            && hints.iter().any(|hint| message.contains(hint))
+    }
+
     pub(super) fn retry(&self) -> Retry {
         match self {
             Self::Transport { source, .. } => match source {

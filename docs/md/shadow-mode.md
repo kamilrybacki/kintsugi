@@ -72,6 +72,8 @@ compiler::install_with(
 
 After every 1,000 new labels it trains fresh weights and sets aside up to 500 of the newest labels as a test. The new weights go in if they pass every eval case, keep every law and get more of that test right than the weights in use. Otherwise the old ones stay.
 
+If your program finds out later how a decision went, it can [say so](feedback.md), and needs no teacher for that.
+
 This happens on the function's worker thread. Your calls don't wait, but learning does, and new inputs queue up meanwhile.
 
 Weights are still written next to your `Cargo.toml`, so use this where the source code is. A program that restarts there picks up the last frozen weights without a rebuild.

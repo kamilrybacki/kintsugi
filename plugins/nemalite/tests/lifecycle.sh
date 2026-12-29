@@ -57,4 +57,81 @@ cargo nemalite call needs_attention 50 400 false
 cargo test --quiet
 cargo build --quiet --release
 if cargo tree --edges features | grep -q online-tuning; then echo "tuning code in a normal build"; exit 1; fi
+
+# A program that writes down what became of its decisions: https://kamilrybacki.github.io/nemalite/#feedback
+echo "== decide and learn from it"
+sed -i.bak 's/^\(nemalite = { git = .*\) }$/\1, features = ["feedback"] }/' Cargo.toml
+cat > src/main.rs <<END
+use my_package::health::{Health, needs_attention};
+use nemalite::feedback::{self, FileLog};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    feedback::install(FileLog::in_folder("decisions"))?;
+    for step in 0..200 {
+        let errors_per_minute = f32::from(step as u8) * 2.0;
+        let host = Health { cpu: 40.0, errors_per_minute, in_maintenance: false };
+        let decision = needs_attention::decide(host);
+        // In truth it takes 120 errors, not 100.
+        match step % 4 {
+            0 => {} // Nobody has looked at it.
+            1 => decision.should_have_been(errors_per_minute > 120.0),
+            2 => decision.cost(|yes| match (yes, errors_per_minute > 120.0) {
+                (true, false) => 5.0,
+                (false, true) => 60.0,
+                _ => 0.0,
+            }),
+            _ => {
+                let later = decision.keep();
+                needs_attention::recall(&later)?.should_have_been(errors_per_minute > 120.0);
+            }
+        }
+    }
+    assert_eq!(feedback::errors(), 0, "{:?}", feedback::last_error());
+    Ok(())
+}
+END
+cargo run --quiet --release --bin my-package
+cargo nemalite review needs_attention decisions -n 10 > review.csv
+test "$(wc -l < review.csv)" -eq 11
+awk -F, 'NR == 1 { print; next } { print $1 "," $2 "," $3 "," ($2 > 120 ? "true" : "false") }' review.csv |
+  cargo nemalite label needs_attention - --by person
+cargo nemalite learn needs_attention decisions
+cargo nemalite freeze
+cargo nemalite check
+grep -q ",person" .seams/labels/*.csv
+git -c init.defaultBranch=main init --quiet . && test -z "$(git status --porcelain decisions)" && rm -rf .git
+rm -r decisions src/main.rs
+
+# The same function, sealed: https://kamilrybacki.github.io/nemalite/#sealed
+echo "== seal"
+sed -i.bak -e 's/^\(nemalite = { git = .*features = \["feedback"\)/\1, "sealed"/;t' -e 's/\["cli"\]/["cli", "sealed"]/' Cargo.toml
+sed -i.bak 's/^    eval_suite = /    sealed,&/' src/health.rs
+if cargo nemalite freeze 2> error.txt; then echo "should have wanted a key"; exit 1; fi
+grep "NEMALITE_KEY" error.txt
+NEMALITE_KEY=$(cargo nemalite key)
+export NEMALITE_KEY
+cargo nemalite freeze
+cargo nemalite check
+if ls .seams/*/*.csv .seams/*/*.bin 2> /dev/null; then echo "still readable"; exit 1; fi
+
+echo "== a sealed program needs its key"
+cat > src/main.rs <<END
+use my_package::health::{Health, needs_attention};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    needs_attention::unlock()?;
+    let host = Health { cpu: 40.0, errors_per_minute: 400.0, in_maintenance: false };
+    println!("{}", needs_attention(host));
+    Ok(())
+}
+END
+cargo test --quiet
+cargo build --quiet --release
+program=target/release/my-package
+test "$($program)" = true
+if env -u NEMALITE_KEY $program 2> error.txt; then echo "ran without a key"; exit 1; fi
+cat error.txt
+if NEMALITE_KEY=$(cargo nemalite key 2> /dev/null) $program 2> error.txt; then echo "ran with another key"; exit 1; fi
+cat error.txt
+
 echo "== done"

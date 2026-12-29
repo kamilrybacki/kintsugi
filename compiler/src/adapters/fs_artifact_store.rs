@@ -3,9 +3,15 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
+#[cfg(feature = "online-tuning")]
+use nemalite::feedback::{FileLog, Listener, Report, log_header, log_row};
 use nemalite::{FunctionSpec, WeightArtifact};
 
-use crate::domain::{LabelSet, LockEntry, Lockfile, PROGRESS_HEADER, Progress};
+#[cfg(feature = "online-tuning")]
+use crate::domain::read_log;
+use crate::domain::{
+    LabelSet, LockEntry, LockedError, Lockfile, Measured, PROGRESS_HEADER, Progress, seal,
+};
 use crate::ports::{ArtifactStore, Provenance, StoreError};
 
 /// Relative to the crate root. `#[nematic_fn]` looks for weights in the same place.
@@ -16,6 +22,9 @@ const LABEL_DIR: &str = ".seams/labels";
 const PROOF_DIR: &str = ".seams/proofs";
 /// Relative to the crate root. Not for the repository.
 const PROGRESS_DIR: &str = ".seams/live";
+/// Relative to the crate root. Not for the repository either.
+#[cfg(feature = "online-tuning")]
+const DECISION_DIR: &str = ".seams/decisions";
 const LOCKFILE: &str = "nemalite.lock";
 
 /// Serializes the read-modify-write of lockfiles within this process.
@@ -23,6 +32,9 @@ static LOCKFILE_ACCESS: Mutex<()> = Mutex::new(());
 
 /// Stores weights as `.seams/artifacts/<spec hash>.bin`, labels as `.seams/labels/<spec hash>.csv`,
 /// and records what is frozen in `nemalite.lock`.
+///
+/// Those of a sealed function end in `.sealed` and are encrypted. Whatever was stored before the
+/// function was sealed can still be read, and disappears as soon as something is written.
 #[derive(Clone, Debug, Default)]
 pub struct FsArtifactStore {
     root: Option<PathBuf>,
@@ -43,8 +55,13 @@ impl FsArtifactStore {
 
     /// Keeps a file made by [`LeanProver::export`](super::LeanProver::export) as
     /// `.seams/proofs/<spec hash>.lean`, so that anyone can check it without building anything.
+    ///
+    /// A proof contains the weights, so there is none of a sealed function.
     pub fn save_proof(&self, spec: &FunctionSpec, file: &str) -> Result<PathBuf, StoreError> {
-        let path = (self.root(spec)).join(format!("{PROOF_DIR}/{}.lean", spec.hash));
+        if spec.sealed {
+            return Err(StoreError::TellingProof);
+        }
+        let path = self.proof_path(spec);
         write_atomically(&path, file.as_bytes())?;
         Ok(path)
     }
@@ -59,6 +76,32 @@ impl FsArtifactStore {
         }
     }
 
+    /// What `nemalite.lock` says about the goals of this function, if its weights are the ones for this
+    /// spec.
+    pub fn load_goals(&self, spec: &FunctionSpec) -> Result<Vec<String>, StoreError> {
+        let lockfile = read_lockfile(&self.root(spec).join(LOCKFILE))?;
+        let (path, hash) = (spec.path(), spec.hash.to_string());
+        let entry = (lockfile.functions().iter())
+            .find(|entry| entry.function == path && entry.spec_hash == hash);
+        Ok(entry.map(|entry| entry.goals.clone()).unwrap_or_default())
+    }
+
+    /// Files of a sealed function that anybody can read. The next [`save`](ArtifactStore::save) takes
+    /// them away.
+    pub fn readable(&self, spec: &FunctionSpec) -> Vec<PathBuf> {
+        if !spec.sealed {
+            return Vec::new();
+        }
+        let artifact = self.root(spec).join(relative_path(spec, false));
+        let mut paths = vec![
+            artifact,
+            self.label_path(spec, false),
+            self.proof_path(spec),
+        ];
+        paths.retain(|path| path.exists());
+        paths
+    }
+
     fn progress_path(&self, spec: &FunctionSpec) -> PathBuf {
         self.root(spec)
             .join(format!("{PROGRESS_DIR}/{}.csv", spec.hash))
@@ -68,9 +111,15 @@ impl FsArtifactStore {
         self.root.as_deref().unwrap_or(Path::new(spec.crate_root))
     }
 
-    fn label_path(&self, spec: &FunctionSpec) -> PathBuf {
+    fn proof_path(&self, spec: &FunctionSpec) -> PathBuf {
         self.root(spec)
-            .join(format!("{LABEL_DIR}/{}.csv", spec.hash))
+            .join(format!("{PROOF_DIR}/{}.lean", spec.hash))
+    }
+
+    fn label_path(&self, spec: &FunctionSpec, sealed: bool) -> PathBuf {
+        let extension = if sealed { "sealed" } else { "csv" };
+        self.root(spec)
+            .join(format!("{LABEL_DIR}/{}.{extension}", spec.hash))
     }
 }
 
@@ -82,7 +131,16 @@ impl ArtifactStore for FsArtifactStore {
         provenance: Provenance,
     ) -> Result<(), StoreError> {
         let root = self.root(spec);
-        let artifact = relative_path(spec);
+        let artifact = relative_path(spec, spec.sealed);
+        let bytes = if spec.sealed {
+            seal::seal_weights(weights).map_err(|source| locked(&root.join(&artifact), source))?
+        } else {
+            weights.to_bytes()
+        };
+        // Labels from before the function was sealed, or from before it wasn't anymore.
+        if self.label_path(spec, !spec.sealed).exists() {
+            self.save_labels(spec, &self.load_labels(spec)?)?;
+        }
         let shape = weights.shape;
         let entry = LockEntry {
             function: spec.path(),
@@ -92,26 +150,44 @@ impl ArtifactStore for FsArtifactStore {
             labels: provenance.labels,
             eval_cases: provenance.eval_cases,
             laws: provenance.laws,
+            goals: Vec::new(),
         };
 
         let _guard = LOCKFILE_ACCESS
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         let lock_path = root.join(LOCKFILE);
-        let mut lockfile = match fs::read_to_string(&lock_path) {
-            Ok(text) => Lockfile::parse(&text)?,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Lockfile::default(),
-            Err(source) => return Err(io_error(&lock_path, source)),
-        };
+        let mut lockfile = read_lockfile(&lock_path)?;
         lockfile.upsert(entry);
 
         // Weights first: a lockfile must never point to a file that does not exist.
-        write_atomically(&root.join(artifact), &weights.to_bytes())?;
+        write_atomically(&root.join(artifact), &bytes)?;
+        write_atomically(&lock_path, lockfile.render().as_bytes())?;
+        remove(&root.join(relative_path(spec, !spec.sealed)))?;
+        if spec.sealed {
+            remove(&self.proof_path(spec))?;
+        }
+        Ok(())
+    }
+
+    fn note_goals(&self, spec: &FunctionSpec, goals: &[Measured]) -> Result<(), StoreError> {
+        if goals.is_empty() {
+            return Ok(());
+        }
+        let _guard = LOCKFILE_ACCESS
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let lock_path = self.root(spec).join(LOCKFILE);
+        let mut lockfile = read_lockfile(&lock_path)?;
+        lockfile.note_goals(
+            &spec.path(),
+            goals.iter().map(Measured::to_string).collect(),
+        );
         write_atomically(&lock_path, lockfile.render().as_bytes())
     }
 
     fn load(&self, spec: &FunctionSpec) -> Result<Option<WeightArtifact>, StoreError> {
-        let path = self.root(spec).join(relative_path(spec));
+        let path = self.root(spec).join(relative_path(spec, spec.sealed));
         let bytes = match fs::read(&path) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -121,8 +197,11 @@ impl ArtifactStore for FsArtifactStore {
             path: path.clone(),
             reason,
         };
-        let weights =
-            WeightArtifact::from_bytes(&bytes).map_err(|error| corrupt(error.to_string()))?;
+        let weights = if spec.sealed {
+            seal::open_weights(&bytes).map_err(|source| locked(&path, source))?
+        } else {
+            WeightArtifact::from_bytes(&bytes).map_err(|error| corrupt(error.to_string()))?
+        };
         if !weights.belongs_to(spec) {
             return Err(corrupt("the weights belong to a different spec".into()));
         }
@@ -130,17 +209,82 @@ impl ArtifactStore for FsArtifactStore {
     }
 
     fn save_labels(&self, spec: &FunctionSpec, labels: &LabelSet) -> Result<(), StoreError> {
-        write_atomically(&self.label_path(spec), labels.to_csv(spec).as_bytes())
+        let path = self.label_path(spec, spec.sealed);
+        let csv = labels.to_csv(spec);
+        let bytes = if spec.sealed {
+            seal::seal_labels(spec, &csv).map_err(|source| locked(&path, source))?
+        } else {
+            csv.into_bytes()
+        };
+        write_atomically(&path, &bytes)?;
+        remove(&self.label_path(spec, !spec.sealed))
     }
 
     fn load_labels(&self, spec: &FunctionSpec) -> Result<LabelSet, StoreError> {
-        let path = self.label_path(spec);
-        match fs::read_to_string(&path) {
-            Ok(text) => LabelSet::from_csv(spec, &text)
-                .map_err(|source| StoreError::Labels { path, source }),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(LabelSet::default()),
-            Err(source) => Err(io_error(&path, source)),
+        let [sealed, readable] = [true, false].map(|sealed| self.label_path(spec, sealed));
+        let (path, text) = match (sealed.exists(), readable.exists()) {
+            (false, false) => return Ok(LabelSet::default()),
+            // Nobody but a person can know which ones are right.
+            (true, true) => {
+                let reason = format!("there is `{}`, too; delete one", readable.display());
+                return Err(StoreError::Corrupt {
+                    path: sealed,
+                    reason,
+                });
+            }
+            (true, false) => {
+                let bytes = fs::read(&sealed).map_err(|source| io_error(&sealed, source))?;
+                let text = seal::open_labels(spec, &bytes);
+                let text = text.map_err(|source| locked(&sealed, source))?;
+                (sealed, text)
+            }
+            (false, true) => {
+                let text = fs::read_to_string(&readable);
+                let text = text.map_err(|source| io_error(&readable, source))?;
+                (readable, text)
+            }
+        };
+        LabelSet::from_csv(spec, &text).map_err(|source| StoreError::Labels { path, source })
+    }
+
+    #[cfg(feature = "online-tuning")]
+    fn remember(&self, spec: &FunctionSpec, report: &Report) -> Result<(), StoreError> {
+        let log = FileLog::in_folder(self.root(spec).join(DECISION_DIR));
+        log.hear(spec, report)
+            .map_err(|source| StoreError::Decisions {
+                path: log.path(spec),
+                source,
+            })
+    }
+
+    #[cfg(feature = "online-tuning")]
+    fn recall(&self, spec: &FunctionSpec, count: usize) -> Result<Vec<Report>, StoreError> {
+        let log = FileLog::in_folder(self.root(spec).join(DECISION_DIR));
+        let path = log.path(spec);
+        let decisions = |source| StoreError::Decisions {
+            path: path.clone(),
+            source,
+        };
+        let text = match fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(source) => return Err(io_error(&path, source)),
+        };
+        let mut reports = read_log(spec, &text).map_err(|error| decisions(error.into()))?;
+        let forgotten = reports.len().saturating_sub(count);
+        reports.drain(..forgotten);
+        // A program that died while it was writing leaves half a line, and the next one would be glued to
+        // it. Apart from that, a file is only written again once half of it is of no use anymore.
+        if forgotten > count || !text.ends_with('\n') {
+            let mut kept = log_header(spec);
+            for report in &reports {
+                kept.push('\n');
+                kept += &log_row(spec, report).map_err(decisions)?;
+            }
+            kept.push('\n');
+            write_atomically(&path, kept.as_bytes())?;
         }
+        Ok(reports)
     }
 
     fn note_progress(
@@ -160,6 +304,14 @@ impl ArtifactStore for FsArtifactStore {
     }
 }
 
+fn read_lockfile(path: &Path) -> Result<Lockfile, StoreError> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(Lockfile::parse(&text)?),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Lockfile::default()),
+        Err(source) => Err(io_error(path, source)),
+    }
+}
+
 fn append(path: &Path, line: &str) -> io::Result<()> {
     use io::Write;
 
@@ -168,8 +320,23 @@ fn append(path: &Path, line: &str) -> io::Result<()> {
     file.write_all(format!("{line}\n").as_bytes())
 }
 
-fn relative_path(spec: &FunctionSpec) -> String {
-    format!("{ARTIFACT_DIR}/{}.bin", spec.hash)
+fn relative_path(spec: &FunctionSpec, sealed: bool) -> String {
+    let extension = if sealed { "sealed" } else { "bin" };
+    format!("{ARTIFACT_DIR}/{}.{extension}", spec.hash)
+}
+
+fn remove(path: &Path) -> Result<(), StoreError> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(io_error(path, error)),
+        _ => Ok(()),
+    }
+}
+
+fn locked(path: &Path, source: LockedError) -> StoreError {
+    StoreError::Locked {
+        path: path.to_owned(),
+        source,
+    }
 }
 
 /// Readers, such as a build running at the same time, see the old or the new file but never half
@@ -266,7 +433,7 @@ mod tests {
     fn corrupt_and_foreign_weights_are_refused() {
         let (dir, store) = store();
         let spec = SAMPLE_SPEC;
-        let path = dir.path().join(relative_path(&spec));
+        let path = dir.path().join(relative_path(&spec, false));
         fs::create_dir_all(path.parent().unwrap()).unwrap();
 
         fs::write(&path, b"garbage").unwrap();

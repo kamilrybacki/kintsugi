@@ -154,7 +154,7 @@ let provenance = Provenance {
 FsArtifactStore::new().save(&task.spec, &weights, provenance)?;
 ```
 
-Training takes 40 ms on a 2-core cloud machine and gives 16.5 KB of weights. Over five random splits, 97.6% to 98.0% of the unseen messages were judged correctly. In the first split, 16 of 162 spam messages got through and 10 of 952 normal ones were blocked.
+Training takes less than 40 ms on a 2-core cloud machine and gives 16.5 KB of weights. Over five random splits, 97.6% to 98.0% of the unseen messages were judged correctly. In the first split, 16 of 162 spam messages got through and 10 of 952 normal ones were blocked.
 
 ## Learn in staging, freeze in production
 
@@ -288,7 +288,7 @@ const { instance } = await WebAssembly.instantiate(await file.arrayBuffer());
 const { urgent } = instance.exports;
 ```
 
-The file is 1.7 KB, weights included. The [playground](https://kamilrybacki.github.io/nemalite/#playground) brings the trainer and the prover along and takes 175 KB.
+The file is 1.7 KB, weights included. The [playground](https://kamilrybacki.github.io/nemalite/#playground) brings the trainer and the prover along and takes 233 KB.
 
 ## Call it from Python
 

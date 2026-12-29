@@ -18,7 +18,12 @@ You get a description of the function and a list of inputs. For each input, stat
 returns. Judge every case on its own, only by the description, and take the numbers literally.";
 
 /// The body of a request that labels `inputs`.
-pub(super) fn request(config: &OpenAiConfig, spec: &FunctionSpec, inputs: &[Vec<f32>]) -> Value {
+pub(super) fn request(
+    config: &OpenAiConfig,
+    format: ReplyFormat,
+    spec: &FunctionSpec,
+    inputs: &[Vec<f32>],
+) -> Value {
     let mut body = json!({
         "model": config.model,
         "messages": [
@@ -27,7 +32,7 @@ pub(super) fn request(config: &OpenAiConfig, spec: &FunctionSpec, inputs: &[Vec<
             { "role": "user", "content": cases(spec, inputs) },
         ],
     });
-    match config.reply_format {
+    match format {
         ReplyFormat::JsonSchema => {
             body["response_format"] = json!({
                 "type": "json_schema",
@@ -225,7 +230,12 @@ mod tests {
     #[test]
     fn the_prompt_says_everything_a_reader_needs() {
         let inputs = [vec![7.5, 0.0], vec![0.1, 1.0]];
-        let body = request(&config(ReplyFormat::Text), &SPEC, &inputs);
+        let body = request(
+            &config(ReplyFormat::Text),
+            ReplyFormat::Text,
+            &SPEC,
+            &inputs,
+        );
         let system = body["messages"][0]["content"].as_str().unwrap();
         assert!(system.contains("Function: overloaded"));
         assert!(system.contains("Description: Is the machine overloaded?"));
@@ -241,7 +251,12 @@ mod tests {
 
     #[test]
     fn unnamed_and_multiple_features_are_told_apart() {
-        let body = request(&config(ReplyFormat::Text), &TWO_OUTPUTS, &[vec![1.0, -2.0]]);
+        let body = request(
+            &config(ReplyFormat::Text),
+            ReplyFormat::Text,
+            &TWO_OUTPUTS,
+            &[vec![1.0, -2.0]],
+        );
         let system = body["messages"][0]["content"].as_str().unwrap();
         assert!(system.contains(r#""case_1": {"alarm": boolean, "delay": number}"#));
         assert_eq!(
@@ -262,6 +277,7 @@ mod tests {
     fn the_schema_demands_every_case_in_order() {
         let body = request(
             &config(ReplyFormat::JsonSchema),
+            ReplyFormat::JsonSchema,
             &SPEC,
             &vec![vec![0.0; 2]; 11],
         );
@@ -287,7 +303,7 @@ mod tests {
     #[test]
     fn only_what_was_asked_for_is_sent() {
         let mut config = config(ReplyFormat::Text);
-        let body = request(&config, &SPEC, &[vec![0.0; 2]]);
+        let body = request(&config, config.reply_format, &SPEC, &[vec![0.0; 2]]);
         assert!(
             body.as_object()
                 .unwrap()
@@ -297,12 +313,12 @@ mod tests {
 
         config.extra_body.insert("temperature".into(), json!(0));
         config.extra_body.insert("model".into(), json!("other"));
-        let body = request(&config, &SPEC, &[vec![0.0; 2]]);
+        let body = request(&config, config.reply_format, &SPEC, &[vec![0.0; 2]]);
         assert_eq!(body["temperature"], 0);
         assert_eq!(body["model"], "other");
 
         config.reply_format = ReplyFormat::JsonObject;
-        let body = request(&config, &SPEC, &[vec![0.0; 2]]);
+        let body = request(&config, config.reply_format, &SPEC, &[vec![0.0; 2]]);
         assert_eq!(body["response_format"], json!({ "type": "json_object" }));
     }
 

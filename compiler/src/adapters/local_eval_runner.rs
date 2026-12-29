@@ -90,6 +90,7 @@ mod tests {
             outputs,
             activation,
             hidden: Hidden::Neurons(1),
+            sealed: false,
             crate_root: "",
         };
         let mut weights = WeightArtifact::zeroed(&spec);

@@ -1,5 +1,5 @@
 [workspace]
-members = ["macros", "lib", "compiler", "examples/receipts", "examples/melting", "examples/concrete", "examples/balance", "examples/worm"]
+members = ["macros", "lib", "compiler", "examples/receipts", "examples/melting", "examples/concrete", "examples/balance", "examples/worm", "bench"]
 default-members = [".", "macros", "lib", "compiler"]
 resolver = "3"
 
@@ -31,7 +31,23 @@ name = "shadow_tuning"
 required-features = ["online-tuning"]
 
 [[example]]
+name = "goals"
+required-features = ["online-tuning"]
+
+[[example]]
+name = "feedback"
+required-features = ["online-tuning"]
+
+[[example]]
+name = "feedback_sources"
+required-features = ["online-tuning"]
+
+[[example]]
 name = "growing"
+required-features = ["online-tuning"]
+
+[[example]]
+name = "self_learning"
 required-features = ["online-tuning"]
 
 [[example]]
@@ -40,6 +56,10 @@ required-features = ["cli"]
 
 [[example]]
 name = "llm_teacher"
+required-features = ["openai"]
+
+[[example]]
+name = "judge_check"
 required-features = ["openai"]
 
 [[example]]

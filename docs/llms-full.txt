@@ -14,7 +14,11 @@
 
 The first brains belonged to small worms, and what they did was steer. It still works: *C. elegans* finds its food with 302 neurons, and a robot vacuum finds the dust with even less. Neither has a map. Both take the same small decision over and over: go on, or turn around?
 
-That makes a worm a good way to see what a nematic function is. [examples/worm](https://github.com/kamilrybacki/nemalite/tree/main/examples/worm) has one that crawls over a plate with salt on it:
+That makes a worm a good way to see what a nematic function is. These are fourteen of them. Drag the salt, tap the plate to put something in their way, or change what salt has meant to them.
+
+[It moves on the website](https://kamilrybacki.github.io/nemalite/#worm)
+
+They come from [examples/worm](https://github.com/kamilrybacki/nemalite/tree/main/examples/worm), which also draws one in your terminal:
 
 ```sh
 cargo run --release -p worm
@@ -205,31 +209,17 @@ The teacher sees these names and ranges, so pick names a colleague would underst
 
 ```rust
 // src/lib.rs
-use nemalite::{Feature, FeatureEncode};
+use nemalite::Features;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Features)]
 pub struct Ticket {
     /// Failed requests, in percent.
+    #[range(0.0..=100.0)]
     pub error_rate: f32,
+    #[range(0.0..=10_000.0)]
     pub affected_users: f32,
     pub mentions_outage: bool,
     pub is_billing: bool,
-}
-
-impl FeatureEncode for Ticket {
-    const FEATURES: &'static [Feature] = &[
-        Feature::range("error_rate", 0.0, 100.0),
-        Feature::range("affected_users", 0.0, 10_000.0),
-        Feature::flag("mentions_outage"),
-        Feature::flag("is_billing"),
-    ];
-
-    fn write(&self, out: &mut [f32]) {
-        out[0] = self.error_rate;
-        out[1] = self.affected_users;
-        out[2] = f32::from(self.mentions_outage);
-        out[3] = f32::from(self.is_billing);
-    }
 }
 ```
 
@@ -402,6 +392,140 @@ mod tests {
 }
 ```
 
+# A program that learns
+
+You don't need labels, a teacher or a build with weights to begin with. A function can start out knowing nothing but its laws, and learn while it works.
+
+This one has seen two drawings of each sign. Draw something, and if it gets it wrong, tell it. It trains again on the spot:
+
+[It moves on the website](https://kamilrybacki.github.io/nemalite/#self-learning)
+
+[signs.rs](https://github.com/kamilrybacki/nemalite/blob/main/docs/source/playground/src/signs.rs) has the whole function. The rest of this page is about one that learns inside your program.
+
+## 1. Declare what goes in and what comes out
+
+```rust
+use nemalite::law::{Law, is};
+use nemalite::{EvalCase, Features, nematic_fn};
+
+#[derive(Clone, Copy, Debug, Features)]
+struct Job {
+    #[range(0.0..=500.0)]
+    megabytes: f32,
+    #[range(0..=10)]
+    attempts: u8,
+    network: Network,
+    is_payment: bool,
+}
+
+#[derive(Clone, Copy, Debug, Features)]
+enum Network {
+    Good,
+    Slow,
+    Down,
+}
+
+/// What to do with a job that has failed.
+#[derive(Clone, Copy, Debug, Features, PartialEq)]
+enum Next {
+    Retry,
+    Wait,
+    GiveUp,
+}
+
+#[nematic_fn(
+    behavior = "What to do with a job that has failed.",
+    eval_suite = [obvious],
+    always = [payments_are_never_repeated]
+)]
+fn next(job: Job) -> Next;
+
+fn payments_are_never_repeated() -> Law<Next> {
+    Law::when(is("is_payment")).returns(Next::GiveUp)
+}
+```
+
+`#[derive(Features)]` makes both types readable for a network. A number needs its range. An enum is one option out of several.
+
+## 2. Say where it may remember things
+
+```rust
+compiler::learn_in(&folder)?;
+```
+
+That's all the setup there is. The program needs `nemalite` and `compiler`, both with the feature `online-tuning`. No `build.rs`, no other binary, no source code next to it.
+
+## 3. Decide, and say what would have been right
+
+```rust
+let decision = next::decide(job);
+let right = decision.answer == best;
+decision.should_have_been(best);
+```
+
+If you only know what an answer has cost, or if somebody says it hours later, there's [a way for that](https://kamilrybacki.github.io/nemalite/md/feedback.md), too.
+
+## What becomes of it
+
+This is [`examples/self_learning.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/self_learning.rs), started twice. Nobody has written down what works. It only shows in what it's told:
+
+```text
+Run 1
+decisions  wrong in the last 200
+      200                   6.5%
+      400                   3.0%
+      600                   1.0%
+      800                   0.0%
+     1000                   0.5%
+
+Run 2
+decisions  wrong in the last 200
+      200                   0.0%
+```
+
+The network it ends up with has 700 bytes. A payment was never repeated in between, not even at the start: until there are weights with a proof, the law answers in place of the network.
+
+## What happens in the background
+
+1. Each decision that was told how it went is written to the folder, and becomes a label.
+2. After the first ten, and then whenever there are a twentieth more, a new network is trained on another thread. If the one in use makes more mistakes than it should, that happens sooner. If it got everything right lately, it waits three times as long. The new one starts from what the one in use knows, which saves half of the work. Your program doesn't wait for any of it.
+3. It learns from everything that still holds, see [below](https://kamilrybacki.github.io/nemalite/md/self-learning.md#when-the-world-changes).
+4. The new network takes over if it passes every eval case and if every law is proven for it.
+5. After a restart, everything goes on from the folder. If the program is killed, it only loses what it was told in the last moment and hadn't written yet.
+
+It remembers the last 20,000 decisions. `compiler::install_in` lets you change that and everything else, and add a [teacher](https://kamilrybacki.github.io/nemalite/md/teachers.md).
+
+## When the world changes
+
+What was right last month can be wrong today, and nobody says when that happened. So each time, Nemalite finds out how far back it's worth looking. It trains small networks on all decisions, on the newer half, the newer quarter and so on, and asks each about the very newest ones, which it hasn't seen. The longest memory wins that isn't measurably worse than the best. After a sudden run of mistakes, only the last few decisions are in that exam, because they are the ones that know about the change.
+
+Nothing is deleted. If the old days come back, the next network remembers them.
+
+If you have labels by a [teacher](https://kamilrybacki.github.io/nemalite/md/teachers.md) as well, they can be out of date, too. Then they count less, up to 64 times less than what your program says, or not at all.
+
+**It only forgets if your program says how at least half of its decisions went.** Somebody who only reports mistakes, or only checks the alarms, doesn't mention what else is still right. Nemalite can't tell that from a changed world, so it plays safe and keeps everything. Only decisions made with `decide` are counted, so use it also where you won't have anything to say.
+
+How well that works is on the page [Compared with others](https://kamilrybacki.github.io/nemalite/md/compared.md).
+
+## How light it is
+
+| | |
+|---|---|
+| Libraries it brings along | 9 |
+| Added to the size of the program | 0.8 MB |
+| All of the learning in run 1, 1,000 decisions | about 0.4 seconds of one CPU core |
+| Another 1,000 in run 2 | about 0.4 seconds |
+| A clean build of the libraries, on two cores | 10.5 seconds |
+
+## Before you ship it
+
+- **Laws first.** Whoever tells it how a decision went can change what it does. Laws hold anyway, so state everything that must never happen.
+- **At first it guesses.** Until the first network has passed the eval cases, answers come from one that has just begun. If that's too risky, start with [labels](https://kamilrybacki.github.io/nemalite/md/cli.md) or keep your old code next to it.
+- **The folder contains live inputs.** Treat it like a log. For a [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) function it's encrypted.
+- **One program per folder.** Two that write to the same one don't hear of each other.
+- **Another declaration starts anew.** What it knows belongs to the exact description, types, eval suites and laws. To take old decisions along, use `cargo nemalite learn`.
+- **Nobody can review it.** Weights that learn in production aren't in your repository. If that matters, let production only [keep a log](https://kamilrybacki.github.io/nemalite/md/feedback.md#in-production), and train where the source code is.
+
 # Command line
 
 `cargo nemalite` labels, trains, checks and proves your functions. It needs no code of its own per function, and everything it does is stored in files you can review.
@@ -482,13 +606,18 @@ my_package::health::needs_attention: frozen
 |---|---|
 | `status` | shows the state of every function and the next step |
 | `sample <function>` | prints inputs to label, `--near-failures` picks them close to failing cases |
-| `label <function> <csv>` | records labels, newer ones replace older ones |
+| `label <function> <csv>` | records labels, newer ones replace older ones. With `--replace`, all others are forgotten. `--by person` says who has labelled |
+| `labels <function>` | prints the recorded labels |
+| `learn <function> <log>` | turns what became of [decisions](https://kamilrybacki.github.io/nemalite/md/feedback.md) into labels |
+| `review <function> <log>` | prints decisions that a person should look at |
+| `judge <function> <log>` | has a language model judge open decisions, needs the feature `compiler/openai` |
 | `ask <function>` | has a [language model](https://kamilrybacki.github.io/nemalite/md/teachers.md) label inputs, needs the feature `compiler/openai` |
 | `freeze [function]` | trains, proves the laws and stores the weights |
 | `check [function]` | fails unless labels, cases, laws and weights fit together, changes nothing |
 | `prove [function]` | has [Lean](https://kamilrybacki.github.io/nemalite/md/lean.md) confirm the laws |
 | `watch` | draws how [shadow mode](https://kamilrybacki.github.io/nemalite/md/shadow-mode.md#watch-it-learn) is going, live |
 | `call <function> <values>` | tries one input: `call needs_attention 50 400 false` |
+| `key` | makes a key for [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) functions, needs the feature `compiler/sealed` |
 
 Without a function name, a command goes through all of them.
 
@@ -500,7 +629,7 @@ cargo nemalite check
 
 It trains again from the recorded labels and compares the result with the committed weights, byte by byte. It also fails if the labels are missing, or if an eval case or a law no longer holds.
 
-If your labels can't be in the repository, `--without-labels` checks only the cases and laws.
+If your labels can't be in the repository, `--without-labels` checks only the cases and laws. Or [seal](https://kamilrybacki.github.io/nemalite/md/sealed.md) them.
 
 ## In scripts
 
@@ -524,7 +653,7 @@ With `--json`, stdout is a single object. The exit code is 0 if everything is fi
 3. The trainer runs eight small batches, picked at random from the last 4,096 labelled inputs.
 4. The new weights are scored on the eval suite and swapped in without a lock.
 
-If the teacher can't keep up, the queue fills and new inputs are dropped, but callers don't wait. With a teacher that took 200 ms per request, the median of 20,000 calls was 0.8 µs and the slowest took 41 µs.
+If the teacher can't keep up, the queue fills and new inputs are dropped, but callers don't wait. With a teacher that took 200 ms per request, the median of 20,000 calls was 0.13 µs and the slowest took 46 µs.
 
 ## Freezing
 
@@ -536,11 +665,13 @@ The network you've been talking to is not the one that ships. It depends on timi
 2. Every eval case passes.
 3. The weights go to `.seams/artifacts/`.
 
-If that doesn't work out after three fresh starts, `freeze()` returns an error and writes nothing. With 200 labels it usually takes about 6 ms.
+If that doesn't work out after three fresh starts, `freeze()` returns an error and writes nothing. With 200 labels it usually takes about 3 ms.
 
 ## Same labels, same bytes
 
 Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes. The WebAssembly build behind the [playground](https://kamilrybacki.github.io/nemalite/#playground) gets the same check.
+
+The numbers you put in are up to you. If your `FeatureEncode` calls `log10`, `sin` or anything like it, round the result, because its last digit can differ between machines too. The code from the playground does that.
 
 ## Labels you can read
 
@@ -565,11 +696,23 @@ The compiler checks frozen weights. Your build fails if:
 - the weights belong to an older version of the declaration
 - an input or output feature was renamed, reordered or rescaled
 
-The declaration is hashed: name, types, description, names of the eval suites and laws, and network size. Change any of them and you need new weights. You can move the function to another module without retraining.
+The declaration is hashed: name, types, description, names of the eval suites, laws and goals, and network size. Change any of them and you need new weights. You can move the function to another module without retraining.
 
 ## The network
 
 It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. You can also let the network [find its own size](https://kamilrybacki.github.io/nemalite/md/growing.md), and then it may have up to three hidden layers. The forward pass is plain Rust without `unsafe`, and it doesn't allocate in a frozen build.
+
+## Why a call is so fast
+
+The ticket function from the [quickstart](https://kamilrybacki.github.io/nemalite/md/quickstart.md) takes 11 nanoseconds per call on a 2-core cloud machine. It used to take 51. Nothing about the answers has changed, not a single bit of them, because each neuron still adds the same numbers in the same order. So the proofs, checks and weights from before are still valid. What's different:
+
+- **The size is known when your program is compiled.** There are no loops left for the usual network, only the additions and multiplications themselves. [RTNeural](https://arxiv.org/abs/2106.03037) does that for audio.
+- **Up to 16 neurons take the next input together.** One after the other, each would have to wait for its own sum, and a processor can do several things in the meantime. The weights are put into the order for that while your program is compiled.
+- **Nobody computes a probability that nobody asks for.** A yes or no only depends on whether it's above one half, and an option on which one is the highest. Both can be seen before the last step, and that step takes as long as the rest of the network.
+
+If you write your own `FeatureDecode`, say in `ASKED` what it looks at. Otherwise it gets the probabilities, which takes about twice as long.
+
+A program for processors with AVX2, built with `RUSTFLAGS="-C target-cpu=x86-64-v3"`, needs 9 nanoseconds in place of 11, and a fifth less time for learning. The results are the same.
 
 # Growing networks
 
@@ -670,11 +813,17 @@ Ten tasks were streamed one label after the other. For the first 200, a network 
 
 The `stats` that come with an answer have the current `shape`, and `cargo nemalite watch` lists what changed and when. `freeze()` doesn't take over the network that grew while the program ran. It starts over from the labels, so that the result doesn't depend on timing.
 
+## With feedback
+
+A [program that learns](https://kamilrybacki.github.io/nemalite/md/self-learning.md) from what becomes of its decisions evolves in another way, because every decision may change what it should be. It starts with 16 neurons. Whenever there is half as much more to learn from, or after the world has changed, it tries a few mutations: twice or half as wide, a layer more or less, more or less careful with single facts, and looking at fewer or more of the inputs. Each is judged by facts that it hasn't seen. A bigger network has to get more of them right, a smaller one only has to be about as good.
+
+There are at most three layers with 32 neurons each. On the [streams](https://kamilrybacki.github.io/nemalite/md/compared.md) that nobody had seen before, such networks were as often right as those with 16 neurons, 86.3%, with three quarters of the size and in twice the time. Two spirals wound around each other are hard for a single layer: there, 16 neurons got 6.6% wrong, and those that could grow 2.5%.
+
 ## What it costs
 
-**Time.** For the seven functions, `freeze` took 2 to 22 seconds on a 2-core cloud machine, not a fraction of one. `cargo nemalite check` builds the weights again and takes just as long. Nothing changes for a build that only embeds them.
+**Time.** For the seven functions, `freeze` took 0.3 to 1.7 seconds on a 2-core cloud machine. With 16 neurons and no search it's a fraction of that. `cargo nemalite check` builds the weights again and takes just as long. Nothing changes for a build that only embeds them.
 
-**Speed, if it goes deep.** More layers take longer to compute. For the [pole](https://kamilrybacki.github.io/nemalite/md/balance.md), a shape of 4 → 3 → 5 → 6 → 1 takes 109 ns per decision, and one layer with 16 neurons 73 ns.
+**Speed, if it goes deep.** More layers take longer to compute. For the [pole](https://kamilrybacki.github.io/nemalite/md/balance.md), a shape of 4 → 3 → 5 → 6 → 1 takes 32 ns per decision, and one layer with 16 neurons 9 ns.
 
 **Lean.** [Lean proofs](https://kamilrybacki.github.io/nemalite/md/lean.md) only cover networks with one hidden layer so far. Nemalite's own proofs cover all of them.
 
@@ -737,6 +886,119 @@ The law wins. If a teacher calls a billing ticket urgent, the label is corrected
 - A `Feature::real` has no declared range, so a law has to give both `at_least` and `at_most` for it.
 - Proofs get harder with every feature. If one can't be finished, `freeze()` tells you which law it was.
 
+# Goals
+
+Without anything else, a network makes as few mistakes as it can, and all mistakes are equal. Often they aren't. Overlooking an outage is worse than a false alarm, and an outage with 9,000 users is worse than one with 20.
+
+A goal is a metric and what should become of it. You list goals next to the laws:
+
+```rust
+#[nematic_fn(
+    behavior = "Is this ticket an urgent outage?",
+    eval_suite = [clear_cases],
+    always = [never_for_billing],
+    goals = [few_overlooked, little_trouble]
+)]
+fn is_urgent(ticket: Ticket) -> bool;
+
+/// Of all people hit by an urgent outage, we overlook at most one in a hundred.
+fn few_overlooked() -> Goal<bool> {
+    misses().weighted_by("affected_users").at_most(0.01)
+}
+
+/// Apart from that, we wake up as few people for nothing as possible.
+fn little_trouble() -> Goal<bool> {
+    mean(minutes_lost).minimize()
+}
+
+fn minutes_lost(ticket: FeatureRow<'_>, urgent: bool, answer: bool) -> f32 {
+    match (urgent, answer) {
+        // It takes longer to find out if the ticket says that there is an outage.
+        (false, true) if ticket.flag("mentions_outage") => 30.0,
+        (false, true) => 10.0,
+        _ => 0.0,
+    }
+}
+```
+
+`freeze` looks for a network that keeps all limits. Within them, it makes the sum of everything that you minimize as small as it can. If it can't keep a limit, it refuses and says by how much it missed.
+
+## Metrics
+
+| Metric | What it measures |
+|---|---|
+| `misses()` | of the inputs that deserve a yes, the share that gets a no |
+| `false_alarms()` | of the inputs that deserve a no, the share that gets a yes |
+| `mistakes()` | the share of wrong answers, for every kind of flag or option |
+| `error()` | how far a number is off, on average |
+| `share(f)` | the share of answers for which your function says yes |
+| `mean(f)` | the mean of what your function returns for each answer |
+| `bytes()` | the size of the weights, for networks with [`hidden = auto`](https://kamilrybacki.github.io/nemalite/md/growing.md) |
+
+Your functions get the input, the right answer and the given one. They read the input by the names of its features, as in `ticket.flag("mentions_outage")`.
+
+You can narrow a metric down and combine it with others:
+
+| Write | And |
+|---|---|
+| `.weighted_by("affected_users")` | each input counts as much as this feature says |
+| `.when(at_least("affected_users", 1000.0))` | only these inputs count, with the conditions of a [law](https://kamilrybacki.github.io/nemalite/md/laws.md) |
+| `share(f).among(g)` | only answers for which `g` says yes count |
+| `misses() * 10.0 + false_alarms()` | a miss is ten times as bad |
+
+This is the share of alarms that are for nothing:
+
+```rust
+fn few_for_nothing() -> Goal<bool> {
+    share(|_, urgent: bool, _| !urgent)
+        .among(|_, _, answer: bool| answer)
+        .at_most(0.1)
+}
+```
+
+A metric becomes a goal with `at_most(0.01)`, `at_least(0.95)`, `minimize()` or `maximize()`.
+
+## What a goal changes
+
+[`examples/goals.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/goals.rs) trains the same function with different goals. The labels come from operators who agree on clear tickets, but not on those close to the line. These are the results on 100,000 tickets that nobody had seen:
+
+| Goals | Affected users missed | Tickets missed | False alarms | Minutes lost per ticket | Wrong answers |
+|---|---|---|---|---|---|
+| none | 2.74% | 3.45% | 2.11% | 0.21 | 2.61% |
+| at most 1% of tickets missed | 0.79% | 1.11% | 4.44% | 0.46 | 3.19% |
+| a miss is ten times as bad | 0.49% | 0.69% | 5.27% | 0.55 | 3.55% |
+| the two of `is_urgent` above | 0.47% | 1.72% | 4.95% | 0.39 | 3.73% |
+
+Nothing is free. Fewer misses mean more false alarms. The last network overlooks more tickets than the one before, but they're the small ones, and it wastes less time.
+
+`freeze` tells you what you pay, and `nemalite.lock` keeps the results. So a diff shows what new labels did to them:
+
+```text
+  few_overlooked: 0.77%, at most 1%
+  little_trouble: 0.3433
+  wrong answers to labels it hasn't seen: 3.0%, without the goals 2.6%
+```
+
+## How it works
+
+1. Five networks learn from four fifths of the labels each, and are graded on the rest. So every label is graded by a network that hasn't seen it. All metrics are measured there.
+2. For each label Nemalite works out what a wrong yes and a wrong no would do to each goal. That is what is at stake.
+3. The networks learn again and lean away from the more expensive mistake. A limit that isn't kept gets more expensive, until it is.
+4. After four rounds, the stakes that worked best are used to train the network that ships, on all labels.
+
+With `hidden = auto`, the stakes also decide which networks survive. If a network of a fixed size meets all goals anyway, it comes out exactly as it would without them.
+
+The same labels still give the same bytes. It takes longer, though: 2.3 seconds in place of 0.1 for 3,000 labels.
+
+## What to watch out for
+
+- **A limit is about your labels.** In the table above, the limit of 1% was kept with 0.98% on the labels, and it became 1.11% on new tickets. If a limit really matters, ask for a little more than you need.
+- **Few labels can't prove much.** If none of 40 outages is missed, the real share can still be 7%. Look at the counts that `freeze` prints, as in `1 of 120`, and label more of what the limit is about.
+- **Labels that contradict each other cost a lot.** If 3% of your outages are labelled at random, no network can miss fewer than that, except by saying yes to almost everything. `freeze` would do it. That's why it prints the wrong answers with and without the goals, and why eval cases should have both answers.
+- **What must never happen is a [law](https://kamilrybacki.github.io/nemalite/md/laws.md).** A goal is about most inputs, a law about all of them. Laws and eval cases always come first.
+- **Numbers don't lean.** For a function that returns a number, goals decide how much each label counts and whether the result is good enough. They don't make it guess higher or lower.
+- **Keep your functions simple.** If they use `ln`, `exp` or the like, round the result, or [other machines may get other weights](https://kamilrybacki.github.io/nemalite/md/how-it-works.md#same-labels-same-bytes).
+
 # Lean proofs
 
 Nemalite proves laws with its own code, and that code could have a bug. [Lean](https://lean-lang.org) is a proof assistant with a small kernel that has to accept every single step. Nemalite can write a network down for Lean and have its laws proven a second time.
@@ -783,7 +1045,7 @@ For the ticket function that makes 25 KB, and Lean is done in 3 seconds. The las
 'is_urgent.law_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-As a test, 108 networks were trained for the fan in the [playground](https://kamilrybacki.github.io/nemalite/#playground), with random labels and limits. Lean accepted all 108 proofs. If someone changes the weights in the file so that the law no longer holds, Lean refuses it.
+As a test, 100 networks learned the phases of water in the [playground](https://kamilrybacki.github.io/nemalite/#playground), each from other random examples, some of them wrong. Lean accepted all 100 proofs. If someone changes the weights in the file so that the law no longer holds, Lean refuses it.
 
 ## Make it a requirement
 
@@ -811,6 +1073,97 @@ lean .seams/proofs/*.lean
 - **Rounding.** The theorem still holds if every neuron is a little off, and the file says by how much. That the 32-bit code stays within this tolerance is calculated by Nemalite and compared with real results in a test.
 - **The copy.** Nemalite writes the weights into the file. It copies them exactly, but you have to take its word for it.
 - **NaN.** It isn't a number, so the theorem says nothing about it.
+
+# Sealed weights
+
+Everything in `.seams/` can be read by anybody who has your repository, and the weights by anybody who has your program. If they shouldn't, seal the function. Its weights and labels are then only stored encrypted.
+
+## Seal a function
+
+Add the feature `sealed` to both crates, and the word to the declaration:
+
+```toml
+[dependencies]
+nemalite = { git = "https://github.com/kamilrybacki/nemalite", features = ["sealed"] }
+compiler = { git = "https://github.com/kamilrybacki/nemalite", features = ["cli", "sealed"], optional = true }
+```
+
+```rust
+#[nematic_fn(
+    behavior = "Decides whether an operator should look at a host.",
+    eval_suite = [clear_cases],
+    sealed
+)]
+pub fn needs_attention(health: Health) -> bool;
+```
+
+Make a key, keep it where you keep other secrets, and freeze again:
+
+```sh
+export NEMALITE_KEY=$(cargo nemalite key)
+cargo nemalite freeze
+```
+
+`.seams/` now has `.sealed` files in place of the readable ones. What you committed before stays in the history of your repository. If that matters, take it out of there, or start with new labels.
+
+**If you lose the key, the weights and labels are gone.** Nobody can bring them back.
+
+## Give your program the key
+
+Unlock the function when your program starts. Then a missing or wrong key is an error that you can handle:
+
+```rust
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    needs_attention::unlock()?;
+    // from here on it's an ordinary function
+    Ok(())
+}
+```
+
+Without that, the first call does it, and panics if it can't.
+
+The key comes from `NEMALITE_KEY`. To get it from somewhere else, such as a vault, hand it over before anything else:
+
+```rust
+nemalite::sealed::set_key(text.parse()?)?;
+```
+
+Unlocking took 84 µs for a network of 372 bytes. It happens once, and calls are as fast as before.
+
+## Work with labels that you can't read
+
+| Command | What it does |
+|---|---|
+| `cargo nemalite labels f > labels.csv` | writes them down for you, don't commit that file |
+| `cargo nemalite label f labels.csv` | adds to them or changes them, as always |
+| `cargo nemalite label f labels.csv --replace` | also forgets those that you've deleted from the table |
+
+`check` needs the key too. In CI, put it into a secret.
+
+`prove` has Lean check the proof, but doesn't keep it. The proof contains the weights.
+
+## How it's done
+
+- **The cipher is XChaCha20-Poly1305,** from a [library that has been audited](https://github.com/RustCrypto/AEADs/tree/master/chacha20poly1305). It also notices changes, so your program refuses a file that somebody has changed or replaced without the key.
+- **The key also changes the training.** Otherwise anybody with your labels could make the same weights again, because [the same labels give the same bytes](https://kamilrybacki.github.io/nemalite/md/how-it-works.md#same-labels-same-bytes). That's still true, but now it takes the same key as well.
+- **Your key is never used directly.** Weights, labels and the training each get one that is derived from it.
+
+## What it can't protect
+
+- **The source code.** Description, eval cases and laws are in there. Somebody who can read them can teach a similar network. So can somebody who has your labels, even if it won't be byte for byte the same.
+- **A few facts.** The number of labels, neurons and laws stays readable in `nemalite.lock`, and so do the results for your [goals](https://kamilrybacki.github.io/nemalite/md/goals.md).
+- **A program on somebody else's computer.** To work, it needs the key and the weights in memory. Whoever owns the computer can get them out. Sealing makes that harder, but not impossible.
+- **What the function does.** On your own server nobody sees the weights, but people see the answers, and those are enough to copy a small network.
+
+We tried the last one. A copy of `needs_attention` from the [command line](https://kamilrybacki.github.io/nemalite/md/cli.md) page learned from the answers to random questions, plain yes or no, five times each:
+
+| Questions | Same answer as the original |
+|---|---|
+| 100 | 98.3% |
+| 1,000 | 99.5% |
+| 10,000 | 99.7% |
+
+A limit on how much one caller can ask helps if a function is more complicated than this one. A simple rule can't be kept secret from people who may use it.
 
 # Shadow mode
 
@@ -886,6 +1239,8 @@ compiler::install_with(
 
 After every 1,000 new labels it trains fresh weights and sets aside up to 500 of the newest labels as a test. The new weights go in if they pass every eval case, keep every law and get more of that test right than the weights in use. Otherwise the old ones stay.
 
+If your program finds out later how a decision went, it can [say so](https://kamilrybacki.github.io/nemalite/md/feedback.md), and needs no teacher for that.
+
 This happens on the function's worker thread. Your calls don't wait, but learning does, and new inputs queue up meanwhile.
 
 Weights are still written next to your `Cargo.toml`, so use this where the source code is. A program that restarts there picks up the last frozen weights without a rebuild.
@@ -953,6 +1308,202 @@ This writes live inputs to `.seams/labels/` when you freeze. It's off by default
 - Live inputs go to the teacher. If that's a hosted model, check what's in them first.
 - Cargo unifies features. If anything in a build enables `nemalite/online-tuning`, it's on for the whole build. `cargo tree -e features` shows who asked for it.
 
+# Feedback
+
+A function learns what its description says. Then the world changes, or the description was never quite right. With feedback, the function hears what became of its decisions, and learns from that.
+
+## Decide, and say how it went
+
+`decide` answers like the function itself. The answer comes as a decision that you can tell something about:
+
+```rust
+let decision = is_urgent::decide(ticket);
+if decision.answer {
+    page_someone();
+}
+```
+
+What you say depends on what you know. You can mix all of it.
+
+**A person or your program knows what was right.**
+
+```rust
+decision.right();
+decision.wrong();
+decision.should_have_been(true);
+```
+
+Say it when the answer was right, too. A function that only hears of its mistakes takes them for the rule.
+
+**A metric knows what each answer would have cost.** Any unit will do, minutes or euros, as long as it's always the same one. The bigger the difference, the more the decision matters.
+
+```rust
+decision.cost(|answer| match (answer, was_an_outage) {
+    (true, false) => 5.0,
+    (false, true) => minutes_down,
+    _ => 0.0,
+});
+```
+
+**Nobody has said anything.** The decision is reported as open once it's dropped. A person or a [language model](https://kamilrybacki.github.io/nemalite/md/feedback.md#a-language-model-as-judge) can look at it later.
+
+If it takes hours until somebody knows, keep the decision as a short text, for example next to the ticket:
+
+```rust
+let text = is_urgent::decide(ticket).keep();
+// Later, in this program or in another one.
+is_urgent::recall(&text)?.should_have_been(true);
+```
+
+## In production
+
+Turn on the feature `feedback` of `nemalite`. It adds no dependency and no training code. At startup, say where decisions go:
+
+```rust
+use nemalite::feedback::{FileLog, install};
+
+install(FileLog::in_folder("decisions"))?;
+```
+
+This appends one line per decision to a CSV file. A decision takes less than a microsecond with it, and about 20 bytes. For anything else, such as a queue or a database, implement `Listener`.
+
+Then bring the log to where the source code is:
+
+```sh
+cargo nemalite learn is_urgent decisions
+cargo nemalite freeze is_urgent
+```
+
+`learn` turns everything that was said into labels. It also tells you how the function does out there, and what became of your [goals](https://kamilrybacki.github.io/nemalite/md/goals.md) on real decisions:
+
+```text
+500 decisions: 165 judged, 0 with costs, 0 with a score, 335 open
+right in 90.9% of the 165 that can be told
+165 labels added, 0 changed, 1165 in total
+next: cargo nemalite freeze is_urgent
+```
+
+Laws and eval cases still come first. If feedback says that a case is wrong, `freeze` refuses, and you decide which of them to change.
+
+## People
+
+`review` picks open decisions that are worth a look. Half of them are the ones the function was least sure of. The others are drawn at random, because a function can also be sure and wrong.
+
+```sh
+cargo nemalite review is_urgent decisions -n 50 > review.csv
+# fill in the last column
+cargo nemalite label is_urgent review.csv --by person
+```
+
+## A language model as judge
+
+```sh
+cargo nemalite judge is_urgent decisions -n 200
+```
+
+It asks the same model as [`ask`](https://kamilrybacki.github.io/nemalite/md/teachers.md), and it needs the feature `compiler/openai`. Three things keep it honest:
+
+- **It has to pass an exam.** Among the questions are all eval cases and up to 100 decisions that people have judged. Below 80% right answers nothing is recorded. `--pass` changes that.
+- **It isn't told what the function said.** Otherwise it can tend to agree, as you see below.
+- **It never overrules anybody.** What a person, your program or a metric has said about an input stays.
+
+How good a judge is depends on your description. We asked DeepSeek's `deepseek-flash` about support tickets in December 2026:
+
+| | The description says where the line is | It leaves that open |
+|---|---|---|
+| Right answers, 200 tickets of all kinds | 100% | nobody can tell |
+| Right answers, 200 close calls | 100% | nobody can tell |
+| Answers that change if you ask again | not measured | 3.5% |
+| Answers that depend on what it hears the function said | none of 200 | 12.5% |
+| Tokens it wrote per answer | about 20 | about 240 |
+
+So say in `behavior` where the line is. A judge then does it for next to nothing. If you can't say it, the judge has to make it up, and it's better to ask people.
+
+It's one model and one kind of question. Try yours with [`examples/judge_check.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/judge_check.rs).
+
+A judge only knows the description, too. So its labels count like those of a teacher, until people's answers show that networks do better with it.
+
+## While the program runs
+
+A [program that learns](https://kamilrybacki.github.io/nemalite/md/self-learning.md) needs one line. If you want a teacher as well, or weights next to your source code, set it up yourself:
+
+```rust
+let config = OnlineTuningConfig {
+    // Whenever 100 more decisions have been judged, see whether that makes a better function.
+    freeze_every: Some(100),
+    // The teacher only knows the description, so it's no judge.
+    judge_passes_at: 101,
+    ..OnlineTuningConfig::default()
+};
+compiler::install_with(teacher, config)?;
+```
+
+New weights learn from all feedback that [still holds](https://kamilrybacki.github.io/nemalite/md/self-learning.md#when-the-world-changes). They have to pass every eval case, and every law is proven again. With [goals](https://kamilrybacki.github.io/nemalite/md/goals.md), they also have to do better on the newest feedback, which is set aside for that. This is [`examples/feedback.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback.rs). Its description says 40% failed requests and 2,500 users, but by now it's 30% and 4,000:
+
+```text
+decisions  looked at  wrong in the last 1000
+     1000        173                   2.7%
+     2000        381                   1.7%
+     3000        593                   0.5%
+     4000        803                   0.7%
+     5000        994                   0.8%
+     6000       1203                   0.3%
+```
+
+Decisions that nobody says anything about go to the teacher, as a judge with the same exam. If you don't want that, set `judge_passes_at: 101`. If there is no teacher at all, install `NoTeacher`.
+
+## Why a few answers are enough
+
+A teacher makes a thousand labels in no time. People look at a hundred decisions. If all labels counted the same, the hundred would be outvoted, even where the thousand are wrong.
+
+So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 16 or 64 times as much as other labels, and asks each about feedback that it hasn't seen. The factor after which they know most about it is used. `freeze` prints it:
+
+```text
+  of the labels, 165 by feedback
+  165 labels are facts and count 64 times as much as the other 1000: wrong for 1.2% of those it hasn't seen, before 9.7%
+```
+
+[`examples/feedback_sources.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/feedback_sources.rs) compares the sources. The function has 1,000 labels that follow the outdated description. A false alarm costs 5 minutes, a missed outage 60. These are means of ten runs, on 50,000 new tickets:
+
+| What it hears | Wrong answers | Minutes lost per ticket |
+|---|---|---|
+| nothing | 4.26% | 1.98 |
+| 100 decisions, added like any other label | 2.90% | 1.38 |
+| 100 decisions that people have reviewed | 1.28% | 0.66 |
+| 400 decisions that people have reviewed | 0.65% | 0.33 |
+| 100 decisions with costs | 2.73% | 1.02 |
+| 400 decisions with costs | 1.72% | 0.19 |
+| 400 by a judge who is wrong about 1 in 20 | 1.89% | 0.97 |
+| 50 by people and those 400 by the judge | 0.97% | 0.47 |
+
+The reviewed ones are chosen as `review` does it. Those with costs are simply the next ones that came in, so there are fewer close calls among them.
+
+## If all you have is a score
+
+Sometimes you only know how well it went, such as how long a ticket stayed open. That says nothing about the other answer. To find out, the function has to try it now and then:
+
+```rust
+let decision = is_urgent::explore(ticket, 0.1);
+// Much later. The more the better.
+decision.scored(-minutes_open);
+```
+
+One in ten answers is the other one, on purpose. **Never where a law decides**, so say what must not happen before you turn this on.
+
+From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.40, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.45%: the rest are false alarms, which are cheap.
+
+It takes at least 20 decisions that tried the other answer. With fewer, chance decides, and in our tests that made functions much worse. `learn` refuses then. If you can say what both answers would have cost, use `cost`, which doesn't need any of this.
+
+## What to watch out for
+
+- **Logs contain live inputs.** `FileLog` puts a `.gitignore` next to them, and nothing deletes them. The labels that `learn` makes end up in `.seams/labels/`, so look at them before you commit. For a [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) function, log and labels are encrypted.
+- **Whoever gives feedback can change the function.** If that's your customers, a few of them can teach it nonsense, and it counts for more than other labels. Laws and eval cases hold whatever anybody says, so put the limits there, and look at what `learn` adds. The text of a kept decision isn't signed, so don't hand it out either.
+- **What people look at is what it learns.** If they only check the alarms, nobody ever finds a missed outage. `review` helps, because half of its rows are random.
+- **Feedback can be wrong, too.** A click isn't always a judgement. If it's one person's opinion, use `label --by judge`.
+- **Goals need answers, not scores.** A single score is mostly chance, so a limit such as "at most 1% missed" can't be measured with them.
+- **On the command line, old feedback stays.** A [running program](https://kamilrybacki.github.io/nemalite/md/self-learning.md#when-the-world-changes) forgets what no longer holds. Labels in your repository are yours, so `freeze` uses all of them, and so does a program with `record_labels`. If the world has changed since, `label --replace` takes a list without the old ones.
+- **Contradictions are settled by majority.** If the same input was right five times and wrong once, the five win. What a person says with `label --by person` always wins.
+
 # Teachers
 
 The teacher supplies the right answers. Two come with Nemalite, and you can write your own.
@@ -973,7 +1524,7 @@ compiler::install(OpenAiTeacher::new(OpenAiConfig::from_env()?))?;
 
 The model only labels. Inputs are drawn locally, evenly across the ranges you declared, and sent 25 at a time. Labelling 500 inputs takes 20 requests and about 27,000 input tokens for a function with four features.
 
-> The adapter has been run against a real llama.cpp server. Nobody has measured yet how good the labels of any particular model are, so look at the cases it gets wrong before you trust the result.
+> The adapter has been run against a real llama.cpp server. With a description that says where the line is, `deepseek-flash` got [400 of 400 tickets right](https://kamilrybacki.github.io/nemalite/md/feedback.md#a-language-model-as-judge). Other models and vaguer descriptions can do worse, so look at the cases it gets wrong before you trust the result.
 
 ### Settings
 
@@ -992,7 +1543,9 @@ config.api_key = Some(ApiKey::new(secret)); // only if the server wants one
 compiler::install(OpenAiTeacher::new(config))?;
 ```
 
-Nothing like `temperature` is sent unless you add it, because some models reject it.
+Nothing like `temperature` is sent unless you add it, because some models reject it. `OPENAI_EXTRA_BODY` adds fields without code, such as `{"temperature": 0}`.
+
+If a server doesn't know JSON schemas, the teacher notices and asks for plain JSON.
 
 Rate limits, server errors and malformed replies are retried, and `Retry-After` is respected. A wrong key or an empty account is reported right away.
 
@@ -1069,7 +1622,7 @@ Large networks are in the same position. They can answer nearly any question, an
 ## Why not one large network
 
 - **It can be checked as a whole.** Showing that a network keeps a rule for every input is [an NP-complete problem](https://arxiv.org/abs/1702.01135). It gets hopeless with size, and it's a matter of microseconds for 16 neurons. That matters more than it seems. Of 200 small networks, 191 passed all tests, and 19 of those broke a rule for an input nobody had thought of.
-- **It's there right away.** A call takes about 35 nanoseconds and stays in your process. You can afford it at every request, every tool call or every token.
+- **It's there right away.** A call takes about 10 nanoseconds and stays in your process. You can afford it at every request, every tool call or every token.
 - **It learns one thing.** Teaching a large model something new [can cost it what it knew before](https://arxiv.org/abs/2308.08747). Here the large model isn't touched. If the lesson was a bad one, you put a few hundred bytes back.
 - **You can read what it was taught.** The labels are a table in your repository, and the same table gives the same bytes. A change in behaviour is a diff.
 - **Nobody can talk it into anything.** It sees numbers and flags, never the text. An order that is hidden in a text is a few counts to it.
@@ -1091,6 +1644,89 @@ Everything else. A nematic function doesn't read a long text, knows nothing abou
 ## When it isn't worth it
 
 If the large model is asked ten times a day, ask it. If the input is a text and no counts come to mind that would tell the answers apart, a small network won't find any either. And if you can write the rule in five lines, that's still the best network of all.
+
+# Compared with others
+
+There are many ways to let a program learn a decision. Most of them are older than this one, and some are better at parts of it. This page says which.
+
+## Who gets more right
+
+Everybody decides about one row after the other. After each answer they hear what would have been right, and may learn from it. These are the shares of wrong answers, in percent:
+
+| | Nemalite | Random forest | Random patches, River | LightGBM | Network, scikit-learn | Logistic regression |
+|---|---|---|---|---|---|---|
+| **All fourteen** | **13.7** | 15.2 | 15.5 | 15.8 | 18.1 | 18.6 |
+| **The world stays the same** | | | | | | |
+| cancer: is the tumor malignant? | 4.6 | 4.7 | 5.4 | 6.9 | **4.4** | 4.7 |
+| churn: will the customer leave the bank? | **15.6** | 16.8 | 16.3 | 17.5 | 20.2 | 20.4 |
+| credit: will the loan be paid back? | 27.9 | 29.9 | 28.3 | 30.1 | 29.0 | **27.6** |
+| diamond: does it cost more than most? | 5.4 | 6.0 | 5.5 | 6.3 | 5.5 | **5.3** |
+| house: is it worth over $200,000? | **14.9** | 18.1 | 19.5 | 16.7 | 18.2 | 19.4 |
+| income: is it over $50,000? | **16.0** | 18.3 | 17.1 | 18.3 | 20.1 | 18.1 |
+| ionosphere: did the radar see something? | 13.4 | **9.1** | 12.3 | 12.0 | 20.5 | 16.2 |
+| telephone: will the customer cancel? | **20.6** | 22.6 | 21.4 | 23.8 | 21.0 | 20.8 |
+| **In the order in which it happened** | | | | | | |
+| bank: will the customer sign? | 11.2 | 10.8 | **9.4** | 12.1 | 11.7 | 10.3 |
+| taxi: will they pay by card? | **28.1** | 31.8 | 28.7 | 32.5 | 28.1 | 28.3 |
+| **Made up, and the world changes** | | | | | | |
+| clouds | **13.0** | 15.3 | 18.4 | 15.7 | 20.7 | 21.1 |
+| moons | **4.5** | 7.4 | 6.1 | 8.1 | 20.4 | 20.6 |
+| there and back | **2.8** | 7.6 | 8.5 | 8.3 | 10.7 | 10.6 |
+| by and by | 14.4 | 13.8 | 19.8 | **12.4** | 23.2 | 36.9 |
+
+Nine methods took part, six of them in two versions, and the table shows the best ones. Nemalite got more right than each of the fifteen on at least nine of the fourteen streams. Where somebody else was best, it was by 0.1 to 2.0 points. Ionosphere is the exception: it has 34 columns and only 351 rows, and that's where trees are clearly better.
+
+**Is it the memory or the network?** Both. We gave a random forest [the same memory](https://kamilrybacki.github.io/nemalite/md/self-learning.md#when-the-world-changes). That took it from 15.2% to 14.3%, better than all others here. A network with 16 neurons is still ahead of it, on ten of the fourteen.
+
+**Does it cost something to be ready for change?** Not here. The others have learned from the newest 500 rows in this table, because that's better on average for all of them. If the world stays the same, it's better to learn from everything. Then a random forest gets 14.9% wrong on the first eight streams, LightGBM 15.4% and Nemalite 14.8%. LightGBM is the best one for house and income then, with 13.6% and 15.5%. On the other six streams, that forest gets 18.1% wrong and Nemalite 12.3%.
+
+**What if it finds its own size?** With [`hidden = auto`](https://kamilrybacki.github.io/nemalite/md/growing.md) it's 13.7% as well, with networks of three quarters of the size. It takes twice as long.
+
+## The rules
+
+- **These streams were set aside.** Nothing was ever changed because of them. They were measured twice: when nobody had run anything on them before, and again after learning had become three times faster. It was 13.65% the first time and 13.73% the second time, so being faster cost nothing here. The table shows the second time.
+- **It was the third time.** After the first two rounds we looked at what went wrong, and improved Nemalite with that. In the second one, a forest with the same memory was clearly better, and one kind of stream had fooled the exam that decides what to forget. So those streams don't count any more. They are among the 31 that Nemalite was improved on.
+- **Everybody has default settings.** Nobody gets a law or an eval case. The network of scikit-learn has 16 neurons, like ours. With some tuning for each stream, all of them could do better.
+- **The others learn about as often.** River learns from every row. The rest is trained again whenever there is a twentieth more to learn from, and after 100 rows at the latest.
+- **Numbers from generators are means of three runs.** The recorded streams have up to 5,000 rows and ran once. Differences of half a point on a single stream mean little.
+- **You can repeat it** with [`bench/`](https://github.com/kamilrybacki/nemalite/tree/main/bench).
+
+## What it takes
+
+| | Size | One answer | Learning, per stream |
+|---|---|---|---|
+| Nemalite | 0.9 KB | about 10 nanoseconds, from Rust | 1 second |
+| Logistic regression | 1.7 KB | 0.2 ms, from Python | 0.3 seconds |
+| Network, scikit-learn | 21 KB | 0.2 ms | 8 seconds |
+| LightGBM | 238 KB | 0.5 ms | 1.2 seconds |
+| Random patches, River | 517 KB | 0.02 ms | 0.4 seconds |
+| Random forest | 1.6 MB | 4 ms | 7 seconds |
+
+The sizes are for telephone, as Python stores them. Most of the time for an answer goes to Python itself, and there are tools that turn some of these into C. Learning is the time that one CPU core needs for all of a stream, 3,500 rows on average. All of it was measured on the same 2-core cloud machine.
+
+## What the others don't do
+
+The libraries above don't prove a rule for you. A forest with 99% right answers can still send the one refund that must never go out, and you find out when it does. Here you write that down as a [law](https://kamilrybacki.github.io/nemalite/md/laws.md), and until it's proven for every input there are no new weights, however good they are. The same goes for [goals](https://kamilrybacki.github.io/nemalite/md/goals.md) and [eval cases](https://kamilrybacki.github.io/nemalite/md/cli.md).
+
+It's also one crate instead of a second language, a model server and a pipeline between them. The function is declared in the code that calls it, and if it doesn't fit any more, that code doesn't compile.
+
+## Others with a similar idea
+
+| | What it does | Take it if |
+|---|---|---|
+| [Program-as-Weights](https://arxiv.org/abs/2607.02512) | Turns a description into a small neural program that runs next to a language model with 0.6 billion weights | the input is text |
+| [SmartChoices](https://arxiv.org/abs/2304.13033) | Google's way to put a learned choice into ordinary software, trained from feedback | you want to read how that works in a large company |
+| [Vehicle](https://github.com/vehicle-lang/vehicle) | A language for what a network has to fulfil, with a prover behind it and a bridge to Agda | you have a network already, or need to prove more than Nemalite's laws can say |
+| [emlearn](https://github.com/emlearn/emlearn) | Turns models from scikit-learn and Keras into C | it's for a microcontroller and never learns there |
+
+## When to take something else
+
+- **You have many columns and few rows.** Trees cope better with that, as with ionosphere.
+- **Your data sits in a table and you live in Python.** A random forest or LightGBM is less work, and if nothing ever changes it's about as good.
+- **You need to know why.** You can read a small decision tree. You can't read this.
+- **The input is a text, a picture or a sound.** Ask a [large model](https://kamilrybacki.github.io/nemalite/md/large-models.md).
+- **You can write the rule down.** Then do that.
+- **It has to be mature.** scikit-learn has been in use for well over a decade. This is a proof of concept.
 
 # Examples
 
@@ -1160,47 +1796,17 @@ A number counts as correct if it's off by at most 2.5% of the range, which is 1.
 
 ## Pick one of several
 
-One flag per option, and the highest wins. Laws work here as well.
+One flag per option, and the likeliest wins. Laws work here as well.
 
 ```rust
 use nemalite::law::{Law, is};
-use nemalite::{
-    Feature, FeatureDecode, FeatureEncode, domain::Activation, nematic_fn,
-};
+use nemalite::{Features, nematic_fn};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Features, PartialEq)]
 pub enum Queue {
     Billing,
     Infrastructure,
     Support,
-}
-
-const QUEUES: [Queue; 3] =
-    [Queue::Billing, Queue::Infrastructure, Queue::Support];
-
-impl FeatureEncode for Queue {
-    const FEATURES: &'static [Feature] = &[
-        Feature::flag("billing"),
-        Feature::flag("infrastructure"),
-        Feature::flag("support"),
-    ];
-
-    fn write(&self, out: &mut [f32]) {
-        for (slot, queue) in out.iter_mut().zip(QUEUES) {
-            *slot = f32::from(*self == queue);
-        }
-    }
-}
-
-impl FeatureDecode for Queue {
-    const ACTIVATION: Activation = Activation::Sigmoid;
-
-    /// Picks the most likely queue.
-    fn read(out: &[f32]) -> Self {
-        let best =
-            (0..QUEUES.len()).max_by(|&a, &b| out[a].total_cmp(&out[b]));
-        QUEUES[best.unwrap()]
-    }
 }
 
 #[nematic_fn(
@@ -1418,7 +2024,7 @@ let provenance = Provenance {
 FsArtifactStore::new().save(&task.spec, &weights, provenance)?;
 ```
 
-Training takes 40 ms on a 2-core cloud machine and gives 16.5 KB of weights. Over five random splits, 97.6% to 98.0% of the unseen messages were judged correctly. In the first split, 16 of 162 spam messages got through and 10 of 952 normal ones were blocked.
+Training takes less than 40 ms on a 2-core cloud machine and gives 16.5 KB of weights. Over five random splits, 97.6% to 98.0% of the unseen messages were judged correctly. In the first split, 16 of 162 spam messages got through and 10 of 952 normal ones were blocked.
 
 ## Learn in staging, freeze in production
 
@@ -1552,7 +2158,7 @@ const { instance } = await WebAssembly.instantiate(await file.arrayBuffer());
 const { urgent } = instance.exports;
 ```
 
-The file is 1.7 KB, weights included. The [playground](https://kamilrybacki.github.io/nemalite/#playground) brings the trainer and the prover along and takes 175 KB.
+The file is 1.7 KB, weights included. The [playground](https://kamilrybacki.github.io/nemalite/#playground) brings the trainer and the prover along and takes 233 KB.
 
 ## Call it from Python
 
@@ -1681,7 +2287,11 @@ So 5 mistakes are left instead of 31, and 97 images go to a person.
 
 Sometimes you already have code that gives the right answer, but it's too slow to run every time. Then it can be the teacher.
 
-[examples/balance](https://github.com/kamilrybacki/nemalite/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:
+[examples/balance](https://github.com/kamilrybacki/nemalite/tree/main/examples/balance) keeps a pole upright on a cart whose motor only knows full left and full right. Shove it, and change who decides:
+
+[It moves on the website](https://kamilrybacki.github.io/nemalite/#balance)
+
+This draws it in your terminal and shoves the pole every two seconds:
 
 ```sh
 cargo run --release -p balance
@@ -1759,10 +2369,10 @@ Each number is the share of 100 poles that stay up for a minute while someone sh
 
 | Decided by | Up to 40 | Up to 60 | Up to 80 | Time per decision |
 |---|---|---|---|---|
-| Where the pole leans | 0% | 0% | 0% | 2 ns |
+| Where the pole leans | 0% | 0% | 0% | 1 ns |
 | Weighted sum of all four numbers | 100% | 95% | 34% | 2 ns |
 | Planner | 100% | 100% | 84% | 27 µs |
-| **Network** | 100% | 99% | 71% | 30 ns |
+| **Network** | 100% | 99% | 71% | 14 ns |
 
 The weights of the sum were fitted to the same decisions. If the shoves are gentle, use that. The network pays off when they aren't and the planner is too slow.
 
@@ -1877,7 +2487,11 @@ Two small programs, one from physics and one from engineering. Both compare the 
 
 ## Physics: when does a crystal melt?
 
-[examples/melting](https://github.com/kamilrybacki/nemalite/tree/main/examples/melting) simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal:
+[examples/melting](https://github.com/kamilrybacki/nemalite/tree/main/examples/melting) simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal. This box has 256 of them, seen from the front:
+
+[It moves on the website](https://kamilrybacki.github.io/nemalite/#science)
+
+The whole example runs in a terminal:
 
 ```sh
 cargo run --release -p melting
@@ -2044,7 +2658,9 @@ Functions with `#[nematic_fn]` are small neural networks.
 | `behavior` | yes | `"Is this ticket urgent?"` |
 | `eval_suite` | yes | `[outages, billing]` |
 | `always` | no | `[never_for_billing]` |
+| `goals` | no | `[few_overlooked, little_trouble]`, see [goals](https://kamilrybacki.github.io/nemalite/md/goals.md) |
 | `hidden` | no, default 16 | `32`, or `auto` to let the network [find its size](https://kamilrybacki.github.io/nemalite/md/growing.md) |
+| `sealed` | no | no value, [encrypts](https://kamilrybacki.github.io/nemalite/md/sealed.md) weights and labels |
 
 The function takes exactly one argument by value, returns something, has no body and sits at module level.
 
@@ -2056,23 +2672,37 @@ The function takes exactly one argument by value, returns something, has no body
 | `Feature::range(name, min, max)` | numbers with known limits | scaled to -1..1, clamped |
 | `Feature::real(name)` | numbers you scale yourself | the value as it is |
 
+`#[derive(Features)]` picks them for you:
+
+| Field or type | Becomes |
+|---|---|
+| `bool` | a flag |
+| any number with `#[range(0.0..=100.0)]` | a range. Values beyond it count as the end |
+| any number with `#[unscaled]` | a real |
+| an enum without data | one flag per option, named like it in lower case: `is("infrastructure")` |
+| a type with features of its own | those features, in place of the field |
+
+Enums also work as outputs, and so do structs with nothing but `bool`s or nothing but `f32`s. For anything else, implement `FeatureEncode` and `FeatureDecode` yourself.
+
 `bool`, `f32` and `[f32; N]` work as inputs without any code. `bool` and `f32` also work as outputs.
 
 ## Generated functions
 
-These exist only with `online-tuning`.
-
-| Function | Returns |
-|---|---|
-| `f::unfreeze()` | `&'static Tuned<Input, Output>` |
-| `f::freeze()` | `Result<(), FreezeError>` |
+| Function | Returns | Exists |
+|---|---|---|
+| `f::unfreeze()` | `&'static Tuned<Input, Output>` | with `online-tuning` |
+| `f::freeze()` | `Result<(), FreezeError>` | with `online-tuning` |
+| `f::decide(input)` | [`Decision<Output>`](https://kamilrybacki.github.io/nemalite/md/feedback.md) | with `feedback` or `online-tuning` |
+| `f::explore(input, share)` | the same, sometimes with the other answer | the same, if the function returns `bool` |
+| `f::recall(text)` | `Result<Decision<Output>, RecallError>` | with `feedback` or `online-tuning` |
+| `f::unlock()` | `Result<(), SealError>` | if the function is [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) |
 
 ## FreezeError
 
 | Variant | When |
 |---|---|
 | `NotStarted` | there are no labels yet |
-| `NotReady` | eval cases fail or a law can't be proven |
+| `NotReady` | eval cases fail, a law can't be proven or a [goal](https://kamilrybacki.github.io/nemalite/md/goals.md) isn't reached |
 | `Failed` | something else went wrong, such as writing the file |
 
 ## Dispatch
@@ -2088,6 +2718,8 @@ These exist only with `online-tuning`.
 | Crate | Feature | Adds |
 |---|---|---|
 | `nemalite` | `online-tuning` | `unfreeze` and `freeze` |
+| `nemalite` | `feedback` | `decide` and the log for it, made for production |
+| both | `sealed` | [sealed functions](https://kamilrybacki.github.io/nemalite/md/sealed.md) |
 | `compiler` | `online-tuning` | `compiler::install` |
 | `compiler` | `cli` | `compiler::cli::run`, the [command line](https://kamilrybacki.github.io/nemalite/md/cli.md) |
 | `compiler` | `openai` | `OpenAiTeacher` |
@@ -2097,12 +2729,14 @@ These exist only with `online-tuning`.
 | Path | Contents |
 |---|---|
 | `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
-| `.seams/labels/<hash>.csv` | labels, if you record them |
+| `.seams/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](https://kamilrybacki.github.io/nemalite/md/feedback.md) |
+| `.seams/*/<hash>.sealed` | the same two for a [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) function, encrypted |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](https://kamilrybacki.github.io/nemalite/md/lean.md), if you save them |
-| `nemalite.lock` | which weights each function uses |
+| `.seams/decisions/` | what a [learning program](https://kamilrybacki.github.io/nemalite/md/self-learning.md) was told, ignored by Git |
+| `nemalite.lock` | which weights each function uses, and what became of its goals |
 | `.seams/live/<hash>.csv` | scores for `watch`, ignored by Git |
 
-Commit all of them but the last. They live next to the `Cargo.toml` of the crate that declares the function.
+Commit all of them but those that Git ignores. They live next to the `Cargo.toml` of the crate that declares the function.
 
 # Limits
 
@@ -2116,7 +2750,9 @@ Nemalite is a proof of concept. You're most likely to run into these.
 
 **The network in shadow mode forgets.** It practises on the latest 4,096 inputs. If one kind stops coming in, it gets worse at that kind. Frozen weights don't have this problem as long as your eval cases cover it. See [shadow mode](https://kamilrybacki.github.io/nemalite/md/shadow-mode.md#watch-it-learn).
 
-**Label quality is unmeasured.** Language models make mistakes, and nobody has benchmarked them for this yet.
+**Many columns and few rows are not its strength.** With 34 columns and 351 rows, it was wrong for 13.1% and a random forest for 9.1%. See [Compared with others](https://kamilrybacki.github.io/nemalite/md/compared.md).
+
+**Labels are only as good as the description.** One language model has been measured, and it was perfect where the description says exactly where the line is. Where it doesn't, [its answers changed](https://kamilrybacki.github.io/nemalite/md/feedback.md#a-language-model-as-judge) with what it was told. The judge in the comparison of [feedback](https://kamilrybacki.github.io/nemalite/md/feedback.md#why-a-few-answers-are-enough) is made up.
 
 **Declarations need module level.** `#[nematic_fn]` doesn't work inside another function.
 

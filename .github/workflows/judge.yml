@@ -1,0 +1,35 @@
+# How good is a language model as a judge? Needs the secret DEEPSEEK_API_KEY, and does nothing without it.
+# Only runs if somebody starts it, because it costs money: about 0.14 dollars in December 2026.
+name: judge
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model to ask
+        default: deepseek-flash
+
+permissions:
+  contents: read
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --locked --release --example judge_check --features openai
+      - name: Ask the model
+        env:
+          OPENAI_BASE_URL: https://api.deepseek.com
+          OPENAI_MODEL: ${{ inputs.model || 'deepseek-flash' }}
+          OPENAI_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::notice::There is no secret DEEPSEEK_API_KEY, so nobody was asked."
+            exit 0
+          fi
+          set -o pipefail
+          ./target/release/examples/judge_check | tee -a "$GITHUB_STEP_SUMMARY"
