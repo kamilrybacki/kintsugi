@@ -192,4 +192,4 @@ It takes at least 20 decisions that tried the other answer. With fewer, chance d
 - **Feedback can be wrong, too.** A click isn't always a judgement. If it's one person's opinion, use `label --by judge`.
 - **Goals need answers, not scores.** A single score is mostly chance, so a limit such as "at most 1% missed" can't be measured with them.
 - **On the command line, old feedback stays.** A [running program](self-learning.md#when-the-world-changes) forgets what no longer holds. Labels in your repository are yours, so `freeze` uses all of them, and so does a program with `record_labels`. If the world has changed since, `label --replace` takes a list without the old ones.
-- **Contradictions are settled by majority.** If the same input was right five times and wrong once, the five win. What a person says with `label --by person` always wins.
+- **Contradictions are settled by majority.** If the same input was right five times and wrong once, the five win. What a person says with `label --by person` always wins, also in the network that learns while your program runs: a teacher can repeat the opposite as often as it wants.

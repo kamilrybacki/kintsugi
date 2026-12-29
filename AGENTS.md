@@ -32,7 +32,8 @@ there, it goes through the `TuningBackend` trait.
   fast as you like, as long as that stays true.
 - **The spec hash is part of the file format.** Changing what goes into it orphans everybody's weights.
 - **Whoever knows better wins.** A label by a person beats feedback, that beats a metric, that beats a
-  judge, and that beats a teacher. No command and no learner may turn that around. How much facts count
+  judge, and that beats a teacher. No command and no learner may turn that around, and neither may the
+  network that learns while a program runs. How much facts count
   next to opinions is measured, never set by hand.
 - **Nothing is forgotten without evidence.** What no longer holds is left out, never deleted, and only if the
   program says how most of its decisions went. What a person has labelled always holds.

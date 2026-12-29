@@ -128,6 +128,7 @@ How well that works is on the page [Compared with others](compared.md).
 - **Laws first.** Whoever tells it how a decision went can change what it does. Laws hold anyway, so state everything that must never happen.
 - **At first it guesses.** Until the first network has passed the eval cases, answers come from one that has just begun. If that's too risky, start with [labels](cli.md) or keep your old code next to it.
 - **The folder contains live inputs.** Treat it like a log. For a [sealed](sealed.md) function it's encrypted.
+- **The folder doesn't grow forever.** It keeps the latest 20,000 decisions. Older ones are thrown away while the program runs, before there are three times as many.
 - **One program per folder.** Two that write to the same one don't hear of each other.
 - **Another declaration starts anew.** What it knows belongs to the exact description, types, eval suites and laws. To take old decisions along, use `cargo nemalite learn`.
 - **Nobody can review it.** Weights that learn in production aren't in your repository. If that matters, let production only [keep a log](feedback.md#in-production), and train where the source code is.
