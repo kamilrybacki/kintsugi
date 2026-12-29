@@ -1,5 +1,6 @@
 //! Training-side vocabulary. Plain data, no I/O.
 
+pub(crate) mod certainty;
 mod dataset;
 #[cfg(feature = "online-tuning")]
 pub(crate) mod decisions;
@@ -22,6 +23,7 @@ mod scale;
 mod session;
 mod task;
 
+pub use certainty::SURE;
 pub use dataset::{Dataset, EvalSuite, EvalSuiteError};
 #[cfg(feature = "online-tuning")]
 pub use decisions::{LogError, label_of, read_log};

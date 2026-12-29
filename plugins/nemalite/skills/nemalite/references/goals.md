@@ -15,7 +15,7 @@ A goal is a metric and what should become of it. You list goals next to the laws
 )]
 fn is_urgent(ticket: Ticket) -> bool;
 
-/// Of all people hit by an urgent outage, we overlook at most one in a hundred.
+/// Of all people hit by an urgent outage, we overlook at most one in a hundred. That has to be 95% sure.
 fn few_overlooked() -> Goal<bool> {
     misses().weighted_by("affected_users").at_most(0.01)
 }
@@ -72,6 +72,35 @@ fn few_for_nothing() -> Goal<bool> {
 
 A metric becomes a goal with `at_most(0.01)`, `at_least(0.95)`, `minimize()` or `maximize()`.
 
+## How sure a limit is
+
+A limit is about every input to come, not only about those with a label. If a network misses 11 of 1,117 labelled outages, that's 1%. Of all outages it may still miss a few more, and you'd find out when it does. So Nemalite asks for something to spare: as much as it takes to be 95% sure. How much that is depends on how many labels the limit looks at. For `misses()`, those are the ones that deserve a yes:
+
+| Labels that deserve a yes | How many a network may miss for "at most 1%" |
+|---|---|
+| 298 or fewer | nobody can be sure |
+| 299 | none |
+| 1,000 | 4 |
+| 3,000 | 20 |
+| 10,000 | 83 |
+
+In a test, 100 groups of operators labelled 3,000 tickets each, about 1,100 of them urgent. We asked for at most 1% missed, and counted on 100,000 new tickets which networks missed more:
+
+| Limit | Broken by | Missed on average |
+|---|---|---|
+| `misses().at_most(0.01)` | none of 100 networks | 0.40% |
+| `misses().at_most(0.01).on_average()` | 33 of 100 networks | 0.90% |
+
+Being sure isn't free. What's left to spare is paid for with false alarms, and more labels are the way to pay less. If a limit is only a rough idea, or if there are too few labels, write `.on_average()` behind it. Then it's enough if the labels keep it.
+
+`freeze` prints the worst that could be behind a result:
+
+```text
+few_misses: 0.45% (5 of 1117, at worst 0.94%), at most 1%
+```
+
+The test behind it is the one by [Clopper and Pearson](https://doi.org/10.1093/biomet/26.4.404), and [Tong, Feng and Li](https://doi.org/10.1126/sciadv.aao1659) show why a classifier needs it. For a share the test is exact. With `.weighted_by(..)`, a few heavy labels count as few labels. For a `mean(..)` or a sum it's an estimate from how much the labels differ, so something that costs a lot and isn't in any label stays unknown. Of several limits, each one is 95% sure by itself.
+
 ## What a goal changes
 
 [`examples/goals.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/goals.rs) trains the same function with different goals. The labels come from operators who agree on clear tickets, but not on those close to the line. These are the results on 100,000 tickets that nobody had seen:
@@ -79,35 +108,35 @@ A metric becomes a goal with `at_most(0.01)`, `at_least(0.95)`, `minimize()` or 
 | Goals | Affected users missed | Tickets missed | False alarms | Minutes lost per ticket | Wrong answers |
 |---|---|---|---|---|---|
 | none | 2.74% | 3.45% | 2.11% | 0.21 | 2.61% |
-| at most 1% of tickets missed | 0.79% | 1.11% | 4.44% | 0.46 | 3.19% |
-| a miss is ten times as bad | 0.49% | 0.69% | 5.27% | 0.55 | 3.55% |
-| the two of `is_urgent` above | 0.47% | 1.72% | 4.95% | 0.39 | 3.73% |
+| at most 1% of tickets missed | 0.24% | 0.36% | 6.33% | 0.65 | 4.09% |
+| the same `.on_average()` | 0.49% | 0.76% | 5.21% | 0.54 | 3.54% |
+| a miss is ten times as bad | 0.27% | 0.43% | 6.19% | 0.64 | 4.03% |
+| the two of `is_urgent` above | 0.13% | 0.64% | 7.59% | 0.66 | 4.98% |
 
-Nothing is free. Fewer misses mean more false alarms. The last network overlooks more tickets than the one before, but they're the small ones, and it wastes less time.
+Nothing is free. Fewer misses mean more false alarms. The last network overlooks more tickets than the one before, but only half as many people, because it's the small ones that it overlooks.
 
 `freeze` tells you what you pay, and `nemalite.lock` keeps the results. So a diff shows what new labels did to them:
 
 ```text
-  few_overlooked: 0.77%, at most 1%
-  little_trouble: 0.3433
-  wrong answers to labels it hasn't seen: 3.0%, without the goals 2.6%
+  few_overlooked: 0.18% (at worst 0.72%), at most 1%
+  little_trouble: 0.66
+  wrong answers to labels it hasn't seen: 4.3%, without the goals 2.6%
 ```
 
 ## How it works
 
 1. Five networks learn from four fifths of the labels each, and are graded on the rest. So every label is graded by a network that hasn't seen it. All metrics are measured there.
-2. For each label Nemalite works out what a wrong yes and a wrong no would do to each goal. That is what is at stake.
-3. The networks learn again and lean away from the more expensive mistake. A limit that isn't kept gets more expensive, until it is.
-4. After four rounds, the stakes that worked best are used to train the network that ships, on all labels.
+2. For each label Nemalite works out what a wrong yes and a wrong no would do to each goal. That is what is at stake. A limit that isn't kept gets more expensive, until it is.
+3. If a mistake costs the same whatever the input is, there is nothing new to learn. The networks only draw the line between yes and no elsewhere, and [that is all it takes](https://cseweb.ucsd.edu/~elkan/rescale.pdf). With `.weighted_by(..)`, `.when(..)` or a function of the input that isn't enough. Then they learn again and lean away from the more expensive mistake, up to four times.
+4. The network that ships learns from all labels, with what worked best. In the end its line moves to where it says yes to as many of them as the five networks did. Every network draws its line at a slightly different place, and the limit was measured for theirs.
 
 With `hidden = auto`, the stakes also decide which networks survive. If a network of a fixed size meets all goals anyway, it comes out exactly as it would without them.
 
-The same labels still give the same bytes. It takes longer, though: 2.3 seconds in place of 0.1 for 3,000 labels.
+The same labels still give the same bytes. It takes longer, though. For 3,000 labels it's 0.6 seconds in place of 0.1, and 2.2 seconds if the cost of a mistake depends on the input.
 
 ## What to watch out for
 
-- **A limit is about your labels.** In the table above, the limit of 1% was kept with 0.98% on the labels, and it became 1.11% on new tickets. If a limit really matters, ask for a little more than you need.
-- **Few labels can't prove much.** If none of 40 outages is missed, the real share can still be 7%. Look at the counts that `freeze` prints, as in `1 of 120`, and label more of what the limit is about.
+- **A limit is about inputs like those with a label.** If tomorrow's outages look different, no test on today's can tell. [Feedback](self-learning.md) can.
 - **Labels that contradict each other cost a lot.** If 3% of your outages are labelled at random, no network can miss fewer than that, except by saying yes to almost everything. `freeze` would do it. That's why it prints the wrong answers with and without the goals, and why eval cases should have both answers.
 - **What must never happen is a [law](laws.md).** A goal is about most inputs, a law about all of them. Laws and eval cases always come first.
 - **Numbers don't lean.** For a function that returns a number, goals decide how much each label counts and whether the result is good enough. They don't make it guess higher or lower.

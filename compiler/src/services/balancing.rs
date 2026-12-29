@@ -13,6 +13,11 @@ const ROUNDS: usize = 4;
 /// Steps of looking for stakes between two rounds. They only move the line between yes and no, so
 /// they are cheap.
 const STEPS: usize = 200;
+/// How far a line is from the last answer if all of them are on one side. More than rounding can make up for.
+const BEYOND: f32 = 0.01;
+/// The smallest step towards a limit. Even if only a single label is in the way, the price starts far from
+/// where it makes a difference.
+const HASTE: f64 = 0.25;
 /// How much an ordinary mistake counts next to what is minimized.
 const COMMON_SENSE: f64 = 0.1;
 /// Furthest that an answer may lean to one side. It turns "50:50" into "1 in 160,000".
@@ -27,6 +32,10 @@ pub(super) type Stakes = Vec<Vec<Stake>>;
 /// is a price: every wrong yes and every wrong no moves each metric by some amount. The network leans
 /// away from the more expensive mistake, by the logarithm of how much more it costs. For what is
 /// minimized the price is known. For a limit it rises until the limit is kept.
+///
+/// If a mistake costs the same whatever the input is, all answers lean by the same amount. That's nothing
+/// to learn: it is enough to move the line between yes and no (see "The foundations of cost-sensitive
+/// learning", Elkan, 2001). Otherwise the networks learn again.
 ///
 /// Labels are only graded by networks that haven't seen them, one per exam.
 pub(super) struct Balancer<'a> {
@@ -70,6 +79,9 @@ pub(super) struct Balanced {
     pub(super) stakes: Stakes,
     pub(super) measured: Vec<Measured>,
     pub(super) mistakes: Mistakes,
+    /// How many labels got a yes in the exams, per output. Empty if nothing was at stake, or if answers
+    /// aren't yes or no.
+    yes: Vec<usize>,
 }
 
 /// The smaller the better, and the first difference decides.
@@ -123,6 +135,8 @@ impl<'a> Balancer<'a> {
         let mut allowed = vec![1.0; self.goals().len()];
         let mut best: Option<(Score, Balanced)> = None;
         let mut without_goals = 0;
+        // Whether everything has come out as the search said, so that another one would say the same.
+        let mut is_settled = false;
         for round in 0.. {
             let logits = self.sit_exams(&networks);
             let (measured, totals) = self.measure(&logits, &Stakes::new(), size_of(&networks[0]));
@@ -146,16 +160,61 @@ impl<'a> Balancer<'a> {
                         without_goals,
                         labels: self.judged(&logits),
                     },
+                    yes: if stakes.is_empty() {
+                        Vec::new()
+                    } else {
+                        self.count_yes(&logits)
+                    },
                 };
                 best = Some((score, balanced));
             }
-            if round == ROUNDS || (round == 0 && is_enough) {
+            if round == ROUNDS || is_settled || (round == 0 && is_enough) {
                 break;
             }
-            stakes = self.search(&logits, &stakes, totals, &allowed, size_of(&networks[0]));
-            networks = self.teach_all(Some(&networks), &stakes, teach)?;
+            let new = self.search(&logits, &stakes, totals, &allowed, size_of(&networks[0]));
+            if let Some(leans) = same_for_all(&stakes, &new) {
+                networks.iter_mut().for_each(|one| lean(one, &leans));
+                is_settled = true;
+            } else {
+                networks = self.teach_all(Some(&networks), &new, teach)?;
+            }
+            stakes = new;
         }
         Ok(best.expect("there was a round").1)
+    }
+
+    /// Labels with a yes for each output. Empty if an answer is a number or one of several options.
+    fn count_yes(&self, logits: &[Option<Vec<f32>>]) -> Vec<usize> {
+        if self.is_numeric() || self.is_choice {
+            return Vec::new();
+        }
+        let outputs = 0..self.task.spec.outputs.len();
+        outputs
+            .map(|output| {
+                let answers = logits.iter().flatten();
+                answers.filter(|logits| logits[output] > 0.0).count()
+            })
+            .collect()
+    }
+
+    /// Lets a network that has seen all labels say yes to as many of them as those did that were
+    /// graded.
+    ///
+    /// Every network draws its line at a slightly different place. Somewhere close to it is enough for most
+    /// purposes, but a limit was only measured for the line in the exams. Where that is for another network,
+    /// the inputs tell without their labels.
+    pub(super) fn settle(&self, balanced: &Balanced, weights: &mut WeightArtifact) {
+        let everybody_sat = self.exams.iter().map(Vec::len).sum::<usize>() == self.encoded.len();
+        if balanced.yes.is_empty() || !everybody_sat {
+            return;
+        }
+        let answers: Vec<_> = (self.encoded.iter())
+            .map(|sample| logits(weights, sample))
+            .collect();
+        let leans: Vec<_> = (balanced.yes.iter().enumerate())
+            .map(|(output, &yes)| -line(answers.iter().map(|answer| answer[output]), yes))
+            .collect();
+        lean(weights, &leans);
     }
 
     /// All labels, with what is at stake.
@@ -342,7 +401,13 @@ impl<'a> Balancer<'a> {
                 best = Some((score, stakes));
             }
             for (price, measured) in prices.iter_mut().zip(&measured) {
-                *price = (*price + pace * measured.excess().clamp(-1.0, 1.0)).clamp(-8.0, 16.0);
+                let excess = measured.excess();
+                let change = if excess > 0.0 {
+                    excess.clamp(HASTE, 1.0)
+                } else {
+                    excess.max(-1.0)
+                };
+                *price = (*price + pace * change).clamp(-8.0, 16.0);
             }
             pace = (0.97 * pace).max(0.02);
         }
@@ -484,6 +549,57 @@ impl<'a> Balancer<'a> {
     }
 }
 
+/// How much further each output has to lean if that is the same for all labels, and nothing but that changes.
+fn same_for_all(before: &Stakes, after: &Stakes) -> Option<Vec<f32>> {
+    let uniform = |stakes: &Stakes| -> Option<Vec<f32>> {
+        let first = stakes.first()?;
+        let is_same = stakes.iter().all(|one| one == first);
+        let is_even = first.iter().all(|stake| stake.weight == 1.0);
+        (is_same && is_even).then(|| first.iter().map(|stake| stake.lean).collect())
+    };
+    let after = uniform(after)?;
+    let before = match before.is_empty() {
+        true => vec![0.0; after.len()],
+        false => uniform(before)?,
+    };
+    Some((after.iter().zip(before)).map(|(a, b)| a - b).collect())
+}
+
+/// Moves the line between yes and no of every output.
+fn lean(weights: &mut WeightArtifact, leans: &[f32]) {
+    // The biases of the last layer are the last parameters.
+    let start = weights.params.len() - leans.len();
+    for (bias, lean) in weights.params[start..].iter_mut().zip(leans) {
+        *bias += lean;
+    }
+}
+
+/// The line for which the number of these above it is closest to `count`. Zero if it's as good as any other,
+/// and otherwise in the middle between two of them, or a little beyond all.
+fn line(logits: impl Iterator<Item = f32>, count: usize) -> f32 {
+    let mut logits: Vec<_> = logits.collect();
+    logits.sort_by(|a, b| b.total_cmp(a));
+    let above = |line: f32| logits.partition_point(|logit| *logit > line);
+    let mut best = (above(0.0).abs_diff(count), 0.0);
+    for (i, pair) in logits.windows(2).enumerate() {
+        let line = pair[0] + 0.5 * (pair[1] - pair[0]);
+        let off = (i + 1).abs_diff(count);
+        // Between equal ones there's no line.
+        if pair[0] > line && off < best.0 {
+            best = (off, line);
+        }
+    }
+    if let (Some(highest), Some(lowest)) = (logits.first(), logits.last()) {
+        for (above, line) in [(0, highest + BEYOND), (logits.len(), lowest - BEYOND)] {
+            let off = above.abs_diff(count);
+            if off < best.0 {
+                best = (off, line);
+            }
+        }
+    }
+    best.1
+}
+
 /// How weights do on these labels: first how far they miss limits, then what should be small. The less
 /// the better. Always the same for a task without goals.
 #[cfg(any(test, feature = "online-tuning"))]
@@ -505,7 +621,8 @@ pub(super) fn standing<'a>(
         let pairs = answered
             .iter()
             .map(|(sample, answer)| (sample, &answer[..]));
-        Measured::of(goal, spec, size_of(weights), pairs)
+        // This compares networks on the same labels. Nobody promises anything.
+        Measured::of(goal, spec, size_of(weights), pairs).on_average()
     });
     let score = score(&measured.collect::<Vec<_>>(), 0);
     (score.excess, score.objective)
@@ -587,7 +704,8 @@ pub(super) fn logits(weights: &WeightArtifact, sample: &EncodedSample) -> Vec<f3
 mod tests {
     use super::*;
     use crate::adapters::{BoundProver, LocalEvalRunner, SimpleMlpTrainer};
-    use crate::domain::{InputSampler, LabelSet, Rng, SAMPLE_SPEC as SPEC};
+    use crate::domain::{InputSampler, LabelSet, Rng, SAMPLE_SPEC as SPEC, TrainingSession};
+    use crate::ports::ModelTrainer;
     use crate::services::{BuildConfig, BuildError, Builder, Built};
     use nemalite::Feature;
     use nemalite::domain::{FeatureRow, Hidden, RawCase};
@@ -597,9 +715,13 @@ mod tests {
 
     /// Overloaded above 6, but the ones who labelled them weren't sure between 5 and 7.
     fn unsure(count: usize) -> LabelSet {
-        let mut rng = Rng::seeded(11);
+        unsure_as(count, 0)
+    }
+
+    fn unsure_as(count: usize, seed: u64) -> LabelSet {
+        let mut rng = Rng::seeded(11 + seed);
         let mut labels = LabelSet::default();
-        for input in InputSampler::seeded(5).random(&SPEC, count) {
+        for input in InputSampler::seeded(5 + seed).random(&SPEC, count) {
             let load = input[0] + rng.between(-1.0, 1.0);
             let overloaded = load > 6.0 && input[1] == 0.0;
             labels.insert(RawSample::new(input, [f32::from(u8::from(overloaded))]));
@@ -644,12 +766,12 @@ mod tests {
     #[test]
     fn the_border_moves_away_from_the_expensive_mistake() {
         for hidden in [SPEC.hidden, Hidden::Grown] {
-            let labels = unsure(400);
+            let labels = unsure(600);
             let build = |goals| build(&task(hidden, goals), &labels).unwrap();
             let usual = border(&build(vec![]));
             assert!((5.6..6.4).contains(&usual), "{usual}");
 
-            let careful = build(vec![misses().at_most(0.01)]);
+            let careful = build(vec![misses().at_most(0.03)]);
             assert!(border(&careful) < usual - 0.3, "{}", border(&careful));
             assert!(careful.goals[0].is_met());
             let mistakes = careful.mistakes.unwrap();
@@ -660,7 +782,7 @@ mod tests {
             } = mistakes;
             // A grown network can be better than the scouts were, goals or not.
             assert!(count + 5 > without_goals, "{count} {without_goals}");
-            assert_eq!(labels, 400);
+            assert_eq!(labels, 600);
 
             let calm = build(vec![false_alarms().at_most(0.01)]);
             assert!(border(&calm) > usual + 0.3, "{}", border(&calm));
@@ -684,7 +806,7 @@ mod tests {
     #[test]
     fn the_same_labels_give_the_same_weights() {
         let labels = unsure(200);
-        let task = task(SPEC.hidden, vec![misses().at_most(0.02)]);
+        let task = task(SPEC.hidden, vec![misses().at_most(0.06)]);
         assert_eq!(build(&task, &labels), build(&task, &labels));
     }
 
@@ -700,6 +822,100 @@ mod tests {
         let small = vec![bytes().at_most(50.0)];
         let refused = build(&task(Hidden::Grown, small), &labels).unwrap_err();
         assert!(refused.to_string().contains("at most 50"), "{refused}");
+    }
+
+    #[test]
+    fn a_limit_that_nobody_can_be_sure_of_is_refused() {
+        let labels = unsure(400);
+        let build = |goal| build(&task(SPEC.hidden, vec![goal]), &labels);
+        let refused = build(misses().at_most(0.01)).unwrap_err().to_string();
+        assert!(
+            refused.contains("it takes at least 299 labels"),
+            "{refused}"
+        );
+        // It doesn't make the network say yes to everything, or cases would fail that have nothing to do with it.
+        assert!(refused.contains("0 of 2 eval cases fail"), "{refused}");
+
+        let built = build(misses().at_most(0.01).on_average()).unwrap();
+        assert!(built.goals[0].is_met() && built.goals[0].at_worst().is_none());
+    }
+
+    /// 5% of all sets of labels may be so unlucky that it goes wrong, which makes two of 40.
+    #[test]
+    fn a_limit_also_holds_for_inputs_without_a_label() {
+        const LIMIT: f32 = 0.08;
+        let fresh: Vec<_> = unsure_as(20_000, 999)
+            .samples()
+            .filter(|sample| sample.target[0] > 0.5)
+            .map(|sample| sample.encode(&SPEC).unwrap())
+            .collect();
+        let broken = |goal: fn() -> Goal<bool>| {
+            let task = task(SPEC.hidden, vec![goal()]);
+            let sets = (0..40).filter(|&seed| {
+                let built = build(&task, &unsure_as(500, seed)).unwrap();
+                let missed = |sample: &&EncodedSample| logits(&built.weights, sample)[0] <= 0.0;
+                let missed = fresh.iter().filter(missed).count();
+                missed as f32 > LIMIT * fresh.len() as f32
+            });
+            sets.count()
+        };
+        let sure = broken(|| misses().at_most(LIMIT));
+        let on_average = broken(|| misses().at_most(LIMIT).on_average());
+        assert!(sure <= 2 && on_average > sure, "{sure} and {on_average}");
+    }
+
+    /// How often networks learn, for five exams.
+    fn lessons(goal: Goal<bool>) -> usize {
+        let labels = unsure(300);
+        let task = task(SPEC.hidden, vec![goal]);
+        let raw: Vec<_> = labels.samples().cloned().collect();
+        let encoded: Vec<_> = raw.iter().map(|one| one.encode(&SPEC).unwrap()).collect();
+        let exams = (0..5).map(|fold| (0..raw.len()).filter(|i| i % 5 == fold).collect());
+        let balancer = Balancer::new(&task, &raw, &encoded, &[], exams.collect());
+        let mut lessons = 0;
+        let trainer = SimpleMlpTrainer::default();
+        balancer
+            .balance(None, &mut |samples, _| {
+                lessons += 1;
+                let mut rng = Rng::seeded(1);
+                let weights = trainer.initialize(&SPEC, &mut rng);
+                let mut session = TrainingSession::new(weights, rng);
+                trainer.practise(&mut session, samples, 400)?;
+                Ok(session.weights)
+            })
+            .unwrap();
+        lessons
+    }
+
+    #[test]
+    fn nobody_learns_again_if_it_is_enough_to_move_the_line() {
+        assert_eq!(lessons(misses().at_most(0.06)), 5);
+        assert_eq!(lessons((misses() * 10.0 + false_alarms()).minimize()), 5);
+        // What a miss costs depends on the input.
+        assert_eq!(lessons(misses().weighted_by("load").at_most(0.05)), 25);
+    }
+
+    #[test]
+    fn the_line_is_where_as_many_are_above_it() {
+        let line = |logits: &[f32], count| line(logits.iter().copied(), count);
+        let logits = [3.0, -1.0, 0.5, -2.0, 1.0];
+        assert_eq!(line(&logits, 3), 0.0);
+        assert_eq!(line(&logits, 2), 0.75);
+        assert_eq!(line(&logits, 4), -1.5);
+        assert_eq!(line(&logits, 1), 2.0);
+        // Three that are the same are on the same side, whatever is asked for.
+        assert_eq!(line(&[2.0, 1.0, 1.0, 1.0, -1.0], 2), 1.5);
+        assert_eq!(line(&[2.0, 1.0, 1.0, 1.0, -1.0], 3), 0.0);
+        assert_eq!(line(&[1.0, 1.0], 1), 0.0);
+        assert_eq!(line(&[], 0), 0.0);
+        // Everybody or nobody.
+        assert!(line(&[3.0, 2.0, 1.0], 0) > 3.0);
+        assert!(line(&[-3.0, -2.0, -1.0], 3) < -3.0);
+        assert_eq!(line(&[-3.0, -2.0], 0), 0.0);
+        assert_eq!(line(&[3.0, 2.0], 2), 0.0);
+        // There is no number between these two.
+        let next = f32::from_bits(1.0_f32.to_bits() + 1);
+        assert!(line(&[next, 1.0], 1) == 1.0);
     }
 
     #[test]

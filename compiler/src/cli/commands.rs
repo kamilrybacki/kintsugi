@@ -139,7 +139,13 @@ impl Session<'_> {
                     let mut report = Report::new(task, "not frozen");
                     report.facts.push(plural(labels.len(), "label"));
                     report.fall_short(task, &shortcomings);
-                    report.next = Some(if shortcomings.report.failures.is_empty() {
+                    let only_goals = shortcomings.unproven_laws.is_empty();
+                    report.next = Some(if shortcomings.report.failures.is_empty() && only_goals {
+                        format!(
+                            "cargo nemalite sample {} for more labels, or ask for less",
+                            task.spec.name
+                        )
+                    } else if shortcomings.report.failures.is_empty() {
                         "look for labels or cases that contradict the law".into()
                     } else {
                         let step =

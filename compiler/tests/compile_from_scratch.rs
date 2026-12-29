@@ -114,15 +114,15 @@ fn weights_with_goals_are_identical_on_every_platform() {
         f32::from(right != answer) * (point.number("x") * point.number("x") + 0.1)
     };
     let goals = [
-        misses().at_most(0.002).named("few_misses"),
+        misses().at_most(0.01).named("few_misses"),
         (mean(far_out) * 3.0 + false_alarms())
             .minimize()
             .named("little_trouble"),
     ];
     let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
     for (hidden, checksum) in [
-        (XOR.hidden, "2aebf867dc88ce8f"),
-        (Hidden::Grown, "0de11f1110298453"),
+        (XOR.hidden, "c5939096efc1754f"),
+        (Hidden::Grown, "3208c2509b195b90"),
     ] {
         let task = xor_task(FunctionSpec { hidden, ..XOR });
         let task = task.with_goals(goals.clone()).unwrap();

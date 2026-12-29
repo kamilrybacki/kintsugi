@@ -7,6 +7,11 @@ use super::{EncodedSample, Layers, Rng, losses};
 
 /// Samples to look at when deciding which neuron does the least.
 const PROBES: usize = 256;
+/// Neurons that are computed side by side at least, see `nemalite::inference::Packed`.
+const GROUP: usize = 4;
+/// Inputs of a layer from which on it pays to fill up a group, and neurons that it has to have. Below
+/// that, two or three neurons on their own are as fast.
+const WORTH_FILLING: (usize, usize) = (8, 7);
 
 /// One small change to a network. Layers count from zero, starting at the input.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,6 +60,24 @@ impl Mutation {
             layer,
             neurons: 1 + rng.below(most),
         }
+    }
+
+    /// Fills up the groups in which neurons are computed, if two or three are left over in a layer. Each of
+    /// them would take almost as long as a whole group: 21 ns for 10 neurons with 12 inputs, and 15 ns for
+    /// 12 neurons.
+    pub fn fill(shape: Shape) -> impl Iterator<Item = Self> {
+        let layers: Vec<_> = (shape.widths().zip(shape.hidden_layers().iter().copied()))
+            .enumerate()
+            .collect();
+        let (inputs, neurons) = WORTH_FILLING;
+        (layers.into_iter())
+            .filter(move |(_, (before, width))| {
+                *before >= inputs && *width >= neurons && *width % GROUP >= 2
+            })
+            .map(|(layer, (_, width))| Self::Grow {
+                layer,
+                neurons: GROUP - width % GROUP,
+            })
     }
 
     /// Changes a network that has learned from `samples`.
@@ -129,6 +152,29 @@ impl fmt::Display for Mutation {
 mod tests {
     use super::*;
     use crate::domain::SAMPLE_SPEC;
+
+    #[test]
+    fn no_group_is_left_half_empty() {
+        for (inputs, hidden, filled) in [
+            (12, &[10][..], &[12][..]),
+            (8, &[7], &[8]),
+            (12, &[14, 11, 3], &[16, 12, 3]),
+            // One more takes hardly any time, and small layers and those with few inputs are fast anyway.
+            (12, &[9], &[9]),
+            (12, &[6], &[6]),
+            (4, &[10], &[10]),
+            (12, &[16], &[16]),
+        ] {
+            let mut widths = hidden.to_vec();
+            for mutation in Mutation::fill(Shape::deep(inputs, hidden, 1)) {
+                let Mutation::Grow { layer, neurons } = mutation else {
+                    panic!("{mutation}");
+                };
+                widths[layer] += neurons;
+            }
+            assert_eq!(widths, filled);
+        }
+    }
 
     #[test]
     fn every_mutation_gives_the_shape_it_promises() {
