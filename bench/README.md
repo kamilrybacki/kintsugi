@@ -9,12 +9,20 @@ be answered before the right answer comes in.
 
 ## Tables
 
+`native/` has a program that turns the models of the others into C, and one that freezes Nemalite for every table. Both
+say how long an answer takes and how big the result is.
+
 ```sh
 pip install numpy pandas scipy pyyaml scikit-learn lightgbm xgboost-cpu catboost
 cargo build --release -p bench
 python3 bench/tables.py tables exam
 for what in tables labels rows limits laws; do python3 bench/run.py tables bench/results $what; done
+python3 bench/native/native.py tables bench/results/native.csv     # with nothing else running
+python3 bench/report.py && python3 docs/source/build.py
 ```
+
+It takes about two hours on two cores. `report.py` turns the results into
+[tables](results/summary.md) and charts, and the website inserts them. So nobody copies a number.
 
 These rules were written down and pushed before anything was measured on the tables in `exam`:
 
@@ -37,8 +45,16 @@ These rules were written down and pushed before anything was measured on the tab
   occur.
 - **All results are published**, also where Nemalite loses.
 
-One rule was missing and was added while the first measurement ran, before anybody looked at a result: `titanic` has
-gaps. They get the middle value of their column, and a flag says so, for everybody.
+Some things had to be fixed on the way:
+
+- `titanic` has gaps, and no rule said what to do with them. They get the middle value of their column, and a flag
+  says so, for everybody. Nobody had looked at a result by then.
+- Nemalite needs two eval cases, and those of the benchmark contradicted some of the laws. That was a mistake of the
+  benchmark. Only this one line was measured again, and it still refused most of the laws.
+- The first summary of the limits compared averages over different tables, because Nemalite refused two of them. That
+  made it look better than it was. Now only tables count for which everybody has an answer.
+- On `yeast`, 1 in 200 answers of a model in C is another one than in Python, because C adds 32-bit numbers here. The
+  measurement of time allows for 1 in 100.
 
 Tables named in `TUNED_ON` are for trying this code out. That's what happened before, and it's how we found that labels
 have to be marked as measured.
@@ -51,13 +67,11 @@ python3 bench/streams.py streams exam
 python3 bench/others.py streams 3 > others.csv
 
 cargo build --release -p bench
-./target/release/bench streams/sine.0.csv > answers.txt
+python3 bench/score.py streams 3 > nemalite.csv
 ```
 
-`bench` prints one answer per row. The right ones are in the last column of the stream. `EVENTS=1` also prints
+`target/release/bench <stream.csv>` prints one answer per row. The right ones are in the last column of the stream. `EVENTS=1` also prints
 what it did in the background, and `HIDDEN=auto` lets the network find its own size.
-
-`size.py` measures how big the others are and how long they take for one answer.
 
 **The streams in `exam` are for measuring, never for improving.** Whoever changes how Nemalite learns uses those
 in `tune`, and measures the others once at the end. If somebody has looked at them while changing something, they

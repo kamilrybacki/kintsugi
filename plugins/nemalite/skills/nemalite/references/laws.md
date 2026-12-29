@@ -53,4 +53,4 @@ The law wins. If a teacher calls a billing ticket urgent, the label is corrected
 
 - They only work for functions that return flags: `bool`, or an enum with one flag per option.
 - A `Feature::real` has no declared range, so a law has to give both `at_least` and `at_most` for it.
-- Proofs get harder with every feature. If one can't be finished, `freeze()` tells you which law it was.
+- Proofs get harder with every feature, and so does keeping the law. If it doesn't work out, `freeze()` tells you which law it was. On [public tables](https://kamilrybacki.github.io/nemalite/md/compared.md#keeping-a-rule) with 10 to 100 inputs, it refused 23 of 26 laws. For a simple rule, an `if` in front of the function does the same there.

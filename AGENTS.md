@@ -37,7 +37,8 @@ there, it goes through the `TuningBackend` trait.
   next to opinions is measured, never set by hand.
 - **Nothing is forgotten without evidence.** What no longer holds is left out, never deleted, and only if the
   program says how most of its decisions went. What a person has labelled always holds.
-- **The streams in `exam` are for measuring.** Improve how it learns on those in `tune`.
+- **The streams and tables in `exam` are for measuring.** Improve how it learns on those in `tune`. The results in
+  `bench/results/` are published as they come out, and `bench/report.py` writes everything that is made of them.
 - **`feedback` is for production.** It has no dependencies, can't train, and a decision never fails or
   waits because of what is said about it. `explore` never goes against a law.
 - **A proof is about the shipped code.** Bounds in `BoundProver` include 32-bit rounding. When in doubt

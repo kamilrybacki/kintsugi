@@ -54,6 +54,12 @@ def moment(nanoseconds):
     return f"{nanoseconds:.0f} ns" if nanoseconds < 1000 else f"{nanoseconds / 1000:.1f} µs"
 
 
+def duration(seconds):
+    if seconds >= 0.95:
+        return f"{seconds:.1f} s"
+    return f"{1000 * seconds:.0f} ms"
+
+
 def markdown(head, rows):
     lines = [head, ["---"] * len(head), *rows]
     return "\n".join("| " + " | ".join(map(str, line)) + " |" for line in lines)
@@ -76,10 +82,30 @@ def main_table():
             "" if method == OURS else f"{low:+.1f} to {high:+.1f}",
             moment(native.nanoseconds[method]) if method in native.index else "",
             amount(native.bytes[method]) if method in native.index else "",
-            f"{seconds[method]:.2g} s",
+            duration(seconds[method]),
         ])
     head = ["", "Wrong", "Loss", "Mean rank", "Nemalite better : worse", "Gap to Nemalite, points", "One answer", "Size", "Learning"]
     return markdown(head, rows)
+
+
+def families():
+    """The same in short, with one line for the default settings and the tuned ones."""
+    results, native = read("tables"), read("native")
+    wrong = per_table(results, "wrong")
+    seconds = results.groupby("method").seconds.median()
+    native = native[native.machine == "any"].groupby("method")[["nanoseconds", "bytes"]].median()
+    rows = []
+    for method in native.index:
+        both = [one for one in (method, f"{method}, tuned") if one in wrong]
+        best = min(both, key=lambda one: wrong[one].mean())
+        gap = (wrong[best] - wrong[OURS]).round(2)
+        rows.append((wrong[best].mean(), [
+            called(method), f"{wrong[method].mean():.1f}%", f"{wrong[both[1]].mean():.1f}%" if len(both) > 1 else "",
+            "" if method == OURS else f"{(gap > 0).sum()} : {(gap < 0).sum()}",
+            moment(native.nanoseconds[method]), amount(native.bytes[method]), duration(seconds[method]),
+        ]))
+    head = ["", "Wrong", "Wrong, tuned", "Tables where Nemalite is better : worse", "One answer", "Size", "Learning"]
+    return markdown(head, [row for _, row in sorted(rows, key=lambda one: one[0])])
 
 
 def every_table():
@@ -91,7 +117,7 @@ def every_table():
         best = line[methods].round(1).min()
         cells = [f"**{line[method]:.1f}**" if round(line[method], 1) == best else f"{line[method]:.1f}" for method in methods]
         facts = about.loc[table]
-        rows.append([f"`{table}`", facts.inputs, facts.classes, f"{100 - facts.most_common:.1f}", *cells])
+        rows.append([f"`{table}`", int(facts.inputs), int(facts.classes), f"{100 - facts.most_common:.1f}", *cells])
     return markdown(["Table", "Inputs", "Classes", "Always the most common", *(called(m).strip("*") for m in methods)], rows)
 
 
@@ -139,11 +165,7 @@ def streams():
     return "" if not os.path.exists(path) else open(path, encoding="utf-8").read()
 
 
-# Charts. They use the colors and typefaces of the website.
-
-STYLE = """<style>.ch{display:block;width:100%;max-width:640px;height:auto;margin:26px 0 10px;overflow:visible;font:400 13px "Hanken Grotesk",system-ui,sans-serif}
-.ch text{fill:var(--ink)}.ch .q{fill:var(--soft)}.ch .g{stroke:var(--line);stroke-width:1}.ch .o{fill:none;stroke:var(--soft);stroke-width:1.2}
-.ch .d{fill:var(--soft);fill-opacity:.55}.ch .n{fill:var(--thread)}.ch .l{fill:none;stroke:var(--soft);stroke-width:1.4}.ch .m{fill:none;stroke:var(--thread);stroke-width:3}</style>"""
+# Charts. Their colors and typefaces are in `docs/source/template.html`, under `.ch`.
 
 
 def svg(name, width, height, label, parts):
@@ -160,6 +182,10 @@ def line(x1, y1, x2, y2, kind="g"):
     return f'<path class="{kind}" d="M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}"/>'
 
 
+# Where names go that would cover each other.
+APART = {"LightGBM": (-46, -48), "CatBoost": (-6, -66), "decision tree": (6, -26)}
+
+
 def chart_map():
     """Time for an answer, wrong answers and size, all at once."""
     wrong = per_table(read("tables"), "wrong").mean()
@@ -168,14 +194,14 @@ def chart_map():
     methods = [method for method in native.index if method != "Nemalite, auto"]
     width, height, left, right, top, bottom = 480, 400, 44, 16, 22, 48
     low, high = 1, 10 ** np.ceil(np.log10(native.nanoseconds.max()))
-    floor, ceiling = np.floor(wrong[methods].min() / 2) * 2 - 2, np.ceil(wrong[methods].max() / 2) * 2 + 1
+    floor, ceiling = np.floor(wrong[methods].min() / 2) * 2 - 1.5, np.ceil(wrong[methods].max() / 2) * 2 + 1
     x = lambda ns: left + (np.log10(max(ns, low)) - np.log10(low)) / np.log10(high / low) * (width - left - right)
     y = lambda share: top + (share - floor) / (ceiling - floor) * (height - top - bottom)
     parts = []
     for power in range(int(np.log10(high)) + 1):
         parts += [line(x(10**power), top, x(10**power), height - bottom)]
         parts += [words(x(10**power), height - bottom + 18, ["1 ns", "10", "100", "1 µs", "10", "100", "1 ms"][power], "q", "middle")]
-    for share in range(int(floor), int(ceiling) + 1, 4):
+    for share in range(int(np.ceil(floor / 2) * 2), int(ceiling) + 1, 2):
         parts += [line(left, y(share), width - right, y(share)), words(left - 8, y(share) + 4, f"{share}%", "q", "end")]
     parts.append(words((left + width - right) / 2, height - 8, "time for one answer, in a finished program", "q", "middle"))
     parts.append(words(left + 6, top + 14, "↑ fewer wrong answers", "q"))
@@ -185,9 +211,16 @@ def chart_map():
         kind = "n" if method == OURS else "d"
         title = f"{method}: {wrong[method]:.1f}% wrong, {moment(native.nanoseconds[method])}, {amount(native.bytes[method])}"
         parts.append(f'<circle class="{kind}" cx="{cx:.1f}" cy="{cy:.1f}" r="{radius:.1f}"><title>{title}</title></circle>')
-        near_edge = cx > width - 150
-        name = called(method).strip("*").replace("Network, 16 neurons", "Network, 16").replace("Network, 100 neurons", "Network, 100")
-        parts.append(words(cx - radius - 5 if near_edge else cx + radius + 5, cy + 4, name, "", "end" if near_edge else "start"))
+        name = called(method).strip("*").replace(" neurons", "")
+        if method in APART:
+            # Three of them are so close to each other that their names need some distance.
+            dx, dy = APART[method]
+            parts.append(line(cx, cy, cx + dx, cy + dy + 4, "o") + words(cx + dx, cy + dy, name, "", "middle"))
+        elif method == "XGBoost":
+            parts.append(words(cx, cy - radius - 6, name, "", "middle"))
+        else:
+            is_left = method in ("random forest", OURS)
+            parts.append(words(cx - radius - 5 if is_left else cx + radius + 5, cy + 4, name, "", "end" if is_left else "start"))
     svg("map", width, height, "Time for one answer and share of wrong answers. " + "; ".join(
         f"{method}: {wrong[method]:.1f}% wrong, {moment(native.nanoseconds[method])}, {amount(native.bytes[method])}" for method in methods), parts)
 
@@ -224,46 +257,39 @@ def chart_rows():
         wrong = found.pivot_table(index=["table", "labels"], columns="method", values="wrong").groupby("labels").mean()
         tables = found.table.nunique()
         left, right, height = 40, 132, 210
-        low, high = np.floor(wrong.min().min() / 2) * 2, np.ceil(wrong.max().max() / 2) * 2
+        step = 5 if wrong.max().max() - wrong.min().min() > 10 else 2
+        low, high = np.floor(wrong.min().min() / step) * step, np.ceil(wrong.max().max() / step) * step
         counts = np.log(wrong.index.to_numpy(float))
         x = lambda count: left + (np.log(count) - counts[0]) / (counts[-1] - counts[0]) * (width - left - right)
         y = lambda share: top + 34 + (high - share) / (high - low) * (height - 70)
         parts.append(words(left, top + 16, title.replace("31", str(tables)).replace("the tables with enough rows", f"the {tables} tables with enough rows")))
-        for share in np.linspace(low, high, 4):
+        for share in np.arange(low, high + 1, step):
             parts += [line(left, y(share), width - right, y(share)), words(left - 7, y(share) + 4, f"{share:.0f}%", "q", "end")]
         for count in wrong.index:
             parts.append(words(x(count), top + height - 14, f"{count:,}", "q", "middle"))
-        ends = []
-        for method in wrong.iloc[-1].sort_values().index:
+        for method in wrong:
             path = "L".join(f"{x(count):.1f} {y(value):.1f}" for count, value in wrong[method].items())
             parts.append(f'<path class="{"m" if method == OURS else "l"}" d="M{path}"><title>{method}</title></path>')
-            at = max(y(wrong[method].iloc[-1]), (ends[-1] + 15) if ends else 0)
-            ends.append(at)
-        # Names from the bottom up would fall out of the picture, so they move apart from the top.
-        for method, at in zip(wrong.iloc[-1].sort_values(ascending=False).index, spread([y(v) for v in wrong.iloc[-1].sort_values(ascending=False)])):
+        last = wrong.iloc[-1].sort_values(ascending=False)
+        for method, at in zip(last.index, spread([y(value) for value in last])):
             parts.append(words(width - right + 8, at + 4, called(method).strip("*"), "" if method == OURS else "q"))
         top += height + 14
     svg("rows", width, top, "Wrong answers by number of rows to learn from", parts)
 
 
 def spread(places, gap=15):
-    """Moves labels apart, from top to bottom, and back up if they would leave."""
-    order = sorted(range(len(places)), key=lambda i: places[i])
-    found = [places[i] for i in order]
+    """Moves labels apart that come from top to bottom, no further than they have to."""
+    found = list(places)
     for i in range(1, len(found)):
         found[i] = max(found[i], found[i - 1] + gap)
-    shift = max(0, found[-1] - max(places) - gap / 2)
-    found = [one - shift for one in found]
-    for i in range(1, len(found)):
-        found[i] = max(found[i], found[i - 1] + gap)
-    result = [0] * len(places)
-    for place, i in zip(found, order):
-        result[i] = place
-    return result
+    found[-1] = min(found[-1], places[-1] + gap / 2)
+    for i in reversed(range(len(found) - 1)):
+        found[i] = min(found[i], found[i + 1] - gap)
+    return found
 
 
 PARTS = {
-    "tables": main_table, "every": every_table, "labels": lambda: growing("labels"), "rows": lambda: growing("rows"),
+    "families": families, "tables": main_table, "every": every_table, "labels": lambda: growing("labels"), "rows": lambda: growing("rows"),
     "limits": limits, "laws": laws,
 }
 

@@ -19,6 +19,8 @@ fn main() -> Result<(), Failure> {
     let spec = table.spec(hidden()?);
     let (inputs, outputs) = (spec.inputs, spec.outputs.len());
     let folder = std::env::temp_dir().join(format!("nemalite-bench-{}", std::process::id()));
+    // An earlier run with the same number may have been stopped before it could clean up.
+    let _ = std::fs::remove_dir_all(&folder);
     let task = TuningTask {
         spec,
         eval_suite: table.cases(),
