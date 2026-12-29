@@ -7,7 +7,8 @@ use arc_swap::{ArcSwap, ArcSwapOption, Guard};
 
 use super::FreezeError;
 use super::backend::{BoxError, Checkpoint, Learner, TuningBackend, TuningTask};
-use crate::domain::{TrainingStats, WeightArtifact};
+use super::ready::Ready;
+use crate::domain::TrainingStats;
 use crate::feedback::Report;
 
 /// Lessons waiting for the worker. Beyond that they are dropped, not waited for.
@@ -45,11 +46,26 @@ pub(super) struct Engine {
 
 /// Written by the worker, read by callers, never locked.
 struct Progress {
-    checkpoint: ArcSwap<Checkpoint>,
+    current: ArcSwap<Current>,
     /// The weights frozen last by this process, by hand or by the learner.
-    frozen: ArcSwapOption<WeightArtifact>,
+    frozen: ArcSwapOption<Ready>,
     errors: AtomicU64,
     last_error: ArcSwapOption<String>,
+}
+
+/// The latest network with its scores, as one consistent unit.
+pub(super) struct Current {
+    pub(super) network: Ready,
+    pub(super) checkpoint: Checkpoint,
+}
+
+impl From<Checkpoint> for Current {
+    fn from(checkpoint: Checkpoint) -> Self {
+        Self {
+            network: Ready::from(&checkpoint.weights),
+            checkpoint,
+        }
+    }
 }
 
 impl Engine {
@@ -59,10 +75,10 @@ impl Engine {
     ) -> Result<Self, BoxError> {
         let name = format!("nemalite:{}", task.spec.name);
         let (mut checkpoint, learner) = backend.start(task)?;
-        let frozen = checkpoint.frozen.take().map(Arc::new);
+        let frozen = checkpoint.frozen.take();
         let progress = Arc::new(Progress {
-            checkpoint: ArcSwap::from_pointee(checkpoint),
-            frozen: ArcSwapOption::new(frozen),
+            current: ArcSwap::from_pointee(checkpoint.into()),
+            frozen: ArcSwapOption::from_pointee(frozen.as_ref().map(Ready::from)),
             errors: AtomicU64::new(0),
             last_error: ArcSwapOption::empty(),
         });
@@ -80,18 +96,19 @@ impl Engine {
         })
     }
 
-    /// The latest weights with their scores, as one consistent unit.
-    pub(super) fn checkpoint(&self) -> Guard<Arc<Checkpoint>> {
-        self.progress.checkpoint.load()
+    pub(super) fn current(&self) -> Guard<Arc<Current>> {
+        self.progress.current.load()
     }
 
-    pub(super) fn frozen(&self) -> Guard<Option<Arc<WeightArtifact>>> {
+    pub(super) fn frozen(&self) -> Guard<Option<Arc<Ready>>> {
         self.progress.frozen.load()
     }
 
     pub(super) fn freeze(&self, task: &TuningTask) -> Result<(), FreezeError> {
         let weights = self.backend.freeze(task)?;
-        self.progress.frozen.store(Some(Arc::new(weights)));
+        self.progress
+            .frozen
+            .store(Some(Arc::new((&weights).into())));
         Ok(())
     }
 
@@ -106,7 +123,7 @@ impl Engine {
         outcome
     }
 
-    pub(super) fn stats(&self, checkpoint: &Checkpoint) -> TrainingStats {
+    pub(super) fn stats(&self, Current { checkpoint, .. }: &Current) -> TrainingStats {
         TrainingStats {
             shape: checkpoint.weights.shape,
             eval_loss: checkpoint.eval_loss,
@@ -146,9 +163,9 @@ impl Progress {
         match outcome {
             Ok(mut checkpoint) => {
                 if let Some(weights) = checkpoint.frozen.take() {
-                    self.frozen.store(Some(Arc::new(weights)));
+                    self.frozen.store(Some(Arc::new((&weights).into())));
                 }
-                self.checkpoint.store(Arc::new(checkpoint));
+                self.current.store(Arc::new(checkpoint.into()));
             }
             Err(error) => {
                 self.last_error.store(Some(Arc::new(error.to_string())));

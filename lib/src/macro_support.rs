@@ -114,6 +114,7 @@ pub const fn joined<const N: usize>(parts: &[&[Feature]]) -> [Feature; N] {
 }
 
 /// Position of the largest number, the first one if there are several.
+#[inline]
 pub fn likeliest(out: &[f32]) -> usize {
     let better = |best, next| if out[next] > out[best] { next } else { best };
     (1..out.len()).fold(0, better)

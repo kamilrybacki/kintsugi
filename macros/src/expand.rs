@@ -116,10 +116,11 @@ fn generate(
             let mut __features = [0.0_f32; HEADER.shape.inputs];
             let mut __hidden = [0.0_f32; HEADER.shape.hidden];
             let mut __output = [0.0_f32; HEADER.shape.outputs];
-            ::nemalite::encoding::encode(&__value, &mut __features);
-            ::nemalite::inference::Mlp::new(HEADER.shape, HEADER.activation, #handle.params())
-                .forward(&__features, &mut __hidden, &mut __output);
-            ::nemalite::encoding::decode(&mut __output)
+            ::nemalite::encoding::answer(
+                ::nemalite::inference::Packed::new(HEADER.shape, HEADER.activation, #handle.params()),
+                &__value,
+                [&mut __features, &mut __hidden, &mut __output],
+            )
         })
     } else if is_frozen {
         quote!({
@@ -129,16 +130,18 @@ fn generate(
                     BYTES,
                     ::nemalite::SpecHash::from_raw(#hash),
                 );
-            static PARAMS: [f32; HEADER.shape.param_count()] = HEADER.params(BYTES);
+            static PARAMS: [f32; HEADER.shape.param_count()] =
+                ::nemalite::inference::pack(HEADER.shape, HEADER.params(BYTES));
 
             let __value: #input = #parameter;
             let mut __features = [0.0_f32; HEADER.shape.inputs];
             let mut __hidden = [0.0_f32; HEADER.shape.hidden];
             let mut __output = [0.0_f32; HEADER.shape.outputs];
-            ::nemalite::encoding::encode(&__value, &mut __features);
-            ::nemalite::inference::Mlp::new(HEADER.shape, HEADER.activation, &PARAMS)
-                .forward(&__features, &mut __hidden, &mut __output);
-            ::nemalite::encoding::decode(&mut __output)
+            ::nemalite::encoding::answer(
+                ::nemalite::inference::Packed::new(HEADER.shape, HEADER.activation, &PARAMS),
+                &__value,
+                [&mut __features, &mut __hidden, &mut __output],
+            )
         })
     } else {
         let message = format!(

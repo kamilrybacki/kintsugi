@@ -3,11 +3,12 @@ use std::sync::{Arc, OnceLock};
 
 use super::backend::{BoxError, TuningBackend, TuningTask, installed};
 use super::engine::{Dispatch, Engine, Lesson};
+use super::ready::Ready;
 use crate::domain::{
     EvalSuiteFn, FunctionSpec, GoalFn, LawFn, RawCase, RawGoal, RawLaw, TrainingStats,
     WeightArtifact,
 };
-use crate::encoding::{FeatureDecode, FeatureEncode, decode, encode, natural};
+use crate::encoding::{FeatureDecode, FeatureEncode, natural};
 use crate::feedback::{Decision, Origin, RecallError, Report};
 
 /// A nematic function in shadow mode. `#[nematic_fn]` generates one per function; get it with
@@ -24,7 +25,7 @@ pub struct Tuned<I: 'static, O: 'static> {
     /// Weights that were frozen when this binary was built.
     baked: Option<&'static [u8]>,
     /// `baked`, decoded on first use. `None` if there are none for the current feature layout.
-    baked_weights: OnceLock<Option<WeightArtifact>>,
+    baked_weights: OnceLock<Option<Ready>>,
     engine: OnceLock<Engine>,
 }
 
@@ -155,18 +156,18 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
     /// On the first call, if no backend is [installed](super::install) or it refuses to start.
     pub fn call(&self, input: I) -> TunedOutput<O> {
         let engine = self.engine();
-        let checkpoint = engine.checkpoint();
+        let current = engine.current();
         TunedOutput {
-            value: infer(&checkpoint.weights, &input),
+            value: current.network.answer(&input),
             dispatch: engine.dispatch(Lesson::Input(natural(&input))),
-            stats: engine.stats(&checkpoint),
+            stats: engine.stats(&current),
         }
     }
 
     /// Scores of the current network, or `None` before the first [`call`](Self::call).
     pub fn stats(&self) -> Option<TrainingStats> {
         let engine = self.engine.get()?;
-        Some(engine.stats(&engine.checkpoint()))
+        Some(engine.stats(&engine.current()))
     }
 
     /// Why the most recent failed learning step failed. [`TrainingStats::errors`] counts them.
@@ -194,24 +195,26 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
         if let Some(engine) = self.engine.get()
             && let Some(weights) = &*engine.frozen()
         {
-            return infer(weights, input);
+            return weights.answer(input);
         }
         let name = self.spec.name;
         let weights = self.baked().unwrap_or_else(|| {
             panic!("`{name}` has no frozen weights yet; tune it and call `{name}::freeze()` first")
         });
-        infer(weights, input)
+        weights.answer(input)
     }
 
     /// Weights that were frozen when this binary was built, if they still fit.
-    fn baked(&self) -> Option<&WeightArtifact> {
+    fn baked(&self) -> Option<&Ready> {
         #[cfg(feature = "sealed")]
         if let Err(error) = self.unlock() {
             panic!("`{}` is sealed: {error}", self.spec.name);
         }
         let weights = self.baked_weights.get_or_init(|| {
             let weights = WeightArtifact::from_bytes(self.baked?).ok()?;
-            weights.belongs_to(&self.spec).then_some(weights)
+            weights
+                .belongs_to(&self.spec)
+                .then(|| Ready::from(&weights))
         });
         weights.as_ref()
     }
@@ -236,7 +239,7 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
                     .find(|law| law.covers(self.spec.inputs, &values))
                 {
                     Some(law) => O::read(&law.expected),
-                    None => infer(&engine.checkpoint().weights, &input),
+                    None => engine.current().network.answer(&input),
                 }
             }
             _ => self.call_frozen(&input),
@@ -262,7 +265,9 @@ impl<I: FeatureEncode, O: FeatureDecode> Tuned<I, O> {
         let key = crate::sealed::key()?;
         if let Some(bytes) = self.baked {
             let weights = WeightArtifact::unseal(bytes, key)?;
-            let weights = weights.belongs_to(&self.spec).then_some(weights);
+            let weights = weights
+                .belongs_to(&self.spec)
+                .then(|| Ready::from(&weights));
             // Another thread may have been faster, with the same result.
             let _ = self.baked_weights.set(weights);
         }
@@ -316,18 +321,6 @@ impl<I, O> fmt::Debug for Tuned<I, O> {
             .field("started", &self.engine.get().is_some())
             .finish_non_exhaustive()
     }
-}
-
-fn infer<I: FeatureEncode, O: FeatureDecode>(weights: &WeightArtifact, input: &I) -> O {
-    let shape = weights.shape;
-    let mut features = vec![0.0; shape.inputs];
-    let mut hidden = vec![0.0; shape.hidden];
-    let mut output = vec![0.0; shape.outputs];
-    encode(input, &mut features);
-    weights
-        .network()
-        .forward(&features, &mut hidden, &mut output);
-    decode(&mut output)
 }
 
 #[cfg(test)]

@@ -272,6 +272,7 @@ impl WeightArtifact {
 pub struct Sealed {
     name: &'static str,
     bytes: &'static [u8],
+    /// In the order that [`Packed`](crate::inference::Packed) needs.
     params: OnceLock<Vec<f32>>,
 }
 
@@ -288,7 +289,7 @@ impl Sealed {
         if self.params.get().is_none() {
             let weights = WeightArtifact::unseal(self.bytes, key()?)?;
             // Another thread may have been faster, with the same result.
-            let _ = self.params.set(weights.params);
+            let _ = self.params.set(weights.packed());
         }
         Ok(())
     }

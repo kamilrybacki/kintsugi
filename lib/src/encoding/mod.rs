@@ -3,6 +3,7 @@
 mod builtin;
 
 use crate::domain::{Activation, Feature};
+use crate::inference::Packed;
 
 /// A type that can be fed to a network (and, for outputs, be learned from).
 ///
@@ -34,6 +35,18 @@ pub trait FeatureEncode {
     fn write(&self, out: &mut [f32]);
 }
 
+/// What [`FeatureDecode::read`] wants to know about the probabilities that come out of a network. If that
+/// isn't their value, nobody computes them, and `read` gets a 1 for yes and a 0 for no.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Asked {
+    /// How high they are.
+    Values,
+    /// Only which of them are above 0.5.
+    YesOrNo,
+    /// Only which one is the highest. It's the first one if there are several.
+    Largest,
+}
+
 /// A type that can be read off a network's output layer.
 ///
 /// The [`FeatureEncode`] half describes the same slots in the other direction. It is how expected
@@ -41,6 +54,10 @@ pub trait FeatureEncode {
 pub trait FeatureDecode: FeatureEncode + Sized {
     /// Function applied to the output layer; [`Activation::Sigmoid`] requires flag features.
     const ACTIVATION: Activation;
+
+    /// What [`read`](Self::read) wants to know about probabilities. Anything but [`Asked::Values`] makes
+    /// a function answer about twice as fast.
+    const ASKED: Asked = Asked::Values;
 
     /// Builds a value from one number per feature: probabilities for flags, natural units
     /// otherwise.
@@ -63,6 +80,19 @@ pub fn decode<T: FeatureDecode>(out: &mut [f32]) -> T {
         *slot = feature.denormalize(*slot);
     }
     T::read(out)
+}
+
+/// Answers with a network whose weights are [packed](crate::inference::pack). The other slices are
+/// scratch space for as many values as its shape says.
+#[inline(always)]
+pub fn answer<I: FeatureEncode, O: FeatureDecode>(
+    network: Packed<'_>,
+    input: &I,
+    [features, hidden, output]: [&mut [f32]; 3],
+) -> O {
+    encode(input, features);
+    network.forward(O::ASKED, features, hidden, output);
+    decode(output)
 }
 
 /// `value` in natural units, as teachers and eval suites see it.

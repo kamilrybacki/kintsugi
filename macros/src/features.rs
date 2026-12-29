@@ -113,11 +113,17 @@ fn fields(input: &DeriveInput, fields: &Fields) -> Result<TokenStream> {
         _ => None,
     };
     let decode = activation.map(|activation| {
+        let asked = if all_flags {
+            quote!(YesOrNo)
+        } else {
+            quote!(Values)
+        };
         quote! {
             #[automatically_derived]
             impl ::nemalite::FeatureDecode for #name {
                 const ACTIVATION: ::nemalite::domain::Activation =
                     ::nemalite::domain::Activation::#activation;
+                const ASKED: ::nemalite::encoding::Asked = ::nemalite::encoding::Asked::#asked;
 
                 fn read(__out: &[::core::primitive::f32]) -> Self {
                     Self { #(#reads),* }
@@ -169,6 +175,7 @@ fn options(input: &DeriveInput, variants: &[&syn::Ident]) -> TokenStream {
         impl ::nemalite::FeatureDecode for #name {
             const ACTIVATION: ::nemalite::domain::Activation =
                 ::nemalite::domain::Activation::Sigmoid;
+            const ASKED: ::nemalite::encoding::Asked = ::nemalite::encoding::Asked::Largest;
 
             fn read(__out: &[::core::primitive::f32]) -> Self {
                 match ::nemalite::macro_support::likeliest(__out) {
