@@ -10,6 +10,10 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 nemalite = { path = "../../../lib", features = ["online-tuning"] }
 compiler = { path = "../../../compiler", features = ["online-tuning"] }
+# What moves on the page are these examples, with the weights that they are frozen to.
+balance = { path = "../../../examples/balance" }
+melting = { path = "../../../examples/melting" }
+worm = { path = "../../../examples/worm" }
 
 [profile.release]
 opt-level = 3
