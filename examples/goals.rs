@@ -3,8 +3,12 @@
 //! ```sh
 //! cargo run --release --example goals --features online-tuning
 //! ```
+//!
+//! With a number behind `--`, that many groups of operators label tickets, and it counts how often a limit
+//! doesn't hold for new ones.
 
 use std::error::Error;
+use std::time::Instant;
 
 use compiler::adapters::{BoundProver, LocalEvalRunner, SimpleMlpTrainer};
 use compiler::domain::{FeatureRow, InputSampler, LabelSet, Measured, RawSample, Rng, Task};
@@ -37,7 +41,7 @@ struct Ticket {
 )]
 fn is_urgent(ticket: Ticket) -> bool;
 
-/// Of all people hit by an urgent outage, we overlook at most one in a hundred.
+/// Of all people hit by an urgent outage, we overlook at most one in a hundred. That has to be 95% sure.
 fn few_overlooked() -> Goal<bool> {
     misses().weighted_by("affected_users").at_most(0.01)
 }
@@ -98,6 +102,17 @@ fn asked_operators(count: usize, seed: u64) -> LabelSet {
     labels
 }
 
+macro_rules! builder {
+    () => {
+        Builder {
+            trainer: &SimpleMlpTrainer::default(),
+            evaluator: &LocalEvalRunner::default(),
+            prover: &BoundProver::default(),
+            config: BuildConfig::default(),
+        }
+    };
+}
+
 /// What the network says to tickets that nobody has shown it.
 fn measure(task: &Task, weights: &WeightArtifact, goals: &[RawGoal]) -> Vec<Measured> {
     let spec = &task.spec;
@@ -119,15 +134,35 @@ fn measure(task: &Task, weights: &WeightArtifact, goals: &[RawGoal]) -> Vec<Meas
     goals.iter().map(measure).collect()
 }
 
+/// How often a limit of 1% is broken on new tickets, if other operators label other tickets.
+fn how_often_it_breaks(goal: fn() -> Goal<bool>, sets: u64) -> Result<String, Box<dyn Error>> {
+    let declared = is_urgent::unfreeze().task();
+    let misses = [misses().minimize().named("")];
+    let (mut broken, mut sum) = (0, 0.0);
+    for set in 0..sets {
+        let goal = goal().named("few_misses");
+        let task = Task::new(
+            declared.spec,
+            declared.eval_suite.clone(),
+            declared.laws.clone(),
+        )?
+        .with_goals([goal])?;
+        let labels = asked_operators(LABELS, 1000 + set);
+        let weights = builder!().build(&task, &labels)?;
+        let missed = measure(&task, &weights, &misses)[0].value;
+        broken += usize::from(missed > 0.01);
+        sum += 100.0 * missed;
+    }
+    let mean = sum / sets as f64;
+    Ok(format!(
+        "broken by {broken} of {sets} networks, {mean:.2}% missed on average"
+    ))
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let declared = is_urgent::unfreeze().task();
     let labels = asked_operators(LABELS, 1);
-    let builder = Builder {
-        trainer: &SimpleMlpTrainer::default(),
-        evaluator: &LocalEvalRunner::default(),
-        prover: &BoundProver::default(),
-        config: BuildConfig::default(),
-    };
+    let builder = builder!();
     let columns = [
         misses().weighted_by("affected_users").minimize().named(""),
         misses().minimize().named(""),
@@ -136,7 +171,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         mistakes::<bool>().minimize().named(""),
     ];
 
-    let few_misses = || misses().at_most(0.01).named("few_misses");
+    let few_misses = || misses().at_most(0.01);
     let priced = || {
         (misses() * 10.0 + false_alarms())
             .minimize()
@@ -144,7 +179,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     let rows = [
         ("none", vec![]),
-        ("misses at most 1%", vec![few_misses()]),
+        ("misses at most 1%", vec![few_misses().named("few_misses")]),
+        (
+            "the same on average",
+            vec![few_misses().on_average().named("few_misses")],
+        ),
         ("10 * misses + false alarms", vec![priced()]),
         ("the two of `is_urgent`", declared.goals.clone()),
     ];
@@ -158,7 +197,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             declared.laws.clone(),
         )?
         .with_goals(goals)?;
+        let start = Instant::now();
         let built = builder.build_watched(&task, &labels, &mut |_| {})?;
+        let seconds = start.elapsed().as_secs_f32();
         let [people, tickets, alarms, minutes, wrong] = measure(&task, &built.weights, &columns)
             .try_into()
             .expect("one per column");
@@ -170,6 +211,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             minutes.value,
             100.0 * wrong.value,
         );
+        println!("    {seconds:.1} s");
         for goal in built.goals {
             println!("    {goal}");
         }
@@ -182,6 +224,15 @@ fn main() -> Result<(), Box<dyn Error>> {
                 percent(before)
             );
         }
+    }
+    // It takes a few minutes.
+    if let Some(sets) = std::env::args().nth(1) {
+        let sets = sets.parse()?;
+        println!("\n{LABELS} labels from {sets} groups of operators, at most 1% of misses");
+        let sure = how_often_it_breaks(|| misses().at_most(0.01), sets)?;
+        println!("95% sure:    {sure}");
+        let average = how_often_it_breaks(|| misses().at_most(0.01).on_average(), sets)?;
+        println!("on average:  {average}");
     }
     Ok(())
 }

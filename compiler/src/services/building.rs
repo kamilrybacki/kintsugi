@@ -183,7 +183,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                         Some((habits, known.network.filter(|_| attempt == 0))),
                         seed,
                         &mut best,
-                        &no_goals,
+                        &Wishes::NONE,
                     )?
                     .map(|weights| Built {
                         habits: Some(habits),
@@ -191,7 +191,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                     })
                 }
                 Hidden::Neurons(_) => self
-                    .attempt(task, samples.clone(), None, seed, &mut best, &no_goals)?
+                    .attempt(task, samples.clone(), None, seed, &mut best, &Wishes::NONE)?
                     .map(without_goals),
                 Hidden::Grown => self
                     .evolve(task, &samples, seed, &mut best, watch)?
@@ -240,7 +240,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         habits: Option<(Habits, Option<&WeightArtifact>)>,
         seed: u64,
         best: &mut Option<Shortcomings>,
-        unmet: &Unmet<'_>,
+        wishes: &Wishes<'_>,
     ) -> Result<Option<WeightArtifact>, BuildError> {
         let labels = samples.len();
         if let Some((habits, before)) = habits {
@@ -249,9 +249,9 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             let mut apprentice =
                 Apprentice::new(self.trainer, task, &samples, habits, seed).taking_over(before);
             let train = |samples: &[_]| apprentice.practise(samples);
-            return self.teach_laws(task, &mut samples, labels, seed, best, unmet, train);
+            return self.teach_laws(task, &mut samples, labels, seed, best, wishes, train);
         }
-        self.teach_laws(task, &mut samples, labels, seed, best, unmet, |samples| {
+        self.teach_laws(task, &mut samples, labels, seed, best, wishes, |samples| {
             let mut rng = Rng::seeded(seed);
             let weights = self.trainer.initialize(&task.spec, &mut rng);
             let mut session = TrainingSession::new(weights, rng);
@@ -306,7 +306,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                 labels.len(),
                 seed,
                 best,
-                &no_goals,
+                &Wishes::NONE,
                 |samples| {
                     let updates = self.config.growth.updates(samples.len());
                     self.trainer.practise(&mut session, samples, updates)?;
@@ -354,11 +354,11 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             );
         }
         let samples = balancer.staked(&balanced.stakes);
-        let unmet = |weights: &WeightArtifact| unmet(&balancer, &balanced.measured, weights);
+        let wishes = Wishes::of(&balancer, &balanced);
         let has_facts = raw.iter().any(|one| one.source.is_fact());
         let habits = has_facts.then(|| Habits::first(&task.spec));
         let habits = habits.map(|habits| (habits, None));
-        let weights = self.attempt(task, samples, habits, seed, best, &unmet)?;
+        let weights = self.attempt(task, samples, habits, seed, best, &wishes)?;
         Ok(weights.map(|weights| with_goals(weights, balanced.clone())))
     }
 
@@ -423,14 +423,14 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             let mut session = TrainingSession::new(grown.weights.clone(), Rng::seeded(seed));
             let mut samples = balancer.staked(&balanced.stakes);
             samples.extend(found_by_laws.iter().cloned());
-            let unmet = |weights: &WeightArtifact| unmet(&balancer, &balanced.measured, weights);
+            let wishes = Wishes::of(&balancer, &balanced);
             let found = self.teach_laws(
                 task,
                 &mut samples,
                 labels.len(),
                 seed,
                 best,
-                &unmet,
+                &wishes,
                 |samples| {
                     let updates = config.updates(samples.len());
                     self.trainer.practise(&mut session, samples, updates)?;
@@ -457,15 +457,16 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         labels: usize,
         seed: u64,
         best: &mut Option<Shortcomings>,
-        unmet: &Unmet<'_>,
+        wishes: &Wishes<'_>,
         mut train: impl FnMut(&[EncodedSample]) -> Result<WeightArtifact, TrainError>,
     ) -> Result<Option<WeightArtifact>, BuildError> {
         for round in 0.. {
-            let weights = train(samples)?;
+            let mut weights = train(samples)?;
+            wishes.settle(&mut weights);
             let (unproven_laws, examples) = self.breaks(task, &weights, labels, seed ^ round)?;
             if examples.is_empty() || round >= self.config.law_rounds as u64 {
                 let report = self.evaluator.evaluate(&task.spec, &weights, &task.suite);
-                let unmet_goals = unmet(&weights);
+                let unmet_goals = wishes.unmet(&weights);
                 if unproven_laws.is_empty() && unmet_goals.is_empty() && report.is_perfect() {
                     return Ok(Some(weights));
                 }
@@ -524,11 +525,44 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
     }
 }
 
-/// Says which goals these weights miss, and by how much.
-type Unmet<'a> = dyn Fn(&WeightArtifact) -> Vec<String> + 'a;
+/// What a network has to be good at, apart from laws and eval cases.
+#[derive(Clone, Copy)]
+struct Wishes<'a>(Option<(&'a Balancer<'a>, &'a Balanced)>);
 
-fn no_goals(_: &WeightArtifact) -> Vec<String> {
-    Vec::new()
+impl<'a> Wishes<'a> {
+    const NONE: Self = Self(None);
+
+    fn of(balancer: &'a Balancer<'a>, balanced: &'a Balanced) -> Self {
+        Self(Some((balancer, balanced)))
+    }
+
+    /// The last touch, after every training.
+    fn settle(&self, weights: &mut WeightArtifact) {
+        if let Some((balancer, balanced)) = self.0 {
+            balancer.settle(balanced, weights);
+        }
+    }
+
+    /// Which goals these weights miss, and by how much.
+    ///
+    /// What counts is what similar networks make of labels that they haven't seen. Still, the one that ships has
+    /// to be as good on those that it knows.
+    fn unmet(&self, weights: &WeightArtifact) -> Vec<String> {
+        let Some((balancer, balanced)) = self.0 else {
+            return Vec::new();
+        };
+        let missed = |measured: &[Measured]| {
+            let missed = measured.iter().filter(|measured| !measured.is_met());
+            missed.map(Measured::problem).collect::<Vec<_>>()
+        };
+        let unmet = missed(&balanced.measured);
+        if !unmet.is_empty() {
+            return unmet;
+        }
+        (missed(&balancer.measure_seen(weights)).into_iter())
+            .map(|goal| format!("{goal}, on labels that it has learned from"))
+            .collect()
+    }
 }
 
 fn without_goals(weights: WeightArtifact) -> Built {
@@ -550,22 +584,6 @@ fn with_goals(weights: WeightArtifact, balanced: Balanced) -> Built {
         attention: None,
         habits: None,
     }
-}
-
-/// `measured` is what similar networks make of labels that they haven't seen, which is what counts.
-/// Still, the one that ships has to be as good on those that it knows.
-fn unmet(balancer: &Balancer<'_>, measured: &[Measured], weights: &WeightArtifact) -> Vec<String> {
-    let missed = |measured: &[Measured]| {
-        let missed = measured.iter().filter(|measured| !measured.is_met());
-        missed.map(Measured::to_string).collect::<Vec<_>>()
-    };
-    let unmet = missed(measured);
-    if !unmet.is_empty() {
-        return unmet;
-    }
-    (missed(&balancer.measure_seen(weights)).into_iter())
-        .map(|goal| format!("{goal}, on labels that it has learned from"))
-        .collect()
 }
 
 fn mean_loss(weights: &WeightArtifact, samples: &[EncodedSample]) -> f64 {

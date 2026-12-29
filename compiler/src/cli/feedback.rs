@@ -79,7 +79,11 @@ impl Session<'_> {
             });
             let goals: Vec<_> = goals
                 .map(|goal| {
-                    let missed = if goal.is_met() { "" } else { " (missed)" };
+                    let missed = match goal.is_met() {
+                        true => "",
+                        false if goal.is_met_so_far() => " (but that could be luck)",
+                        false => " (missed)",
+                    };
                     format!("{goal}{missed}")
                 })
                 .collect();

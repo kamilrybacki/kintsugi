@@ -28,6 +28,10 @@
 //!
 //! All limits have to be met, or nothing is frozen. Within them, everything that is minimized gets as
 //! small as it can. A law is stricter than a goal: it holds for every input, not for most labels.
+//!
+//! A limit is about all inputs and not only about those with a label. So it has to be kept with something
+//! to spare, as much as it takes to be 95% sure. The fewer labels, the more that is. With
+//! [`on_average`](Goal::on_average) it's enough if the labels keep it.
 
 use std::fmt;
 use std::marker::PhantomData;
@@ -91,6 +95,7 @@ pub enum Aim {
 pub struct Goal<O> {
     metric: Metric<O>,
     aim: Aim,
+    on_average: bool,
 }
 
 /// The function that states a goal.
@@ -105,6 +110,8 @@ pub struct RawGoal {
     pub terms: Vec<Term>,
     /// What should become of it.
     pub aim: Aim,
+    /// Whether it's enough if the labels keep a limit, see [`Goal::on_average`].
+    pub on_average: bool,
 }
 
 /// The share of answers for which `counts` says yes. It gets the input, the right answer and the
@@ -184,12 +191,12 @@ impl<O> Metric<O> {
         self
     }
 
-    /// The metric may not be more than this.
+    /// The metric may not be more than this, and that has to be 95% sure, see [`Goal::on_average`].
     pub fn at_most(self, limit: f32) -> Goal<O> {
         self.aiming(Aim::AtMost(limit))
     }
 
-    /// The metric may not be less than this.
+    /// The metric may not be less than this, and that has to be 95% sure, see [`Goal::on_average`].
     pub fn at_least(self, limit: f32) -> Goal<O> {
         self.aiming(Aim::AtLeast(limit))
     }
@@ -205,7 +212,11 @@ impl<O> Metric<O> {
     }
 
     fn aiming(self, aim: Aim) -> Goal<O> {
-        Goal { metric: self, aim }
+        Goal {
+            metric: self,
+            aim,
+            on_average: false,
+        }
     }
 }
 
@@ -255,12 +266,22 @@ impl<O> Mul<f32> for Metric<O> {
 }
 
 impl<O> Goal<O> {
+    /// Takes a limit less seriously: it is enough if the labels keep it. Then about half of all networks
+    /// break it a little on inputs that they haven't seen, but it costs less and takes fewer labels.
+    pub fn on_average(self) -> Self {
+        Self {
+            on_average: true,
+            ..self
+        }
+    }
+
     /// The same goal without its type.
     pub fn named(self, name: &'static str) -> RawGoal {
         RawGoal {
             name,
             terms: self.metric.terms,
             aim: self.aim,
+            on_average: self.on_average,
         }
     }
 }
@@ -310,7 +331,8 @@ impl RawGoal {
 /// Two goals are the same if they come from the same function.
 impl PartialEq for RawGoal {
     fn eq(&self, other: &Self) -> bool {
-        self.name == other.name && self.aim == other.aim && self.terms.len() == other.terms.len()
+        (self.name, self.aim, self.on_average) == (other.name, other.aim, other.on_average)
+            && self.terms.len() == other.terms.len()
     }
 }
 
@@ -413,6 +435,10 @@ mod tests {
         let limit = misses().at_most(0.5).named("few_misses");
         assert!(limit.is_limit() && limit.is_share());
         assert_eq!(limit.aim.to_string(), "at most 0.5");
+        assert_ne!(
+            limit,
+            misses().at_most(0.5).on_average().named("few_misses")
+        );
         let both = (misses() + false_alarms()).minimize().named("both");
         assert!(!both.is_limit() && !both.is_share());
         assert_ne!(limit, both);

@@ -36,7 +36,7 @@ Start from `assets/health.rs`. Its rule is simpler than one you would need a net
 - Give every number the range it really has. Values outside are clamped.
 - Write 5 to 15 eval cases. Put most of them close to the line, on both sides, because that is where networks slip. Take the expected answers from the user or the existing code, not from your own guess.
 - Turn everything that must never happen into a law (`references/laws.md`). A law is proven for all inputs, while a case only covers one. Laws work for functions that return flags.
-- If some mistakes are worse than others, or the user names a number such as "at most 1% missed", state it as a goal (`references/goals.md`). Ask what a miss and a false alarm cost, don't make that up. Read the line about wrong answers that `freeze` prints, and tell the user what the goals cost.
+- If some mistakes are worse than others, or the user names a number such as "at most 1% missed", state it as a goal (`references/goals.md`). Ask what a miss and a false alarm cost, don't make that up. A limit has to be 95% sure, and "at most 1%" takes at least 299 labels that deserve a yes. Only write `.on_average()` if the user agrees that it may be exceeded now and then. Read the line about wrong answers that `freeze` prints, and tell the user what the goals cost.
 - Don't name the file after the function. In tuning builds the function is also a module, and the two would clash.
 
 ## 3. Label
