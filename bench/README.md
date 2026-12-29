@@ -33,6 +33,9 @@ These rules were written down and pushed before anything was measured on the tab
 - **The version is the one in `main`**, `1992093`. Nothing about how it learns changes because of what comes out.
 - **Everybody gets the same.** Up to 3,000 rows to learn from, the same columns, categories as flags, one CPU core. Up
   to 5,000 other rows are asked about. That happens with three random splits, and each table counts once.
+- **Categories are known beforehand.** Which ones get a flag of their own, and the middle value for a gap, come from the
+  whole table and not only from the rows to learn from. No class is involved, and it's the same for everybody. How far
+  a number reaches comes from the rows to learn from.
 - **Everybody has default settings**, and most of the others are also tuned: 20 settings tried on a quarter of the
   rows, the best one trained on all. Nemalite looks for its own settings while it learns, with the same rows. Labels
   are marked as measured (`--by metric`), as the command line does for recorded outcomes.
