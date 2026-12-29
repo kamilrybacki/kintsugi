@@ -1,0 +1,2326 @@
+table,split,labels,method,wrong,loss,area,seconds,bytes
+adult,0,50,Nemalite,22.1800,0.55785,0.83250,0.1137,4660
+adult,0,50,logistic regression,20.6200,0.48886,0.85043,0.0092,
+adult,0,50,random forest,19.9600,0.39725,0.85369,0.1065,
+adult,0,50,LightGBM,25.9600,0.50379,0.73189,0.0076,
+adult,0,50,CatBoost,21.4200,0.41985,0.83988,0.6166,
+adult,0,100,Nemalite,19.6400,0.43753,0.85735,0.1936,4660
+adult,0,100,logistic regression,19.4600,0.52212,0.85429,0.0072,
+adult,0,100,random forest,17.6800,0.37115,0.87960,0.1279,
+adult,0,100,LightGBM,22.3400,0.47332,0.82732,0.0100,
+adult,0,100,CatBoost,18.1200,0.36905,0.87887,0.6440,
+adult,0,200,Nemalite,20.0200,0.96835,0.83405,0.1066,4660
+adult,0,200,logistic regression,18.4800,0.44295,0.86941,0.0075,
+adult,0,200,random forest,17.5600,0.37359,0.87725,0.1419,
+adult,0,200,LightGBM,20.2800,0.52521,0.83319,0.0175,
+adult,0,200,CatBoost,17.0600,0.35878,0.88838,0.8317,
+adult,0,400,Nemalite,20.3800,1.15895,0.82530,0.1063,4660
+adult,0,400,logistic regression,17.7600,0.39872,0.87020,0.0081,
+adult,0,400,random forest,16.7200,0.36045,0.87988,0.1551,
+adult,0,400,LightGBM,18.8000,0.46978,0.85400,0.0317,
+adult,0,400,CatBoost,16.0800,0.34123,0.89475,0.9566,
+adult,0,700,Nemalite,20.5200,1.41418,0.83149,0.1335,4660
+adult,0,700,logistic regression,17.0400,0.38613,0.87924,0.0090,
+adult,0,700,random forest,16.3800,0.36138,0.88133,0.1922,
+adult,0,700,LightGBM,17.2200,0.46625,0.87082,0.0536,
+adult,0,700,CatBoost,15.8000,0.33690,0.89783,1.0459,
+adult,1,50,Nemalite,22.2400,0.43126,0.83811,0.1737,4660
+adult,1,50,logistic regression,23.9600,0.62989,0.82892,0.0071,
+adult,1,50,random forest,20.4400,0.41963,0.84682,0.1263,
+adult,1,50,LightGBM,22.6600,0.42770,0.84329,0.0085,
+adult,1,50,CatBoost,21.6000,0.42126,0.85212,0.5491,
+adult,1,100,Nemalite,20.0600,0.42630,0.85295,0.1860,4660
+adult,1,100,logistic regression,20.4600,0.49965,0.85048,0.0074,
+adult,1,100,random forest,18.7600,0.38090,0.86978,0.1028,
+adult,1,100,LightGBM,22.1800,0.47356,0.83610,0.0098,
+adult,1,100,CatBoost,20.0400,0.39225,0.86470,0.6482,
+adult,1,200,Nemalite,21.1400,1.24857,0.81936,0.1444,4660
+adult,1,200,logistic regression,19.8800,0.46673,0.84823,0.0117,
+adult,1,200,random forest,16.6000,0.36077,0.87963,0.1388,
+adult,1,200,LightGBM,19.0600,0.41330,0.85941,0.0170,
+adult,1,200,CatBoost,16.6600,0.34944,0.88423,0.7973,
+adult,1,400,Nemalite,20.5200,1.20254,0.82356,0.0914,4660
+adult,1,400,logistic regression,18.0400,0.39356,0.85603,0.0078,
+adult,1,400,random forest,15.7200,0.34730,0.88449,0.1689,
+adult,1,400,LightGBM,18.0200,0.43080,0.86059,0.0315,
+adult,1,400,CatBoost,15.4200,0.33362,0.88980,0.5684,
+adult,1,700,Nemalite,17.7000,0.37780,0.87011,0.1125,4660
+adult,1,700,logistic regression,17.0800,0.37743,0.86568,0.0044,
+adult,1,700,random forest,15.1400,0.34313,0.88575,0.0961,
+adult,1,700,LightGBM,17.0800,0.40273,0.87800,0.0236,
+adult,1,700,CatBoost,14.7600,0.31906,0.90084,0.5173,
+adult,2,50,Nemalite,25.0400,0.68752,0.79298,0.0532,4660
+adult,2,50,logistic regression,23.3200,0.57325,0.80530,0.0028,
+adult,2,50,random forest,19.2400,0.40502,0.84404,0.0597,
+adult,2,50,LightGBM,27.1200,0.56583,0.71374,0.0043,
+adult,2,50,CatBoost,19.7400,0.41586,0.83096,0.2763,
+adult,2,100,Nemalite,23.4400,0.61688,0.79243,0.0526,4660
+adult,2,100,logistic regression,22.4600,0.59571,0.79047,0.0031,
+adult,2,100,random forest,18.8800,0.39005,0.85531,0.0596,
+adult,2,100,LightGBM,21.7400,0.43994,0.82507,0.0060,
+adult,2,100,CatBoost,17.4600,0.36855,0.87061,0.3213,
+adult,2,200,Nemalite,22.0400,1.09755,0.79928,0.0335,4660
+adult,2,200,logistic regression,19.9400,0.51876,0.82126,0.0034,
+adult,2,200,random forest,16.4400,0.38684,0.86530,0.0657,
+adult,2,200,LightGBM,18.0000,0.45640,0.84620,0.0086,
+adult,2,200,CatBoost,16.8200,0.36036,0.88372,0.3971,
+adult,2,400,Nemalite,17.9800,0.48672,0.87494,0.0865,4660
+adult,2,400,logistic regression,17.1000,0.40757,0.86950,0.0038,
+adult,2,400,random forest,15.5200,0.36637,0.87829,0.0736,
+adult,2,400,LightGBM,15.7200,0.46389,0.87661,0.0147,
+adult,2,400,CatBoost,15.4600,0.34203,0.89897,0.4743,
+adult,2,700,Nemalite,18.9400,1.25221,0.84775,0.0564,4660
+adult,2,700,logistic regression,15.9400,0.37791,0.87864,0.0046,
+adult,2,700,random forest,15.1800,0.35599,0.88608,0.0951,
+adult,2,700,LightGBM,15.9400,0.42376,0.88775,0.0239,
+adult,2,700,CatBoost,14.9600,0.32620,0.90416,0.5294,
+agaricus_lepiota,0,50,Nemalite,4.1600,0.21770,0.98447,0.0450,6580
+agaricus_lepiota,0,50,logistic regression,5.3600,0.12851,0.98985,0.0026,
+agaricus_lepiota,0,50,random forest,4.1400,0.16711,0.99436,0.0566,
+agaricus_lepiota,0,50,LightGBM,6.8800,0.20820,0.97466,0.0045,
+agaricus_lepiota,0,50,CatBoost,4.9400,0.13980,0.99471,0.7004,
+agaricus_lepiota,0,100,Nemalite,2.0200,0.04402,0.99963,0.0780,6580
+agaricus_lepiota,0,100,logistic regression,2.6600,0.07279,0.99853,0.0027,
+agaricus_lepiota,0,100,random forest,4.5200,0.11241,0.99669,0.0584,
+agaricus_lepiota,0,100,LightGBM,3.1800,0.09310,0.99491,0.0065,
+agaricus_lepiota,0,100,CatBoost,2.1000,0.08177,0.99723,0.7292,
+agaricus_lepiota,0,200,Nemalite,0.5600,0.01905,0.99981,0.0911,6580
+agaricus_lepiota,0,200,logistic regression,0.6000,0.02620,0.99975,0.0028,
+agaricus_lepiota,0,200,random forest,0.3400,0.04876,0.99997,0.0617,
+agaricus_lepiota,0,200,LightGBM,1.2400,0.03484,0.99941,0.0092,
+agaricus_lepiota,0,200,CatBoost,0.1200,0.02543,1.00000,0.7749,
+agaricus_lepiota,0,400,Nemalite,0.0000,0.00060,1.00000,0.0502,6580
+agaricus_lepiota,0,400,logistic regression,0.0000,0.00840,1.00000,0.0034,
+agaricus_lepiota,0,400,random forest,0.0000,0.02267,1.00000,0.0681,
+agaricus_lepiota,0,400,LightGBM,0.1000,0.00515,1.00000,0.0161,
+agaricus_lepiota,0,400,CatBoost,0.0000,0.00803,1.00000,0.5690,
+agaricus_lepiota,0,700,Nemalite,0.0000,0.00044,1.00000,0.0915,6580
+agaricus_lepiota,0,700,logistic regression,0.0000,0.00474,1.00000,0.0039,
+agaricus_lepiota,0,700,random forest,0.0000,0.01300,1.00000,0.0734,
+agaricus_lepiota,0,700,LightGBM,0.0000,0.00022,1.00000,0.0209,
+agaricus_lepiota,0,700,CatBoost,0.0400,0.00450,1.00000,0.8367,
+agaricus_lepiota,1,50,Nemalite,5.1200,0.22999,0.97863,0.1759,6580
+agaricus_lepiota,1,50,logistic regression,5.6800,0.15593,0.98250,0.0110,
+agaricus_lepiota,1,50,random forest,5.4000,0.16240,0.99179,0.1334,
+agaricus_lepiota,1,50,LightGBM,5.2000,0.17930,0.98026,0.0134,
+agaricus_lepiota,1,50,CatBoost,5.0000,0.13520,0.99565,1.1319,
+agaricus_lepiota,1,100,Nemalite,1.6600,0.04419,0.99864,0.0832,6580
+agaricus_lepiota,1,100,logistic regression,1.8200,0.05883,0.99866,0.0025,
+agaricus_lepiota,1,100,random forest,4.1400,0.10005,0.99691,0.0867,
+agaricus_lepiota,1,100,LightGBM,4.0400,0.14577,0.99450,0.0148,
+agaricus_lepiota,1,100,CatBoost,2.8800,0.08233,0.99751,1.3957,
+agaricus_lepiota,1,200,Nemalite,1.7400,0.05837,0.99810,0.1086,6580
+agaricus_lepiota,1,200,logistic regression,1.3000,0.04202,0.99927,0.0072,
+agaricus_lepiota,1,200,random forest,2.5800,0.07445,0.99931,0.1358,
+agaricus_lepiota,1,200,LightGBM,3.9000,0.08985,0.99704,0.0179,
+agaricus_lepiota,1,200,CatBoost,0.2600,0.03764,0.99980,1.5881,
+agaricus_lepiota,1,400,Nemalite,0.2200,0.01262,0.99851,0.1711,6580
+agaricus_lepiota,1,400,logistic regression,0.6200,0.02387,0.99974,0.0088,
+agaricus_lepiota,1,400,random forest,0.7400,0.03041,0.99996,0.1518,
+agaricus_lepiota,1,400,LightGBM,1.1400,0.04438,0.99878,0.0345,
+agaricus_lepiota,1,400,CatBoost,0.1600,0.01463,0.99989,1.5970,
+agaricus_lepiota,1,700,Nemalite,0.2400,0.02570,0.99755,0.2084,6580
+agaricus_lepiota,1,700,logistic regression,0.1800,0.01078,0.99981,0.0080,
+agaricus_lepiota,1,700,random forest,0.1200,0.01523,0.99998,0.1949,
+agaricus_lepiota,1,700,LightGBM,0.2400,0.01875,0.99985,0.0351,
+agaricus_lepiota,1,700,CatBoost,0.2000,0.00955,0.99987,1.2530,
+agaricus_lepiota,2,50,Nemalite,3.2800,0.08215,0.98915,0.1088,6580
+agaricus_lepiota,2,50,logistic regression,2.4200,0.08661,0.99303,0.0088,
+agaricus_lepiota,2,50,random forest,2.6800,0.15963,0.99762,0.1178,
+agaricus_lepiota,2,50,LightGBM,22.7200,0.43657,0.89521,0.0089,
+agaricus_lepiota,2,50,CatBoost,4.0800,0.13941,0.99369,1.4066,
+agaricus_lepiota,2,100,Nemalite,1.3400,0.04870,0.99680,0.1684,6580
+agaricus_lepiota,2,100,logistic regression,1.1800,0.05639,0.99406,0.0071,
+agaricus_lepiota,2,100,random forest,2.4400,0.09554,0.99879,0.1440,
+agaricus_lepiota,2,100,LightGBM,2.8200,0.11829,0.99503,0.0127,
+agaricus_lepiota,2,100,CatBoost,2.5400,0.08304,0.99727,1.5515,
+agaricus_lepiota,2,200,Nemalite,0.8200,0.03825,0.99443,0.1150,6580
+agaricus_lepiota,2,200,logistic regression,0.8200,0.03617,0.99831,0.0028,
+agaricus_lepiota,2,200,random forest,2.0800,0.06025,0.99900,0.1514,
+agaricus_lepiota,2,200,LightGBM,1.5800,0.05243,0.99848,0.0190,
+agaricus_lepiota,2,200,CatBoost,1.2800,0.04467,0.99879,1.1808,
+agaricus_lepiota,2,400,Nemalite,0.3800,0.02038,0.99953,0.0564,6580
+agaricus_lepiota,2,400,logistic regression,0.3800,0.01380,0.99990,0.0075,
+agaricus_lepiota,2,400,random forest,1.4400,0.03636,0.99984,0.1906,
+agaricus_lepiota,2,400,LightGBM,1.3400,0.05087,0.99936,0.0273,
+agaricus_lepiota,2,400,CatBoost,0.5800,0.02697,0.99942,0.9905,
+agaricus_lepiota,2,700,Nemalite,0.1200,0.01678,0.99889,0.1972,6580
+agaricus_lepiota,2,700,logistic regression,0.1200,0.00917,0.99983,0.0098,
+agaricus_lepiota,2,700,random forest,0.1200,0.01681,0.99999,0.1450,
+agaricus_lepiota,2,700,LightGBM,0.1200,0.00585,1.00000,0.0467,
+agaricus_lepiota,2,700,CatBoost,0.1200,0.00821,0.99987,1.2975,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,50,Nemalite,47.9167,1.20499,0.52933,0.1628,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,50,logistic regression,48.5417,1.37059,0.52909,0.0092,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,50,random forest,47.5000,0.70464,0.54386,0.1335,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,50,LightGBM,51.0417,0.77256,0.48378,0.0159,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,50,CatBoost,41.4583,0.67731,0.60928,2.9800,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,100,Nemalite,50.0000,2.34973,0.51670,0.0725,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,100,logistic regression,49.5833,1.09425,0.50229,0.0069,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,100,random forest,47.7083,0.70641,0.55477,0.1358,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,100,LightGBM,47.0833,0.78678,0.51294,0.0145,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,100,CatBoost,47.9167,0.70765,0.56488,3.4447,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,200,Nemalite,44.7917,0.95767,0.58090,0.1537,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,200,logistic regression,48.7500,0.83125,0.49858,0.0070,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,200,random forest,45.4167,0.69285,0.58659,0.1385,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,200,LightGBM,45.6250,0.76252,0.59589,0.0111,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,200,CatBoost,37.0833,0.66029,0.66845,3.4391,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,400,Nemalite,40.4167,2.23952,0.59936,0.0800,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,400,logistic regression,52.2917,0.76703,0.48670,0.0073,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,400,random forest,47.2917,0.69450,0.56224,0.1670,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,400,LightGBM,41.8750,0.74513,0.62410,0.0301,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,400,CatBoost,37.0833,0.64889,0.69116,2.1740,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,700,Nemalite,41.0417,1.78958,0.63021,0.0714,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,700,logistic regression,52.9167,0.73728,0.47558,0.0030,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,700,random forest,40.4167,0.66734,0.63082,0.1049,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,700,LightGBM,42.5000,0.78169,0.61585,0.0222,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,0,700,CatBoost,34.1667,0.63899,0.70171,1.9009,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,50,Nemalite,46.4583,1.22248,0.53918,0.0698,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,50,logistic regression,47.9167,1.54184,0.51808,0.0027,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,50,random forest,46.0417,0.71547,0.54777,0.0579,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,50,LightGBM,50.2083,0.77852,0.48875,0.0046,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,50,CatBoost,42.7083,0.69436,0.59041,1.7113,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,100,Nemalite,48.5417,2.21346,0.52885,0.0294,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,100,logistic regression,47.5000,1.04374,0.53609,0.0027,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,100,random forest,46.6667,0.70248,0.54493,0.0629,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,100,LightGBM,45.6250,0.74618,0.56851,0.0067,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,100,CatBoost,42.5000,0.68184,0.60748,1.7582,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,200,Nemalite,42.5000,1.87223,0.59840,0.0364,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,200,logistic regression,48.7500,0.88405,0.52105,0.0026,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,200,random forest,43.1250,0.68670,0.58582,0.0676,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,200,LightGBM,41.8750,0.72266,0.62999,0.0091,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,200,CatBoost,38.7500,0.65727,0.67010,1.7854,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,400,Nemalite,41.0417,1.39333,0.61966,0.1217,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,400,logistic regression,47.7083,0.73724,0.52284,0.0153,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,400,random forest,42.9167,0.67118,0.62521,0.1637,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,400,LightGBM,37.2917,0.71176,0.66538,0.0139,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,400,CatBoost,33.9583,0.64149,0.69222,3.1307,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,700,Nemalite,35.4167,0.66940,0.69960,0.1710,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,700,logistic regression,53.3333,0.74944,0.47728,0.0030,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,700,random forest,42.7083,0.67726,0.61109,0.2115,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,700,LightGBM,40.4167,0.74589,0.63475,0.0424,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,1,700,CatBoost,37.2917,0.64338,0.69524,3.5908,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,50,Nemalite,46.8750,1.10771,0.52658,0.1276,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,50,logistic regression,46.2500,1.51112,0.51214,0.0029,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,50,random forest,45.8333,0.69955,0.56542,0.1349,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,50,LightGBM,48.9583,0.73775,0.52096,0.0086,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,50,CatBoost,45.0000,0.70044,0.56514,3.3972,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,100,Nemalite,42.7083,1.56316,0.57053,0.0875,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,100,logistic regression,47.7083,1.12332,0.53042,0.0026,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,100,random forest,48.7500,0.71887,0.52988,0.1271,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,100,LightGBM,49.3750,0.82998,0.52116,0.0111,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,100,CatBoost,48.1250,0.71856,0.55931,3.6363,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,200,Nemalite,41.4583,1.20789,0.59557,0.1098,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,200,logistic regression,49.5833,0.82868,0.51828,0.0111,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,200,random forest,46.2500,0.68179,0.58537,0.1692,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,200,LightGBM,37.5000,0.70718,0.64977,0.0172,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,200,CatBoost,36.6667,0.65136,0.67280,3.7749,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,400,Nemalite,40.8333,2.49311,0.62307,0.0711,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,400,logistic regression,48.9583,0.75255,0.49898,0.0025,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,400,random forest,44.3750,0.68729,0.59109,0.1905,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,400,LightGBM,41.0417,0.75574,0.61977,0.0320,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,400,CatBoost,37.0833,0.65946,0.67444,3.3987,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,700,Nemalite,36.2500,0.66291,0.68305,0.2237,4020
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,700,logistic regression,50.6250,0.73326,0.48877,0.0032,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,700,random forest,45.2083,0.69671,0.55756,0.2211,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,700,LightGBM,46.4583,0.79378,0.57250,0.0375,
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,2,700,CatBoost,38.1250,0.66777,0.66550,3.6577,
+ann_thyroid,0,50,Nemalite,7.5714,0.38944,,0.0344,1660
+ann_thyroid,0,50,logistic regression,7.1667,0.28712,,0.0080,
+ann_thyroid,0,50,random forest,6.6429,0.16868,,0.1309,
+ann_thyroid,0,50,LightGBM,6.3571,0.21013,,0.0170,
+ann_thyroid,0,50,CatBoost,3.5714,0.11352,,0.6006,
+ann_thyroid,0,100,Nemalite,7.6429,0.47194,,0.0629,1660
+ann_thyroid,0,100,logistic regression,7.0714,0.28289,,0.0081,
+ann_thyroid,0,100,random forest,5.7381,0.11813,,0.1347,
+ann_thyroid,0,100,LightGBM,5.0714,0.23756,,0.0303,
+ann_thyroid,0,100,CatBoost,2.5000,0.06668,,1.0071,
+ann_thyroid,0,200,Nemalite,4.4048,0.13494,,0.0729,1660
+ann_thyroid,0,200,logistic regression,6.3571,0.22440,,0.0085,
+ann_thyroid,0,200,random forest,3.8333,0.09700,,0.1416,
+ann_thyroid,0,200,LightGBM,1.9048,0.09562,,0.0395,
+ann_thyroid,0,200,CatBoost,1.9524,0.05328,,1.5041,
+ann_thyroid,0,400,Nemalite,2.9286,0.08502,,0.0473,1660
+ann_thyroid,0,400,logistic regression,5.4048,0.18402,,0.0092,
+ann_thyroid,0,400,random forest,2.4762,0.08373,,0.1510,
+ann_thyroid,0,400,LightGBM,1.6190,0.07844,,0.0564,
+ann_thyroid,0,400,CatBoost,2.4048,0.06902,,1.8739,
+ann_thyroid,0,700,Nemalite,1.8810,0.05244,,0.1151,1660
+ann_thyroid,0,700,logistic regression,5.7381,0.18607,,0.0096,
+ann_thyroid,0,700,random forest,0.8333,0.05482,,0.1681,
+ann_thyroid,0,700,LightGBM,1.3333,0.06090,,0.0758,
+ann_thyroid,0,700,CatBoost,1.0238,0.03570,,3.6074,
+ann_thyroid,1,50,Nemalite,8.9762,0.40876,,0.1269,1660
+ann_thyroid,1,50,logistic regression,7.8571,0.52265,,0.0075,
+ann_thyroid,1,50,random forest,7.3810,0.42090,,0.2384,
+ann_thyroid,1,50,LightGBM,8.0952,0.44341,,0.0143,
+ann_thyroid,1,50,CatBoost,6.5714,0.42760,,1.4210,
+ann_thyroid,1,100,Nemalite,5.5952,0.21885,,0.1630,1660
+ann_thyroid,1,100,logistic regression,6.1429,0.21697,,0.0243,
+ann_thyroid,1,100,random forest,4.5238,0.11180,,0.4137,
+ann_thyroid,1,100,LightGBM,5.0238,0.19060,,0.0551,
+ann_thyroid,1,100,CatBoost,2.1905,0.06388,,2.2602,
+ann_thyroid,1,200,Nemalite,3.2619,0.09045,,0.1862,1660
+ann_thyroid,1,200,logistic regression,5.7857,0.20651,,0.0304,
+ann_thyroid,1,200,random forest,3.0476,0.08581,,0.4331,
+ann_thyroid,1,200,LightGBM,2.7381,0.12410,,0.0812,
+ann_thyroid,1,200,CatBoost,2.4048,0.07008,,2.2059,
+ann_thyroid,1,400,Nemalite,2.5714,0.08130,,0.0674,1660
+ann_thyroid,1,400,logistic regression,5.1190,0.17019,,0.0061,
+ann_thyroid,1,400,random forest,2.3333,0.06599,,0.0753,
+ann_thyroid,1,400,LightGBM,3.0000,0.18081,,0.0473,
+ann_thyroid,1,400,CatBoost,2.1667,0.05677,,2.0393,
+ann_thyroid,1,700,Nemalite,1.5952,0.04971,,0.0792,1660
+ann_thyroid,1,700,logistic regression,4.6190,0.15043,,0.0106,
+ann_thyroid,1,700,random forest,1.5476,0.05883,,0.1840,
+ann_thyroid,1,700,LightGBM,1.4286,0.06107,,0.0917,
+ann_thyroid,1,700,CatBoost,0.7857,0.02760,,2.6580,
+ann_thyroid,2,50,Nemalite,5.8810,0.25804,,0.0628,1660
+ann_thyroid,2,50,logistic regression,6.6905,0.23192,,0.0080,
+ann_thyroid,2,50,random forest,4.6905,0.13137,,0.1454,
+ann_thyroid,2,50,LightGBM,6.0476,0.19159,,0.0173,
+ann_thyroid,2,50,CatBoost,2.7143,0.07286,,0.6160,
+ann_thyroid,2,100,Nemalite,6.0238,0.21597,,0.0491,1660
+ann_thyroid,2,100,logistic regression,6.5000,0.24944,,0.0084,
+ann_thyroid,2,100,random forest,5.3571,0.13394,,0.1508,
+ann_thyroid,2,100,LightGBM,3.9048,0.15430,,0.0276,
+ann_thyroid,2,100,CatBoost,3.0000,0.08886,,0.7384,
+ann_thyroid,2,200,Nemalite,4.4286,0.13582,,0.0557,1660
+ann_thyroid,2,200,logistic regression,5.7857,0.20528,,0.0088,
+ann_thyroid,2,200,random forest,4.5476,0.10563,,0.1875,
+ann_thyroid,2,200,LightGBM,2.3095,0.11590,,0.0198,
+ann_thyroid,2,200,CatBoost,2.2381,0.06695,,1.2401,
+ann_thyroid,2,400,Nemalite,2.0952,0.06379,,0.0474,1660
+ann_thyroid,2,400,logistic regression,5.1429,0.17037,,0.0099,
+ann_thyroid,2,400,random forest,2.0000,0.07164,,0.1696,
+ann_thyroid,2,400,LightGBM,1.7381,0.07486,,0.0785,
+ann_thyroid,2,400,CatBoost,1.4524,0.04067,,1.8951,
+ann_thyroid,2,700,Nemalite,1.9524,0.05458,,0.0975,1660
+ann_thyroid,2,700,logistic regression,4.9762,0.16536,,0.0154,
+ann_thyroid,2,700,random forest,1.2381,0.05705,,0.1919,
+ann_thyroid,2,700,LightGBM,1.6190,0.08290,,0.0876,
+ann_thyroid,2,700,CatBoost,0.9048,0.02949,,2.7829,
+allbp,0,50,Nemalite,5.0353,0.17307,,0.0940,2428
+allbp,0,50,logistic regression,4.0636,0.17489,,0.0069,
+allbp,0,50,random forest,3.4452,0.14318,,0.1263,
+allbp,0,50,LightGBM,3.7986,0.14576,,0.0084,
+allbp,0,50,CatBoost,3.2686,0.15677,,1.0437,
+allbp,0,100,Nemalite,3.3569,0.13477,,0.1003,2428
+allbp,0,100,logistic regression,2.7385,0.13427,,0.0070,
+allbp,0,100,random forest,3.5336,0.12279,,0.1238,
+allbp,0,100,LightGBM,4.0636,0.12664,,0.0101,
+allbp,0,100,CatBoost,3.7986,0.11943,,1.1146,
+allbp,0,200,Nemalite,3.9753,0.20202,,0.0371,2428
+allbp,0,200,logistic regression,4.1519,0.15117,,0.0070,
+allbp,0,200,random forest,3.2686,0.12444,,0.1364,
+allbp,0,200,LightGBM,3.0919,0.16499,,0.0217,
+allbp,0,200,CatBoost,3.0035,0.11036,,1.3023,
+allbp,0,400,Nemalite,3.1802,0.13460,,0.1626,2428
+allbp,0,400,logistic regression,3.0035,0.13081,,0.0031,
+allbp,0,400,random forest,2.6502,0.10525,,0.1456,
+allbp,0,400,LightGBM,2.9152,0.12566,,0.0328,
+allbp,0,400,CatBoost,2.4735,0.09374,,1.4909,
+allbp,0,700,Nemalite,2.2968,0.13027,,0.1085,2428
+allbp,0,700,logistic regression,2.6502,0.11464,,0.0108,
+allbp,0,700,random forest,2.2085,0.07745,,0.1467,
+allbp,0,700,LightGBM,1.9435,0.10383,,0.1114,
+allbp,0,700,CatBoost,2.0318,0.06390,,4.8118,
+allbp,1,50,Nemalite,6.6254,0.25838,,0.0670,2428
+allbp,1,50,logistic regression,4.4170,0.19712,,0.0033,
+allbp,1,50,random forest,4.3286,0.17019,,0.1293,
+allbp,1,50,LightGBM,4.6820,0.14901,,0.0159,
+allbp,1,50,CatBoost,4.5053,0.14198,,1.9482,
+allbp,1,100,Nemalite,5.3887,0.27063,,0.0618,2428
+allbp,1,100,logistic regression,4.5936,0.23828,,0.0033,
+allbp,1,100,random forest,3.9753,0.19515,,0.1351,
+allbp,1,100,LightGBM,4.7703,0.27977,,0.0294,
+allbp,1,100,CatBoost,4.0636,0.17701,,2.8899,
+allbp,1,200,Nemalite,3.8869,0.16944,,0.1288,2428
+allbp,1,200,logistic regression,3.8869,0.15939,,0.0242,
+allbp,1,200,random forest,4.1519,0.13879,,0.3862,
+allbp,1,200,LightGBM,3.7986,0.26263,,0.0828,
+allbp,1,200,CatBoost,3.8869,0.16613,,6.1010,
+allbp,1,400,Nemalite,2.7385,0.14553,,0.1806,2428
+allbp,1,400,logistic regression,3.2686,0.12255,,0.0190,
+allbp,1,400,random forest,3.3569,0.09551,,0.2807,
+allbp,1,400,LightGBM,3.1802,0.17335,,0.1594,
+allbp,1,400,CatBoost,3.5336,0.11413,,4.0074,
+allbp,1,700,Nemalite,3.4452,0.22635,,0.0665,2428
+allbp,1,700,logistic regression,3.4452,0.12845,,0.0157,
+allbp,1,700,random forest,3.3569,0.09316,,0.1964,
+allbp,1,700,LightGBM,3.2686,0.21719,,0.1195,
+allbp,1,700,CatBoost,3.4452,0.12166,,4.1214,
+allbp,2,50,Nemalite,5.5654,0.19824,,0.0860,2428
+allbp,2,50,logistic regression,4.8587,0.24562,,0.0029,
+allbp,2,50,random forest,4.8587,0.24496,,0.1443,
+allbp,2,50,LightGBM,4.3286,0.21623,,0.0132,
+allbp,2,50,CatBoost,5.4770,0.25054,,0.9532,
+allbp,2,100,Nemalite,5.2120,0.21522,,0.0925,2428
+allbp,2,100,logistic regression,4.6820,0.22802,,0.0071,
+allbp,2,100,random forest,4.5053,0.20200,,0.1724,
+allbp,2,100,LightGBM,4.5053,0.22422,,0.0065,
+allbp,2,100,CatBoost,3.7102,0.18373,,1.1780,
+allbp,2,200,Nemalite,4.4170,0.22094,,0.0626,2428
+allbp,2,200,logistic regression,4.1519,0.20947,,0.0074,
+allbp,2,200,random forest,3.2686,0.17849,,0.1596,
+allbp,2,200,LightGBM,4.1519,0.22065,,0.0231,
+allbp,2,200,CatBoost,3.9753,0.17659,,1.4397,
+allbp,2,400,Nemalite,4.0636,0.19919,,0.1109,2428
+allbp,2,400,logistic regression,3.6219,0.16639,,0.0069,
+allbp,2,400,random forest,3.9753,0.11199,,0.1744,
+allbp,2,400,LightGBM,4.3286,0.25429,,0.0823,
+allbp,2,400,CatBoost,3.6219,0.13064,,3.6048,
+allbp,2,700,Nemalite,3.5336,0.18825,,0.1150,2428
+allbp,2,700,logistic regression,3.4452,0.16107,,0.0166,
+allbp,2,700,random forest,3.1802,0.10799,,0.1866,
+allbp,2,700,LightGBM,3.3569,0.21353,,0.1059,
+allbp,2,700,CatBoost,3.2686,0.12336,,5.3798,
+car_evaluation,0,50,Nemalite,29.0944,0.67623,,0.0389,768
+car_evaluation,0,50,logistic regression,27.7457,0.65581,,0.0036,
+car_evaluation,0,50,random forest,25.6262,0.61482,,0.1511,
+car_evaluation,0,50,LightGBM,29.8651,0.75401,,0.0226,
+car_evaluation,0,50,CatBoost,22.5434,0.58065,,0.2148,
+car_evaluation,0,100,Nemalite,20.8092,0.52117,,0.0335,768
+car_evaluation,0,100,logistic regression,23.5067,0.54162,,0.0080,
+car_evaluation,0,100,random forest,18.1118,0.53020,,0.1441,
+car_evaluation,0,100,LightGBM,23.5067,0.61087,,0.0247,
+car_evaluation,0,100,CatBoost,14.4509,0.40649,,0.2498,
+car_evaluation,0,200,Nemalite,12.1387,0.40077,,0.0377,768
+car_evaluation,0,200,logistic regression,21.3873,0.50323,,0.0046,
+car_evaluation,0,200,random forest,14.2582,0.45291,,0.1647,
+car_evaluation,0,200,LightGBM,13.8728,0.45818,,0.0405,
+car_evaluation,0,200,CatBoost,11.5607,0.32954,,0.2989,
+car_evaluation,0,400,Nemalite,3.2755,0.08601,,0.0510,768
+car_evaluation,0,400,logistic regression,17.5337,0.40750,,0.0098,
+car_evaluation,0,400,random forest,6.1657,0.21171,,0.1757,
+car_evaluation,0,400,LightGBM,3.0829,0.10688,,0.0706,
+car_evaluation,0,400,CatBoost,3.8536,0.10790,,0.4091,
+car_evaluation,0,700,Nemalite,0.5780,0.03062,,0.0466,768
+car_evaluation,0,700,logistic regression,17.3410,0.39979,,0.0117,
+car_evaluation,0,700,random forest,3.8536,0.16500,,0.2072,
+car_evaluation,0,700,LightGBM,0.7707,0.03397,,0.1358,
+car_evaluation,0,700,CatBoost,2.1195,0.06776,,0.5689,
+car_evaluation,1,50,Nemalite,23.1214,0.60918,,0.0420,768
+car_evaluation,1,50,logistic regression,19.6532,0.96329,,0.0076,
+car_evaluation,1,50,random forest,17.3410,0.95864,,0.1505,
+car_evaluation,1,50,LightGBM,29.8651,1.19016,,0.0162,
+car_evaluation,1,50,CatBoost,17.7264,0.97403,,0.1874,
+car_evaluation,1,100,Nemalite,11.9461,0.32489,,0.0478,768
+car_evaluation,1,100,logistic regression,17.3410,0.45207,,0.0086,
+car_evaluation,1,100,random forest,12.9094,0.49331,,0.1513,
+car_evaluation,1,100,LightGBM,13.8728,0.47736,,0.0254,
+car_evaluation,1,100,CatBoost,9.8266,0.32340,,0.2446,
+car_evaluation,1,200,Nemalite,8.4778,0.20342,,0.0466,768
+car_evaluation,1,200,logistic regression,16.1850,0.42174,,0.0042,
+car_evaluation,1,200,random forest,10.5973,0.28354,,0.1655,
+car_evaluation,1,200,LightGBM,10.0193,0.22856,,0.0404,
+car_evaluation,1,200,CatBoost,8.2852,0.21543,,0.2944,
+car_evaluation,1,400,Nemalite,3.6609,0.13187,,0.0465,768
+car_evaluation,1,400,logistic regression,15.6069,0.39529,,0.0045,
+car_evaluation,1,400,random forest,7.8998,0.21786,,0.1762,
+car_evaluation,1,400,LightGBM,6.7437,0.16495,,0.0703,
+car_evaluation,1,400,CatBoost,5.9730,0.16792,,0.3992,
+car_evaluation,1,700,Nemalite,2.6975,0.08467,,0.0388,768
+car_evaluation,1,700,logistic regression,14.8362,0.38087,,0.0055,
+car_evaluation,1,700,random forest,5.7803,0.15826,,0.1926,
+car_evaluation,1,700,LightGBM,1.7341,0.04956,,0.1294,
+car_evaluation,1,700,CatBoost,2.6975,0.07147,,0.4608,
+car_evaluation,2,50,Nemalite,18.4971,0.42481,,0.0369,768
+car_evaluation,2,50,logistic regression,23.6994,0.51691,,0.0032,
+car_evaluation,2,50,random forest,18.6898,0.49455,,0.1439,
+car_evaluation,2,50,LightGBM,36.8015,0.79391,,0.0170,
+car_evaluation,2,50,CatBoost,16.1850,0.47319,,0.2110,
+car_evaluation,2,100,Nemalite,9.4412,0.28720,,0.0707,768
+car_evaluation,2,100,logistic regression,20.8092,0.44958,,0.0038,
+car_evaluation,2,100,random forest,11.1753,0.35587,,0.1511,
+car_evaluation,2,100,LightGBM,18.3044,0.42811,,0.0298,
+car_evaluation,2,100,CatBoost,8.4778,0.26512,,0.2411,
+car_evaluation,2,200,Nemalite,5.0096,0.15833,,0.0309,768
+car_evaluation,2,200,logistic regression,20.2312,0.43263,,0.0041,
+car_evaluation,2,200,random forest,7.5145,0.27765,,0.1606,
+car_evaluation,2,200,LightGBM,6.7437,0.19592,,0.0406,
+car_evaluation,2,200,CatBoost,5.9730,0.15562,,0.2902,
+car_evaluation,2,400,Nemalite,4.4316,0.14144,,0.0595,768
+car_evaluation,2,400,logistic regression,19.4605,0.42300,,0.0088,
+car_evaluation,2,400,random forest,5.3950,0.21637,,0.1755,
+car_evaluation,2,400,LightGBM,2.8902,0.11177,,0.0701,
+car_evaluation,2,400,CatBoost,4.0462,0.11660,,0.3073,
+car_evaluation,2,700,Nemalite,3.2755,0.10177,,0.0407,768
+car_evaluation,2,700,logistic regression,19.4605,0.41633,,0.0097,
+car_evaluation,2,700,random forest,5.3950,0.18165,,0.1890,
+car_evaluation,2,700,LightGBM,3.0829,0.09862,,0.1341,
+car_evaluation,2,700,CatBoost,4.0462,0.09094,,0.5494,
+chess,0,50,Nemalite,26.1731,0.93470,0.84969,0.0698,2612
+chess,0,50,logistic regression,24.6090,0.50571,0.86856,0.0026,
+chess,0,50,random forest,22.9406,0.45793,0.88314,0.1288,
+chess,0,50,LightGBM,46.7153,0.70018,0.53588,0.0086,
+chess,0,50,CatBoost,24.6090,0.48330,0.86860,2.0348,
+chess,0,100,Nemalite,9.5933,0.31259,0.97209,0.0681,2612
+chess,0,100,logistic regression,12.5130,0.30211,0.95870,0.0073,
+chess,0,100,random forest,12.4088,0.33970,0.95647,0.1326,
+chess,0,100,LightGBM,24.1919,0.48915,0.84817,0.0142,
+chess,0,100,CatBoost,9.0719,0.23635,0.98133,1.9181,
+chess,0,200,Nemalite,6.5693,0.14364,0.98974,0.0889,2612
+chess,0,200,logistic regression,6.0480,0.18295,0.98353,0.0074,
+chess,0,200,random forest,5.1095,0.23853,0.99110,0.1603,
+chess,0,200,LightGBM,4.2753,0.12936,0.99224,0.0207,
+chess,0,200,CatBoost,4.3796,0.13445,0.99517,2.2716,
+chess,0,400,Nemalite,3.5454,0.12995,0.99258,0.0682,2612
+chess,0,400,logistic regression,5.6309,0.16849,0.98203,0.0033,
+chess,0,400,random forest,3.0240,0.18064,0.99464,0.1746,
+chess,0,400,LightGBM,2.9197,0.08895,0.99480,0.0302,
+chess,0,400,CatBoost,2.6069,0.09621,0.99628,2.4831,
+chess,0,700,Nemalite,3.8582,0.12652,0.99311,0.0757,2612
+chess,0,700,logistic regression,4.1710,0.12531,0.99191,0.0037,
+chess,0,700,random forest,2.9197,0.15060,0.99652,0.1162,
+chess,0,700,LightGBM,1.5641,0.05156,0.99833,0.0404,
+chess,0,700,CatBoost,2.0855,0.07298,0.99846,2.5608,
+chess,1,50,Nemalite,10.5318,0.35778,0.96917,0.0757,2612
+chess,1,50,logistic regression,20.5422,0.42339,0.92487,0.0029,
+chess,1,50,random forest,23.7748,0.45513,0.93771,0.1506,
+chess,1,50,LightGBM,45.4640,0.73274,0.58044,0.0086,
+chess,1,50,CatBoost,17.3097,0.37429,0.96039,1.6848,
+chess,1,100,Nemalite,6.3608,0.28783,0.96583,0.0914,2612
+chess,1,100,logistic regression,9.2805,0.25602,0.96499,0.0075,
+chess,1,100,random forest,9.1762,0.34245,0.96175,0.1527,
+chess,1,100,LightGBM,23.6705,0.50441,0.83676,0.0146,
+chess,1,100,CatBoost,8.1335,0.21821,0.99051,1.8292,
+chess,1,200,Nemalite,6.2565,0.21230,0.97957,0.0907,2612
+chess,1,200,logistic regression,5.4223,0.16840,0.98455,0.0076,
+chess,1,200,random forest,4.6924,0.25677,0.98599,0.1617,
+chess,1,200,LightGBM,4.6924,0.13113,0.98907,0.0168,
+chess,1,200,CatBoost,3.9625,0.13526,0.99162,2.3368,
+chess,1,400,Nemalite,2.9197,0.07309,0.99737,0.1101,2612
+chess,1,400,logistic regression,4.4838,0.13487,0.99015,0.0078,
+chess,1,400,random forest,3.3368,0.18716,0.99282,0.1840,
+chess,1,400,LightGBM,2.6069,0.07989,0.99611,0.0301,
+chess,1,400,CatBoost,3.3368,0.08897,0.99680,2.4082,
+chess,1,700,Nemalite,1.3556,0.05519,0.99801,0.0949,2612
+chess,1,700,logistic regression,4.0667,0.11825,0.99206,0.0081,
+chess,1,700,random forest,2.2941,0.14396,0.99623,0.2005,
+chess,1,700,LightGBM,1.1470,0.02975,0.99959,0.0406,
+chess,1,700,CatBoost,1.9812,0.06710,0.99854,2.5021,
+chess,2,50,Nemalite,17.4140,0.54469,0.91628,0.0639,2612
+chess,2,50,logistic regression,21.8978,0.49371,0.86073,0.0071,
+chess,2,50,random forest,20.0209,0.44462,0.88846,0.1429,
+chess,2,50,LightGBM,36.8092,0.68585,0.64324,0.0086,
+chess,2,50,CatBoost,15.3285,0.37221,0.93095,2.1651,
+chess,2,100,Nemalite,12.9301,0.38462,0.94566,0.0697,2612
+chess,2,100,logistic regression,14.2857,0.33048,0.93553,0.0028,
+chess,2,100,random forest,11.9917,0.35866,0.96471,0.1399,
+chess,2,100,LightGBM,21.6893,0.51316,0.85294,0.0144,
+chess,2,100,CatBoost,5.3180,0.21965,0.98171,2.2425,
+chess,2,200,Nemalite,5.3180,0.21552,0.97751,0.0978,2612
+chess,2,200,logistic regression,6.1522,0.20085,0.97525,0.0077,
+chess,2,200,random forest,5.8394,0.25876,0.98652,0.1622,
+chess,2,200,LightGBM,6.0480,0.16658,0.98204,0.0172,
+chess,2,200,CatBoost,4.1710,0.14987,0.98662,2.3946,
+chess,2,400,Nemalite,2.6069,0.12761,0.99082,0.0733,2612
+chess,2,400,logistic regression,5.5266,0.16451,0.98330,0.0031,
+chess,2,400,random forest,3.3368,0.18245,0.99311,0.1510,
+chess,2,400,LightGBM,3.8582,0.09602,0.99365,0.0299,
+chess,2,400,CatBoost,3.0240,0.10178,0.99405,2.2293,
+chess,2,700,Nemalite,2.3983,0.07234,0.99684,0.1214,2612
+chess,2,700,logistic regression,5.3180,0.13011,0.99036,0.0034,
+chess,2,700,random forest,2.8154,0.13872,0.99665,0.1691,
+chess,2,700,LightGBM,1.6684,0.05463,0.99785,0.0390,
+chess,2,700,CatBoost,2.5026,0.07588,0.99787,2.4761,
+churn,0,50,Nemalite,13.6500,0.67205,0.73820,0.0410,2164
+churn,0,50,logistic regression,14.0000,0.46024,0.75492,0.0070,
+churn,0,50,random forest,14.2000,0.37448,0.75845,0.1470,
+churn,0,50,LightGBM,16.9000,0.46337,0.53571,0.0095,
+churn,0,50,CatBoost,13.8000,0.35251,0.74682,1.1537,
+churn,0,100,Nemalite,15.9500,0.90234,0.76639,0.0712,2164
+churn,0,100,logistic regression,16.8000,0.57233,0.73510,0.0075,
+churn,0,100,random forest,15.4000,0.37021,0.77780,0.1533,
+churn,0,100,LightGBM,16.4000,0.58401,0.64182,0.0162,
+churn,0,100,CatBoost,15.3500,0.37210,0.79517,1.7062,
+churn,0,200,Nemalite,12.1500,0.61101,0.79999,0.0727,2164
+churn,0,200,logistic regression,16.2500,0.51919,0.75776,0.0031,
+churn,0,200,random forest,14.2500,0.36585,0.80575,0.1232,
+churn,0,200,LightGBM,13.9500,0.71926,0.71285,0.0291,
+churn,0,200,CatBoost,13.8500,0.38333,0.81800,2.6864,
+churn,0,400,Nemalite,12.3000,0.70580,0.83351,0.0795,2164
+churn,0,400,logistic regression,15.6500,0.37287,0.82930,0.0033,
+churn,0,400,random forest,12.8500,0.30827,0.86520,0.2088,
+churn,0,400,LightGBM,12.2000,0.43391,0.82320,0.0488,
+churn,0,400,CatBoost,10.8000,0.26270,0.88706,3.3000,
+churn,0,700,Nemalite,8.4000,0.25678,0.88363,0.1203,2164
+churn,0,700,logistic regression,16.2000,0.35440,0.83196,0.0080,
+churn,0,700,random forest,11.5000,0.30308,0.88332,0.2785,
+churn,0,700,LightGBM,10.9000,0.42712,0.84620,0.0954,
+churn,0,700,CatBoost,8.9000,0.23367,0.89726,3.3993,
+churn,1,50,Nemalite,17.2000,0.73153,0.65847,0.1062,2164
+churn,1,50,logistic regression,15.6500,0.49735,0.68881,0.0071,
+churn,1,50,random forest,13.5000,0.38366,0.67948,0.1451,
+churn,1,50,LightGBM,17.5500,0.52446,0.57485,0.0138,
+churn,1,50,CatBoost,13.8500,0.38047,0.65782,1.1123,
+churn,1,100,Nemalite,14.4500,0.67701,0.78948,0.0333,2164
+churn,1,100,logistic regression,17.2000,0.48339,0.75364,0.0075,
+churn,1,100,random forest,11.4000,0.35689,0.73101,0.1521,
+churn,1,100,LightGBM,16.2500,0.48708,0.67067,0.0158,
+churn,1,100,CatBoost,11.7500,0.34018,0.74875,1.6410,
+churn,1,200,Nemalite,13.9500,0.56422,0.74712,0.0601,2164
+churn,1,200,logistic regression,13.2500,0.35501,0.77700,0.0074,
+churn,1,200,random forest,11.8000,0.32854,0.78639,0.1723,
+churn,1,200,LightGBM,12.8500,0.49312,0.66597,0.0241,
+churn,1,200,CatBoost,10.9500,0.32308,0.79268,2.6152,
+churn,1,400,Nemalite,12.0500,0.59698,0.82740,0.0812,2164
+churn,1,400,logistic regression,13.5500,0.34453,0.82725,0.0081,
+churn,1,400,random forest,11.0000,0.29533,0.85324,0.2266,
+churn,1,400,LightGBM,11.2000,0.36734,0.81877,0.0449,
+churn,1,400,CatBoost,9.9500,0.26188,0.87019,3.2353,
+churn,1,700,Nemalite,11.1500,0.67180,0.84087,0.0579,2164
+churn,1,700,logistic regression,13.8000,0.31914,0.85289,0.0081,
+churn,1,700,random forest,7.8500,0.26171,0.88716,0.2946,
+churn,1,700,LightGBM,9.4000,0.36071,0.84288,0.0874,
+churn,1,700,CatBoost,7.0500,0.21498,0.88813,3.4525,
+churn,2,50,Nemalite,14.1500,1.00054,0.61372,0.0359,2164
+churn,2,50,logistic regression,14.2000,0.90034,0.43392,0.0072,
+churn,2,50,random forest,14.2000,1.32898,0.49785,0.1405,
+churn,2,50,LightGBM,14.3000,1.28300,0.50486,0.0137,
+churn,2,50,CatBoost,14.2000,0.45462,0.56703,0.9947,
+churn,2,100,Nemalite,14.9000,0.36977,0.76233,0.0827,2164
+churn,2,100,logistic regression,14.4000,0.43896,0.76457,0.0025,
+churn,2,100,random forest,12.9500,0.35950,0.74410,0.1346,
+churn,2,100,LightGBM,15.1500,0.51381,0.63186,0.0149,
+churn,2,100,CatBoost,12.6000,0.37119,0.72047,1.4794,
+churn,2,200,Nemalite,13.8500,0.79163,0.71369,0.0497,2164
+churn,2,200,logistic regression,13.1500,0.37203,0.76032,0.0068,
+churn,2,200,random forest,12.3000,0.35541,0.75696,0.1500,
+churn,2,200,LightGBM,13.9000,0.62535,0.63403,0.0233,
+churn,2,200,CatBoost,12.0500,0.37737,0.74550,2.3066,
+churn,2,400,Nemalite,12.9000,0.56983,0.79010,0.0582,2164
+churn,2,400,logistic regression,13.5000,0.34798,0.80065,0.0072,
+churn,2,400,random forest,11.8000,0.30707,0.84506,0.1923,
+churn,2,400,LightGBM,12.1000,0.45392,0.77153,0.0417,
+churn,2,400,CatBoost,11.3000,0.28969,0.85917,2.7961,
+churn,2,700,Nemalite,6.9000,0.20198,0.90201,0.0949,2164
+churn,2,700,logistic regression,14.5500,0.33189,0.82305,0.0074,
+churn,2,700,random forest,10.6000,0.28567,0.87901,0.2640,
+churn,2,700,LightGBM,10.1000,0.34321,0.85461,0.0889,
+churn,2,700,CatBoost,8.1000,0.22397,0.90308,3.0197,
+contraceptive_method,0,50,Nemalite,48.8688,1.02778,,0.0743,1084
+contraceptive_method,0,50,logistic regression,52.2624,1.17586,,0.0033,
+contraceptive_method,0,50,random forest,47.7376,1.06539,,0.1282,
+contraceptive_method,0,50,LightGBM,48.4163,1.06872,,0.0153,
+contraceptive_method,0,50,CatBoost,49.5475,1.58761,,0.2854,
+contraceptive_method,0,100,Nemalite,54.0724,1.07947,,0.0707,1084
+contraceptive_method,0,100,logistic regression,52.0362,1.23393,,0.0031,
+contraceptive_method,0,100,random forest,47.5113,1.05959,,0.1340,
+contraceptive_method,0,100,LightGBM,50.4525,1.08895,,0.0184,
+contraceptive_method,0,100,CatBoost,52.0362,1.28052,,0.3212,
+contraceptive_method,0,200,Nemalite,52.4887,1.11997,,0.0629,1084
+contraceptive_method,0,200,logistic regression,56.5611,1.07911,,0.0034,
+contraceptive_method,0,200,random forest,47.0588,1.05955,,0.0693,
+contraceptive_method,0,200,LightGBM,51.1312,1.15655,,0.0153,
+contraceptive_method,0,200,CatBoost,50.2262,1.30839,,0.3180,
+contraceptive_method,0,400,Nemalite,47.2851,0.99936,,0.0638,1084
+contraceptive_method,0,400,logistic regression,52.4887,1.02396,,0.0037,
+contraceptive_method,0,400,random forest,46.3801,1.03173,,0.1737,
+contraceptive_method,0,400,LightGBM,49.3213,1.18706,,0.0516,
+contraceptive_method,0,400,CatBoost,47.9638,1.24243,,0.4613,
+contraceptive_method,0,700,Nemalite,48.6425,0.95347,,0.0743,1084
+contraceptive_method,0,700,logistic regression,52.2624,0.99415,,0.0036,
+contraceptive_method,0,700,random forest,46.6063,1.05954,,0.2068,
+contraceptive_method,0,700,LightGBM,49.7738,1.12857,,0.1079,
+contraceptive_method,0,700,CatBoost,49.5475,1.17327,,0.6447,
+contraceptive_method,1,50,Nemalite,59.0498,1.04020,,0.0574,1084
+contraceptive_method,1,50,logistic regression,53.1674,1.16209,,0.0075,
+contraceptive_method,1,50,random forest,54.7511,1.13150,,0.1289,
+contraceptive_method,1,50,LightGBM,51.3575,1.08823,,0.0110,
+contraceptive_method,1,50,CatBoost,52.2624,1.37062,,0.2872,
+contraceptive_method,1,100,Nemalite,50.6787,0.99158,,0.0629,1084
+contraceptive_method,1,100,logistic regression,55.6561,1.09361,,0.0034,
+contraceptive_method,1,100,random forest,53.6199,1.11539,,0.1359,
+contraceptive_method,1,100,LightGBM,52.9412,1.07323,,0.0224,
+contraceptive_method,1,100,CatBoost,51.3575,1.33552,,0.3269,
+contraceptive_method,1,200,Nemalite,44.1176,0.92463,,0.0725,1084
+contraceptive_method,1,200,logistic regression,49.3213,0.98560,,0.0035,
+contraceptive_method,1,200,random forest,50.9050,1.02607,,0.1497,
+contraceptive_method,1,200,LightGBM,47.9638,1.09545,,0.0319,
+contraceptive_method,1,200,CatBoost,47.9638,1.26010,,0.3794,
+contraceptive_method,1,400,Nemalite,44.5701,0.91334,,0.0638,1084
+contraceptive_method,1,400,logistic regression,48.1900,0.94897,,0.0032,
+contraceptive_method,1,400,random forest,45.4751,1.02012,,0.1739,
+contraceptive_method,1,400,LightGBM,48.1900,1.05826,,0.0558,
+contraceptive_method,1,400,CatBoost,48.4163,1.20173,,0.4572,
+contraceptive_method,1,700,Nemalite,42.7602,0.90810,,0.0906,1084
+contraceptive_method,1,700,logistic regression,46.8326,0.95293,,0.0080,
+contraceptive_method,1,700,random forest,45.9276,1.16131,,0.2079,
+contraceptive_method,1,700,LightGBM,49.5475,1.10837,,0.0936,
+contraceptive_method,1,700,CatBoost,47.0588,1.16683,,0.5741,
+contraceptive_method,2,50,Nemalite,53.1674,1.10560,,0.0660,1084
+contraceptive_method,2,50,logistic regression,52.7149,1.21676,,0.0080,
+contraceptive_method,2,50,random forest,53.8462,1.30593,,0.1277,
+contraceptive_method,2,50,LightGBM,49.5475,1.06776,,0.0153,
+contraceptive_method,2,50,CatBoost,52.2624,1.53308,,0.4957,
+contraceptive_method,2,100,Nemalite,51.8100,1.14878,,0.0415,1084
+contraceptive_method,2,100,logistic regression,55.4299,1.06184,,0.0075,
+contraceptive_method,2,100,random forest,54.0724,1.21037,,0.1357,
+contraceptive_method,2,100,LightGBM,54.2986,1.23815,,0.0226,
+contraceptive_method,2,100,CatBoost,54.7511,1.53257,,0.5307,
+contraceptive_method,2,200,Nemalite,52.2624,0.97340,,0.0908,1084
+contraceptive_method,2,200,logistic regression,52.4887,1.05969,,0.0033,
+contraceptive_method,2,200,random forest,51.8100,1.15532,,0.1461,
+contraceptive_method,2,200,LightGBM,52.7149,1.23022,,0.0323,
+contraceptive_method,2,200,CatBoost,51.5837,1.37495,,0.3886,
+contraceptive_method,2,400,Nemalite,49.0950,0.94389,,0.0744,1084
+contraceptive_method,2,400,logistic regression,47.5113,0.95198,,0.0034,
+contraceptive_method,2,400,random forest,45.9276,1.11401,,0.1712,
+contraceptive_method,2,400,LightGBM,50.0000,1.14174,,0.0613,
+contraceptive_method,2,400,CatBoost,47.9638,1.18659,,0.4596,
+contraceptive_method,2,700,Nemalite,48.4163,0.91251,,0.0955,1084
+contraceptive_method,2,700,logistic regression,51.3575,0.95911,,0.0037,
+contraceptive_method,2,700,random forest,50.4525,1.15704,,0.2032,
+contraceptive_method,2,700,LightGBM,48.8688,1.16706,,0.0891,
+contraceptive_method,2,700,CatBoost,48.1900,1.20144,,0.5598,
+credit_approval_germany,0,50,Nemalite,30.0000,1.01185,0.61212,0.0741,3508
+credit_approval_germany,0,50,logistic regression,30.0000,1.03681,0.61728,0.0065,
+credit_approval_germany,0,50,random forest,30.0000,0.66841,0.60636,0.1180,
+credit_approval_germany,0,50,LightGBM,30.3333,0.71634,0.57483,0.0082,
+credit_approval_germany,0,50,CatBoost,31.0000,0.67792,0.59259,1.1820,
+credit_approval_germany,0,100,Nemalite,33.3333,1.05260,0.66933,0.0895,3508
+credit_approval_germany,0,100,logistic regression,32.6667,1.18736,0.66381,0.0069,
+credit_approval_germany,0,100,random forest,29.6667,0.61321,0.66872,0.1273,
+credit_approval_germany,0,100,LightGBM,31.0000,0.79092,0.65054,0.0098,
+credit_approval_germany,0,100,CatBoost,29.3333,0.63523,0.68782,1.0896,
+credit_approval_germany,0,200,Nemalite,30.0000,1.74963,0.65617,0.0649,3508
+credit_approval_germany,0,200,logistic regression,32.3333,0.83558,0.67775,0.0068,
+credit_approval_germany,0,200,random forest,26.6667,0.54858,0.73386,0.1429,
+credit_approval_germany,0,200,LightGBM,29.0000,0.74478,0.70094,0.0172,
+credit_approval_germany,0,200,CatBoost,26.6667,0.57582,0.73110,1.1146,
+credit_approval_germany,0,400,Nemalite,29.0000,0.73826,0.71860,0.1646,3508
+credit_approval_germany,0,400,logistic regression,27.6667,0.57964,0.73776,0.0029,
+credit_approval_germany,0,400,random forest,25.6667,0.52074,0.76957,0.1666,
+credit_approval_germany,0,400,LightGBM,24.6667,0.67229,0.73652,0.0316,
+credit_approval_germany,0,400,CatBoost,25.0000,0.53923,0.76033,1.3704,
+credit_approval_germany,0,700,Nemalite,29.3333,1.76274,0.70388,0.1523,3508
+credit_approval_germany,0,700,logistic regression,25.3333,0.55321,0.75145,0.0030,
+credit_approval_germany,0,700,random forest,25.3333,0.51859,0.77605,0.2009,
+credit_approval_germany,0,700,LightGBM,21.6667,0.62382,0.77066,0.0495,
+credit_approval_germany,0,700,CatBoost,23.3333,0.51646,0.77825,1.4708,
+credit_approval_germany,1,50,Nemalite,33.3333,0.68600,0.65030,0.1484,3508
+credit_approval_germany,1,50,logistic regression,31.6667,0.85816,0.65063,0.0069,
+credit_approval_germany,1,50,random forest,31.0000,0.57607,0.65749,0.1278,
+credit_approval_germany,1,50,LightGBM,36.6667,0.63184,0.57190,0.0084,
+credit_approval_germany,1,50,CatBoost,31.3333,0.59146,0.64688,1.0246,
+credit_approval_germany,1,100,Nemalite,28.6667,1.31459,0.71842,0.0846,3508
+credit_approval_germany,1,100,logistic regression,31.3333,0.86677,0.70470,0.0070,
+credit_approval_germany,1,100,random forest,29.3333,0.54330,0.71514,0.1285,
+credit_approval_germany,1,100,LightGBM,28.0000,0.54668,0.73283,0.0141,
+credit_approval_germany,1,100,CatBoost,26.3333,0.54192,0.70266,1.1024,
+credit_approval_germany,1,200,Nemalite,30.6667,1.76369,0.69546,0.0783,3508
+credit_approval_germany,1,200,logistic regression,27.3333,0.62460,0.76003,0.0070,
+credit_approval_germany,1,200,random forest,26.0000,0.51995,0.73680,0.1387,
+credit_approval_germany,1,200,LightGBM,25.0000,0.58760,0.74912,0.0171,
+credit_approval_germany,1,200,CatBoost,25.0000,0.51936,0.73925,1.1741,
+credit_approval_germany,1,400,Nemalite,28.3333,1.07060,0.72145,0.0984,3508
+credit_approval_germany,1,400,logistic regression,25.3333,0.49893,0.79354,0.0071,
+credit_approval_germany,1,400,random forest,25.0000,0.50084,0.77378,0.1676,
+credit_approval_germany,1,400,LightGBM,27.3333,0.59056,0.76527,0.0320,
+credit_approval_germany,1,400,CatBoost,22.6667,0.47426,0.79376,1.3858,
+credit_approval_germany,1,700,Nemalite,29.0000,1.74772,0.70519,0.0931,3508
+credit_approval_germany,1,700,logistic regression,24.3333,0.48727,0.79382,0.0073,
+credit_approval_germany,1,700,random forest,23.0000,0.48475,0.79054,0.2097,
+credit_approval_germany,1,700,LightGBM,24.0000,0.53332,0.78913,0.0540,
+credit_approval_germany,1,700,CatBoost,22.0000,0.46897,0.79630,1.4627,
+credit_approval_germany,2,50,Nemalite,36.0000,2.01981,0.59499,0.0806,3508
+credit_approval_germany,2,50,logistic regression,36.6667,1.19315,0.60259,0.0066,
+credit_approval_germany,2,50,random forest,37.0000,0.77573,0.60861,0.1258,
+credit_approval_germany,2,50,LightGBM,33.0000,0.72336,0.59183,0.0083,
+credit_approval_germany,2,50,CatBoost,37.6667,0.76673,0.64349,1.0705,
+credit_approval_germany,2,100,Nemalite,36.6667,1.75061,0.63136,0.0977,3508
+credit_approval_germany,2,100,logistic regression,34.6667,1.17832,0.64983,0.0069,
+credit_approval_germany,2,100,random forest,35.3333,0.59330,0.70932,0.1276,
+credit_approval_germany,2,100,LightGBM,29.3333,0.68960,0.72646,0.0101,
+credit_approval_germany,2,100,CatBoost,31.6667,0.59708,0.72346,0.9975,
+credit_approval_germany,2,200,Nemalite,30.6667,0.91371,0.74069,0.0904,3508
+credit_approval_germany,2,200,logistic regression,28.3333,0.76033,0.72554,0.0025,
+credit_approval_germany,2,200,random forest,30.6667,0.55798,0.75166,0.1319,
+credit_approval_germany,2,200,LightGBM,25.6667,0.67985,0.74505,0.0171,
+credit_approval_germany,2,200,CatBoost,28.3333,0.56935,0.76698,1.2456,
+credit_approval_germany,2,400,Nemalite,27.3333,1.70361,0.74257,0.1256,3508
+credit_approval_germany,2,400,logistic regression,27.0000,0.55953,0.77129,0.0030,
+credit_approval_germany,2,400,random forest,28.3333,0.52677,0.78894,0.1676,
+credit_approval_germany,2,400,LightGBM,27.0000,0.65524,0.76213,0.0331,
+credit_approval_germany,2,400,CatBoost,25.6667,0.54290,0.78481,1.3596,
+credit_approval_germany,2,700,Nemalite,30.6667,1.30072,0.72685,0.1400,3508
+credit_approval_germany,2,700,logistic regression,26.3333,0.53035,0.79179,0.0074,
+credit_approval_germany,2,700,random forest,27.3333,0.53326,0.77837,0.2025,
+credit_approval_germany,2,700,LightGBM,24.6667,0.60343,0.79283,0.0533,
+credit_approval_germany,2,700,CatBoost,26.3333,0.52566,0.79674,1.4473,
+fars,0,50,Nemalite,25.3800,0.98641,,0.1502,7436
+fars,0,50,logistic regression,29.1600,1.13540,,0.0102,
+fars,0,50,random forest,26.5400,1.06345,,0.1285,
+fars,0,50,LightGBM,25.4400,0.78576,,0.0232,
+fars,0,50,CatBoost,25.2800,1.03620,,8.3809,
+fars,0,100,Nemalite,25.8800,0.78603,,0.2554,7436
+fars,0,100,logistic regression,26.5200,0.93409,,0.0149,
+fars,0,100,random forest,28.3200,0.91150,,0.1488,
+fars,0,100,LightGBM,25.8400,1.02709,,0.0390,
+fars,0,100,CatBoost,25.8800,0.92779,,7.2181,
+fars,0,200,Nemalite,24.0200,0.58973,,0.3647,7504
+fars,0,200,logistic regression,25.6800,0.77540,,0.0134,
+fars,0,200,random forest,25.3000,0.70752,,0.0711,
+fars,0,200,LightGBM,25.2000,1.05336,,0.0774,
+fars,0,200,CatBoost,25.3000,0.77936,,7.4262,
+fars,0,400,Nemalite,24.0800,0.60847,,0.2799,7504
+fars,0,400,logistic regression,24.3600,0.69393,,0.0400,
+fars,0,400,random forest,24.1400,0.66770,,0.1808,
+fars,0,400,LightGBM,24.1600,0.97468,,0.1745,
+fars,0,400,CatBoost,24.2800,0.70133,,6.1899,
+fars,0,700,Nemalite,22.8600,0.52223,,0.2929,7504
+fars,0,700,logistic regression,24.7400,0.63137,,0.0341,
+fars,0,700,random forest,24.3200,0.65781,,0.1057,
+fars,0,700,LightGBM,24.1800,0.94392,,0.1440,
+fars,0,700,CatBoost,24.5400,0.65026,,3.5632,
+fars,1,50,Nemalite,27.2800,0.81059,,0.0993,7504
+fars,1,50,logistic regression,31.2600,1.05828,,0.0062,
+fars,1,50,random forest,27.7800,1.02535,,0.0624,
+fars,1,50,LightGBM,26.6000,0.81303,,0.0118,
+fars,1,50,CatBoost,26.8400,0.90229,,4.8941,
+fars,1,100,Nemalite,26.0800,0.76251,,0.1152,7504
+fars,1,100,logistic regression,30.3000,1.04768,,0.0076,
+fars,1,100,random forest,26.7600,0.87272,,0.0712,
+fars,1,100,LightGBM,28.2400,0.88462,,0.0206,
+fars,1,100,CatBoost,26.7400,0.80826,,3.6014,
+fars,1,200,Nemalite,23.4000,0.65600,,0.1231,7504
+fars,1,200,logistic regression,25.1600,0.78142,,0.0112,
+fars,1,200,random forest,24.6400,0.79048,,0.0747,
+fars,1,200,LightGBM,26.9800,1.05514,,0.0365,
+fars,1,200,CatBoost,24.2200,0.72878,,4.1217,
+fars,1,400,Nemalite,22.7600,0.54210,,0.3788,7504
+fars,1,400,logistic regression,25.9800,0.72310,,0.0201,
+fars,1,400,random forest,24.4800,0.66982,,0.0868,
+fars,1,400,LightGBM,26.7200,0.88543,,0.0857,
+fars,1,400,CatBoost,24.6400,0.65664,,4.3651,
+fars,1,700,Nemalite,22.9600,0.54500,,0.2773,7504
+fars,1,700,logistic regression,24.5800,0.63465,,0.0518,
+fars,1,700,random forest,23.5400,0.61460,,0.1578,
+fars,1,700,LightGBM,24.5000,0.82952,,0.2107,
+fars,1,700,CatBoost,24.1800,0.60591,,5.8620,
+fars,2,50,Nemalite,30.9800,1.11827,,0.0613,7504
+fars,2,50,logistic regression,32.3200,1.13924,,0.0079,
+fars,2,50,random forest,29.5000,1.03881,,0.1093,
+fars,2,50,LightGBM,37.2200,1.22400,,0.0130,
+fars,2,50,CatBoost,30.2400,0.89753,,4.8387,
+fars,2,100,Nemalite,24.1400,0.59749,,0.1569,7504
+fars,2,100,logistic regression,26.2400,0.88968,,0.0085,
+fars,2,100,random forest,25.4200,0.76872,,0.0634,
+fars,2,100,LightGBM,25.6200,0.89315,,0.0204,
+fars,2,100,CatBoost,25.5600,0.73377,,3.5505,
+fars,2,200,Nemalite,24.4800,0.58786,,0.1510,7504
+fars,2,200,logistic regression,24.7600,0.76809,,0.0117,
+fars,2,200,random forest,24.4200,0.71878,,0.0714,
+fars,2,200,LightGBM,26.7400,1.12924,,0.0372,
+fars,2,200,CatBoost,26.2200,0.75021,,2.4447,
+fars,2,400,Nemalite,22.9400,0.53938,,0.1744,7504
+fars,2,400,logistic regression,24.0600,0.72563,,0.0178,
+fars,2,400,random forest,23.8200,0.69470,,0.0839,
+fars,2,400,LightGBM,24.6000,0.98534,,0.0778,
+fars,2,400,CatBoost,24.6000,0.68466,,2.9575,
+fars,2,700,Nemalite,22.1800,0.50510,,0.2193,7504
+fars,2,700,logistic regression,23.4800,0.65591,,0.0315,
+fars,2,700,random forest,23.9600,0.64957,,0.1017,
+fars,2,700,LightGBM,23.1000,0.90581,,0.1444,
+fars,2,700,CatBoost,23.3000,0.63440,,3.5086,
+hypothyroid,0,50,Nemalite,5.5848,0.17890,0.78563,0.0279,1908
+hypothyroid,0,50,logistic regression,5.6902,0.17764,0.77415,0.0024,
+hypothyroid,0,50,random forest,4.3203,0.14027,0.88513,0.0553,
+hypothyroid,0,50,LightGBM,4.2150,0.12665,0.91332,0.0041,
+hypothyroid,0,50,CatBoost,4.3203,0.15681,0.84845,0.4306,
+hypothyroid,0,100,Nemalite,5.1633,0.16560,0.89027,0.0224,1908
+hypothyroid,0,100,logistic regression,5.0580,0.15246,0.86532,0.0025,
+hypothyroid,0,100,random forest,3.7935,0.12025,0.94143,0.0576,
+hypothyroid,0,100,LightGBM,3.5827,0.12219,0.91381,0.0060,
+hypothyroid,0,100,CatBoost,3.3720,0.09680,0.95987,0.5431,
+hypothyroid,0,200,Nemalite,3.0558,0.10273,0.95434,0.0191,1908
+hypothyroid,0,200,logistic regression,4.6365,0.13979,0.87276,0.0027,
+hypothyroid,0,200,random forest,3.6881,0.10866,0.95280,0.0610,
+hypothyroid,0,200,LightGBM,3.4773,0.13546,0.94176,0.0087,
+hypothyroid,0,200,CatBoost,2.8451,0.07733,0.97295,0.6338,
+hypothyroid,0,400,Nemalite,2.6344,0.09034,0.95587,0.0224,1908
+hypothyroid,0,400,logistic regression,4.4257,0.12032,0.92825,0.0042,
+hypothyroid,0,400,random forest,3.2666,0.09403,0.95811,0.0676,
+hypothyroid,0,400,LightGBM,3.0558,0.11300,0.97808,0.0150,
+hypothyroid,0,400,CatBoost,2.6344,0.06854,0.97985,0.7701,
+hypothyroid,0,700,Nemalite,2.7397,0.10215,0.95588,0.0328,1908
+hypothyroid,0,700,logistic regression,4.4257,0.11722,0.93048,0.0033,
+hypothyroid,0,700,random forest,3.1612,0.07756,0.96790,0.0775,
+hypothyroid,0,700,LightGBM,2.9505,0.14001,0.96640,0.0221,
+hypothyroid,0,700,CatBoost,2.3182,0.06390,0.98402,0.9205,
+hypothyroid,1,50,Nemalite,5.3741,0.39942,0.35121,0.0168,1908
+hypothyroid,1,50,logistic regression,5.3741,0.74246,0.50000,0.0000,
+hypothyroid,1,50,random forest,5.3741,0.74246,0.50000,0.0000,
+hypothyroid,1,50,LightGBM,5.3741,0.74246,0.50000,0.0000,
+hypothyroid,1,50,CatBoost,5.3741,0.74246,0.50000,0.0000,
+hypothyroid,1,100,Nemalite,5.6902,0.40808,0.71063,0.0150,1908
+hypothyroid,1,100,logistic regression,5.3741,0.31332,0.61236,0.0024,
+hypothyroid,1,100,random forest,5.3741,0.33377,0.77428,0.0553,
+hypothyroid,1,100,LightGBM,5.3741,0.43087,0.73486,0.0055,
+hypothyroid,1,100,CatBoost,5.3741,0.21940,0.74283,0.5371,
+hypothyroid,1,200,Nemalite,5.3741,0.19881,0.76619,0.0304,1908
+hypothyroid,1,200,logistic regression,5.6902,0.17598,0.82761,0.0025,
+hypothyroid,1,200,random forest,5.0580,0.13069,0.94062,0.0606,
+hypothyroid,1,200,LightGBM,4.2150,0.24671,0.92479,0.0089,
+hypothyroid,1,200,CatBoost,4.7418,0.13777,0.95009,0.6162,
+hypothyroid,1,400,Nemalite,3.3720,0.15031,0.91815,0.0289,1908
+hypothyroid,1,400,logistic regression,5.3741,0.16494,0.86456,0.0028,
+hypothyroid,1,400,random forest,5.2687,0.12180,0.95171,0.0657,
+hypothyroid,1,400,LightGBM,4.1096,0.22901,0.95170,0.0154,
+hypothyroid,1,400,CatBoost,4.2150,0.12211,0.96083,0.8401,
+hypothyroid,1,700,Nemalite,2.7397,0.11269,0.94537,0.0432,1908
+hypothyroid,1,700,logistic regression,4.8472,0.15125,0.86868,0.0032,
+hypothyroid,1,700,random forest,3.1612,0.09038,0.97307,0.0754,
+hypothyroid,1,700,LightGBM,2.9505,0.13442,0.97517,0.0213,
+hypothyroid,1,700,CatBoost,2.7397,0.08136,0.97768,0.8732,
+hypothyroid,2,50,Nemalite,4.8472,0.23544,0.83633,0.0288,1908
+hypothyroid,2,50,logistic regression,4.4257,0.16247,0.76616,0.0026,
+hypothyroid,2,50,random forest,4.4257,0.18230,0.77496,0.0546,
+hypothyroid,2,50,LightGBM,4.5311,0.18388,0.72784,0.0039,
+hypothyroid,2,50,CatBoost,4.3203,0.15539,0.74602,0.4453,
+hypothyroid,2,100,Nemalite,3.6881,0.15493,0.88425,0.0186,1908
+hypothyroid,2,100,logistic regression,4.6365,0.15960,0.77781,0.0024,
+hypothyroid,2,100,random forest,4.3203,0.12941,0.88671,0.0570,
+hypothyroid,2,100,LightGBM,4.5311,0.16501,0.86340,0.0056,
+hypothyroid,2,100,CatBoost,4.2150,0.14304,0.84150,0.5315,
+hypothyroid,2,200,Nemalite,3.3720,0.19172,0.87389,0.0172,1908
+hypothyroid,2,200,logistic regression,4.5311,0.15553,0.80866,0.0026,
+hypothyroid,2,200,random forest,4.3203,0.15503,0.87417,0.0603,
+hypothyroid,2,200,LightGBM,4.2150,0.27139,0.84243,0.0094,
+hypothyroid,2,200,CatBoost,4.2150,0.14946,0.89933,0.6245,
+hypothyroid,2,400,Nemalite,4.0042,0.15493,0.93399,0.0269,1908
+hypothyroid,2,400,logistic regression,5.1633,0.14502,0.87680,0.0029,
+hypothyroid,2,400,random forest,4.0042,0.09474,0.95838,0.0687,
+hypothyroid,2,400,LightGBM,3.2666,0.13333,0.96057,0.0161,
+hypothyroid,2,400,CatBoost,3.1612,0.07655,0.98131,0.7698,
+hypothyroid,2,700,Nemalite,4.2150,0.19642,0.89909,0.0236,1908
+hypothyroid,2,700,logistic regression,5.1633,0.14227,0.88557,0.0033,
+hypothyroid,2,700,random forest,3.0558,0.07960,0.97347,0.0782,
+hypothyroid,2,700,LightGBM,2.7397,0.11557,0.97469,0.0234,
+hypothyroid,2,700,CatBoost,2.7397,0.06469,0.98517,0.9187,
+magic,0,50,Nemalite,23.3800,0.50000,0.79555,0.0184,820
+magic,0,50,logistic regression,26.6800,0.56583,0.73753,0.0024,
+magic,0,50,random forest,26.2200,0.56299,0.77614,0.0568,
+magic,0,50,LightGBM,29.5200,0.59592,0.70557,0.0044,
+magic,0,50,CatBoost,26.6200,0.54681,0.78846,0.3817,
+magic,0,100,Nemalite,21.9800,0.52439,0.83386,0.0179,820
+magic,0,100,logistic regression,22.4000,0.47687,0.82075,0.0026,
+magic,0,100,random forest,20.1000,0.45612,0.84952,0.0606,
+magic,0,100,LightGBM,24.9800,0.59698,0.80735,0.0058,
+magic,0,100,CatBoost,20.3000,0.44585,0.85444,0.6090,
+magic,0,200,Nemalite,17.7800,0.41781,0.87256,0.0243,820
+magic,0,200,logistic regression,21.3800,0.46913,0.83066,0.0027,
+magic,0,200,random forest,18.6000,0.41972,0.87247,0.0692,
+magic,0,200,LightGBM,20.5600,0.54242,0.85068,0.0098,
+magic,0,200,CatBoost,18.8600,0.41686,0.86982,1.0939,
+magic,0,400,Nemalite,17.3000,0.70853,0.88243,0.0096,820
+magic,0,400,logistic regression,21.4000,0.47163,0.83280,0.0030,
+magic,0,400,random forest,17.4400,0.40185,0.88175,0.0907,
+magic,0,400,LightGBM,17.8800,0.50949,0.87552,0.0204,
+magic,0,400,CatBoost,17.0000,0.39602,0.88382,1.3884,
+magic,0,700,Nemalite,15.9400,0.54503,0.89406,0.0200,820
+magic,0,700,logistic regression,20.9600,0.46647,0.83682,0.0030,
+magic,0,700,random forest,16.6000,0.39862,0.89006,0.1270,
+magic,0,700,LightGBM,16.3400,0.53208,0.88865,0.0469,
+magic,0,700,CatBoost,15.8400,0.37760,0.89650,1.4454,
+magic,1,50,Nemalite,24.1800,0.96244,0.76847,0.0133,820
+magic,1,50,logistic regression,25.5200,0.58274,0.76499,0.0024,
+magic,1,50,random forest,25.0200,0.52436,0.79679,0.0577,
+magic,1,50,LightGBM,24.1200,0.55800,0.77291,0.0046,
+magic,1,50,CatBoost,25.0600,0.50307,0.83497,0.3759,
+magic,1,100,Nemalite,19.0000,0.43436,0.85988,0.0215,820
+magic,1,100,logistic regression,24.0000,0.51470,0.78143,0.0024,
+magic,1,100,random forest,19.4400,0.44897,0.85057,0.0605,
+magic,1,100,LightGBM,20.4800,0.51892,0.83074,0.0060,
+magic,1,100,CatBoost,19.9200,0.43913,0.86065,0.6139,
+magic,1,200,Nemalite,18.1200,0.47053,0.87137,0.0161,820
+magic,1,200,logistic regression,22.6200,0.48199,0.82041,0.0026,
+magic,1,200,random forest,19.6200,0.42379,0.87390,0.0700,
+magic,1,200,LightGBM,19.4800,0.53503,0.86681,0.0096,
+magic,1,200,CatBoost,18.4600,0.40407,0.88149,1.0857,
+magic,1,400,Nemalite,18.5000,0.41644,0.88274,0.0229,820
+magic,1,400,logistic regression,22.0800,0.47249,0.82663,0.0026,
+magic,1,400,random forest,17.7000,0.39461,0.88983,0.0904,
+magic,1,400,LightGBM,17.7400,0.48785,0.88409,0.0189,
+magic,1,400,CatBoost,16.4600,0.37299,0.89845,1.4312,
+magic,1,700,Nemalite,15.5000,0.36121,0.90300,0.0261,820
+magic,1,700,logistic regression,21.7000,0.46880,0.82683,0.0032,
+magic,1,700,random forest,16.1800,0.37419,0.90102,0.1292,
+magic,1,700,LightGBM,15.9800,0.46943,0.89701,0.0390,
+magic,1,700,CatBoost,15.3600,0.35584,0.90774,1.4086,
+magic,2,50,Nemalite,25.7200,0.61897,0.79610,0.0214,820
+magic,2,50,logistic regression,23.9600,0.53752,0.80663,0.0023,
+magic,2,50,random forest,26.3200,0.54469,0.78261,0.0571,
+magic,2,50,LightGBM,25.3000,0.54495,0.77840,0.0042,
+magic,2,50,CatBoost,25.4600,0.51439,0.81755,0.3713,
+magic,2,100,Nemalite,22.5800,0.77387,0.80418,0.0136,820
+magic,2,100,logistic regression,23.8000,0.51780,0.80059,0.0039,
+magic,2,100,random forest,21.0800,0.48359,0.83229,0.0603,
+magic,2,100,LightGBM,20.6600,0.54911,0.83436,0.0059,
+magic,2,100,CatBoost,20.0800,0.44390,0.86084,0.6122,
+magic,2,200,Nemalite,19.1200,0.62627,0.84490,0.0158,820
+magic,2,200,logistic regression,22.4600,0.49346,0.81937,0.0024,
+magic,2,200,random forest,19.1400,0.42689,0.86882,0.0710,
+magic,2,200,LightGBM,19.1200,0.53695,0.85788,0.0095,
+magic,2,200,CatBoost,17.6800,0.40788,0.88119,1.1081,
+magic,2,400,Nemalite,19.0200,0.63583,0.84902,0.0118,820
+magic,2,400,logistic regression,22.0800,0.47753,0.83307,0.0028,
+magic,2,400,random forest,16.9600,0.39613,0.89337,0.0965,
+magic,2,400,LightGBM,17.3400,0.48155,0.88682,0.0196,
+magic,2,400,CatBoost,17.2000,0.39055,0.89459,1.3609,
+magic,2,700,Nemalite,17.7800,0.61692,0.86522,0.0200,820
+magic,2,700,logistic regression,21.3400,0.46882,0.83967,0.0030,
+magic,2,700,random forest,16.0200,0.37387,0.90412,0.1269,
+magic,2,700,LightGBM,16.8000,0.49335,0.89438,0.0414,
+magic,2,700,CatBoost,15.1000,0.35740,0.90788,1.4982,
+mfeat_morphological,0,50,Nemalite,33.1667,1.12990,,0.0263,2008
+mfeat_morphological,0,50,logistic regression,35.5000,1.14373,,0.0053,
+mfeat_morphological,0,50,random forest,34.8333,1.68008,,0.0600,
+mfeat_morphological,0,50,LightGBM,52.0000,1.61498,,0.0183,
+mfeat_morphological,0,50,CatBoost,34.5000,1.27347,,0.9998,
+mfeat_morphological,0,100,Nemalite,25.5000,0.82808,,0.0449,2008
+mfeat_morphological,0,100,logistic regression,29.5000,0.83440,,0.0057,
+mfeat_morphological,0,100,random forest,27.1667,1.08276,,0.0628,
+mfeat_morphological,0,100,LightGBM,34.8333,1.79980,,0.0356,
+mfeat_morphological,0,100,CatBoost,29.0000,0.94177,,1.4494,
+mfeat_morphological,0,200,Nemalite,27.6667,0.73028,,0.0389,2008
+mfeat_morphological,0,200,logistic regression,27.5000,0.75115,,0.0076,
+mfeat_morphological,0,200,random forest,29.5000,0.93297,,0.0679,
+mfeat_morphological,0,200,LightGBM,32.8333,1.62330,,0.0708,
+mfeat_morphological,0,200,CatBoost,29.5000,0.81676,,2.3889,
+mfeat_morphological,0,400,Nemalite,24.1667,0.65449,,0.0350,2008
+mfeat_morphological,0,400,logistic regression,26.1667,0.68283,,0.0109,
+mfeat_morphological,0,400,random forest,26.6667,0.89535,,0.0809,
+mfeat_morphological,0,400,LightGBM,29.5000,1.33088,,0.1261,
+mfeat_morphological,0,400,CatBoost,28.5000,0.69267,,2.8208,
+mfeat_morphological,0,700,Nemalite,24.3333,0.63447,,0.0389,2008
+mfeat_morphological,0,700,logistic regression,25.8333,0.66432,,0.0170,
+mfeat_morphological,0,700,random forest,29.3333,0.87439,,0.0964,
+mfeat_morphological,0,700,LightGBM,30.6667,1.24602,,0.2006,
+mfeat_morphological,0,700,CatBoost,29.1667,0.68462,,3.0151,
+mfeat_morphological,1,50,Nemalite,34.6667,0.96180,,0.0352,2008
+mfeat_morphological,1,50,logistic regression,33.8333,0.99797,,0.0050,
+mfeat_morphological,1,50,random forest,36.5000,1.22795,,0.0599,
+mfeat_morphological,1,50,LightGBM,39.3333,1.17090,,0.0179,
+mfeat_morphological,1,50,CatBoost,36.1667,1.19579,,1.0271,
+mfeat_morphological,1,100,Nemalite,32.6667,0.94456,,0.0257,2008
+mfeat_morphological,1,100,logistic regression,34.5000,0.97706,,0.0058,
+mfeat_morphological,1,100,random forest,36.3333,1.32183,,0.0617,
+mfeat_morphological,1,100,LightGBM,37.6667,1.83645,,0.0319,
+mfeat_morphological,1,100,CatBoost,37.1667,1.35274,,1.4673,
+mfeat_morphological,1,200,Nemalite,32.0000,0.90079,,0.0262,2008
+mfeat_morphological,1,200,logistic regression,33.6667,0.91552,,0.0079,
+mfeat_morphological,1,200,random forest,36.5000,1.34625,,0.0681,
+mfeat_morphological,1,200,LightGBM,35.1667,2.20821,,0.0668,
+mfeat_morphological,1,200,CatBoost,37.3333,1.09320,,2.1422,
+mfeat_morphological,1,400,Nemalite,31.5000,0.78889,,0.0324,2008
+mfeat_morphological,1,400,logistic regression,33.3333,0.82347,,0.0109,
+mfeat_morphological,1,400,random forest,35.5000,1.17917,,0.0802,
+mfeat_morphological,1,400,LightGBM,34.5000,1.65018,,0.1148,
+mfeat_morphological,1,400,CatBoost,35.5000,0.95607,,2.8277,
+mfeat_morphological,1,700,Nemalite,29.5000,0.73794,,0.0393,2008
+mfeat_morphological,1,700,logistic regression,30.3333,0.76883,,0.0154,
+mfeat_morphological,1,700,random forest,34.1667,1.00485,,0.0972,
+mfeat_morphological,1,700,LightGBM,33.6667,1.48440,,0.1974,
+mfeat_morphological,1,700,CatBoost,33.1667,0.83419,,3.0423,
+mfeat_morphological,2,50,Nemalite,39.1667,1.08271,,0.0318,2008
+mfeat_morphological,2,50,logistic regression,39.8333,1.05267,,0.0049,
+mfeat_morphological,2,50,random forest,34.5000,1.26038,,0.0600,
+mfeat_morphological,2,50,LightGBM,49.0000,1.38877,,0.0179,
+mfeat_morphological,2,50,CatBoost,35.0000,1.16721,,0.6682,
+mfeat_morphological,2,100,Nemalite,30.6667,0.86487,,0.0320,2008
+mfeat_morphological,2,100,logistic regression,30.0000,0.86570,,0.0062,
+mfeat_morphological,2,100,random forest,36.5000,1.20049,,0.0618,
+mfeat_morphological,2,100,LightGBM,39.3333,2.14341,,0.0353,
+mfeat_morphological,2,100,CatBoost,35.1667,1.11355,,1.1288,
+mfeat_morphological,2,200,Nemalite,28.0000,0.75681,,0.0335,2008
+mfeat_morphological,2,200,logistic regression,28.5000,0.78290,,0.0076,
+mfeat_morphological,2,200,random forest,32.1667,1.26042,,0.0744,
+mfeat_morphological,2,200,LightGBM,36.5000,1.87680,,0.0732,
+mfeat_morphological,2,200,CatBoost,31.0000,0.91883,,2.1048,
+mfeat_morphological,2,400,Nemalite,26.6667,0.72362,,0.0300,2008
+mfeat_morphological,2,400,logistic regression,28.3333,0.71826,,0.0111,
+mfeat_morphological,2,400,random forest,31.8333,1.02798,,0.0802,
+mfeat_morphological,2,400,LightGBM,30.5000,1.60870,,0.1230,
+mfeat_morphological,2,400,CatBoost,30.8333,0.85421,,3.0270,
+mfeat_morphological,2,700,Nemalite,27.0000,0.67594,,0.0433,2008
+mfeat_morphological,2,700,logistic regression,26.8333,0.69109,,0.0160,
+mfeat_morphological,2,700,random forest,29.0000,0.95365,,0.0954,
+mfeat_morphological,2,700,LightGBM,28.8333,1.48870,,0.1982,
+mfeat_morphological,2,700,CatBoost,27.5000,0.73021,,3.0426,
+connect_4,0,50,Nemalite,41.5400,1.17160,,0.2981,8380
+connect_4,0,50,logistic regression,40.8400,1.65751,,0.0086,
+connect_4,0,50,random forest,34.5000,0.98983,,0.1353,
+connect_4,0,50,LightGBM,36.2400,0.93571,,0.0158,
+connect_4,0,50,CatBoost,35.2800,1.24961,,16.1420,
+connect_4,0,100,Nemalite,38.1600,1.10386,,0.1957,8380
+connect_4,0,100,logistic regression,40.9600,1.93695,,0.0102,
+connect_4,0,100,random forest,32.6600,0.85841,,0.1427,
+connect_4,0,100,LightGBM,33.7000,0.90591,,0.0241,
+connect_4,0,100,CatBoost,32.3400,0.94263,,18.0017,
+connect_4,0,200,Nemalite,36.3800,1.36508,,0.1775,8380
+connect_4,0,200,logistic regression,36.8000,1.31848,,0.0166,
+connect_4,0,200,random forest,30.8600,0.79968,,0.1640,
+connect_4,0,200,LightGBM,33.2200,0.82955,,0.0439,
+connect_4,0,200,CatBoost,31.1000,0.83025,,20.0424,
+connect_4,0,400,Nemalite,32.1400,1.11046,,0.2041,8380
+connect_4,0,400,logistic regression,31.8200,0.96240,,0.0232,
+connect_4,0,400,random forest,30.5600,0.77070,,0.1946,
+connect_4,0,400,LightGBM,30.1600,0.84418,,0.0748,
+connect_4,0,400,CatBoost,29.4800,0.80003,,19.4905,
+connect_4,0,700,Nemalite,30.3000,0.74842,,0.1986,8380
+connect_4,0,700,logistic regression,30.1200,0.86625,,0.0144,
+connect_4,0,700,random forest,28.7800,0.74139,,0.1097,
+connect_4,0,700,LightGBM,27.9800,0.83937,,0.0616,
+connect_4,0,700,CatBoost,27.0800,0.75330,,11.6281,
+connect_4,1,50,Nemalite,34.6000,0.84361,,0.1563,8380
+connect_4,1,50,logistic regression,37.9600,1.30875,,0.0044,
+connect_4,1,50,random forest,36.3400,0.89797,,0.0627,
+connect_4,1,50,LightGBM,39.2400,0.90944,,0.0096,
+connect_4,1,50,CatBoost,37.9800,1.04816,,8.5578,
+connect_4,1,100,Nemalite,37.0000,1.03614,,0.1080,8380
+connect_4,1,100,logistic regression,37.1200,1.37620,,0.0052,
+connect_4,1,100,random forest,34.1000,0.86879,,0.0652,
+connect_4,1,100,LightGBM,39.4000,1.06696,,0.0119,
+connect_4,1,100,CatBoost,35.7800,1.03178,,9.1746,
+connect_4,1,200,Nemalite,34.1400,1.06598,,0.1021,8380
+connect_4,1,200,logistic regression,36.3000,1.53909,,0.0073,
+connect_4,1,200,random forest,30.6600,0.81322,,0.0735,
+connect_4,1,200,LightGBM,34.2400,0.95084,,0.0207,
+connect_4,1,200,CatBoost,31.3800,0.88277,,10.3909,
+connect_4,1,400,Nemalite,28.3800,0.71631,,0.1528,8380
+connect_4,1,400,logistic regression,32.9800,1.05774,,0.0099,
+connect_4,1,400,random forest,30.0000,0.75407,,0.0891,
+connect_4,1,400,LightGBM,29.8200,0.81420,,0.0367,
+connect_4,1,400,CatBoost,28.2800,0.78267,,10.7617,
+connect_4,1,700,Nemalite,27.2400,0.68326,,0.1892,8380
+connect_4,1,700,logistic regression,29.3400,0.85756,,0.0121,
+connect_4,1,700,random forest,27.5800,0.72544,,0.1107,
+connect_4,1,700,LightGBM,26.8600,0.72498,,0.0634,
+connect_4,1,700,CatBoost,26.9400,0.70224,,11.2866,
+connect_4,2,50,Nemalite,33.3600,0.81585,,0.1440,8380
+connect_4,2,50,logistic regression,38.6800,1.35735,,0.0043,
+connect_4,2,50,random forest,33.7400,0.85868,,0.0610,
+connect_4,2,50,LightGBM,34.6600,0.88778,,0.0077,
+connect_4,2,50,CatBoost,34.2000,0.97355,,8.7408,
+connect_4,2,100,Nemalite,36.3200,0.82815,,0.1445,8380
+connect_4,2,100,logistic regression,45.3200,1.63591,,0.0061,
+connect_4,2,100,random forest,33.9200,0.82125,,0.0655,
+connect_4,2,100,LightGBM,41.7800,0.99024,,0.0128,
+connect_4,2,100,CatBoost,34.4200,0.90240,,9.4200,
+connect_4,2,200,Nemalite,34.9800,1.05095,,0.1018,8380
+connect_4,2,200,logistic regression,37.3200,1.37529,,0.0072,
+connect_4,2,200,random forest,30.5800,0.78406,,0.0728,
+connect_4,2,200,LightGBM,34.6800,0.90675,,0.0201,
+connect_4,2,200,CatBoost,31.0400,0.82778,,9.6170,
+connect_4,2,400,Nemalite,29.2000,0.70017,,0.1534,8380
+connect_4,2,400,logistic regression,31.1400,0.91677,,0.0100,
+connect_4,2,400,random forest,28.8200,0.75082,,0.0921,
+connect_4,2,400,LightGBM,29.1600,0.79717,,0.0392,
+connect_4,2,400,CatBoost,29.3200,0.76045,,10.6405,
+connect_4,2,700,Nemalite,27.8600,0.67397,,0.2021,8380
+connect_4,2,700,logistic regression,27.2800,0.75643,,0.0137,
+connect_4,2,700,random forest,27.8400,0.72835,,0.1149,
+connect_4,2,700,LightGBM,28.0000,0.74920,,0.0613,
+connect_4,2,700,CatBoost,27.0400,0.70434,,11.2412,
+mofn_3_7_10,0,50,Nemalite,5.7789,0.12382,0.98558,0.0131,820
+mofn_3_7_10,0,50,logistic regression,6.5327,0.17227,0.98737,0.0019,
+mofn_3_7_10,0,50,random forest,11.3065,0.28190,0.94584,0.0561,
+mofn_3_7_10,0,50,LightGBM,9.2965,0.27459,0.94676,0.0040,
+mofn_3_7_10,0,50,CatBoost,11.5578,0.34770,0.89269,0.2872,
+mofn_3_7_10,0,100,Nemalite,0.0000,0.00745,1.00000,0.0185,820
+mofn_3_7_10,0,100,logistic regression,0.0000,0.09643,1.00000,0.0020,
+mofn_3_7_10,0,100,random forest,7.2864,0.24435,0.96198,0.0573,
+mofn_3_7_10,0,100,LightGBM,3.0151,0.13929,0.99783,0.0049,
+mofn_3_7_10,0,100,CatBoost,11.0553,0.27187,0.93593,0.3053,
+mofn_3_7_10,0,200,Nemalite,0.0000,0.00097,1.00000,0.0084,820
+mofn_3_7_10,0,200,logistic regression,0.0000,0.06180,1.00000,0.0021,
+mofn_3_7_10,0,200,random forest,5.5276,0.20495,0.97914,0.0653,
+mofn_3_7_10,0,200,LightGBM,2.7638,0.10698,0.99837,0.0066,
+mofn_3_7_10,0,200,CatBoost,3.5176,0.16102,0.98827,0.3354,
+mofn_3_7_10,0,400,Nemalite,0.0000,0.00050,1.00000,0.0095,820
+mofn_3_7_10,0,400,logistic regression,0.0000,0.03757,1.00000,0.0022,
+mofn_3_7_10,0,400,random forest,3.0151,0.15696,0.99802,0.0678,
+mofn_3_7_10,0,400,LightGBM,0.5025,0.05868,0.99984,0.0103,
+mofn_3_7_10,0,400,CatBoost,0.0000,0.05100,1.00000,0.3633,
+mofn_3_7_10,0,700,Nemalite,0.0000,0.00031,1.00000,0.0136,820
+mofn_3_7_10,0,700,logistic regression,0.0000,0.02616,1.00000,0.0025,
+mofn_3_7_10,0,700,random forest,1.7588,0.12185,0.99898,0.0746,
+mofn_3_7_10,0,700,LightGBM,0.0000,0.03400,1.00000,0.0157,
+mofn_3_7_10,0,700,CatBoost,0.0000,0.01544,1.00000,0.4054,
+mofn_3_7_10,1,50,Nemalite,19.0955,0.53799,0.89547,0.0113,820
+mofn_3_7_10,1,50,logistic regression,12.8141,0.28254,0.92579,0.0022,
+mofn_3_7_10,1,50,random forest,17.5879,0.39425,0.83321,0.0566,
+mofn_3_7_10,1,50,LightGBM,18.3417,0.38265,0.87555,0.0039,
+mofn_3_7_10,1,50,CatBoost,19.8492,0.45220,0.81548,0.2735,
+mofn_3_7_10,1,100,Nemalite,0.0000,0.00813,1.00000,0.0104,820
+mofn_3_7_10,1,100,logistic regression,4.2714,0.14620,0.99390,0.0021,
+mofn_3_7_10,1,100,random forest,11.3065,0.30043,0.91696,0.0596,
+mofn_3_7_10,1,100,LightGBM,11.5578,0.25092,0.93912,0.0050,
+mofn_3_7_10,1,100,CatBoost,18.0905,0.35960,0.88747,0.3164,
+mofn_3_7_10,1,200,Nemalite,0.0000,0.00141,1.00000,0.0087,820
+mofn_3_7_10,1,200,logistic regression,0.0000,0.07750,1.00000,0.0021,
+mofn_3_7_10,1,200,random forest,9.7990,0.23145,0.97864,0.0623,
+mofn_3_7_10,1,200,LightGBM,3.7688,0.13011,0.98918,0.0067,
+mofn_3_7_10,1,200,CatBoost,6.7839,0.18126,0.98473,0.3303,
+mofn_3_7_10,1,400,Nemalite,0.0000,0.00060,1.00000,0.0093,820
+mofn_3_7_10,1,400,logistic regression,0.0000,0.04510,1.00000,0.0024,
+mofn_3_7_10,1,400,random forest,6.5327,0.17952,0.99057,0.0671,
+mofn_3_7_10,1,400,LightGBM,0.5025,0.06732,0.99746,0.0105,
+mofn_3_7_10,1,400,CatBoost,0.0000,0.06418,1.00000,0.3646,
+mofn_3_7_10,1,700,Nemalite,0.0000,0.00033,1.00000,0.0121,820
+mofn_3_7_10,1,700,logistic regression,0.0000,0.02839,1.00000,0.0025,
+mofn_3_7_10,1,700,random forest,2.5126,0.13029,0.99944,0.0735,
+mofn_3_7_10,1,700,LightGBM,0.0000,0.03484,1.00000,0.0157,
+mofn_3_7_10,1,700,CatBoost,0.0000,0.01688,1.00000,0.4102,
+mofn_3_7_10,2,50,Nemalite,12.3116,0.41708,0.90204,0.0142,820
+mofn_3_7_10,2,50,logistic regression,14.0704,0.31129,0.92307,0.0020,
+mofn_3_7_10,2,50,random forest,15.8291,0.35602,0.87146,0.0561,
+mofn_3_7_10,2,50,LightGBM,18.5930,0.38486,0.87608,0.0039,
+mofn_3_7_10,2,50,CatBoost,16.5829,0.38341,0.84045,0.2727,
+mofn_3_7_10,2,100,Nemalite,5.2764,0.12956,0.98644,0.0146,820
+mofn_3_7_10,2,100,logistic regression,7.7889,0.16865,0.98770,0.0021,
+mofn_3_7_10,2,100,random forest,13.3166,0.29411,0.91559,0.0575,
+mofn_3_7_10,2,100,LightGBM,10.8040,0.21717,0.95566,0.0048,
+mofn_3_7_10,2,100,CatBoost,14.3216,0.33168,0.89257,0.3073,
+mofn_3_7_10,2,200,Nemalite,0.0000,0.00122,1.00000,0.0085,820
+mofn_3_7_10,2,200,logistic regression,0.0000,0.07867,1.00000,0.0021,
+mofn_3_7_10,2,200,random forest,6.5327,0.24827,0.95680,0.0611,
+mofn_3_7_10,2,200,LightGBM,7.0352,0.15444,0.98314,0.0073,
+mofn_3_7_10,2,200,CatBoost,6.7839,0.19594,0.97095,0.3377,
+mofn_3_7_10,2,400,Nemalite,0.0000,0.00060,1.00000,0.0094,820
+mofn_3_7_10,2,400,logistic regression,0.0000,0.04595,1.00000,0.0023,
+mofn_3_7_10,2,400,random forest,6.0302,0.18331,0.98573,0.0663,
+mofn_3_7_10,2,400,LightGBM,2.7638,0.08574,0.99776,0.0104,
+mofn_3_7_10,2,400,CatBoost,4.0201,0.08549,0.99607,0.3719,
+mofn_3_7_10,2,700,Nemalite,0.0000,0.00020,1.00000,0.0144,820
+mofn_3_7_10,2,700,logistic regression,0.0000,0.02976,1.00000,0.0024,
+mofn_3_7_10,2,700,random forest,2.5126,0.13778,0.99982,0.0726,
+mofn_3_7_10,2,700,LightGBM,1.0050,0.03795,1.00000,0.0156,
+mofn_3_7_10,2,700,CatBoost,0.0000,0.01846,1.00000,0.4248,
+nursery,0,50,Nemalite,17.5800,0.85901,,0.0227,1980
+nursery,0,50,logistic regression,17.4200,0.77602,,0.0030,
+nursery,0,50,random forest,18.4800,0.87203,,0.0651,
+nursery,0,50,LightGBM,55.1200,1.37111,,0.0065,
+nursery,0,50,CatBoost,16.8600,0.79589,,0.8204,
+nursery,0,100,Nemalite,16.0200,0.61884,,0.0220,2048
+nursery,0,100,logistic regression,16.1600,0.47842,,0.0040,
+nursery,0,100,random forest,17.8200,0.50546,,0.0619,
+nursery,0,100,LightGBM,12.7200,0.43352,,0.0137,
+nursery,0,100,CatBoost,16.1400,0.43642,,1.1331,
+nursery,0,200,Nemalite,10.5800,0.27362,,0.0300,2048
+nursery,0,200,logistic regression,13.3800,0.32924,,0.0046,
+nursery,0,200,random forest,11.9200,0.38195,,0.0679,
+nursery,0,200,LightGBM,10.3800,0.26828,,0.0212,
+nursery,0,200,CatBoost,10.3200,0.27413,,1.1544,
+nursery,0,400,Nemalite,8.1800,0.20956,,0.0319,2048
+nursery,0,400,logistic regression,10.7400,0.25090,,0.0060,
+nursery,0,400,random forest,10.0400,0.29407,,0.0763,
+nursery,0,400,LightGBM,7.8000,0.19463,,0.0384,
+nursery,0,400,CatBoost,8.6800,0.20979,,1.2187,
+nursery,0,700,Nemalite,4.4400,0.12032,,0.0536,2048
+nursery,0,700,logistic regression,9.4400,0.22235,,0.0074,
+nursery,0,700,random forest,8.5600,0.24806,,0.0863,
+nursery,0,700,LightGBM,5.8200,0.15809,,0.0646,
+nursery,0,700,CatBoost,5.9800,0.15420,,1.2740,
+nursery,1,50,Nemalite,19.4400,0.51303,,0.0511,2048
+nursery,1,50,logistic regression,21.3400,0.64981,,0.0034,
+nursery,1,50,random forest,21.2600,0.59355,,0.0603,
+nursery,1,50,LightGBM,46.5000,1.06174,,0.0081,
+nursery,1,50,CatBoost,21.1200,0.60854,,1.1051,
+nursery,1,100,Nemalite,13.6200,0.40196,,0.0392,2048
+nursery,1,100,logistic regression,12.4800,0.33007,,0.0043,
+nursery,1,100,random forest,12.4600,0.45914,,0.0625,
+nursery,1,100,LightGBM,17.2600,0.40179,,0.0133,
+nursery,1,100,CatBoost,13.7000,0.36076,,1.1214,
+nursery,1,200,Nemalite,9.9000,0.31878,,0.0470,2048
+nursery,1,200,logistic regression,10.0400,0.26957,,0.0048,
+nursery,1,200,random forest,13.0600,0.38935,,0.0668,
+nursery,1,200,LightGBM,9.2000,0.26157,,0.0213,
+nursery,1,200,CatBoost,10.5800,0.28622,,1.1567,
+nursery,1,400,Nemalite,8.0400,0.19826,,0.0373,2048
+nursery,1,400,logistic regression,9.9600,0.23905,,0.0057,
+nursery,1,400,random forest,9.6200,0.30380,,0.0750,
+nursery,1,400,LightGBM,7.7600,0.20730,,0.0355,
+nursery,1,400,CatBoost,7.7000,0.21033,,1.2008,
+nursery,1,700,Nemalite,6.2000,0.16385,,0.0450,2048
+nursery,1,700,logistic regression,8.8000,0.20546,,0.0076,
+nursery,1,700,random forest,8.2600,0.24647,,0.0874,
+nursery,1,700,LightGBM,7.0800,0.17008,,0.0634,
+nursery,1,700,CatBoost,6.4800,0.15821,,1.2839,
+nursery,2,50,Nemalite,16.3200,0.46646,,0.0436,2048
+nursery,2,50,logistic regression,17.9600,0.55799,,0.0037,
+nursery,2,50,random forest,21.1800,0.57649,,0.0605,
+nursery,2,50,LightGBM,34.3800,0.56165,,0.0068,
+nursery,2,50,CatBoost,21.7600,0.56093,,1.1147,
+nursery,2,100,Nemalite,14.0400,0.38568,,0.0515,2048
+nursery,2,100,logistic regression,14.9600,0.40114,,0.0053,
+nursery,2,100,random forest,13.9400,0.45397,,0.0639,
+nursery,2,100,LightGBM,19.9400,0.42722,,0.0128,
+nursery,2,100,CatBoost,13.9000,0.33531,,1.1370,
+nursery,2,200,Nemalite,10.8400,0.28542,,0.0298,2048
+nursery,2,200,logistic regression,10.0000,0.27823,,0.0044,
+nursery,2,200,random forest,11.4200,0.36795,,0.0665,
+nursery,2,200,LightGBM,10.7000,0.31060,,0.0209,
+nursery,2,200,CatBoost,10.3800,0.27005,,1.1480,
+nursery,2,400,Nemalite,8.6200,0.24386,,0.0452,2048
+nursery,2,400,logistic regression,7.9600,0.21184,,0.0058,
+nursery,2,400,random forest,8.3200,0.28989,,0.0758,
+nursery,2,400,LightGBM,6.4200,0.16954,,0.0351,
+nursery,2,400,CatBoost,6.7800,0.17386,,1.2069,
+nursery,2,700,Nemalite,3.8400,0.12131,,0.0533,2048
+nursery,2,700,logistic regression,8.0400,0.19537,,0.0074,
+nursery,2,700,random forest,7.1200,0.23770,,0.0848,
+nursery,2,700,LightGBM,3.9200,0.09803,,0.0639,
+nursery,2,700,CatBoost,5.2600,0.13091,,1.2690,
+parity5+5,0,50,Nemalite,42.8994,1.44728,0.58149,0.0153,820
+parity5+5,0,50,logistic regression,48.8166,0.76551,0.51141,0.0019,
+parity5+5,0,50,random forest,50.5917,0.76816,0.48654,0.0567,
+parity5+5,0,50,LightGBM,48.2249,0.75594,0.50503,0.0039,
+parity5+5,0,50,CatBoost,51.7751,0.76341,0.48652,0.3024,
+parity5+5,0,100,Nemalite,44.3787,2.14782,0.55374,0.0124,820
+parity5+5,0,100,logistic regression,55.3254,0.77650,0.44982,0.0020,
+parity5+5,0,100,random forest,52.6627,0.79707,0.47059,0.0618,
+parity5+5,0,100,LightGBM,53.8462,0.85187,0.44803,0.0053,
+parity5+5,0,100,CatBoost,49.7041,0.74926,0.52796,0.3117,
+parity5+5,0,200,Nemalite,10.3550,0.29480,0.93977,0.0137,820
+parity5+5,0,200,logistic regression,55.0296,0.73130,0.45055,0.0019,
+parity5+5,0,200,random forest,52.9586,0.77640,0.48252,0.0677,
+parity5+5,0,200,LightGBM,56.2130,0.88901,0.41858,0.0067,
+parity5+5,0,200,CatBoost,37.5740,0.67726,0.65869,0.3129,
+parity5+5,0,400,Nemalite,13.6095,0.24668,0.96154,0.0192,820
+parity5+5,0,400,logistic regression,53.8462,0.70949,0.46689,0.0019,
+parity5+5,0,400,random forest,48.2249,0.71664,0.53662,0.0754,
+parity5+5,0,400,LightGBM,60.3550,0.88871,0.36501,0.0104,
+parity5+5,0,400,CatBoost,34.3195,0.62056,0.71411,0.3194,
+parity5+5,0,700,Nemalite,0.0000,0.00365,1.00000,0.0190,820
+parity5+5,0,700,logistic regression,54.4379,0.70938,0.42570,0.0019,
+parity5+5,0,700,random forest,42.6036,0.63562,0.66063,0.0877,
+parity5+5,0,700,LightGBM,12.4260,0.33491,0.96540,0.0159,
+parity5+5,0,700,CatBoost,10.3550,0.43269,0.95660,0.3448,
+parity5+5,1,50,Nemalite,49.1124,1.50996,0.52181,0.0123,820
+parity5+5,1,50,logistic regression,51.4793,0.77886,0.47154,0.0019,
+parity5+5,1,50,random forest,52.6627,0.79715,0.44975,0.0574,
+parity5+5,1,50,LightGBM,50.8876,0.76792,0.47663,0.0040,
+parity5+5,1,50,CatBoost,54.1420,0.78139,0.45777,0.2999,
+parity5+5,1,100,Nemalite,45.8580,2.61216,0.54281,0.0114,820
+parity5+5,1,100,logistic regression,51.1834,0.74879,0.46341,0.0019,
+parity5+5,1,100,random forest,52.9586,0.79033,0.44864,0.0604,
+parity5+5,1,100,LightGBM,53.5503,0.75924,0.47213,0.0050,
+parity5+5,1,100,CatBoost,55.0296,0.80379,0.44228,0.3045,
+parity5+5,1,200,Nemalite,2.9586,0.08472,0.99727,0.0095,820
+parity5+5,1,200,logistic regression,52.6627,0.72910,0.46562,0.0019,
+parity5+5,1,200,random forest,53.8462,0.79377,0.42987,0.0667,
+parity5+5,1,200,LightGBM,57.6923,0.88399,0.38896,0.0066,
+parity5+5,1,200,CatBoost,53.8462,0.85474,0.43377,0.3130,
+parity5+5,1,400,Nemalite,0.0000,0.00475,1.00000,0.0094,820
+parity5+5,1,400,logistic regression,52.6627,0.72348,0.44481,0.0019,
+parity5+5,1,400,random forest,53.2544,0.77357,0.46859,0.0764,
+parity5+5,1,400,LightGBM,60.9467,0.95792,0.34339,0.0106,
+parity5+5,1,400,CatBoost,31.6568,0.60224,0.74689,0.3222,
+parity5+5,1,700,Nemalite,0.0000,0.00534,1.00000,0.0163,820
+parity5+5,1,700,logistic regression,55.3254,0.70772,0.44414,0.0021,
+parity5+5,1,700,random forest,51.4793,0.68037,0.55906,0.0883,
+parity5+5,1,700,LightGBM,73.0769,1.04154,0.19446,0.0163,
+parity5+5,1,700,CatBoost,38.4615,0.64565,0.66516,0.3468,
+parity5+5,2,50,Nemalite,51.1834,1.21100,0.47615,0.0153,820
+parity5+5,2,50,logistic regression,52.6627,0.87388,0.45541,0.0019,
+parity5+5,2,50,random forest,55.0296,0.82010,0.45020,0.0567,
+parity5+5,2,50,LightGBM,51.1834,0.79507,0.45592,0.0040,
+parity5+5,2,50,CatBoost,52.0710,0.77340,0.46312,0.3051,
+parity5+5,2,100,Nemalite,52.9586,0.77131,0.47815,0.0209,820
+parity5+5,2,100,logistic regression,49.1124,0.75256,0.46816,0.0020,
+parity5+5,2,100,random forest,49.4083,0.78598,0.48266,0.0594,
+parity5+5,2,100,LightGBM,50.5917,0.82940,0.46659,0.0050,
+parity5+5,2,100,CatBoost,48.2249,0.76251,0.51156,0.3176,
+parity5+5,2,200,Nemalite,22.4852,0.79629,0.82464,0.0107,820
+parity5+5,2,200,logistic regression,56.8047,0.76196,0.43132,0.0019,
+parity5+5,2,200,random forest,54.1420,0.77645,0.46955,0.0647,
+parity5+5,2,200,LightGBM,57.1006,0.87818,0.40460,0.0067,
+parity5+5,2,200,CatBoost,56.2130,0.91392,0.41959,0.3177,
+parity5+5,2,400,Nemalite,0.0000,0.00733,1.00000,0.0116,820
+parity5+5,2,400,logistic regression,57.3964,0.73020,0.38621,0.0019,
+parity5+5,2,400,random forest,47.0414,0.69512,0.56094,0.0753,
+parity5+5,2,400,LightGBM,60.9467,0.92472,0.34502,0.0104,
+parity5+5,2,400,CatBoost,51.4793,0.76466,0.51299,0.3249,
+parity5+5,2,700,Nemalite,0.0000,0.00401,1.00000,0.0152,820
+parity5+5,2,700,logistic regression,59.1716,0.71608,0.38095,0.0019,
+parity5+5,2,700,random forest,39.3491,0.61963,0.68193,0.0880,
+parity5+5,2,700,LightGBM,0.0000,0.12761,1.00000,0.0159,
+parity5+5,2,700,CatBoost,19.5266,0.50784,0.89307,0.3454,
+page_blocks,0,50,Nemalite,8.6535,0.35680,,0.0329,1092
+page_blocks,0,50,logistic regression,7.7638,0.50854,,0.0037,
+page_blocks,0,50,random forest,7.5617,0.47645,,0.0600,
+page_blocks,0,50,LightGBM,7.2786,0.50315,,0.0102,
+page_blocks,0,50,CatBoost,7.8852,0.47013,,0.6264,
+page_blocks,0,100,Nemalite,7.7638,0.29699,,0.0257,1092
+page_blocks,0,100,logistic regression,6.7934,0.24208,,0.0053,
+page_blocks,0,100,random forest,6.2677,0.23393,,0.0619,
+page_blocks,0,100,LightGBM,6.8338,0.37023,,0.0227,
+page_blocks,0,100,CatBoost,5.9038,0.20632,,1.3522,
+page_blocks,0,200,Nemalite,6.1059,0.21932,,0.0186,1092
+page_blocks,0,200,logistic regression,5.6207,0.22598,,0.0068,
+page_blocks,0,200,random forest,5.9038,0.23853,,0.0679,
+page_blocks,0,200,LightGBM,5.4185,0.36226,,0.0366,
+page_blocks,0,200,CatBoost,5.4590,0.19982,,2.5831,
+page_blocks,0,400,Nemalite,4.2459,0.17176,,0.0264,1092
+page_blocks,0,400,logistic regression,4.8928,0.21607,,0.0077,
+page_blocks,0,400,random forest,4.2459,0.19796,,0.0834,
+page_blocks,0,400,LightGBM,4.4076,0.29472,,0.0619,
+page_blocks,0,400,CatBoost,4.0437,0.16338,,3.9790,
+page_blocks,0,700,Nemalite,3.9224,0.16744,,0.0383,1092
+page_blocks,0,700,logistic regression,5.2163,0.20211,,0.0074,
+page_blocks,0,700,random forest,4.0841,0.14895,,0.1097,
+page_blocks,0,700,LightGBM,3.8415,0.23606,,0.1271,
+page_blocks,0,700,CatBoost,3.8819,0.13667,,4.3932,
+page_blocks,1,50,Nemalite,9.0578,0.34179,,0.0272,1092
+page_blocks,1,50,logistic regression,7.5617,0.50787,,0.0032,
+page_blocks,1,50,random forest,12.6971,0.55046,,0.0587,
+page_blocks,1,50,LightGBM,10.5135,0.59743,,0.0090,
+page_blocks,1,50,CatBoost,11.4436,0.52742,,0.5010,
+page_blocks,1,100,Nemalite,6.8742,0.32904,,0.0183,1092
+page_blocks,1,100,logistic regression,6.8742,0.48640,,0.0034,
+page_blocks,1,100,random forest,7.7234,0.43520,,0.0604,
+page_blocks,1,100,LightGBM,7.7234,0.52742,,0.0163,
+page_blocks,1,100,CatBoost,7.3999,0.44305,,0.9524,
+page_blocks,1,200,Nemalite,6.1059,0.28353,,0.0242,1092
+page_blocks,1,200,logistic regression,6.0251,0.30885,,0.0040,
+page_blocks,1,200,random forest,5.1355,0.22373,,0.0679,
+page_blocks,1,200,LightGBM,5.0546,0.32517,,0.0285,
+page_blocks,1,200,CatBoost,5.2972,0.22494,,2.1056,
+page_blocks,1,400,Nemalite,5.8633,0.29266,,0.0226,1092
+page_blocks,1,400,logistic regression,6.7125,0.32195,,0.0047,
+page_blocks,1,400,random forest,4.7715,0.22282,,0.0808,
+page_blocks,1,400,LightGBM,5.0546,0.35143,,0.0583,
+page_blocks,1,400,CatBoost,4.6907,0.21589,,3.2699,
+page_blocks,1,700,Nemalite,4.2459,0.22766,,0.0232,1092
+page_blocks,1,700,logistic regression,5.0546,0.20299,,0.0072,
+page_blocks,1,700,random forest,4.7311,0.12696,,0.1159,
+page_blocks,1,700,LightGBM,4.2863,0.26323,,0.1369,
+page_blocks,1,700,CatBoost,3.5989,0.12303,,4.5215,
+page_blocks,2,50,Nemalite,5.5398,0.40529,,0.0162,1024
+page_blocks,2,50,logistic regression,4.8120,0.43900,,0.0031,
+page_blocks,2,50,random forest,4.9333,0.43093,,0.0581,
+page_blocks,2,50,LightGBM,5.9846,0.43279,,0.0086,
+page_blocks,2,50,CatBoost,5.4185,0.41618,,0.5011,
+page_blocks,2,100,Nemalite,4.7715,0.28903,,0.0201,1092
+page_blocks,2,100,logistic regression,4.6907,0.27574,,0.0038,
+page_blocks,2,100,random forest,5.1355,0.25414,,0.0624,
+page_blocks,2,100,LightGBM,4.8120,0.34230,,0.0181,
+page_blocks,2,100,CatBoost,5.5803,0.24819,,1.1435,
+page_blocks,2,200,Nemalite,4.8928,0.16548,,0.0317,1092
+page_blocks,2,200,logistic regression,4.8120,0.18791,,0.0041,
+page_blocks,2,200,random forest,4.7311,0.16503,,0.0677,
+page_blocks,2,200,LightGBM,4.8524,0.25360,,0.0364,
+page_blocks,2,200,CatBoost,4.2863,0.14733,,2.5787,
+page_blocks,2,400,Nemalite,3.6797,0.14728,,0.0205,1092
+page_blocks,2,400,logistic regression,4.6502,0.15975,,0.0058,
+page_blocks,2,400,random forest,3.3967,0.10095,,0.0948,
+page_blocks,2,400,LightGBM,4.2863,0.26848,,0.0713,
+page_blocks,2,400,CatBoost,3.1945,0.10851,,4.1431,
+page_blocks,2,700,Nemalite,3.6797,0.13677,,0.0340,1092
+page_blocks,2,700,logistic regression,4.2459,0.15480,,0.0067,
+page_blocks,2,700,random forest,3.1945,0.08968,,0.1109,
+page_blocks,2,700,LightGBM,4.0032,0.23737,,0.1240,
+page_blocks,2,700,CatBoost,3.3562,0.09724,,4.2409,
+poker,0,50,Nemalite,53.7000,1.51401,,0.0228,1024
+poker,0,50,logistic regression,54.4000,1.31515,,0.0036,
+poker,0,50,random forest,53.7200,1.38986,,0.0605,
+poker,0,50,LightGBM,55.3800,1.36775,,0.0088,
+poker,0,50,CatBoost,53.8400,1.29974,,0.1870,
+poker,0,100,Nemalite,50.9200,1.05361,,0.0407,1024
+poker,0,100,logistic regression,53.2400,1.20349,,0.0043,
+poker,0,100,random forest,52.2800,1.30878,,0.0629,
+poker,0,100,LightGBM,52.6800,1.54530,,0.0145,
+poker,0,100,CatBoost,52.7000,1.32457,,0.2073,
+poker,0,200,Nemalite,53.5400,1.22945,,0.0230,1024
+poker,0,200,logistic regression,53.3200,1.11627,,0.0041,
+poker,0,200,random forest,52.7400,1.20092,,0.0942,
+poker,0,200,LightGBM,53.6400,1.54576,,0.0325,
+poker,0,200,CatBoost,52.1600,1.32721,,0.3126,
+poker,0,400,Nemalite,50.9600,1.01630,,0.0450,1092
+poker,0,400,logistic regression,52.1200,1.05031,,0.0084,
+poker,0,400,random forest,50.8800,1.13094,,0.1324,
+poker,0,400,LightGBM,51.7400,1.50263,,0.0702,
+poker,0,400,CatBoost,50.9400,1.31120,,0.4054,
+poker,0,700,Nemalite,47.5800,1.01895,,0.0457,1296
+poker,0,700,logistic regression,51.2000,1.03370,,0.0098,
+poker,0,700,random forest,49.6600,1.11822,,0.1069,
+poker,0,700,LightGBM,50.2600,1.55984,,0.1133,
+poker,0,700,CatBoost,49.4400,1.28223,,0.5538,
+poker,1,50,Nemalite,50.7600,1.55402,,0.0469,1296
+poker,1,50,logistic regression,52.9800,1.38408,,0.0040,
+poker,1,50,random forest,51.1200,1.43104,,0.0624,
+poker,1,50,LightGBM,51.2800,1.41557,,0.0100,
+poker,1,50,CatBoost,51.0400,1.39112,,0.1894,
+poker,1,100,Nemalite,53.0800,1.11854,,0.0352,1296
+poker,1,100,logistic regression,54.2400,1.41905,,0.0042,
+poker,1,100,random forest,51.3400,1.35678,,0.0651,
+poker,1,100,LightGBM,52.8800,1.56804,,0.0152,
+poker,1,100,CatBoost,51.7800,1.47948,,0.2098,
+poker,1,200,Nemalite,52.3400,1.03755,,0.0615,1296
+poker,1,200,logistic regression,53.8800,1.28840,,0.0047,
+poker,1,200,random forest,50.7800,1.28431,,0.0728,
+poker,1,200,LightGBM,51.3000,1.55814,,0.0239,
+poker,1,200,CatBoost,49.7600,1.45891,,0.2378,
+poker,1,400,Nemalite,50.3400,1.01732,,0.0384,1296
+poker,1,400,logistic regression,51.8200,1.10481,,0.0064,
+poker,1,400,random forest,50.4000,1.21680,,0.0894,
+poker,1,400,LightGBM,50.9800,1.56539,,0.0707,
+poker,1,400,CatBoost,49.3600,1.29717,,0.4447,
+poker,1,700,Nemalite,48.7000,0.98417,,0.0657,1296
+poker,1,700,logistic regression,51.4000,1.04863,,0.0104,
+poker,1,700,random forest,48.5000,1.12806,,0.1079,
+poker,1,700,LightGBM,49.1400,1.47288,,0.1153,
+poker,1,700,CatBoost,49.4400,1.23105,,0.5604,
+poker,2,50,Nemalite,55.6000,1.15746,,0.0386,1228
+poker,2,50,logistic regression,56.3600,1.31207,,0.0042,
+poker,2,50,random forest,55.4600,1.37375,,0.0607,
+poker,2,50,LightGBM,56.2800,1.24414,,0.0127,
+poker,2,50,CatBoost,55.2000,1.31328,,0.2474,
+poker,2,100,Nemalite,53.1200,1.13548,,0.0291,1228
+poker,2,100,logistic regression,54.7000,1.14803,,0.0051,
+poker,2,100,random forest,53.0200,1.20774,,0.0650,
+poker,2,100,LightGBM,54.0600,1.42189,,0.0240,
+poker,2,100,CatBoost,52.3800,1.26253,,0.3110,
+poker,2,200,Nemalite,53.5600,1.06220,,0.0335,1228
+poker,2,200,logistic regression,54.2000,1.09992,,0.0063,
+poker,2,200,random forest,51.6000,1.19737,,0.0721,
+poker,2,200,LightGBM,52.6600,1.48386,,0.0383,
+poker,2,200,CatBoost,52.0600,1.27463,,0.3443,
+poker,2,400,Nemalite,49.5800,0.99331,,0.0438,1228
+poker,2,400,logistic regression,53.1800,1.03464,,0.0074,
+poker,2,400,random forest,50.1800,1.15457,,0.0865,
+poker,2,400,LightGBM,51.1600,1.55062,,0.0785,
+poker,2,400,CatBoost,51.0600,1.28620,,0.4290,
+poker,2,700,Nemalite,48.1600,0.97204,,0.0646,1228
+poker,2,700,logistic regression,50.7400,1.00418,,0.0089,
+poker,2,700,random forest,50.1200,1.08763,,0.1087,
+poker,2,700,LightGBM,50.5000,1.45498,,0.1391,
+poker,2,700,CatBoost,50.2600,1.23028,,0.5514,
+ring,0,50,Nemalite,26.0909,0.90753,0.82573,0.0128,1460
+ring,0,50,logistic regression,30.1591,0.92785,0.72359,0.0023,
+ring,0,50,random forest,18.5682,0.44802,0.95794,0.0571,
+ring,0,50,LightGBM,30.2955,0.58879,0.77386,0.0049,
+ring,0,50,CatBoost,30.8182,0.52658,0.94483,0.6340,
+ring,0,100,Nemalite,21.1591,0.59773,0.88224,0.0191,1460
+ring,0,100,logistic regression,27.3636,0.71596,0.75927,0.0025,
+ring,0,100,random forest,10.4318,0.37058,0.97212,0.0625,
+ring,0,100,LightGBM,18.2727,0.40886,0.90469,0.0076,
+ring,0,100,CatBoost,18.5682,0.41827,0.96230,1.1075,
+ring,0,200,Nemalite,12.1364,0.43078,0.94173,0.0164,1460
+ring,0,200,logistic regression,24.4545,0.55402,0.80431,0.0023,
+ring,0,200,random forest,6.5000,0.33566,0.98202,0.0748,
+ring,0,200,LightGBM,8.7045,0.21779,0.97174,0.0146,
+ring,0,200,CatBoost,8.1818,0.28070,0.97713,2.0515,
+ring,0,400,Nemalite,10.8864,0.37481,0.95562,0.0144,1460
+ring,0,400,logistic regression,27.0909,0.56607,0.79096,0.0024,
+ring,0,400,random forest,7.4318,0.28771,0.98172,0.1043,
+ring,0,400,LightGBM,6.8864,0.17690,0.98239,0.0378,
+ring,0,400,CatBoost,6.5682,0.19382,0.98438,2.6208,
+ring,0,700,Nemalite,9.2045,0.35790,0.96447,0.0298,1460
+ring,0,700,logistic regression,24.9318,0.53904,0.80299,0.0023,
+ring,0,700,random forest,7.2500,0.25600,0.98261,0.1640,
+ring,0,700,LightGBM,5.5909,0.14482,0.98811,0.0948,
+ring,0,700,CatBoost,4.8182,0.14687,0.98998,3.3827,
+ring,1,50,Nemalite,26.6364,0.81312,0.76113,0.0205,1460
+ring,1,50,logistic regression,30.1136,0.91268,0.70272,0.0024,
+ring,1,50,random forest,18.6818,0.44574,0.93134,0.0620,
+ring,1,50,LightGBM,37.9545,0.74121,0.67303,0.0052,
+ring,1,50,CatBoost,30.6364,0.56775,0.86843,0.6385,
+ring,1,100,Nemalite,20.4545,0.70330,0.86977,0.0175,1460
+ring,1,100,logistic regression,27.9091,0.68898,0.74996,0.0023,
+ring,1,100,random forest,12.9091,0.38872,0.95037,0.0622,
+ring,1,100,LightGBM,24.0455,0.57772,0.85049,0.0076,
+ring,1,100,CatBoost,23.1591,0.46185,0.92606,1.1019,
+ring,1,200,Nemalite,15.2045,0.51951,0.91130,0.0162,1460
+ring,1,200,logistic regression,27.1818,0.60435,0.77118,0.0022,
+ring,1,200,random forest,6.8409,0.32431,0.98288,0.0773,
+ring,1,200,LightGBM,8.9318,0.21853,0.97244,0.0163,
+ring,1,200,CatBoost,9.0682,0.28796,0.97792,2.0526,
+ring,1,400,Nemalite,11.1591,0.36932,0.95165,0.0181,1460
+ring,1,400,logistic regression,27.6818,0.55781,0.78938,0.0022,
+ring,1,400,random forest,8.5227,0.28556,0.98161,0.1079,
+ring,1,400,LightGBM,6.1818,0.15440,0.98573,0.0369,
+ring,1,400,CatBoost,5.5000,0.18890,0.98836,2.8193,
+ring,1,700,Nemalite,9.1591,0.31529,0.96415,0.0258,1460
+ring,1,700,logistic regression,24.7727,0.53427,0.80361,0.0024,
+ring,1,700,random forest,6.1364,0.24839,0.98516,0.1898,
+ring,1,700,LightGBM,4.5227,0.12482,0.99059,0.0987,
+ring,1,700,CatBoost,4.5455,0.14858,0.99179,2.6569,
+ring,2,50,Nemalite,28.7045,1.03180,0.78141,0.0169,1460
+ring,2,50,logistic regression,37.8182,0.78254,0.70790,0.0023,
+ring,2,50,random forest,18.4773,0.47075,0.91189,0.0589,
+ring,2,50,LightGBM,39.2727,0.72923,0.67412,0.0048,
+ring,2,50,CatBoost,20.0000,0.49149,0.88144,0.6457,
+ring,2,100,Nemalite,22.7500,0.84083,0.83275,0.0126,1460
+ring,2,100,logistic regression,29.0000,0.63275,0.75293,0.0024,
+ring,2,100,random forest,8.9091,0.38802,0.97129,0.0625,
+ring,2,100,LightGBM,18.9318,0.41908,0.89219,0.0076,
+ring,2,100,CatBoost,12.5455,0.39275,0.96349,1.4466,
+ring,2,200,Nemalite,14.1818,0.51323,0.93328,0.0129,1460
+ring,2,200,logistic regression,29.7727,0.60348,0.75879,0.0024,
+ring,2,200,random forest,9.0227,0.35493,0.97044,0.0872,
+ring,2,200,LightGBM,10.4773,0.25124,0.96154,0.0144,
+ring,2,200,CatBoost,8.8636,0.29431,0.97192,2.0366,
+ring,2,400,Nemalite,10.8636,0.35606,0.95955,0.0145,1460
+ring,2,400,logistic regression,27.2727,0.57739,0.77269,0.0022,
+ring,2,400,random forest,7.2273,0.29750,0.98331,0.1093,
+ring,2,400,LightGBM,6.3409,0.16255,0.98386,0.0383,
+ring,2,400,CatBoost,6.3182,0.20976,0.98464,2.6016,
+ring,2,700,Nemalite,9.0682,0.32499,0.96802,0.0262,1460
+ring,2,700,logistic regression,25.4545,0.54845,0.79368,0.0023,
+ring,2,700,random forest,5.9545,0.25985,0.98538,0.1835,
+ring,2,700,LightGBM,4.7500,0.12743,0.99022,0.0963,
+ring,2,700,CatBoost,4.5455,0.15438,0.99193,2.6873,
+pendigits,0,50,Nemalite,21.8000,0.93564,,0.0312,1816
+pendigits,0,50,logistic regression,24.3200,0.98571,,0.0047,
+pendigits,0,50,random forest,27.2200,1.34025,,0.0612,
+pendigits,0,50,LightGBM,33.7200,1.64749,,0.0203,
+pendigits,0,50,CatBoost,18.3600,0.79532,,1.5815,
+pendigits,0,100,Nemalite,13.4800,0.57905,,0.0455,1816
+pendigits,0,100,logistic regression,18.1800,0.66891,,0.0049,
+pendigits,0,100,random forest,18.1000,0.89750,,0.0656,
+pendigits,0,100,LightGBM,22.0000,1.23323,,0.0396,
+pendigits,0,100,CatBoost,13.4000,0.51343,,2.5253,
+pendigits,0,200,Nemalite,5.8400,0.26575,,0.0256,1816
+pendigits,0,200,logistic regression,10.1600,0.42179,,0.0061,
+pendigits,0,200,random forest,8.3800,0.45918,,0.0746,
+pendigits,0,200,LightGBM,10.1400,0.48978,,0.0703,
+pendigits,0,200,CatBoost,6.5600,0.24168,,3.5990,
+pendigits,0,400,Nemalite,3.4400,0.16010,,0.0348,1816
+pendigits,0,400,logistic regression,8.4600,0.31920,,0.0078,
+pendigits,0,400,random forest,5.5600,0.32219,,0.0912,
+pendigits,0,400,LightGBM,7.9400,0.35155,,0.1911,
+pendigits,0,400,CatBoost,4.8800,0.15714,,4.5231,
+pendigits,0,700,Nemalite,2.9600,0.12222,,0.0392,1816
+pendigits,0,700,logistic regression,7.4600,0.27472,,0.0120,
+pendigits,0,700,random forest,3.5200,0.24866,,0.1147,
+pendigits,0,700,LightGBM,4.0000,0.15266,,0.2418,
+pendigits,0,700,CatBoost,3.2200,0.10307,,5.7856,
+pendigits,1,50,Nemalite,24.3600,0.99717,,0.0252,1816
+pendigits,1,50,logistic regression,24.9800,0.86045,,0.0046,
+pendigits,1,50,random forest,24.8200,0.96926,,0.0651,
+pendigits,1,50,LightGBM,32.7000,1.12128,,0.0234,
+pendigits,1,50,CatBoost,20.8400,0.73730,,1.5800,
+pendigits,1,100,Nemalite,11.2600,0.45767,,0.0479,1816
+pendigits,1,100,logistic regression,15.7400,0.56042,,0.0050,
+pendigits,1,100,random forest,14.5800,0.64745,,0.0737,
+pendigits,1,100,LightGBM,18.3000,0.76528,,0.0413,
+pendigits,1,100,CatBoost,13.9600,0.46641,,2.5769,
+pendigits,1,200,Nemalite,6.8400,0.31348,,0.0252,1816
+pendigits,1,200,logistic regression,10.5200,0.41014,,0.0058,
+pendigits,1,200,random forest,9.8400,0.47957,,0.0757,
+pendigits,1,200,LightGBM,11.1200,0.51280,,0.0716,
+pendigits,1,200,CatBoost,8.6400,0.29647,,3.6230,
+pendigits,1,400,Nemalite,3.3000,0.16379,,0.0347,1816
+pendigits,1,400,logistic regression,8.8800,0.32579,,0.0080,
+pendigits,1,400,random forest,5.1000,0.32140,,0.0929,
+pendigits,1,400,LightGBM,6.2600,0.27851,,0.1391,
+pendigits,1,400,CatBoost,4.3600,0.15202,,4.6554,
+pendigits,1,700,Nemalite,2.4800,0.10000,,0.0474,1816
+pendigits,1,700,logistic regression,6.9600,0.25435,,0.0113,
+pendigits,1,700,random forest,3.3600,0.23836,,0.1350,
+pendigits,1,700,LightGBM,4.2600,0.18848,,0.3636,
+pendigits,1,700,CatBoost,2.7600,0.10051,,6.1385,
+pendigits,2,50,Nemalite,18.5600,0.69470,,0.0310,1816
+pendigits,2,50,logistic regression,19.3600,0.74931,,0.0044,
+pendigits,2,50,random forest,22.5200,0.88658,,0.0617,
+pendigits,2,50,LightGBM,32.5000,1.02216,,0.0211,
+pendigits,2,50,CatBoost,20.2600,0.71485,,1.5685,
+pendigits,2,100,Nemalite,11.9800,0.43813,,0.0282,1816
+pendigits,2,100,logistic regression,13.9200,0.60466,,0.0051,
+pendigits,2,100,random forest,14.9000,0.66750,,0.0647,
+pendigits,2,100,LightGBM,17.5800,0.69288,,0.0394,
+pendigits,2,100,CatBoost,13.6000,0.48344,,2.7012,
+pendigits,2,200,Nemalite,4.8000,0.21752,,0.0413,1816
+pendigits,2,200,logistic regression,11.5400,0.42618,,0.0058,
+pendigits,2,200,random forest,7.4000,0.47099,,0.0747,
+pendigits,2,200,LightGBM,11.0200,0.42333,,0.0843,
+pendigits,2,200,CatBoost,7.0400,0.24419,,3.6897,
+pendigits,2,400,Nemalite,3.4400,0.14793,,0.0456,1816
+pendigits,2,400,logistic regression,9.5800,0.32327,,0.0081,
+pendigits,2,400,random forest,5.5600,0.32410,,0.0905,
+pendigits,2,400,LightGBM,7.7000,0.30962,,0.1459,
+pendigits,2,400,CatBoost,4.0000,0.14599,,4.5305,
+pendigits,2,700,Nemalite,2.5400,0.11658,,0.0467,1816
+pendigits,2,700,logistic regression,7.6200,0.27209,,0.0104,
+pendigits,2,700,random forest,3.3200,0.24885,,0.1165,
+pendigits,2,700,LightGBM,3.9600,0.16968,,0.2492,
+pendigits,2,700,CatBoost,2.8000,0.10055,,5.1986,
+shuttle,0,50,Nemalite,9.8800,0.39843,,0.0426,1028
+shuttle,0,50,logistic regression,8.7800,0.29032,,0.0041,
+shuttle,0,50,random forest,3.4800,0.22049,,0.0821,
+shuttle,0,50,LightGBM,3.6800,0.20849,,0.0081,
+shuttle,0,50,CatBoost,2.2600,0.11138,,0.2583,
+shuttle,0,100,Nemalite,1.8000,0.08439,,0.0274,1028
+shuttle,0,100,logistic regression,5.8200,0.22638,,0.0033,
+shuttle,0,100,random forest,0.5000,0.12384,,0.0627,
+shuttle,0,100,LightGBM,0.5000,0.06740,,0.0127,
+shuttle,0,100,CatBoost,0.4800,0.06933,,0.3276,
+shuttle,0,200,Nemalite,0.8400,0.06224,,0.0242,1028
+shuttle,0,200,logistic regression,5.2800,0.19542,,0.0041,
+shuttle,0,200,random forest,0.4800,0.08988,,0.0647,
+shuttle,0,200,LightGBM,0.5200,0.06581,,0.0158,
+shuttle,0,200,CatBoost,0.4800,0.06643,,0.3541,
+shuttle,0,400,Nemalite,0.6200,0.02926,,0.0222,1028
+shuttle,0,400,logistic regression,5.7200,0.16241,,0.0044,
+shuttle,0,400,random forest,0.4800,0.04030,,0.0715,
+shuttle,0,400,LightGBM,0.4800,0.04215,,0.0284,
+shuttle,0,400,CatBoost,0.3400,0.02225,,0.6010,
+shuttle,0,700,Nemalite,0.4000,0.02185,,0.0251,1028
+shuttle,0,700,logistic regression,4.8800,0.15190,,0.0050,
+shuttle,0,700,random forest,0.4800,0.03349,,0.0766,
+shuttle,0,700,LightGBM,0.4200,0.04073,,0.0400,
+shuttle,0,700,CatBoost,0.3200,0.02158,,0.9657,
+shuttle,1,50,Nemalite,4.5400,0.18879,,0.0304,1028
+shuttle,1,50,logistic regression,8.8000,0.29159,,0.0036,
+shuttle,1,50,random forest,5.4400,0.24585,,0.0585,
+shuttle,1,50,LightGBM,5.3600,0.20646,,0.0081,
+shuttle,1,50,CatBoost,3.1400,0.13636,,0.2433,
+shuttle,1,100,Nemalite,0.9800,0.07080,,0.0146,1028
+shuttle,1,100,logistic regression,5.9600,0.23347,,0.0038,
+shuttle,1,100,random forest,2.2000,0.15334,,0.0604,
+shuttle,1,100,LightGBM,0.5400,0.07495,,0.0126,
+shuttle,1,100,CatBoost,2.2000,0.09900,,0.3414,
+shuttle,1,200,Nemalite,2.3800,0.10782,,0.0148,1028
+shuttle,1,200,logistic regression,5.2800,0.19891,,0.0041,
+shuttle,1,200,random forest,0.5400,0.10298,,0.0655,
+shuttle,1,200,LightGBM,0.5200,0.07192,,0.0163,
+shuttle,1,200,CatBoost,0.5400,0.07580,,0.4553,
+shuttle,1,400,Nemalite,1.2800,0.09190,,0.0427,1028
+shuttle,1,400,logistic regression,6.0200,0.18113,,0.0070,
+shuttle,1,400,random forest,0.6800,0.09025,,0.1160,
+shuttle,1,400,LightGBM,0.5600,0.07425,,0.0338,
+shuttle,1,400,CatBoost,0.5400,0.07413,,0.9353,
+shuttle,1,700,Nemalite,0.5600,0.05757,,0.0232,1028
+shuttle,1,700,logistic regression,5.2400,0.17328,,0.0048,
+shuttle,1,700,random forest,0.5400,0.07696,,0.0762,
+shuttle,1,700,LightGBM,0.5600,0.07688,,0.0281,
+shuttle,1,700,CatBoost,0.5400,0.07342,,0.6604,
+shuttle,2,50,Nemalite,6.1200,0.17639,,0.0144,1028
+shuttle,2,50,logistic regression,9.1400,0.29283,,0.0033,
+shuttle,2,50,random forest,4.3600,0.18601,,0.0584,
+shuttle,2,50,LightGBM,8.2400,0.23659,,0.0076,
+shuttle,2,50,CatBoost,2.0200,0.09027,,0.2500,
+shuttle,2,100,Nemalite,3.2600,0.10870,,0.0181,1028
+shuttle,2,100,logistic regression,6.4400,0.21696,,0.0034,
+shuttle,2,100,random forest,1.9200,0.12958,,0.0605,
+shuttle,2,100,LightGBM,0.5200,0.07155,,0.0120,
+shuttle,2,100,CatBoost,2.0400,0.08337,,0.3225,
+shuttle,2,200,Nemalite,0.9800,0.05538,,0.0167,1028
+shuttle,2,200,logistic regression,5.3400,0.20570,,0.0038,
+shuttle,2,200,random forest,0.4800,0.08379,,0.0633,
+shuttle,2,200,LightGBM,0.5200,0.06243,,0.0171,
+shuttle,2,200,CatBoost,0.4600,0.06174,,0.3813,
+shuttle,2,400,Nemalite,0.3600,0.02460,,0.0164,1028
+shuttle,2,400,logistic regression,4.3600,0.14478,,0.0045,
+shuttle,2,400,random forest,0.4200,0.04102,,0.0687,
+shuttle,2,400,LightGBM,0.4600,0.03393,,0.0297,
+shuttle,2,400,CatBoost,0.4400,0.02580,,0.6365,
+shuttle,2,700,Nemalite,0.3600,0.02153,,0.0337,1028
+shuttle,2,700,logistic regression,3.6600,0.12635,,0.0056,
+shuttle,2,700,random forest,0.3600,0.01716,,0.0797,
+shuttle,2,700,LightGBM,0.5000,0.03298,,0.0470,
+shuttle,2,700,CatBoost,0.3400,0.01207,,0.9598,
+sleep,0,50,Nemalite,46.0200,1.40030,,0.0289,1796
+sleep,0,50,logistic regression,43.0800,1.36722,,0.0044,
+sleep,0,50,random forest,38.8400,1.36916,,0.0608,
+sleep,0,50,LightGBM,45.4800,1.41634,,0.0113,
+sleep,0,50,CatBoost,39.3000,1.16938,,0.2731,
+sleep,0,100,Nemalite,39.1800,1.10653,,0.0387,1796
+sleep,0,100,logistic regression,39.0400,1.30767,,0.0040,
+sleep,0,100,random forest,34.7200,1.06884,,0.0652,
+sleep,0,100,LightGBM,41.2800,1.47717,,0.0184,
+sleep,0,100,CatBoost,36.2800,1.06986,,0.3169,
+sleep,0,200,Nemalite,33.3600,0.92264,,0.0369,1796
+sleep,0,200,logistic regression,34.6600,1.04366,,0.0045,
+sleep,0,200,random forest,31.9800,0.93119,,0.0718,
+sleep,0,200,LightGBM,35.2400,1.33215,,0.0325,
+sleep,0,200,CatBoost,33.6000,0.99633,,0.3767,
+sleep,0,400,Nemalite,30.9000,0.86044,,0.0397,1796
+sleep,0,400,logistic regression,31.0800,0.88309,,0.0055,
+sleep,0,400,random forest,29.7800,0.88581,,0.0850,
+sleep,0,400,LightGBM,32.4200,1.25521,,0.0550,
+sleep,0,400,CatBoost,30.6800,0.94140,,0.4606,
+sleep,0,700,Nemalite,28.5800,0.81438,,0.0499,1796
+sleep,0,700,logistic regression,28.9000,0.80981,,0.0067,
+sleep,0,700,random forest,28.5600,0.86143,,0.1048,
+sleep,0,700,LightGBM,30.9800,1.15159,,0.1011,
+sleep,0,700,CatBoost,29.6600,0.89316,,0.5744,
+sleep,1,50,Nemalite,39.2400,1.06537,,0.0378,1796
+sleep,1,50,logistic regression,39.8800,1.24485,,0.0038,
+sleep,1,50,random forest,36.5800,1.01208,,0.0606,
+sleep,1,50,LightGBM,41.2800,1.13869,,0.0113,
+sleep,1,50,CatBoost,34.9800,1.07920,,0.2850,
+sleep,1,100,Nemalite,33.9600,1.09871,,0.0291,1796
+sleep,1,100,logistic regression,33.5400,1.03217,,0.0048,
+sleep,1,100,random forest,31.2000,0.93916,,0.0645,
+sleep,1,100,LightGBM,35.8600,1.48499,,0.0179,
+sleep,1,100,CatBoost,31.8400,0.98386,,0.3215,
+sleep,1,200,Nemalite,34.2800,1.03781,,0.0364,1796
+sleep,1,200,logistic regression,33.9200,1.10410,,0.0049,
+sleep,1,200,random forest,31.3600,0.93536,,0.0703,
+sleep,1,200,LightGBM,33.1200,1.33424,,0.0310,
+sleep,1,200,CatBoost,30.4600,1.00595,,0.3815,
+sleep,1,400,Nemalite,29.9800,0.84387,,0.0396,1796
+sleep,1,400,logistic regression,30.5000,0.91938,,0.0059,
+sleep,1,400,random forest,28.6600,0.87800,,0.0852,
+sleep,1,400,LightGBM,31.3200,1.22327,,0.0547,
+sleep,1,400,CatBoost,29.8800,0.94173,,0.4590,
+sleep,1,700,Nemalite,28.4000,0.81047,,0.1018,1796
+sleep,1,700,logistic regression,28.7800,0.83171,,0.0070,
+sleep,1,700,random forest,29.0000,0.86141,,0.1048,
+sleep,1,700,LightGBM,30.4600,1.17733,,0.1040,
+sleep,1,700,CatBoost,29.3400,0.89811,,0.6070,
+sleep,2,50,Nemalite,35.3200,0.96599,,0.0367,1796
+sleep,2,50,logistic regression,35.0800,1.00467,,0.0037,
+sleep,2,50,random forest,37.4800,1.02175,,0.0601,
+sleep,2,50,LightGBM,42.0800,1.12818,,0.0109,
+sleep,2,50,CatBoost,39.5000,1.15673,,0.3009,
+sleep,2,100,Nemalite,31.9600,0.92868,,0.0362,1796
+sleep,2,100,logistic regression,31.1000,0.97244,,0.0045,
+sleep,2,100,random forest,31.2400,1.01536,,0.0662,
+sleep,2,100,LightGBM,34.9800,1.24307,,0.0190,
+sleep,2,100,CatBoost,32.1400,0.96850,,0.3358,
+sleep,2,200,Nemalite,29.9600,0.87054,,0.0392,1796
+sleep,2,200,logistic regression,30.8000,0.92945,,0.0047,
+sleep,2,200,random forest,28.9000,0.87076,,0.0717,
+sleep,2,200,LightGBM,31.5200,1.18800,,0.0317,
+sleep,2,200,CatBoost,30.4000,0.91076,,0.3889,
+sleep,2,400,Nemalite,29.0000,0.84493,,0.0397,1796
+sleep,2,400,logistic regression,29.3400,0.84928,,0.0058,
+sleep,2,400,random forest,28.7400,0.82211,,0.0865,
+sleep,2,400,LightGBM,30.0200,1.17696,,0.0573,
+sleep,2,400,CatBoost,28.8000,0.89262,,0.4535,
+sleep,2,700,Nemalite,27.6200,0.77889,,0.0597,1796
+sleep,2,700,logistic regression,27.9200,0.79692,,0.0066,
+sleep,2,700,random forest,27.4400,0.79881,,0.1052,
+sleep,2,700,LightGBM,29.2600,1.09901,,0.1070,
+sleep,2,700,CatBoost,28.3200,0.84372,,0.5687,
+spambase,0,50,Nemalite,13.4916,0.41897,0.92820,0.0411,3828
+spambase,0,50,logistic regression,12.4297,0.47044,0.91809,0.0028,
+spambase,0,50,random forest,10.3061,0.32398,0.95850,0.0570,
+spambase,0,50,LightGBM,15.6152,0.38342,0.90298,0.0046,
+spambase,0,50,CatBoost,10.4310,0.30414,0.95353,0.5235,
+spambase,0,100,Nemalite,12.3673,0.59225,0.93319,0.0532,3828
+spambase,0,100,logistic regression,12.4922,0.47231,0.92146,0.0028,
+spambase,0,100,random forest,10.0562,0.30725,0.95339,0.0602,
+spambase,0,100,LightGBM,13.7414,0.35915,0.92787,0.0064,
+spambase,0,100,CatBoost,9.7439,0.27057,0.95512,0.7794,
+spambase,0,200,Nemalite,11.7427,0.62354,0.95080,0.0425,3828
+spambase,0,200,logistic regression,13.2417,0.51965,0.92371,0.0031,
+spambase,0,200,random forest,8.4947,0.26611,0.96463,0.0666,
+spambase,0,200,LightGBM,9.0568,0.27984,0.95774,0.0107,
+spambase,0,200,CatBoost,7.9950,0.21795,0.96916,1.2559,
+spambase,0,400,Nemalite,11.2430,0.73357,0.94328,0.0411,3828
+spambase,0,400,logistic regression,11.8051,0.33966,0.94633,0.0036,
+spambase,0,400,random forest,7.9325,0.24700,0.97021,0.0819,
+spambase,0,400,LightGBM,8.7445,0.25126,0.96907,0.0222,
+spambase,0,400,CatBoost,7.2455,0.19494,0.97620,2.0272,
+spambase,0,700,Nemalite,9.7439,0.53113,0.95376,0.0455,3828
+spambase,0,700,logistic regression,9.7439,0.26228,0.96159,0.0041,
+spambase,0,700,random forest,6.8707,0.21978,0.97743,0.1013,
+spambase,0,700,LightGBM,6.4335,0.19854,0.97966,0.0437,
+spambase,0,700,CatBoost,5.8713,0.16956,0.98142,2.8108,
+spambase,1,50,Nemalite,15.5528,0.37344,0.92912,0.0611,3828
+spambase,1,50,logistic regression,15.4279,0.50129,0.90759,0.0025,
+spambase,1,50,random forest,8.5572,0.30028,0.96538,0.0587,
+spambase,1,50,LightGBM,15.4279,0.37591,0.90900,0.0045,
+spambase,1,50,CatBoost,9.0568,0.27967,0.96178,0.5582,
+spambase,1,100,Nemalite,12.6171,0.39963,0.93243,0.0619,3828
+spambase,1,100,logistic regression,13.6790,0.45925,0.92046,0.0026,
+spambase,1,100,random forest,10.2436,0.29656,0.95984,0.0595,
+spambase,1,100,LightGBM,11.3054,0.30109,0.95092,0.0061,
+spambase,1,100,CatBoost,9.6814,0.24279,0.96487,0.7779,
+spambase,1,200,Nemalite,11.2430,0.60588,0.93574,0.0316,3828
+spambase,1,200,logistic regression,11.6802,0.44192,0.92738,0.0033,
+spambase,1,200,random forest,8.6821,0.27983,0.96823,0.0680,
+spambase,1,200,LightGBM,9.5565,0.28314,0.96294,0.0113,
+spambase,1,200,CatBoost,7.3704,0.20827,0.97445,1.3042,
+spambase,1,400,Nemalite,9.3067,0.35284,0.95537,0.0591,3828
+spambase,1,400,logistic regression,9.8064,0.32432,0.95237,0.0033,
+spambase,1,400,random forest,7.0581,0.23562,0.97323,0.0800,
+spambase,1,400,LightGBM,7.1830,0.23284,0.97486,0.0233,
+spambase,1,400,CatBoost,6.3710,0.17373,0.98081,2.0447,
+spambase,1,700,Nemalite,9.6190,0.52503,0.95617,0.0511,3828
+spambase,1,700,logistic regression,8.4322,0.28374,0.96068,0.0041,
+spambase,1,700,random forest,5.9338,0.22428,0.97565,0.1028,
+spambase,1,700,LightGBM,5.6215,0.19813,0.97997,0.0459,
+spambase,1,700,CatBoost,5.3092,0.15207,0.98465,2.7721,
+spambase,2,50,Nemalite,12.1799,0.32980,0.93866,0.0447,3828
+spambase,2,50,logistic regression,13.9913,0.56538,0.90779,0.0023,
+spambase,2,50,random forest,11.7427,0.33204,0.94588,0.0571,
+spambase,2,50,LightGBM,15.6152,0.36894,0.91326,0.0043,
+spambase,2,50,CatBoost,10.8682,0.30310,0.95182,0.5209,
+spambase,2,100,Nemalite,10.8057,0.30749,0.95072,0.0446,3828
+spambase,2,100,logistic regression,10.5559,0.41356,0.93364,0.0025,
+spambase,2,100,random forest,8.9944,0.28624,0.96124,0.0630,
+spambase,2,100,LightGBM,10.8682,0.32365,0.94356,0.0065,
+spambase,2,100,CatBoost,8.1199,0.24034,0.96240,0.8652,
+spambase,2,200,Nemalite,8.9319,0.29372,0.95599,0.0561,3828
+spambase,2,200,logistic regression,8.6196,0.28883,0.95579,0.0030,
+spambase,2,200,random forest,8.2448,0.26208,0.96512,0.0707,
+spambase,2,200,LightGBM,8.5572,0.29589,0.95846,0.0110,
+spambase,2,200,CatBoost,7.4953,0.21265,0.97025,1.2797,
+spambase,2,400,Nemalite,8.3073,0.27506,0.96292,0.0485,3828
+spambase,2,400,logistic regression,8.0575,0.25364,0.96539,0.0032,
+spambase,2,400,random forest,7.6827,0.23458,0.97201,0.0813,
+spambase,2,400,LightGBM,8.3698,0.24919,0.97143,0.0218,
+spambase,2,400,CatBoost,7.2455,0.19395,0.97737,2.0619,
+spambase,2,700,Nemalite,10.2436,0.68090,0.94126,0.0573,3828
+spambase,2,700,logistic regression,8.7445,0.23796,0.96922,0.0043,
+spambase,2,700,random forest,6.6833,0.20643,0.97870,0.1077,
+spambase,2,700,LightGBM,6.9956,0.20226,0.98068,0.0435,
+spambase,2,700,CatBoost,6.3086,0.16628,0.98401,2.7270,
+satimage,0,50,Nemalite,22.9403,0.64876,,0.0411,2824
+satimage,0,50,logistic regression,24.0757,0.63263,,0.0101,
+satimage,0,50,random forest,24.3668,0.73879,,0.1033,
+satimage,0,50,LightGBM,26.0262,0.90697,,0.0250,
+satimage,0,50,CatBoost,24.6579,0.78142,,2.7685,
+satimage,0,100,Nemalite,17.5837,0.47532,,0.0834,2824
+satimage,0,100,logistic regression,19.5924,0.51300,,0.0083,
+satimage,0,100,random forest,18.6608,0.53151,,0.0679,
+satimage,0,100,LightGBM,21.9796,1.03482,,0.0327,
+satimage,0,100,CatBoost,17.7875,0.53262,,3.7030,
+satimage,0,200,Nemalite,15.5167,0.43234,,0.0419,2824
+satimage,0,200,logistic regression,17.4672,0.46228,,0.0067,
+satimage,0,200,random forest,14.7598,0.44307,,0.0794,
+satimage,0,200,LightGBM,16.4192,0.78282,,0.0667,
+satimage,0,200,CatBoost,15.0509,0.42376,,4.9106,
+satimage,0,400,Nemalite,14.7889,0.41992,,0.0481,2824
+satimage,0,400,logistic regression,15.7787,0.44225,,0.0094,
+satimage,0,400,random forest,13.3624,0.40346,,0.1021,
+satimage,0,400,LightGBM,14.4687,0.72501,,0.1524,
+satimage,0,400,CatBoost,13.6827,0.39408,,5.5733,
+satimage,0,700,Nemalite,14.2358,0.37876,,0.0704,2824
+satimage,0,700,logistic regression,15.3130,0.41285,,0.0127,
+satimage,0,700,random forest,12.3144,0.36261,,0.1364,
+satimage,0,700,LightGBM,11.9942,0.57976,,0.2682,
+satimage,0,700,CatBoost,12.4309,0.35222,,6.1449,
+satimage,1,50,Nemalite,20.3202,0.58746,,0.0408,2824
+satimage,1,50,logistic regression,22.2416,0.61307,,0.0056,
+satimage,1,50,random forest,19.6798,0.64053,,0.0624,
+satimage,1,50,LightGBM,26.0844,0.88757,,0.0167,
+satimage,1,50,CatBoost,19.6507,0.58226,,2.3503,
+satimage,1,100,Nemalite,19.0975,0.50250,,0.0442,2824
+satimage,1,100,logistic regression,20.7278,0.61093,,0.0063,
+satimage,1,100,random forest,17.9330,0.54151,,0.0667,
+satimage,1,100,LightGBM,20.5531,1.02572,,0.0344,
+satimage,1,100,CatBoost,17.9913,0.54796,,3.2330,
+satimage,1,200,Nemalite,17.0888,0.46048,,0.0447,2824
+satimage,1,200,logistic regression,19.0684,0.51975,,0.0071,
+satimage,1,200,random forest,16.3319,0.46252,,0.0784,
+satimage,1,200,LightGBM,16.6521,0.80632,,0.0686,
+satimage,1,200,CatBoost,15.4876,0.44353,,4.1172,
+satimage,1,400,Nemalite,16.3028,0.42342,,0.0550,2824
+satimage,1,400,logistic regression,17.4381,0.46175,,0.0101,
+satimage,1,400,random forest,14.6434,0.42304,,0.1001,
+satimage,1,400,LightGBM,15.0218,0.68400,,0.1575,
+satimage,1,400,CatBoost,14.2649,0.40259,,5.0921,
+satimage,1,700,Nemalite,13.7118,0.35863,,0.0580,2824
+satimage,1,700,logistic regression,16.0699,0.41266,,0.0117,
+satimage,1,700,random forest,13.2751,0.38579,,0.1342,
+satimage,1,700,LightGBM,12.6055,0.59332,,0.2604,
+satimage,1,700,CatBoost,12.5764,0.35238,,6.0743,
+satimage,2,50,Nemalite,20.3785,0.57169,,0.0512,2824
+satimage,2,50,logistic regression,22.1252,0.60162,,0.0060,
+satimage,2,50,random forest,23.6972,0.70701,,0.0620,
+satimage,2,50,LightGBM,24.3959,0.79068,,0.0155,
+satimage,2,50,CatBoost,23.5226,0.75255,,2.4085,
+satimage,2,100,Nemalite,17.5546,0.49308,,0.0411,2824
+satimage,2,100,logistic regression,19.7089,0.55568,,0.0071,
+satimage,2,100,random forest,17.1470,0.57839,,0.0657,
+satimage,2,100,LightGBM,20.8734,1.09824,,0.0332,
+satimage,2,100,CatBoost,18.2824,0.59711,,3.5856,
+satimage,2,200,Nemalite,15.5750,0.47925,,0.0551,2824
+satimage,2,200,logistic regression,16.6812,0.51799,,0.0078,
+satimage,2,200,random forest,14.8472,0.51175,,0.0776,
+satimage,2,200,LightGBM,16.6521,0.89429,,0.0689,
+satimage,2,200,CatBoost,15.4294,0.47226,,4.2072,
+satimage,2,400,Nemalite,15.2256,0.41281,,0.0449,2824
+satimage,2,400,logistic regression,16.6812,0.45429,,0.0095,
+satimage,2,400,random forest,12.6055,0.41969,,0.0992,
+satimage,2,400,LightGBM,13.9156,0.75146,,0.1558,
+satimage,2,400,CatBoost,13.3042,0.40875,,5.2696,
+satimage,2,700,Nemalite,13.8282,0.37448,,0.0704,2824
+satimage,2,700,logistic regression,16.3610,0.42736,,0.0125,
+satimage,2,700,random forest,12.0233,0.37786,,0.1349,
+satimage,2,700,LightGBM,11.9651,0.62615,,0.2569,
+satimage,2,700,CatBoost,11.9651,0.35490,,6.8910,
+splice,0,50,Nemalite,24.2424,0.60140,,0.3056,18684
+splice,0,50,logistic regression,30.8255,0.71609,,0.0041,
+splice,0,50,random forest,34.0648,0.78695,,0.0624,
+splice,0,50,LightGBM,20.5852,0.52840,,0.0081,
+splice,0,50,CatBoost,23.4065,0.52202,,0.8463,
+splice,0,100,Nemalite,14.2111,0.34660,,0.3660,18684
+splice,0,100,logistic regression,18.1818,0.47183,,0.0053,
+splice,0,100,random forest,22.9885,0.66765,,0.0673,
+splice,0,100,LightGBM,10.3448,0.30326,,0.0223,
+splice,0,100,CatBoost,8.3595,0.27975,,0.8960,
+splice,0,200,Nemalite,8.3595,0.23340,,0.1858,18684
+splice,0,200,logistic regression,12.0167,0.30790,,0.0067,
+splice,0,200,random forest,10.6583,0.58075,,0.0790,
+splice,0,200,LightGBM,7.1055,0.21555,,0.0400,
+splice,0,200,CatBoost,5.5381,0.19224,,0.9654,
+splice,0,400,Nemalite,5.7471,0.16058,,0.3066,18684
+splice,0,400,logistic regression,8.6729,0.23383,,0.0102,
+splice,0,400,random forest,5.4336,0.46224,,0.0943,
+splice,0,400,LightGBM,4.9112,0.15708,,0.0724,
+splice,0,400,CatBoost,5.4336,0.15792,,1.0659,
+splice,0,700,Nemalite,4.3887,0.15329,,0.2666,18684
+splice,0,700,logistic regression,7.0010,0.23240,,0.0145,
+splice,0,700,random forest,3.6573,0.39299,,0.1185,
+splice,0,700,LightGBM,3.9707,0.15535,,0.1198,
+splice,0,700,CatBoost,4.4932,0.13174,,1.2353,
+splice,1,50,Nemalite,17.3459,0.40597,,0.2426,18684
+splice,1,50,logistic regression,18.3908,0.46794,,0.0040,
+splice,1,50,random forest,15.4650,0.71147,,0.0692,
+splice,1,50,LightGBM,19.1223,0.52506,,0.0083,
+splice,1,50,CatBoost,15.3605,0.46500,,0.8532,
+splice,1,100,Nemalite,10.4493,0.27991,,0.2005,18684
+splice,1,100,logistic regression,12.9572,0.31905,,0.0053,
+splice,1,100,random forest,8.1505,0.62399,,0.0773,
+splice,1,100,LightGBM,11.2853,0.27429,,0.0270,
+splice,1,100,CatBoost,13.0617,0.31822,,0.9066,
+splice,1,200,Nemalite,6.7921,0.16917,,0.1691,18684
+splice,1,200,logistic regression,9.4044,0.24376,,0.0065,
+splice,1,200,random forest,7.8370,0.53715,,0.0775,
+splice,1,200,LightGBM,6.0606,0.15955,,0.0400,
+splice,1,200,CatBoost,6.7921,0.19127,,0.9540,
+splice,1,400,Nemalite,4.4932,0.14173,,0.1991,18684
+splice,1,400,logistic regression,7.9415,0.17695,,0.0100,
+splice,1,400,random forest,5.3292,0.45809,,0.0945,
+splice,1,400,LightGBM,3.9707,0.11377,,0.0704,
+splice,1,400,CatBoost,4.5977,0.12696,,1.0616,
+splice,1,700,Nemalite,4.1797,0.14707,,0.4326,18684
+splice,1,700,logistic regression,6.6876,0.18145,,0.0157,
+splice,1,700,random forest,3.6573,0.38803,,0.1293,
+splice,1,700,LightGBM,3.8662,0.10130,,0.1201,
+splice,1,700,CatBoost,4.2842,0.11274,,1.2338,
+splice,2,50,Nemalite,14.3156,0.39020,,0.1496,18684
+splice,2,50,logistic regression,23.8245,0.57865,,0.0042,
+splice,2,50,random forest,32.1839,0.77540,,0.0613,
+splice,2,50,LightGBM,9.8224,0.35523,,0.0082,
+splice,2,50,CatBoost,13.4796,0.46011,,0.8509,
+splice,2,100,Nemalite,13.4796,0.31055,,0.1236,18684
+splice,2,100,logistic regression,19.0178,0.46282,,0.0052,
+splice,2,100,random forest,27.0637,0.68679,,0.0659,
+splice,2,100,LightGBM,14.2111,0.31464,,0.0225,
+splice,2,100,CatBoost,11.2853,0.32910,,0.9336,
+splice,2,200,Nemalite,9.2999,0.25630,,0.1392,18684
+splice,2,200,logistic regression,12.6437,0.31042,,0.0063,
+splice,2,200,random forest,13.0617,0.58387,,0.0767,
+splice,2,200,LightGBM,7.9415,0.22780,,0.0426,
+splice,2,200,CatBoost,8.1505,0.23054,,0.9545,
+splice,2,400,Nemalite,9.1954,0.23587,,0.1955,18684
+splice,2,400,logistic regression,8.9864,0.24367,,0.0091,
+splice,2,400,random forest,4.9112,0.44181,,0.0942,
+splice,2,400,LightGBM,4.9112,0.17469,,0.0747,
+splice,2,400,CatBoost,5.3292,0.15396,,1.0648,
+splice,2,700,Nemalite,5.6426,0.21640,,0.2162,18684
+splice,2,700,logistic regression,7.2100,0.22993,,0.0147,
+splice,2,700,random forest,3.1348,0.38282,,0.1188,
+splice,2,700,LightGBM,4.1797,0.16772,,0.1262,
+splice,2,700,CatBoost,4.7022,0.13448,,1.2404,
+titanic,0,50,Nemalite,30.4676,1.47341,0.70538,0.0184,2356
+titanic,0,50,logistic regression,23.0769,0.62490,0.76332,0.0026,
+titanic,0,50,random forest,26.6968,0.82421,0.70340,0.0605,
+titanic,0,50,LightGBM,32.7300,0.72962,0.62559,0.0044,
+titanic,0,50,CatBoost,24.2836,0.57471,0.72746,0.2139,
+titanic,0,100,Nemalite,22.0211,0.57008,0.78035,0.0452,2356
+titanic,0,100,logistic regression,22.6244,0.61393,0.78571,0.0070,
+titanic,0,100,random forest,24.1327,0.78312,0.73819,0.0651,
+titanic,0,100,LightGBM,22.7753,0.69488,0.70124,0.0056,
+titanic,0,100,CatBoost,22.4736,0.55616,0.75354,0.2452,
+titanic,0,200,Nemalite,24.4344,1.09461,0.73921,0.0275,2356
+titanic,0,200,logistic regression,22.3228,0.54722,0.79188,0.0030,
+titanic,0,200,random forest,24.2836,0.70485,0.74625,0.0732,
+titanic,0,200,LightGBM,23.6802,0.60561,0.72964,0.0078,
+titanic,0,200,CatBoost,22.1719,0.52540,0.76593,0.2779,
+titanic,0,400,Nemalite,21.1161,0.49327,0.80629,0.0557,2356
+titanic,0,400,logistic regression,22.3228,0.50599,0.79463,0.0032,
+titanic,0,400,random forest,24.2836,0.68730,0.75029,0.0757,
+titanic,0,400,LightGBM,23.9819,0.58199,0.74675,0.0130,
+titanic,0,400,CatBoost,22.0211,0.48985,0.78849,0.3098,
+titanic,0,700,Nemalite,20.6637,0.48312,0.80206,0.0518,2356
+titanic,0,700,logistic regression,21.5686,0.49068,0.79599,0.0032,
+titanic,0,700,random forest,23.8311,0.68712,0.77248,0.0992,
+titanic,0,700,LightGBM,22.4736,0.55401,0.79447,0.0184,
+titanic,0,700,CatBoost,22.0211,0.47457,0.81145,0.3904,
+titanic,1,50,Nemalite,31.8250,2.00821,0.65468,0.0229,2356
+titanic,1,50,logistic regression,31.9759,0.71386,0.69289,0.0025,
+titanic,1,50,random forest,33.4842,0.69632,0.65677,0.0614,
+titanic,1,50,LightGBM,38.0090,0.64992,0.54349,0.0039,
+titanic,1,50,CatBoost,30.4676,0.58441,0.69595,0.2113,
+titanic,1,100,Nemalite,30.6184,1.85587,0.68134,0.0185,2356
+titanic,1,100,logistic regression,25.3394,0.58659,0.75956,0.0027,
+titanic,1,100,random forest,26.6968,0.62781,0.71858,0.0605,
+titanic,1,100,LightGBM,31.0709,0.56552,0.72663,0.0051,
+titanic,1,100,CatBoost,23.5294,0.51426,0.74436,0.2258,
+titanic,1,200,Nemalite,22.0211,0.50399,0.76406,0.0454,2356
+titanic,1,200,logistic regression,22.4736,0.55181,0.75593,0.0028,
+titanic,1,200,random forest,26.0935,0.67987,0.72617,0.0674,
+titanic,1,200,LightGBM,27.4510,0.58089,0.71742,0.0071,
+titanic,1,200,CatBoost,21.2670,0.50248,0.76295,0.2494,
+titanic,1,400,Nemalite,25.9427,1.20966,0.72278,0.0187,2356
+titanic,1,400,logistic regression,23.3786,0.56638,0.75475,0.0030,
+titanic,1,400,random forest,25.6410,0.64454,0.75568,0.0763,
+titanic,1,400,LightGBM,26.6968,0.58653,0.74513,0.0116,
+titanic,1,400,CatBoost,20.9653,0.50213,0.78241,0.2955,
+titanic,1,700,Nemalite,24.5852,1.09459,0.74066,0.0236,2356
+titanic,1,700,logistic regression,22.3228,0.51038,0.77927,0.0034,
+titanic,1,700,random forest,23.5294,0.73610,0.76720,0.0886,
+titanic,1,700,LightGBM,22.7753,0.53832,0.78837,0.0180,
+titanic,1,700,CatBoost,20.0603,0.48434,0.79578,0.3708,
+titanic,2,50,Nemalite,34.6908,1.99024,0.58592,0.0203,2356
+titanic,2,50,logistic regression,30.4676,0.76912,0.61021,0.0024,
+titanic,2,50,random forest,27.7526,0.66793,0.68981,0.0564,
+titanic,2,50,LightGBM,32.2775,0.63218,0.59268,0.0037,
+titanic,2,50,CatBoost,27.3002,0.58665,0.69208,0.1928,
+titanic,2,100,Nemalite,30.7692,1.40739,0.67563,0.0335,2356
+titanic,2,100,logistic regression,24.2836,0.57277,0.74278,0.0029,
+titanic,2,100,random forest,26.6968,0.62581,0.73650,0.0607,
+titanic,2,100,LightGBM,29.5626,0.61371,0.65252,0.0050,
+titanic,2,100,CatBoost,22.1719,0.50031,0.77441,0.2239,
+titanic,2,200,Nemalite,27.4510,1.53556,0.71159,0.0208,2356
+titanic,2,200,logistic regression,21.5686,0.51374,0.78803,0.0031,
+titanic,2,200,random forest,27.9035,0.67085,0.74639,0.0653,
+titanic,2,200,LightGBM,23.5294,0.54762,0.73858,0.0073,
+titanic,2,200,CatBoost,22.6244,0.49433,0.78559,0.2604,
+titanic,2,400,Nemalite,24.4344,1.04441,0.72973,0.0198,2356
+titanic,2,400,logistic regression,22.9261,0.53496,0.76166,0.0033,
+titanic,2,400,random forest,25.3394,0.79396,0.74910,0.0757,
+titanic,2,400,LightGBM,23.8311,0.54353,0.76141,0.0117,
+titanic,2,400,CatBoost,22.0211,0.48335,0.79698,0.3195,
+titanic,2,700,Nemalite,22.6244,0.46830,0.80460,0.0593,2356
+titanic,2,700,logistic regression,22.0211,0.47349,0.80539,0.0035,
+titanic,2,700,random forest,24.8869,0.73790,0.75661,0.0918,
+titanic,2,700,LightGBM,23.6802,0.52300,0.78570,0.0183,
+titanic,2,700,CatBoost,20.9653,0.45929,0.81580,0.3793,
+twonorm,0,50,Nemalite,3.2500,0.09796,0.99462,0.0172,1460
+twonorm,0,50,logistic regression,3.2727,0.10724,0.99576,0.0023,
+twonorm,0,50,random forest,9.5455,0.36512,0.98082,0.0572,
+twonorm,0,50,LightGBM,14.3409,0.32389,0.95335,0.0052,
+twonorm,0,50,CatBoost,12.5455,0.36227,0.97375,0.6516,
+twonorm,0,100,Nemalite,3.6818,0.12408,0.99398,0.0303,1460
+twonorm,0,100,logistic regression,3.0909,0.09205,0.99555,0.0022,
+twonorm,0,100,random forest,5.4318,0.31553,0.98987,0.0615,
+twonorm,0,100,LightGBM,9.0455,0.21725,0.97436,0.0071,
+twonorm,0,100,CatBoost,6.4545,0.24197,0.98648,1.1244,
+twonorm,0,200,Nemalite,3.4091,0.11352,0.99460,0.0204,1460
+twonorm,0,200,logistic regression,2.9091,0.07758,0.99628,0.0023,
+twonorm,0,200,random forest,4.1136,0.29196,0.99251,0.0713,
+twonorm,0,200,LightGBM,5.6364,0.14825,0.98664,0.0134,
+twonorm,0,200,CatBoost,4.5682,0.16827,0.99159,2.0797,
+twonorm,0,400,Nemalite,3.0000,0.08177,0.99644,0.0297,1460
+twonorm,0,400,logistic regression,2.6818,0.07056,0.99683,0.0024,
+twonorm,0,400,random forest,4.0682,0.26761,0.99276,0.0986,
+twonorm,0,400,LightGBM,4.8182,0.12512,0.99040,0.0369,
+twonorm,0,400,CatBoost,4.0455,0.12182,0.99367,2.6290,
+twonorm,0,700,Nemalite,3.1136,0.14489,0.99620,0.0262,1460
+twonorm,0,700,logistic regression,2.5000,0.06774,0.99709,0.0025,
+twonorm,0,700,random forest,3.2500,0.24600,0.99533,0.1298,
+twonorm,0,700,LightGBM,4.2273,0.10664,0.99286,0.0959,
+twonorm,0,700,CatBoost,3.6136,0.09872,0.99504,2.7024,
+twonorm,1,50,Nemalite,5.2955,0.13302,0.99006,0.0457,1460
+twonorm,1,50,logistic regression,4.4545,0.12559,0.99320,0.0030,
+twonorm,1,50,random forest,9.6364,0.36920,0.96904,0.0984,
+twonorm,1,50,LightGBM,18.6591,0.42228,0.89315,0.0047,
+twonorm,1,50,CatBoost,15.5000,0.37313,0.94041,0.6369,
+twonorm,1,100,Nemalite,5.5682,0.13450,0.99014,0.0205,1460
+twonorm,1,100,logistic regression,4.2500,0.11084,0.99366,0.0022,
+twonorm,1,100,random forest,5.5909,0.32605,0.98599,0.0601,
+twonorm,1,100,LightGBM,9.3409,0.23432,0.96667,0.0070,
+twonorm,1,100,CatBoost,6.7045,0.25367,0.98171,1.1419,
+twonorm,1,200,Nemalite,2.8409,0.07678,0.99646,0.0257,1460
+twonorm,1,200,logistic regression,2.3864,0.06984,0.99735,0.0022,
+twonorm,1,200,random forest,4.8864,0.29235,0.99138,0.0713,
+twonorm,1,200,LightGBM,6.7500,0.15917,0.98524,0.0135,
+twonorm,1,200,CatBoost,4.9318,0.17396,0.99138,2.0515,
+twonorm,1,400,Nemalite,2.7273,0.08631,0.99691,0.0231,1460
+twonorm,1,400,logistic regression,2.5000,0.06379,0.99755,0.0024,
+twonorm,1,400,random forest,3.9318,0.26684,0.99248,0.0943,
+twonorm,1,400,LightGBM,5.6136,0.14614,0.98704,0.0360,
+twonorm,1,400,CatBoost,4.1818,0.12784,0.99280,2.6397,
+twonorm,1,700,Nemalite,3.6136,0.15494,0.99437,0.0205,1460
+twonorm,1,700,logistic regression,2.3864,0.06283,0.99755,0.0025,
+twonorm,1,700,random forest,3.6364,0.24912,0.99429,0.1291,
+twonorm,1,700,LightGBM,4.7273,0.12020,0.99115,0.0938,
+twonorm,1,700,CatBoost,3.5682,0.10071,0.99490,2.6151,
+twonorm,2,50,Nemalite,3.8409,0.10739,0.99453,0.0281,1460
+twonorm,2,50,logistic regression,3.7045,0.11328,0.99509,0.0023,
+twonorm,2,50,random forest,8.4091,0.36507,0.97746,0.0594,
+twonorm,2,50,LightGBM,18.0455,0.41451,0.90270,0.0047,
+twonorm,2,50,CatBoost,14.2955,0.37030,0.94500,0.6352,
+twonorm,2,100,Nemalite,3.6136,0.09224,0.99596,0.0239,1460
+twonorm,2,100,logistic regression,3.2045,0.08899,0.99632,0.0021,
+twonorm,2,100,random forest,6.5000,0.32432,0.98558,0.0614,
+twonorm,2,100,LightGBM,9.3182,0.21813,0.97114,0.0070,
+twonorm,2,100,CatBoost,6.2955,0.24019,0.98639,1.1184,
+twonorm,2,200,Nemalite,3.5909,0.10527,0.99493,0.0197,1460
+twonorm,2,200,logistic regression,3.4091,0.09116,0.99501,0.0025,
+twonorm,2,200,random forest,5.3182,0.30115,0.98917,0.0730,
+twonorm,2,200,LightGBM,6.8636,0.17426,0.98169,0.0135,
+twonorm,2,200,CatBoost,4.6818,0.17127,0.99101,2.1399,
+twonorm,2,400,Nemalite,3.0455,0.08863,0.99547,0.0264,1460
+twonorm,2,400,logistic regression,3.0455,0.08032,0.99607,0.0025,
+twonorm,2,400,random forest,4.4773,0.27428,0.99241,0.0960,
+twonorm,2,400,LightGBM,5.3409,0.13495,0.98899,0.0367,
+twonorm,2,400,CatBoost,4.1591,0.12609,0.99391,2.5949,
+twonorm,2,700,Nemalite,4.1818,0.14114,0.99452,0.0240,1460
+twonorm,2,700,logistic regression,2.8636,0.07574,0.99649,0.0026,
+twonorm,2,700,random forest,3.2955,0.25100,0.99541,0.1324,
+twonorm,2,700,LightGBM,4.3636,0.11077,0.99264,0.0956,
+twonorm,2,700,CatBoost,3.3864,0.10371,0.99501,2.6201,
+wine_quality_red,0,50,Nemalite,56.2500,1.20079,,0.0244,1224
+wine_quality_red,0,50,logistic regression,52.7083,1.18418,,0.0043,
+wine_quality_red,0,50,random forest,52.5000,1.12399,,0.0611,
+wine_quality_red,0,50,LightGBM,51.6667,1.15224,,0.0122,
+wine_quality_red,0,50,CatBoost,52.7083,1.18915,,0.8422,
+wine_quality_red,0,100,Nemalite,50.6250,1.12279,,0.0265,1224
+wine_quality_red,0,100,logistic regression,51.2500,1.16161,,0.0044,
+wine_quality_red,0,100,random forest,47.0833,1.01775,,0.0649,
+wine_quality_red,0,100,LightGBM,50.4167,1.36483,,0.0223,
+wine_quality_red,0,100,CatBoost,46.8750,1.18055,,1.2224,
+wine_quality_red,0,200,Nemalite,44.5833,1.01193,,0.0330,1224
+wine_quality_red,0,200,logistic regression,44.3750,1.01826,,0.0054,
+wine_quality_red,0,200,random forest,44.7917,1.10715,,0.0790,
+wine_quality_red,0,200,LightGBM,46.2500,1.56810,,0.0419,
+wine_quality_red,0,200,CatBoost,46.2500,1.18466,,1.7231,
+wine_quality_red,0,400,Nemalite,42.5000,0.96341,,0.0459,1224
+wine_quality_red,0,400,logistic regression,41.8750,0.97931,,0.0078,
+wine_quality_red,0,400,random forest,39.1667,1.05411,,0.0966,
+wine_quality_red,0,400,LightGBM,38.7500,1.45879,,0.0900,
+wine_quality_red,0,400,CatBoost,38.7500,1.09145,,2.3369,
+wine_quality_red,0,700,Nemalite,40.4167,0.92172,,0.0510,1224
+wine_quality_red,0,700,logistic regression,39.5833,0.96132,,0.0097,
+wine_quality_red,0,700,random forest,36.2500,0.93289,,0.1239,
+wine_quality_red,0,700,LightGBM,35.4167,1.35028,,0.1479,
+wine_quality_red,0,700,CatBoost,36.6667,0.96552,,2.6106,
+wine_quality_red,1,50,Nemalite,47.9167,1.39649,,0.0312,1156
+wine_quality_red,1,50,logistic regression,46.4583,1.52089,,0.0032,
+wine_quality_red,1,50,random forest,47.0833,1.34918,,0.0598,
+wine_quality_red,1,50,LightGBM,47.2917,1.40125,,0.0087,
+wine_quality_red,1,50,CatBoost,49.1667,1.61102,,0.5814,
+wine_quality_red,1,100,Nemalite,45.6250,1.12880,,0.0348,1224
+wine_quality_red,1,100,logistic regression,45.0000,1.40592,,0.0047,
+wine_quality_red,1,100,random forest,45.0000,1.30894,,0.0642,
+wine_quality_red,1,100,LightGBM,46.0417,1.64787,,0.0194,
+wine_quality_red,1,100,CatBoost,46.6667,1.48376,,1.0507,
+wine_quality_red,1,200,Nemalite,44.5833,1.14686,,0.0293,1224
+wine_quality_red,1,200,logistic regression,42.2917,1.20625,,0.0063,
+wine_quality_red,1,200,random forest,46.0417,1.23824,,0.0747,
+wine_quality_red,1,200,LightGBM,47.2917,1.71750,,0.0408,
+wine_quality_red,1,200,CatBoost,47.0833,1.34865,,1.7483,
+wine_quality_red,1,400,Nemalite,41.0417,1.05049,,0.0333,1224
+wine_quality_red,1,400,logistic regression,44.3750,1.10074,,0.0070,
+wine_quality_red,1,400,random forest,42.5000,1.14785,,0.0960,
+wine_quality_red,1,400,LightGBM,44.1667,1.76956,,0.0912,
+wine_quality_red,1,400,CatBoost,41.6667,1.25668,,2.2134,
+wine_quality_red,1,700,Nemalite,41.8750,1.03172,,0.0402,1224
+wine_quality_red,1,700,logistic regression,45.2083,1.08820,,0.0097,
+wine_quality_red,1,700,random forest,39.3750,1.16929,,0.1220,
+wine_quality_red,1,700,LightGBM,41.0417,1.81574,,0.1469,
+wine_quality_red,1,700,CatBoost,41.4583,1.23512,,2.6069,
+wine_quality_red,2,50,Nemalite,47.7083,1.06193,,0.0365,1224
+wine_quality_red,2,50,logistic regression,48.1250,1.20107,,0.0045,
+wine_quality_red,2,50,random forest,47.9167,1.21339,,0.0606,
+wine_quality_red,2,50,LightGBM,47.9167,1.28831,,0.0111,
+wine_quality_red,2,50,CatBoost,44.7917,1.22976,,0.7093,
+wine_quality_red,2,100,Nemalite,48.9583,1.05226,,0.0501,1224
+wine_quality_red,2,100,logistic regression,52.0833,1.15683,,0.0047,
+wine_quality_red,2,100,random forest,46.6667,1.21938,,0.0652,
+wine_quality_red,2,100,LightGBM,52.9167,1.44939,,0.0197,
+wine_quality_red,2,100,CatBoost,48.1250,1.24332,,1.0804,
+wine_quality_red,2,200,Nemalite,42.5000,1.03838,,0.0374,1224
+wine_quality_red,2,200,logistic regression,42.5000,1.04011,,0.0057,
+wine_quality_red,2,200,random forest,44.1667,1.20784,,0.0744,
+wine_quality_red,2,200,LightGBM,49.5833,1.55814,,0.0366,
+wine_quality_red,2,200,CatBoost,43.3333,1.21091,,1.4327,
+wine_quality_red,2,400,Nemalite,41.0417,0.98796,,0.0418,1224
+wine_quality_red,2,400,logistic regression,41.2500,0.96439,,0.0071,
+wine_quality_red,2,400,random forest,42.2917,1.04757,,0.0948,
+wine_quality_red,2,400,LightGBM,45.6250,1.48316,,0.0855,
+wine_quality_red,2,400,CatBoost,40.8333,1.07546,,2.2009,
+wine_quality_red,2,700,Nemalite,42.0833,0.96955,,0.0552,1224
+wine_quality_red,2,700,logistic regression,41.8750,0.96165,,0.0085,
+wine_quality_red,2,700,random forest,37.0833,1.01815,,0.1281,
+wine_quality_red,2,700,LightGBM,40.4167,1.40205,,0.1498,
+wine_quality_red,2,700,CatBoost,37.9167,0.99262,,2.7244,
+yeast,0,50,Nemalite,49.5495,1.69050,,0.0255,1168
+yeast,0,50,logistic regression,51.8018,1.78230,,0.0038,
+yeast,0,50,random forest,51.3514,1.75256,,0.0625,
+yeast,0,50,LightGBM,50.9009,1.94965,,0.0132,
+yeast,0,50,CatBoost,48.4234,1.82697,,0.4116,
+yeast,0,100,Nemalite,46.1712,1.38447,,0.0610,1168
+yeast,0,100,logistic regression,47.9730,1.38777,,0.0040,
+yeast,0,100,random forest,44.5946,1.39944,,0.0617,
+yeast,0,100,LightGBM,47.7477,2.10639,,0.0259,
+yeast,0,100,CatBoost,45.4955,1.49028,,0.6502,
+yeast,0,200,Nemalite,44.8198,1.18997,,0.0308,1236
+yeast,0,200,logistic regression,47.2973,1.17901,,0.0053,
+yeast,0,200,random forest,45.4955,1.21780,,0.0722,
+yeast,0,200,LightGBM,48.1982,1.87460,,0.0484,
+yeast,0,200,CatBoost,42.3423,1.28786,,0.9802,
+yeast,0,400,Nemalite,42.5676,1.06555,,0.0436,1236
+yeast,0,400,logistic regression,42.5676,1.07293,,0.0059,
+yeast,0,400,random forest,42.1171,1.13600,,0.0866,
+yeast,0,400,LightGBM,45.7207,1.75625,,0.1051,
+yeast,0,400,CatBoost,42.7928,1.24660,,1.2264,
+yeast,0,700,Nemalite,38.7387,1.04576,,0.0549,1236
+yeast,0,700,logistic regression,42.5676,1.04991,,0.0078,
+yeast,0,700,random forest,38.7387,1.07754,,0.1054,
+yeast,0,700,LightGBM,44.3694,1.68184,,0.1637,
+yeast,0,700,CatBoost,38.7387,1.17693,,1.4770,
+yeast,1,50,Nemalite,44.3694,1.43246,,0.0277,1236
+yeast,1,50,logistic regression,43.4685,1.79432,,0.0036,
+yeast,1,50,random forest,47.2973,1.95603,,0.0608,
+yeast,1,50,LightGBM,49.7748,1.95698,,0.0122,
+yeast,1,50,CatBoost,45.9459,1.97956,,0.4323,
+yeast,1,100,Nemalite,42.1171,1.22070,,0.0381,1236
+yeast,1,100,logistic regression,42.7928,1.16598,,0.0044,
+yeast,1,100,random forest,44.8198,1.47345,,0.0638,
+yeast,1,100,LightGBM,47.2973,1.93301,,0.0293,
+yeast,1,100,CatBoost,43.6937,1.42466,,0.7496,
+yeast,1,200,Nemalite,40.0901,1.21367,,0.0335,1236
+yeast,1,200,logistic regression,39.8649,1.14276,,0.0054,
+yeast,1,200,random forest,43.0180,1.37220,,0.0725,
+yeast,1,200,LightGBM,45.9459,1.95144,,0.0486,
+yeast,1,200,CatBoost,44.8198,1.35436,,0.9511,
+yeast,1,400,Nemalite,40.3153,1.13284,,0.0282,1236
+yeast,1,400,logistic regression,38.2883,1.07884,,0.0064,
+yeast,1,400,random forest,39.4144,1.23026,,0.0863,
+yeast,1,400,LightGBM,40.5405,1.74311,,0.1023,
+yeast,1,400,CatBoost,40.5405,1.29097,,1.1965,
+yeast,1,700,Nemalite,38.7387,1.05722,,0.0531,1236
+yeast,1,700,logistic regression,38.0631,1.07644,,0.0089,
+yeast,1,700,random forest,38.9640,1.30336,,0.1076,
+yeast,1,700,LightGBM,43.2432,1.79358,,0.1618,
+yeast,1,700,CatBoost,39.8649,1.24487,,1.4971,
+yeast,2,50,Nemalite,46.8468,1.79551,,0.0239,1100
+yeast,2,50,logistic regression,45.2703,2.01947,,0.0032,
+yeast,2,50,random forest,49.3243,2.12102,,0.0619,
+yeast,2,50,LightGBM,51.3514,2.10094,,0.0116,
+yeast,2,50,CatBoost,50.2252,2.22539,,0.3461,
+yeast,2,100,Nemalite,48.4234,1.65670,,0.0307,1100
+yeast,2,100,logistic regression,45.2703,2.02058,,0.0038,
+yeast,2,100,random forest,49.7748,2.10889,,0.0629,
+yeast,2,100,LightGBM,53.3784,2.31612,,0.0191,
+yeast,2,100,CatBoost,48.1982,2.17588,,0.8136,
+yeast,2,200,Nemalite,44.3694,1.37534,,0.0375,1168
+yeast,2,200,logistic regression,44.3694,1.36788,,0.0049,
+yeast,2,200,random forest,45.0450,1.43179,,0.0720,
+yeast,2,200,LightGBM,49.0991,1.86471,,0.0443,
+yeast,2,200,CatBoost,46.3964,1.51045,,0.8640,
+yeast,2,400,Nemalite,41.8919,1.13725,,0.0336,1236
+yeast,2,400,logistic regression,43.6937,1.17225,,0.0068,
+yeast,2,400,random forest,44.1441,1.31248,,0.0856,
+yeast,2,400,LightGBM,47.9730,1.96324,,0.0996,
+yeast,2,400,CatBoost,44.5946,1.44880,,1.2240,
+yeast,2,700,Nemalite,40.3153,1.09117,,0.0528,1236
+yeast,2,700,logistic regression,39.4144,1.10472,,0.0088,
+yeast,2,700,random forest,40.3153,1.20706,,0.1066,
+yeast,2,700,LightGBM,44.5946,1.86884,,0.1624,
+yeast,2,700,CatBoost,41.6667,1.29448,,1.4607,

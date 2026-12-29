@@ -37,6 +37,9 @@ These rules were written down and pushed before anything was measured on the tab
   occur.
 - **All results are published**, also where Nemalite loses.
 
+One rule was missing and was added while the first measurement ran, before anybody looked at a result: `titanic` has
+gaps. They get the middle value of their column, and a flag says so, for everybody.
+
 Tables named in `TUNED_ON` are for trying this code out. That's what happened before, and it's how we found that labels
 have to be marked as measured.
 

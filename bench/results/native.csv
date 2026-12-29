@@ -1,0 +1,621 @@
+table,method,machine,nanoseconds,bytes
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,Nemalite,any,94.02,5320
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,"Nemalite, auto",any,92.95,5315
+adult,Nemalite,any,142.76,6242
+adult,"Nemalite, auto",any,143.75,6254
+agaricus_lepiota,Nemalite,any,197.54,8421
+agaricus_lepiota,"Nemalite, auto",any,157.95,4705
+allbp,Nemalite,any,93.78,4848
+allbp,"Nemalite, auto",any,200.62,5950
+ann_thyroid,Nemalite,any,77.39,5053
+ann_thyroid,"Nemalite, auto",any,103.51,5088
+car_evaluation,Nemalite,any,53.22,4579
+car_evaluation,"Nemalite, auto",any,722.26,15636
+chess,Nemalite,any,48.71,3664
+chess,"Nemalite, auto",any,49.03,3644
+churn,Nemalite,any,54.96,4602
+churn,"Nemalite, auto",any,54.92,4598
+connect_4,Nemalite,any,208.71,12130
+connect_4,"Nemalite, auto",any,148.52,7219
+contraceptive_method,Nemalite,any,52.92,4226
+contraceptive_method,"Nemalite, auto",any,36.82,2531
+credit_approval_germany,Nemalite,any,84.87,4622
+credit_approval_germany,"Nemalite, auto",any,84.74,4620
+fars,Nemalite,any,410.83,13350
+fars,"Nemalite, auto",any,422.49,13273
+hypothyroid,Nemalite,any,47.15,4031
+hypothyroid,"Nemalite, auto",any,45.07,4018
+magic,Nemalite,any,29.97,1775
+magic,"Nemalite, auto",any,30.27,1772
+mfeat_morphological,Nemalite,any,124.46,9384
+mfeat_morphological,"Nemalite, auto",any,128.90,9451
+mofn_3_7_10,Nemalite,any,20.02,2114
+mofn_3_7_10,"Nemalite, auto",any,6.48,470
+nursery,Nemalite,any,78.62,11720
+nursery,"Nemalite, auto",any,566.50,12953
+page_blocks,Nemalite,any,100.56,6872
+page_blocks,"Nemalite, auto",any,76.49,4651
+parity5+5,Nemalite,any,17.45,2035
+parity5+5,"Nemalite, auto",any,20.75,2275
+pendigits,Nemalite,any,130.77,8922
+pendigits,"Nemalite, auto",any,134.32,8798
+poker,Nemalite,any,109.73,10192
+poker,"Nemalite, auto",any,114.88,10312
+ring,Nemalite,any,42.78,3348
+ring,"Nemalite, auto",any,65.86,5708
+satimage,Nemalite,any,171.53,8431
+satimage,"Nemalite, auto",any,149.13,8505
+shuttle,Nemalite,any,122.26,8198
+shuttle,"Nemalite, auto",any,117.71,7995
+sleep,Nemalite,any,96.01,6600
+sleep,"Nemalite, auto",any,86.60,7838
+spambase,Nemalite,any,147.32,5021
+spambase,"Nemalite, auto",any,167.75,5476
+splice,Nemalite,any,566.25,22341
+splice,"Nemalite, auto",any,467.65,22161
+titanic,Nemalite,any,61.92,3057
+titanic,"Nemalite, auto",any,53.98,3023
+twonorm,Nemalite,any,43.13,3352
+twonorm,"Nemalite, auto",any,39.18,2544
+wine_quality_red,Nemalite,any,94.18,8462
+wine_quality_red,"Nemalite, auto",any,89.30,8231
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,Nemalite,avx2,101.89,5135
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,"Nemalite, auto",avx2,104.11,5051
+adult,Nemalite,avx2,144.85,6035
+adult,"Nemalite, auto",avx2,143.51,6014
+agaricus_lepiota,Nemalite,avx2,218.26,8246
+agaricus_lepiota,"Nemalite, auto",avx2,94.39,4074
+allbp,Nemalite,avx2,110.44,4956
+allbp,"Nemalite, auto",avx2,118.00,5251
+ann_thyroid,Nemalite,avx2,59.40,4044
+ann_thyroid,"Nemalite, auto",avx2,77.02,5730
+car_evaluation,Nemalite,avx2,47.22,3940
+car_evaluation,"Nemalite, auto",avx2,589.05,15138
+chess,Nemalite,avx2,25.67,4051
+chess,"Nemalite, auto",avx2,25.96,4085
+churn,Nemalite,avx2,41.64,3404
+churn,"Nemalite, auto",avx2,41.76,3400
+connect_4,Nemalite,avx2,222.70,11793
+connect_4,"Nemalite, auto",avx2,78.56,6334
+contraceptive_method,Nemalite,avx2,43.86,3464
+contraceptive_method,"Nemalite, auto",avx2,33.24,2258
+credit_approval_germany,Nemalite,avx2,63.20,4229
+credit_approval_germany,"Nemalite, auto",avx2,70.75,4230
+fars,Nemalite,avx2,403.52,12865
+fars,"Nemalite, auto",avx2,383.17,12717
+hypothyroid,Nemalite,avx2,33.49,2971
+hypothyroid,"Nemalite, auto",avx2,33.48,2995
+magic,Nemalite,avx2,25.93,1438
+magic,"Nemalite, auto",avx2,26.01,1437
+mfeat_morphological,Nemalite,avx2,100.38,9593
+mfeat_morphological,"Nemalite, auto",avx2,126.12,8358
+mofn_3_7_10,Nemalite,avx2,18.16,1933
+mofn_3_7_10,"Nemalite, auto",avx2,6.26,472
+nursery,Nemalite,avx2,74.82,11446
+nursery,"Nemalite, auto",avx2,392.17,12645
+page_blocks,Nemalite,avx2,84.56,5668
+page_blocks,"Nemalite, auto",avx2,62.32,3837
+parity5+5,Nemalite,avx2,13.77,1782
+parity5+5,"Nemalite, auto",avx2,14.14,1786
+pendigits,Nemalite,avx2,108.71,9913
+pendigits,"Nemalite, auto",avx2,130.60,7740
+poker,Nemalite,avx2,89.66,8157
+poker,"Nemalite, auto",avx2,90.92,8082
+ring,Nemalite,avx2,33.76,2630
+ring,"Nemalite, auto",avx2,45.54,4506
+satimage,Nemalite,avx2,226.67,8010
+satimage,"Nemalite, auto",avx2,134.61,7457
+shuttle,Nemalite,avx2,100.52,6902
+shuttle,"Nemalite, auto",avx2,101.69,6960
+sleep,Nemalite,avx2,74.70,6743
+sleep,"Nemalite, auto",avx2,75.20,6659
+spambase,Nemalite,avx2,117.30,4815
+spambase,"Nemalite, auto",avx2,134.93,4893
+splice,Nemalite,avx2,601.30,20940
+splice,"Nemalite, auto",avx2,346.98,20940
+titanic,Nemalite,avx2,35.78,3692
+titanic,"Nemalite, auto",avx2,36.11,3666
+twonorm,Nemalite,avx2,33.86,2640
+twonorm,"Nemalite, auto",avx2,40.80,2424
+wine_quality_red,Nemalite,avx2,75.15,6417
+wine_quality_red,"Nemalite, auto",avx2,70.55,6515
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,logistic regression,any,14.02,952
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,logistic regression,avx2,15.46,880
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,decision tree,any,3.67,4946
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,decision tree,avx2,3.40,5328
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,random forest,any,4155.85,486011
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,random forest,avx2,4291.50,522637
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,LightGBM,any,1670.58,61585
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,LightGBM,avx2,1705.02,61587
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,XGBoost,any,1126.16,67485
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,XGBoost,avx2,1124.40,67487
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,CatBoost,any,5970.78,289813
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,CatBoost,avx2,4886.52,290887
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,"network, 16",any,360.71,5822
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,"network, 16",avx2,744.12,9361
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,"network, 100",any,462.88,25159
+GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1,"network, 100",avx2,169.87,26373
+adult,logistic regression,any,17.55,1113
+adult,logistic regression,avx2,17.34,1032
+adult,decision tree,any,12.42,7976
+adult,decision tree,avx2,13.04,8355
+adult,random forest,any,3682.35,851267
+adult,random forest,avx2,3725.27,851269
+adult,LightGBM,any,999.79,61521
+adult,LightGBM,avx2,1001.56,61523
+adult,XGBoost,any,650.60,37741
+adult,XGBoost,avx2,654.85,37743
+adult,CatBoost,any,6037.76,288425
+adult,CatBoost,avx2,4976.24,289499
+adult,"network, 16",any,417.91,7037
+adult,"network, 16",avx2,849.33,10216
+adult,"network, 100",any,537.68,29162
+adult,"network, 100",avx2,194.43,30373
+agaricus_lepiota,logistic regression,any,28.34,494
+agaricus_lepiota,logistic regression,avx2,27.44,1446
+agaricus_lepiota,decision tree,any,4.79,151
+agaricus_lepiota,decision tree,avx2,4.83,167
+agaricus_lepiota,random forest,any,653.19,43958
+agaricus_lepiota,random forest,avx2,649.21,47429
+agaricus_lepiota,LightGBM,any,220.02,49217
+agaricus_lepiota,LightGBM,avx2,225.18,49219
+agaricus_lepiota,XGBoost,any,64.28,8125
+agaricus_lepiota,XGBoost,avx2,64.75,8127
+agaricus_lepiota,CatBoost,any,5931.07,284569
+agaricus_lepiota,CatBoost,avx2,4825.08,285643
+agaricus_lepiota,"network, 16",any,589.45,8382
+agaricus_lepiota,"network, 16",avx2,1226.50,11959
+agaricus_lepiota,"network, 100",any,733.19,41162
+agaricus_lepiota,"network, 100",avx2,250.37,42361
+allbp,logistic regression,any,22.18,1621
+allbp,logistic regression,avx2,23.62,1476
+allbp,decision tree,any,1.90,1550
+allbp,decision tree,avx2,1.90,1622
+allbp,random forest,any,1396.22,175199
+allbp,random forest,avx2,1409.57,175209
+allbp,LightGBM,any,4081.15,170299
+allbp,LightGBM,avx2,4002.95,170302
+allbp,XGBoost,any,1329.15,40811
+allbp,XGBoost,avx2,1333.95,40814
+allbp,CatBoost,any,6190.94,802499
+allbp,CatBoost,avx2,5419.90,803558
+allbp,"network, 16",any,205.55,4859
+allbp,"network, 16",avx2,419.90,7632
+allbp,"network, 100",any,357.47,15404
+allbp,"network, 100",avx2,193.16,17674
+ann_thyroid,logistic regression,any,14.11,1083
+ann_thyroid,logistic regression,avx2,14.68,1002
+ann_thyroid,decision tree,any,1.65,344
+ann_thyroid,decision tree,avx2,1.60,369
+ann_thyroid,random forest,any,606.62,97631
+ann_thyroid,random forest,avx2,607.25,97641
+ann_thyroid,LightGBM,any,2276.51,137003
+ann_thyroid,LightGBM,avx2,2245.97,137006
+ann_thyroid,XGBoost,any,527.80,19899
+ann_thyroid,XGBoost,avx2,531.72,19902
+ann_thyroid,CatBoost,any,6117.33,805335
+ann_thyroid,CatBoost,avx2,5377.11,806394
+ann_thyroid,"network, 16",any,132.27,4080
+ann_thyroid,"network, 16",avx2,239.01,8050
+ann_thyroid,"network, 100",any,272.46,10610
+ann_thyroid,"network, 100",avx2,202.46,12946
+car_evaluation,logistic regression,any,5.64,471
+car_evaluation,logistic regression,avx2,5.61,447
+car_evaluation,decision tree,any,2.15,790
+car_evaluation,decision tree,avx2,2.10,854
+car_evaluation,random forest,any,1753.96,169712
+car_evaluation,random forest,avx2,1764.41,181528
+car_evaluation,LightGBM,any,9128.10,240721
+car_evaluation,LightGBM,avx2,9058.43,240723
+car_evaluation,XGBoost,any,3204.78,61153
+car_evaluation,XGBoost,avx2,3210.57,61155
+car_evaluation,CatBoost,any,6538.61,1056069
+car_evaluation,CatBoost,avx2,5660.82,1057146
+car_evaluation,"network, 16",any,40.40,3459
+car_evaluation,"network, 16",avx2,45.87,3098
+car_evaluation,"network, 100",any,187.29,5027
+car_evaluation,"network, 100",avx2,157.72,6387
+chess,logistic regression,any,8.61,609
+chess,logistic regression,avx2,8.96,576
+chess,decision tree,any,1.92,498
+chess,decision tree,avx2,1.99,549
+chess,random forest,any,2586.13,252985
+chess,random forest,avx2,2553.05,274501
+chess,LightGBM,any,700.46,60913
+chess,LightGBM,avx2,695.81,60915
+chess,XGBoost,any,626.40,23709
+chess,XGBoost,avx2,620.02,23711
+chess,CatBoost,any,6031.18,289821
+chess,CatBoost,avx2,4919.25,290895
+chess,"network, 16",any,227.51,4977
+chess,"network, 16",avx2,434.89,8162
+chess,"network, 100",any,312.33,16359
+chess,"network, 100",avx2,115.19,17573
+churn,logistic regression,any,6.98,504
+churn,logistic regression,avx2,7.03,474
+churn,decision tree,any,4.07,3795
+churn,decision tree,avx2,4.07,3966
+churn,random forest,any,2831.69,328052
+churn,random forest,avx2,2864.25,328054
+churn,LightGBM,any,1333.50,61553
+churn,LightGBM,avx2,1348.36,61555
+churn,XGBoost,any,1074.98,39069
+churn,XGBoost,avx2,1075.99,39071
+churn,CatBoost,any,5981.72,292829
+churn,CatBoost,avx2,4850.98,293903
+churn,"network, 16",any,178.19,4643
+churn,"network, 16",avx2,331.71,7790
+churn,"network, 100",any,287.96,13599
+churn,"network, 100",avx2,101.33,15299
+connect_4,logistic regression,any,119.02,1947
+connect_4,logistic regression,avx2,108.41,2923
+connect_4,decision tree,any,20.68,11672
+connect_4,decision tree,avx2,20.11,12451
+connect_4,random forest,any,5027.93,1268413
+connect_4,random forest,avx2,5064.77,1361823
+connect_4,LightGBM,any,5390.84,184507
+connect_4,LightGBM,avx2,5400.41,184510
+connect_4,XGBoost,any,3933.99,171291
+connect_4,XGBoost,avx2,3930.42,171294
+connect_4,CatBoost,any,6208.90,805335
+connect_4,CatBoost,avx2,5456.07,806394
+connect_4,"network, 16",any,767.65,11266
+connect_4,"network, 16",avx2,1579.82,14932
+connect_4,"network, 100",any,1063.01,52555
+connect_4,"network, 100",avx2,645.54,54321
+contraceptive_method,logistic regression,any,8.21,662
+contraceptive_method,logistic regression,avx2,7.79,1092
+contraceptive_method,decision tree,any,4.51,7336
+contraceptive_method,decision tree,avx2,4.36,7784
+contraceptive_method,random forest,any,4211.72,641574
+contraceptive_method,random forest,avx2,4243.66,641576
+contraceptive_method,LightGBM,any,7064.76,184507
+contraceptive_method,LightGBM,avx2,7131.54,184510
+contraceptive_method,XGBoost,any,4018.31,138491
+contraceptive_method,XGBoost,avx2,4014.65,138494
+contraceptive_method,CatBoost,any,6185.56,803975
+contraceptive_method,CatBoost,avx2,5303.87,805034
+contraceptive_method,"network, 16",any,83.57,3357
+contraceptive_method,"network, 16",avx2,83.83,5493
+contraceptive_method,"network, 100",any,205.88,6971
+contraceptive_method,"network, 100",avx2,121.98,8729
+credit_approval_germany,logistic regression,any,12.09,825
+credit_approval_germany,logistic regression,avx2,13.31,762
+credit_approval_germany,decision tree,any,2.78,2325
+credit_approval_germany,decision tree,avx2,2.86,2428
+credit_approval_germany,random forest,any,2856.42,246330
+credit_approval_germany,random forest,avx2,2850.35,247510
+credit_approval_germany,LightGBM,any,1520.27,55201
+credit_approval_germany,LightGBM,avx2,1609.17,55203
+credit_approval_germany,XGBoost,any,1128.05,36397
+credit_approval_germany,XGBoost,avx2,1100.72,36399
+credit_approval_germany,CatBoost,any,5914.09,291057
+credit_approval_germany,CatBoost,avx2,4878.80,292131
+credit_approval_germany,"network, 16",any,313.80,5311
+credit_approval_germany,"network, 16",avx2,641.50,8853
+credit_approval_germany,"network, 100",any,411.37,21959
+credit_approval_germany,"network, 100",avx2,142.35,23178
+fars,logistic regression,any,141.41,3329
+fars,logistic regression,avx2,124.61,3281
+fars,decision tree,any,13.01,12819
+fars,decision tree,avx2,13.90,13474
+fars,random forest,any,3750.70,1096431
+fars,random forest,avx2,3764.68,1096462
+fars,LightGBM,any,13071.74,413044
+fars,LightGBM,avx2,12826.79,413040
+fars,XGBoost,any,6861.81,180980
+fars,XGBoost,avx2,6930.26,180976
+fars,CatBoost,any,7212.94,1827774
+fars,CatBoost,avx2,6826.85,1828899
+fars,"network, 16",any,676.92,10192
+fars,"network, 16",avx2,1353.29,12079
+fars,"network, 100",any,914.72,46634
+fars,"network, 100",avx2,517.94,47841
+hypothyroid,logistic regression,any,5.98,444
+hypothyroid,logistic regression,avx2,6.18,415
+hypothyroid,decision tree,any,2.05,1291
+hypothyroid,decision tree,avx2,2.07,1337
+hypothyroid,random forest,any,1007.18,124036
+hypothyroid,random forest,avx2,1009.60,124038
+hypothyroid,LightGBM,any,736.29,61233
+hypothyroid,LightGBM,avx2,745.20,61235
+hypothyroid,XGBoost,any,389.61,18573
+hypothyroid,XGBoost,avx2,389.25,18575
+hypothyroid,CatBoost,any,5986.32,291041
+hypothyroid,CatBoost,avx2,4883.06,292115
+hypothyroid,"network, 16",any,153.99,4387
+hypothyroid,"network, 16",avx2,306.94,6323
+hypothyroid,"network, 100",any,249.60,11999
+hypothyroid,"network, 100",avx2,91.77,13699
+magic,logistic regression,any,2.19,183
+magic,logistic regression,avx2,2.09,175
+magic,decision tree,any,12.86,8026
+magic,decision tree,avx2,15.21,8296
+magic,random forest,any,3450.51,472820
+magic,random forest,avx2,3472.31,472822
+magic,LightGBM,any,1179.77,61585
+magic,LightGBM,avx2,1178.00,61587
+magic,XGBoost,any,1004.13,55101
+magic,XGBoost,avx2,1008.27,55103
+magic,CatBoost,any,5968.00,293005
+magic,CatBoost,avx2,4822.92,294079
+magic,"network, 16",any,58.47,3123
+magic,"network, 16",avx2,50.77,3139
+magic,"network, 100",any,128.27,5169
+magic,"network, 100",avx2,50.97,6373
+mfeat_morphological,logistic regression,any,35.80,1243
+mfeat_morphological,logistic regression,avx2,27.41,1166
+mfeat_morphological,decision tree,any,3.89,7662
+mfeat_morphological,decision tree,avx2,3.79,7965
+mfeat_morphological,random forest,any,3082.96,461184
+mfeat_morphological,random forest,avx2,3089.80,461202
+mfeat_morphological,LightGBM,any,24312.65,596416
+mfeat_morphological,LightGBM,avx2,24602.44,596426
+mfeat_morphological,XGBoost,any,8441.60,218616
+mfeat_morphological,XGBoost,avx2,8382.97,218618
+mfeat_morphological,CatBoost,any,7910.18,2594427
+mfeat_morphological,CatBoost,avx2,7706.78,2595564
+mfeat_morphological,"network, 16",any,137.57,4855
+mfeat_morphological,"network, 16",avx2,221.00,6773
+mfeat_morphological,"network, 100",any,359.51,12783
+mfeat_morphological,"network, 100",avx2,197.10,13942
+mofn_3_7_10,logistic regression,any,2.18,184
+mofn_3_7_10,logistic regression,avx2,2.11,179
+mofn_3_7_10,decision tree,any,2.65,520
+mofn_3_7_10,decision tree,avx2,2.63,554
+mofn_3_7_10,random forest,any,2418.06,122939
+mofn_3_7_10,random forest,avx2,2440.19,132430
+mofn_3_7_10,LightGBM,any,715.42,61281
+mofn_3_7_10,LightGBM,avx2,713.89,61283
+mofn_3_7_10,XGBoost,any,455.26,24333
+mofn_3_7_10,XGBoost,avx2,456.12,24335
+mofn_3_7_10,CatBoost,any,5942.18,279913
+mofn_3_7_10,CatBoost,avx2,4924.51,280987
+mofn_3_7_10,"network, 16",any,58.47,3123
+mofn_3_7_10,"network, 16",avx2,49.51,3139
+mofn_3_7_10,"network, 100",any,126.81,5169
+mofn_3_7_10,"network, 100",avx2,49.24,6373
+nursery,logistic regression,any,26.42,2003
+nursery,logistic regression,avx2,24.49,1530
+nursery,decision tree,any,7.25,1627
+nursery,decision tree,avx2,8.75,1755
+nursery,random forest,any,2899.77,410204
+nursery,random forest,avx2,2926.01,446219
+nursery,LightGBM,any,7400.30,244545
+nursery,LightGBM,avx2,7412.74,244547
+nursery,XGBoost,any,3688.26,90289
+nursery,XGBoost,avx2,3746.43,90291
+nursery,CatBoost,any,6558.66,1060805
+nursery,CatBoost,avx2,5638.62,1061882
+nursery,"network, 16",any,168.90,5075
+nursery,"network, 16",avx2,329.22,6944
+nursery,"network, 100",any,318.02,13009
+nursery,"network, 100",avx2,216.48,14383
+page_blocks,logistic regression,any,9.66,1186
+page_blocks,logistic regression,avx2,7.70,841
+page_blocks,decision tree,any,4.48,2214
+page_blocks,decision tree,avx2,4.64,2322
+page_blocks,random forest,any,908.36,137106
+page_blocks,random forest,avx2,924.82,137115
+page_blocks,LightGBM,any,7123.48,268589
+page_blocks,LightGBM,avx2,7102.65,268589
+page_blocks,XGBoost,any,1804.40,64301
+page_blocks,XGBoost,avx2,1812.68,64309
+page_blocks,CatBoost,any,6540.97,1315746
+page_blocks,CatBoost,avx2,5924.33,1316828
+page_blocks,"network, 16",any,76.95,4876
+page_blocks,"network, 16",avx2,66.33,4211
+page_blocks,"network, 100",any,184.91,6890
+page_blocks,"network, 100",avx2,129.43,7627
+parity5+5,logistic regression,any,2.19,184
+parity5+5,logistic regression,avx2,2.11,179
+parity5+5,decision tree,any,3.46,5212
+parity5+5,decision tree,avx2,3.52,5528
+parity5+5,random forest,any,3145.70,335604
+parity5+5,random forest,avx2,3298.36,358538
+parity5+5,LightGBM,any,724.60,61521
+parity5+5,LightGBM,avx2,745.37,61523
+parity5+5,XGBoost,any,1138.35,65085
+parity5+5,XGBoost,avx2,1098.94,65087
+parity5+5,CatBoost,any,4941.92,207929
+parity5+5,CatBoost,avx2,4111.37,209003
+parity5+5,"network, 16",any,58.47,3123
+parity5+5,"network, 16",avx2,50.77,3139
+parity5+5,"network, 100",any,130.35,5169
+parity5+5,"network, 100",avx2,50.45,6373
+pendigits,logistic regression,any,35.61,1123
+pendigits,logistic regression,avx2,28.46,1046
+pendigits,decision tree,any,9.47,3908
+pendigits,decision tree,avx2,9.68,4060
+pendigits,random forest,any,2415.17,313264
+pendigits,random forest,avx2,2471.07,313282
+pendigits,LightGBM,any,16561.21,474576
+pendigits,LightGBM,avx2,16964.81,474586
+pendigits,XGBoost,any,4320.64,84552
+pendigits,XGBoost,avx2,4497.93,84554
+pendigits,CatBoost,any,8267.91,2597639
+pendigits,CatBoost,avx2,8559.29,2598776
+pendigits,"network, 16",any,135.53,3999
+pendigits,"network, 16",avx2,226.49,6133
+pendigits,"network, 100",any,319.09,11535
+pendigits,"network, 100",avx2,187.68,12209
+poker,logistic regression,any,13.58,1655
+poker,logistic regression,avx2,10.52,1167
+poker,decision tree,any,20.78,15656
+poker,decision tree,avx2,21.26,16542
+poker,random forest,any,5458.24,1453041
+poker,random forest,avx2,5503.74,1453694
+poker,LightGBM,any,13875.92,401572
+poker,LightGBM,avx2,13864.82,401568
+poker,XGBoost,any,9464.62,310756
+poker,XGBoost,avx2,9394.01,310752
+poker,CatBoost,any,7070.69,1829454
+poker,CatBoost,avx2,6941.62,1830579
+poker,"network, 16",any,81.67,3778
+poker,"network, 16",avx2,74.26,3721
+poker,"network, 100",any,216.08,7794
+poker,"network, 100",avx2,140.40,8505
+ring,logistic regression,any,4.58,328
+ring,logistic regression,avx2,4.94,313
+ring,decision tree,any,8.12,4330
+ring,decision tree,avx2,7.68,4444
+ring,random forest,any,2898.14,304580
+ring,random forest,avx2,2859.95,304582
+ring,LightGBM,any,1411.45,61553
+ring,LightGBM,avx2,1411.97,61555
+ring,XGBoost,any,962.25,33549
+ring,XGBoost,avx2,940.85,33551
+ring,CatBoost,any,5751.13,293205
+ring,CatBoost,avx2,4754.36,294279
+ring,"network, 16",any,119.63,3249
+ring,"network, 16",avx2,223.38,6730
+ring,"network, 100",any,209.43,9169
+ring,"network, 100",avx2,81.43,10373
+satimage,logistic regression,any,45.73,1136
+satimage,logistic regression,avx2,45.86,1110
+satimage,decision tree,any,5.03,5859
+satimage,decision tree,avx2,6.05,6159
+satimage,random forest,any,2510.53,407331
+satimage,random forest,avx2,2566.69,407351
+satimage,LightGBM,any,11515.10,363401
+satimage,LightGBM,avx2,11312.93,363399
+satimage,XGBoost,any,4001.09,106825
+satimage,XGBoost,avx2,4123.43,106831
+satimage,CatBoost,any,6788.67,1573406
+satimage,CatBoost,avx2,6132.49,1574514
+satimage,"network, 16",any,242.30,4789
+satimage,"network, 16",avx2,445.89,8281
+satimage,"network, 100",any,377.34,17709
+satimage,"network, 100",avx2,221.55,18450
+shuttle,logistic regression,any,10.70,1294
+shuttle,logistic regression,avx2,8.80,921
+shuttle,decision tree,any,2.88,270
+shuttle,decision tree,avx2,2.71,271
+shuttle,random forest,any,233.03,29987
+shuttle,random forest,avx2,229.58,30007
+shuttle,LightGBM,any,4083.02,171801
+shuttle,LightGBM,avx2,4184.13,171799
+shuttle,XGBoost,any,264.02,17225
+shuttle,XGBoost,avx2,264.88,17223
+shuttle,CatBoost,any,6965.98,1529030
+shuttle,CatBoost,avx2,6367.85,1530138
+shuttle,"network, 16",any,71.79,3167
+shuttle,"network, 16",avx2,70.40,3490
+shuttle,"network, 100",any,202.62,6973
+shuttle,"network, 100",avx2,132.22,8186
+sleep,logistic regression,any,23.27,649
+sleep,logistic regression,avx2,21.65,627
+sleep,decision tree,any,18.83,13474
+sleep,decision tree,avx2,19.05,14037
+sleep,random forest,any,4773.14,1262483
+sleep,random forest,avx2,4949.45,1269546
+sleep,LightGBM,any,9249.69,307341
+sleep,LightGBM,avx2,9397.62,307341
+sleep,XGBoost,any,7472.71,255661
+sleep,XGBoost,avx2,7628.89,255669
+sleep,CatBoost,any,6640.03,1314938
+sleep,CatBoost,avx2,5938.91,1316020
+sleep,"network, 16",any,143.38,5134
+sleep,"network, 16",avx2,219.73,7822
+sleep,"network, 100",any,274.79,11338
+sleep,"network, 100",avx2,161.61,12560
+spambase,logistic regression,any,14.03,912
+spambase,logistic regression,avx2,14.22,835
+spambase,decision tree,any,4.51,5368
+spambase,decision tree,avx2,4.65,5597
+spambase,random forest,any,3009.40,391796
+spambase,random forest,avx2,3029.11,391798
+spambase,LightGBM,any,1111.98,61585
+spambase,LightGBM,avx2,1133.35,61587
+spambase,XGBoost,any,679.36,29757
+spambase,XGBoost,avx2,682.50,29759
+spambase,CatBoost,any,5675.35,293205
+spambase,CatBoost,avx2,4608.69,294279
+spambase,"network, 16",any,322.44,5722
+spambase,"network, 16",avx2,682.36,8054
+spambase,"network, 100",any,465.26,23999
+spambase,"network, 100",avx2,151.75,25702
+splice,logistic regression,any,276.07,3908
+splice,logistic regression,avx2,257.21,4897
+splice,decision tree,any,4.00,1565
+splice,decision tree,avx2,3.30,1689
+splice,random forest,any,3645.62,436325
+splice,random forest,avx2,3606.42,465594
+splice,LightGBM,any,5710.82,184235
+splice,LightGBM,avx2,5662.71,184238
+splice,XGBoost,any,2318.59,47131
+splice,XGBoost,avx2,2349.35,47134
+splice,CatBoost,any,6283.64,804751
+splice,CatBoost,avx2,5337.53,805810
+splice,"network, 16",any,1725.46,21696
+splice,"network, 16",avx2,3637.43,25286
+splice,"network, 100",any,2403.10,117004
+splice,"network, 100",avx2,1370.27,119352
+titanic,logistic regression,any,7.66,546
+titanic,logistic regression,avx2,8.08,514
+titanic,decision tree,any,3.50,5094
+titanic,decision tree,avx2,3.52,5344
+titanic,random forest,any,3667.28,535043
+titanic,random forest,avx2,3766.17,535045
+titanic,LightGBM,any,918.77,61585
+titanic,LightGBM,avx2,916.99,61587
+titanic,XGBoost,any,505.39,41509
+titanic,XGBoost,avx2,520.57,41511
+titanic,CatBoost,any,5973.21,283305
+titanic,CatBoost,avx2,4861.90,284379
+titanic,"network, 16",any,203.64,4720
+titanic,"network, 16",avx2,411.25,6692
+titanic,"network, 100",any,300.34,14759
+titanic,"network, 100",avx2,107.40,15973
+twonorm,logistic regression,any,4.58,328
+twonorm,logistic regression,avx2,4.94,313
+twonorm,decision tree,any,9.11,5271
+twonorm,decision tree,avx2,9.32,5505
+twonorm,random forest,any,3245.30,335140
+twonorm,random forest,avx2,3269.09,335142
+twonorm,LightGBM,any,1765.56,61585
+twonorm,LightGBM,avx2,1768.69,61587
+twonorm,XGBoost,any,1165.20,34829
+twonorm,XGBoost,avx2,1165.46,34831
+twonorm,CatBoost,any,5869.32,293205
+twonorm,CatBoost,avx2,4700.37,294279
+twonorm,"network, 16",any,122.89,3250
+twonorm,"network, 16",avx2,229.20,6734
+twonorm,"network, 100",any,203.63,9169
+twonorm,"network, 100",avx2,81.41,10373
+wine_quality_red,logistic regression,any,12.78,1548
+wine_quality_red,logistic regression,avx2,9.91,1087
+wine_quality_red,decision tree,any,3.55,7091
+wine_quality_red,decision tree,avx2,3.81,7350
+wine_quality_red,random forest,any,3679.85,397187
+wine_quality_red,random forest,avx2,3744.53,397207
+wine_quality_red,LightGBM,any,14964.70,353753
+wine_quality_red,LightGBM,avx2,14498.24,353751
+wine_quality_red,XGBoost,any,6156.17,132697
+wine_quality_red,XGBoost,avx2,6277.23,132703
+wine_quality_red,CatBoost,any,6860.06,1573406
+wine_quality_red,CatBoost,avx2,6215.37,1574514
+wine_quality_red,"network, 16",any,82.17,3877
+wine_quality_red,"network, 16",avx2,73.94,3698
+wine_quality_red,"network, 100",any,218.55,7773
+wine_quality_red,"network, 100",avx2,145.68,8986
+yeast,Nemalite,any,86.47,8272
+yeast,"Nemalite, auto",any,85.11,8194
+yeast,Nemalite,avx2,74.46,6748
+yeast,"Nemalite, auto",avx2,71.47,6674
+yeast,logistic regression,any,13.91,1783
+yeast,logistic regression,avx2,10.82,1256
+yeast,decision tree,any,4.08,7752
+yeast,decision tree,avx2,3.90,8108
+yeast,random forest,any,3800.71,524791
+yeast,random forest,avx2,3985.63,524808
+yeast,LightGBM,any,25026.67,539895
+yeast,LightGBM,avx2,25227.69,539893
+yeast,XGBoost,any,10599.61,190951
+yeast,XGBoost,avx2,10522.84,190941
+yeast,CatBoost,any,8100.61,2336377
+yeast,CatBoost,avx2,8087.20,2337492
+yeast,"network, 16",any,75.32,3342
+yeast,"network, 16",avx2,64.04,3633
+yeast,"network, 100",any,249.71,7902
+yeast,"network, 100",avx2,150.58,8585

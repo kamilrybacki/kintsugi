@@ -105,15 +105,17 @@ def growing(name):
 def limits():
     results = read("limits")
     results["broken"] = np.where(results.missed.isna(), np.nan, results.missed > 5)
+    # Only where everybody has an answer, or somebody who refuses the hard ones would look better.
+    everywhere = results[~results.table.isin(results[results.refused.notna()].table)]
     rows = []
     for method in dict.fromkeys(results.method):
-        mine = results[results.method == method]
+        mine, all = everywhere[everywhere.method == method], results[results.method == method]
         means = mine.groupby("table")[["broken", "missed", "alarms"]].mean().mean()
         rows.append([
             called(method), f"{100 * means.broken:.0f}%", f"{means.missed:.1f}%", f"{means.alarms:.1f}%",
-            f"{mine.refused.notna().sum()} of {len(mine)}",
+            f"{all[all.refused.notna()].table.nunique()} of {all.table.nunique()}",
         ])
-    return markdown(["", "Broken on new rows", "Missed", "False alarms", "Refused"], rows)
+    return markdown(["", "Broken on new rows", "Missed", "False alarms", "Tables where it refuses"], rows)
 
 
 def laws():
@@ -121,15 +123,15 @@ def laws():
     results = results[results.law.notna()]
     results["breaks"] = np.where(results.broken.isna(), np.nan, results.broken > 0)
     rows = []
-    means = results.groupby(["method", "table"])[["breaks", "broken", "wrong"]].mean().groupby("method").mean()
+    means = results.groupby(["method", "table"])[["breaks", "broken"]].mean().groupby("method").mean()
     counts = results.groupby("method")
     for method in means.sort_values(["breaks", "broken"], kind="stable").index:
         line = means.loc[method]
         rows.append([
-            called(method), f"{100 * line.breaks:.0f}%", f"{line.broken:.2f}%", f"{line.wrong:.1f}%",
+            called(method), f"{100 * line.breaks:.0f}%", f"{line.broken:.1f}%",
             f"{counts.get_group(method).refused.notna().sum()} of {len(counts.get_group(method))}",
         ])
-    return markdown(["", "Models that break it", "Inputs for which they do", "Wrong answers", "Refused"], rows)
+    return markdown(["", "Models that break it", "Inputs for which they do", "Refused"], rows)
 
 
 def streams():

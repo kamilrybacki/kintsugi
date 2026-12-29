@@ -22,7 +22,7 @@ use bench::{Failure, Table, WithoutCases, hidden, one_hot};
 use compiler::adapters::{BoundProver, SimpleMlpTrainer};
 use compiler::domain::{LabelSet, RawSample, Source, Task};
 use compiler::services::{BuildConfig, Builder};
-use nemalite::domain::{RawGoal, RawLaw};
+use nemalite::domain::{Feature, FeatureRow, RawCase, RawGoal, RawLaw};
 use nemalite::goal::misses;
 use nemalite::inference;
 use nemalite::law::{Condition, Law, at_least, at_most};
@@ -48,6 +48,16 @@ fn law(text: &str) -> Result<RawLaw, Failure> {
     Ok(law.returns(answer).into())
 }
 
+/// The two cases that a task needs must not contradict the law.
+fn agree(cases: &mut [RawCase], law: &RawLaw, inputs: &'static [Feature]) {
+    for case in cases {
+        let row = FeatureRow::new(inputs, &case.input);
+        if law.conditions.iter().all(|condition| row.meets(condition)) {
+            case.expected.clone_from(&law.expected);
+        }
+    }
+}
+
 fn goals() -> Result<Vec<RawGoal>, Failure> {
     let Ok(limit) = std::env::var("MISSES") else {
         return Ok(Vec::new());
@@ -64,11 +74,12 @@ fn main() -> Result<(), Failure> {
     let mut paths = std::env::args().skip(1);
     let table = Table::read(&paths.next().ok_or("which table?")?)?;
     let spec = table.spec(hidden()?);
-    let laws = std::env::var("LAW")
-        .ok()
-        .map(|text| law(&text))
-        .transpose()?;
-    let task = Task::new(spec, table.cases(), laws)?.with_goals(goals()?)?;
+    let law = std::env::var("LAW").ok().map(|text| law(&text));
+    let (law, mut cases) = (law.transpose()?, table.cases());
+    if let Some(law) = &law {
+        agree(&mut cases, law, spec.inputs);
+    }
+    let task = Task::new(spec, cases, law)?.with_goals(goals()?)?;
     let source = match std::env::var("SOURCE") {
         Ok(name) => Source::from_name(&name).ok_or("no such source")?,
         Err(_) => Source::Unsaid,

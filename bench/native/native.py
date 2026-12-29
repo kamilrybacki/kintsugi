@@ -5,7 +5,7 @@
 Models of the others become C, see `export.py`, and gcc compiles them. For trees there are two ways to write them
 down, and the better number of both counts, for time and for size separately. Nemalite is a crate with real
 `#[nematic_fn]`s. Everybody gets the same 5,000 rows, one at a time, in random order. The fastest of 20 passes
-counts. Answers have to be the same as those of the original.
+counts. At least 99 of 100 answers have to be those of the original, because the C code adds 32-bit numbers.
 """
 
 import csv
@@ -52,7 +52,7 @@ def competitor(name, fitted, classes, rows, expected, work, writer, table):
             run("gcc", "-O2", f"{HERE}/time.c", f"{work}/model.o", "-o", f"{work}/model")
             first, *answers = run(f"{work}/model", rows, *shape_of(rows), PASSES).split()
             same = np.mean(np.array(answers, int) == expected)
-            if same < 0.999:
+            if same < 0.99:
                 raise RuntimeError(f"{table}, {name}, {way}: only {same:.2%} of the answers are the same")
             times.append(float(first))
             sizes.append(size(f"{work}/model.o"))

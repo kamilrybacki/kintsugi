@@ -82,8 +82,11 @@ def load(name):
                 columns.append(~values.isin(shown))
             is_flag.extend([True] * (len(shown) + (len(shown) < len(levels))))
         elif len(levels) > 2:
-            columns.append(values)
+            columns.append(values.fillna(values.median()))
             is_flag.append(False)
+            if values.isna().any():
+                columns.append(values.isna())
+                is_flag.append(True)
         if len(columns) > before:
             groups.append(list(range(before, len(columns))))
     counts = table.target.value_counts()
