@@ -4,6 +4,9 @@
 //! It is the same trainer and prover that runs in a terminal. The page talks to it through plain
 //! numbers and shared memory, so there is no generated JavaScript in between.
 //!
+//! [`dish`], [`pole`] and [`crystal`] run examples of the repository with the weights that these are
+//! frozen to, and [`signs`] learns what visitors draw. `../live.js` puts all of them on the page.
+//!
 //! ```sh
 //! rustup target add wasm32-unknown-unknown
 //! cargo build --release --target wasm32-unknown-unknown
@@ -11,8 +14,12 @@
 //! node check.mjs
 //! ```
 
+mod crystal;
+mod dish;
 mod function;
 mod nature;
+mod pole;
+mod signs;
 
 use std::cell::RefCell;
 

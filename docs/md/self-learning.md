@@ -2,6 +2,12 @@
 
 You don't need labels, a teacher or a build with weights to begin with. A function can start out knowing nothing but its laws, and learn while it works.
 
+This one has seen two drawings of each sign. Draw something, and if it gets it wrong, tell it. It trains again on the spot:
+
+[It moves on the website](https://kamilrybacki.github.io/nemalite/#self-learning)
+
+[signs.rs](https://github.com/kamilrybacki/nemalite/blob/main/docs/source/playground/src/signs.rs) has the whole function. The rest of this page is about one that learns inside your program.
+
 ## 1. Declare what goes in and what comes out
 
 ```rust

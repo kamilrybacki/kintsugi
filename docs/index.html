@@ -3,15 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nemalite docs</title>
+<title>Nemalite: describe a function, ship it as a tiny network</title>
 <meta name="description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
 <meta property="og:title" content="Nemalite">
 <meta property="og:description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://kamilrybacki.github.io/nemalite/">
+<meta property="og:image" content="https://kamilrybacki.github.io/nemalite/images/card.png">
+<meta property="og:image:alt" content="Describe a function in plain words. Ship it as 436 bytes.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2027%2027'%3E%3Cstyle%3E.b%7Bstroke:%23000%7D@media(prefers-color-scheme:dark)%7B.b%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill='none'%20stroke-linecap='round'%3E%3Cpath%20class='b'%20d='M3.5%2017.5C6%208.5%2010%207%2013%2013s7%205%2010.5-3.5'%20stroke-width='6.5'/%3E%3Cpath%20d='M3.5%2017.5C6%208.5%2010%207%2013%2013s7%205%2010.5-3.5'%20stroke='%23b88a1e'%20stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Hanken+Grotesk:wght@400..700&family=EB+Garamond:wght@400;500&display=swap">
+<link rel="preload" href="fonts/eb-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"EB Garamond";src:url(fonts/eb-garamond-latin-wght-normal.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"EB Garamond";src:url(fonts/eb-garamond-latin-wght-italic.woff2) format("woff2");font-weight:400 800;font-style:italic;font-display:swap}
+@font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken-grotesk-latin-wght-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(fonts/geist-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* Ink on paper, like a plate in an old book about worms. One colour, for the thread that runs through all of it. */
 :root{--serif:"EB Garamond",Garamond,Georgia,serif;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#666,#a0a0a0);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f6,#141414);--thread:light-dark(#b88a1e,#d8b04a);--threadtext:light-dark(#83610c,#dcb95f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -40,11 +49,10 @@ body::-webkit-scrollbar-track{background:linear-gradient(var(--line),var(--line)
 ::-webkit-scrollbar-thumb{border:5px solid transparent;border-radius:9px;background:var(--thread) padding-box}
 ::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{border-width:3px}
 pre::-webkit-scrollbar-thumb{background-color:var(--soft)}pre::-webkit-scrollbar-thumb:hover,pre::-webkit-scrollbar-thumb:active{background-color:var(--thread)}
-.side::-webkit-scrollbar{display:none}
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--thread) transparent}pre{scrollbar-color:var(--soft) transparent}}
 @property --fade{syntax:"<length>";inherits:false;initial-value:0px}
 @keyframes more{0%,90%{--fade:44px}100%{--fade:0px}}
-@supports(animation-timeline:scroll()){pre,.side{mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:more linear both;animation-timeline:scroll(self inline)}}
+@supports(animation-timeline:scroll()){pre{mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:more linear both;animation-timeline:scroll(self inline)}}
 </style>
 <style>
 header .wrap{display:flex;align-items:center;gap:8px 28px;padding-block:22px}
@@ -55,7 +63,7 @@ header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:cente
 </style>
 <header><div class="wrap">
 <a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M3.5 17.5C6 8.5 10 7 13 13s7 5 10.5-3.5" stroke="currentColor" stroke-width="6.5"/><path d="M3.5 17.5C6 8.5 10 7 13 13s7 5 10.5-3.5" stroke="var(--thread)" stroke-width="1.6"/></g></svg>nemalite</a>
-<nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#advanced" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/nemalite">GitHub</a></nav>
+<nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#examples" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/nemalite">GitHub</a></nav>
 </div></header>
 
 <main id="home" data-page="home">
@@ -64,7 +72,7 @@ header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:cente
 .hero h1{margin-bottom:28px}.hero .lead{max-width:31em}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:36px}.go a{display:flex;align-items:center;min-height:48px}
 .solid{background:var(--ink);color:var(--bg);padding-inline:28px;text-decoration:none}.solid:hover{background:var(--thread);color:#000}
-.plate{position:relative}.plate svg{display:block;width:100%;aspect-ratio:1;overflow:visible;touch-action:manipulation}
+.plate{position:relative}.plate svg{display:block;width:100%;aspect-ratio:100/71;overflow:visible;touch-action:manipulation}
 .plate svg{cursor:pointer}
 .thread{transform-box:fill-box;transform-origin:center;transition:transform 1s cubic-bezier(.3,.05,.15,1)}
 .thread path{stroke:var(--ink);stroke-width:5;stroke-linecap:round;transform-box:fill-box;transform-origin:center;transition:stroke 1s}
@@ -72,7 +80,6 @@ header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:cente
 .thread.loose path{stroke:var(--soft);animation:swim 3s ease-in-out infinite alternate}
 .thread.on path{stroke:var(--thread);stroke-width:12}
 @keyframes swim{from{transform:translate(-5px,-4px) rotate(-9deg)}to{transform:translate(5px,4px) rotate(9deg)}}
-.greek{position:absolute;top:0;right:0;font:400 25px/1.1 var(--serif);text-align:right;color:var(--soft)}.greek small{display:block;font:400 13px/1.5 "Hanken Grotesk",system-ui,sans-serif}
 .dial{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px;align-items:center;margin-top:8px}
 .dial label{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
 .dial output{font-weight:600}
@@ -93,8 +100,7 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 <div class="go"><a class="solid" href="#quickstart">Get started</a><a href="https://github.com/kamilrybacki/nemalite">View on GitHub</a></div>
 </div>
 <div class="plate">
-<svg id="plate" viewBox="-500 -500 1000 1000" role="img" aria-label="302 short threads, one for each neuron of the worm C. elegans. The more tickets the network learns from, the more of them line up, until together they are the worm."></svg>
-<p class="greek"><span lang="el">νῆμα</span><small>thread</small></p>
+<svg id="plate" viewBox="-500 -355 1000 710" role="img" aria-label="302 short threads, one for each neuron of the worm C. elegans. The more tickets the network learns from, the more of them line up, until together they are the worm."></svg>
 <div class="dial"><label for="seen"><span>Tickets the network has learned from</span><output id="count" for="seen">0</output></label><button id="play" type="button">Replay</button><input id="seen" type="range" min="0" max="10" step="1" value="0"></div>
 <div class="score"><span>Eval cases passed <b id="evals"></b></span><span>Random tickets answered right <b id="right"></b></span></div>
 <p class="note" id="note"></p>
@@ -102,23 +108,58 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 </section>
 
 <style>
-.fig{margin:40px 0 0}.fig img{display:block;width:100%;max-width:820px;height:auto}.fig figcaption{max-width:46em;margin-top:18px;font-size:15px;line-height:1.65;color:var(--soft)}
+/* A figure that moves, and the desk with what one can do to it. */
+.live{margin:0;display:grid;gap:22px}.live .stage{position:relative}
+.live canvas{display:block;width:100%;height:100%;color:var(--ink);background-color:var(--bg);outline-color:var(--soft);border:0 solid;border-top-color:var(--thread);border-bottom-color:var(--line)}
+.live canvas:focus-visible{outline:2px solid var(--thread);outline-offset:3px}
+.live .desk{display:grid;gap:16px;align-content:start}.live .pick>span{margin-inline-end:0}.live .call{grid-column:auto;min-height:5.6em}
+.live .say{min-height:3.5em}.live .facts{grid-template-columns:repeat(3,minmax(0,auto))}
+.live noscript img{display:block;width:100%;height:auto}
+.tally{display:flex;flex-wrap:wrap;gap:2px 32px}.tally b{font-weight:600;font-variant-numeric:tabular-nums}
+.worm .stage{aspect-ratio:1;touch-action:manipulation}
+.pole .stage{height:clamp(300px,34vw,400px);touch-action:manipulation;cursor:pointer}
+.crystal .stage{aspect-ratio:1}.curve{display:grid}.curve canvas{height:112px}
+.signs .stage{aspect-ratio:1;cursor:crosshair}.signs .stage canvas{touch-action:none}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.slots button{display:grid;gap:8px;padding:10px 10px 12px;font:inherit;font-size:15px;line-height:1.3;color:inherit;background:none;border:1px solid var(--line);cursor:pointer}
+.slots button:not(:disabled){border-color:var(--ink)}.slots button:disabled{cursor:default}.slots button:not(:disabled):hover{background:var(--panel)}.slots .on:not(:disabled){border-color:var(--thread);box-shadow:inset 0 0 0 1px var(--thread)}
+.slots svg{width:min(100%,104px);aspect-ratio:1;margin-inline:auto;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.slots .bar{height:4px;background:var(--line)}.slots .bar i{display:block;height:100%;background:var(--thread);transform:scaleX(0);transform-origin:0 0;transition:transform .15s}
+article .live{margin:36px 0 44px}article .live:not(.pole){max-width:540px}article .live p{max-width:none;margin:0}
+
+.worms{display:grid;grid-template:"figure intro" auto "figure rest" 1fr/minmax(0,1fr) minmax(0,1fr);gap:30px clamp(28px,5vw,72px);padding-block:clamp(48px,6vw,88px);align-items:start}
+.worms .live{grid-area:figure}.worms .intro{grid-area:intro}.worms .rest{grid-area:rest}.worms h2{margin-bottom:18px}.worms .steps{gap:30px}.worms .steps li{gap:6px}.worms .aside{margin-top:32px}
+.aside{color:var(--soft);font-size:15px;line-height:1.7}.aside a{color:inherit}
+@media(max-width:860px){.worms{grid-template:"intro" auto "figure" auto "rest" auto/minmax(0,1fr);gap:36px}.worms .live{max-width:620px}}
+@media(max-width:560px){.live .pick div{width:100%}.live .pick label{flex:1 1 auto;justify-content:center}.live .facts{grid-template-columns:auto auto}.live .facts div:last-child{grid-column:1/-1}}
 </style>
-<section class="wrap row" id="small-brains" style="padding-bottom:clamp(20px,3vw,40px)">
+<section class="wrap worms" id="small-brains">
+<div class="intro">
 <h2>Start with a worm</h2>
-<div>
-<div class="text"><p>The worm <i>C. elegans</i> has 302 neurons and no idea where it is. It tastes whether the salt at its nose gets stronger or weaker, and then goes on or turns around. That is enough to find food on a plate. A robot vacuum gets by on the same: dust, a bumper, go on or turn around.</p></div>
-<ol class="steps" style="margin-top:40px">
-<li><h3>It steers</h3><p>A few senses go in, one decision comes out. This is all that a nematic function does.</p></li>
-<li><h3>It learns</h3><p>A worm that has found food near salt looks for salt. One that has starved there stays away from it. The worm is the same, only its experience is different. Here, experience is a list of labels.</p></li>
-<li><h3>It has reflexes</h3><p>When something touches its nose it turns around, whatever it has learned. Here, that is a law, and it is proven for every input there can be.</p></li>
+<p>The worm <i>C. elegans</i> has 302 neurons and no idea where it is. It tastes whether the salt at its nose gets stronger or weaker, and then goes on or turns around. That is enough to find food on a plate. A robot vacuum gets by on the same: dust, a bumper, go on or turn around.</p>
+</div>
+<figure class="live worm" data-live="worm">
+<div class="stage"><canvas tabindex="0" role="application" aria-label="Worms on a round plate with salt in one spot. The arrow keys move the salt, Enter puts something in front of the golden worm."></canvas></div>
+<noscript><img src="images/worm.svg" width="970" height="470" alt="Two worms on the same plate for an hour. The one that has found food in salt before crawls to the salt and stays there. The one that has starved in salt leaves it and crawls everywhere else."></noscript>
+<div class="desk">
+<div class="pick" role="radiogroup" aria-label="Where the salt was, the worms have"><span>Where the salt was, they have</span><div><label><input class="vh" type="radio" name="worm-home" value="0" checked>found food</label><label><input class="vh" type="radio" name="worm-home" value="1">starved</label></div></div>
+<pre class="call"><code data-is="call">turn_when_fed(Sensed { … })</code></pre>
+<p class="tally"><span>In the salt <b data-is="near">0 of 14</b></span><span>Time on the plate <b data-is="time">0 min</b></span></p>
+<div class="acts"><button type="button" data-is="pause">Pause</button><button type="button" data-is="again">New plate</button></div>
+</div>
+</figure>
+<div class="rest">
+<ol class="steps">
+<li><h3>It steers</h3><p>A few senses go in, one decision comes out. This is all that a nematic function does. Drag the salt somewhere else and watch them follow.</p></li>
+<li><h3>It learns</h3><p>Worms that have found food near salt look for salt. Those that have starved there stay away from it. The worms are the same, only their experience is different. Here, experience is a list of labels.</p></li>
+<li><h3>It has reflexes</h3><p>When something touches its nose, a worm turns around, whatever it has learned. Here, that is a law, and it is proven for every input there can be. Tap the plate to put something in the way.</p></li>
 </ol>
-<figure class="fig"><img src="images/worm.svg" width="970" height="470" loading="lazy" alt="Two worms on the same plate for an hour. The one that has found food in salt before crawls to the salt and stays there. The one that has starved in salt leaves it and crawls everywhere else."><figcaption>An hour in the life of two worms, from the same spot on the same plate. The dotted lines are salt. The left one has found food in salt before, the right one has starved in it. Both are simulated, with 372 bytes of weights each. <a href="#worm">See how it's made</a></figcaption></figure>
+<p class="aside">A simulation, with 372 bytes of weights for each kind of worm. They are drawn nine times too long, and an hour passes in a minute. <a href="#worm">See how it's made</a></p>
 </div>
 </section>
 
 <style>
-.lab{display:grid;grid-template:"map head" auto "map tools" 1fr/minmax(0,6fr) minmax(0,5fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
+.lab{display:grid;grid-template:"head map" auto "tools map" 1fr/minmax(0,5fr) minmax(0,6fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
 .lab header{grid-area:head}.lab header p{margin-top:16px}.tools{grid-area:tools;display:grid;gap:22px;align-content:start}
 .bench{grid-area:map;align-self:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:14px;color:var(--soft)}
 .bench .axis{display:flex;justify-content:space-between}.bench .axis span{flex:0 0 0;min-width:0;min-height:0;display:flex;justify-content:center;white-space:nowrap}.bench .axis span:first-child{justify-content:flex-start}.bench .axis span:last-child{justify-content:flex-end}
@@ -145,7 +186,7 @@ input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=r
 .facts{display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:12px 16px;margin:0;padding-block:16px;border-block:1px solid var(--line)}.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.facts .wide{grid-column:1/-1}.facts .wide dd{font:500 14px/1.6 "Geist Mono",ui-monospace,monospace}
 .acts{display:flex;flex-wrap:wrap;gap:10px}.acts button{min-height:44px;padding-inline:18px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.acts button:hover:not(:disabled){background:var(--ink);color:var(--bg)}.acts button:disabled{border-color:var(--line);color:var(--soft);cursor:default}
 .take{grid-column:1/-1}.take summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}.take summary span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}.take summary::-webkit-details-marker{display:none}.take summary:hover span{text-decoration-color:var(--thread)}.take[open]{max-width:860px}.take pre{max-height:520px}
-@media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.map{max-width:620px}}
+@media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.bench{width:100%;max-width:660px}}
 </style>
 <section class="wrap lab" id="playground">
 <header><h2>Be the teacher</h2><p>This is Nemalite itself, running in your browser. At every temperature and pressure, water is solid, liquid or gas. Click or tap the map to measure it. The network trains from scratch on your measurements, usually within a few milliseconds. The dotted lines are the real borders, which it never gets to see.</p></header>
@@ -177,6 +218,54 @@ cargo run --release</code></pre></div>
 </section>
 
 <style>
+.more{padding-block:clamp(48px,6vw,88px)}.more>header{max-width:44em;margin-bottom:clamp(32px,4vw,56px)}.more>header p{margin-top:16px}
+.more h3{font:400 clamp(24px,2.3vw,30px)/1.25 var(--serif);letter-spacing:-.008em;margin-bottom:12px}
+.broad{display:grid;gap:26px}.broad .words{max-width:42em}
+.broad .desk{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px clamp(28px,5vw,72px)}.broad .desk .acts{justify-content:flex-end}.broad .desk .say{min-height:3.5em;max-width:40em}.broad .desk .facts{align-self:start}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(56px,7vw,96px) clamp(28px,6vw,88px);margin-top:clamp(56px,7vw,104px)}
+.pair>div{display:grid;gap:26px;align-content:start;grid-template-rows:subgrid;grid-row:span 2}.pair .words p{min-height:5.3em}
+.words .aside{margin-top:10px;min-height:0!important}
+@media(max-width:860px){.broad .desk{grid-template-columns:minmax(0,1fr)}.broad .desk .acts{justify-content:flex-start}.pair{grid-template-columns:minmax(0,1fr)}.pair>div{max-width:560px}.pair .words p{min-height:0}}
+</style>
+<section class="wrap more" id="figures">
+<header><h2>Shove it, melt it, draw on it</h2><p>The pole and the crystal are examples from the repository, with the weights they come with. The last one starts to learn when you do. All of it runs on your device, and nothing you do here leaves it.</p></header>
+<div class="broad">
+<div class="words"><h3>It learned from something slower</h3><p>A planner keeps this pole upright by trying out what would happen. It's thorough, and it takes its time. The network has only watched it, and now it does the same in a tiny part of that time. Every stroke below the track is one decision, up for right and down for left. <a href="#balance">A slow algorithm as the teacher</a></p></div>
+<figure class="live pole" data-live="pole">
+<div class="stage"><canvas tabindex="0" role="application" aria-label="A cart that keeps a pole upright. The left and right arrow keys shove the pole."></canvas></div>
+<div class="desk">
+<div class="pick" role="radiogroup" aria-label="Who decides"><span>Who decides</span><div><label><input class="vh" type="radio" name="pole-home" value="0" checked>the network</label><label><input class="vh" type="radio" name="pole-home" value="1">its teacher</label><label><input class="vh" type="radio" name="pole-home" value="2">an <code>if</code></label></div></div>
+<div class="acts"><button type="button" data-is="left">Shove it left</button><button type="button" data-is="right">Shove it right</button><button type="button" data-is="pause">Pause</button></div>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<dl class="facts"><div><dt>Upright for</dt><dd data-is="up"></dd></div><div><dt>Shoves so far</dt><dd data-is="shoves"></dd></div><div><dt>One decision, on your device</dt><dd data-is="cost"></dd></div></dl>
+</div>
+</figure>
+</div>
+<div class="pair">
+<div><div class="words"><h3>It sees order in a crowd</h3><p>256 atoms in a box. For each of them, a network of 308 bytes looks at the nearest neighbours and says whether it is still part of the crystal. <a href="#science">Compared with the usual rules</a></p></div>
+<figure class="live crystal" data-live="crystal">
+<div class="stage"><canvas role="img" aria-label="256 atoms, seen from the front of their crystal. Atoms that the network counts as part of the crystal are filled, the others are rings."></canvas></div>
+<div class="desk">
+<div class="curve"><canvas role="img" aria-label="The share of atoms in the crystal at every temperature so far"></canvas><input type="range" data-is="heat" min="0.3" max="2.1" step="0.01" value="0.6" aria-label="Temperature"></div>
+<p class="tally"><span>Temperature <b data-is="now">0.60</b></span><span>In the crystal <b data-is="share"></b></span></p>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<div class="acts"><button type="button" data-is="pause">Pause</button><button type="button" data-is="again">New crystal</button></div>
+</div>
+</figure></div>
+<div><div class="words"><h3>It learns from you</h3><p>A sign that nobody has thought of can't come with the program. So teach it one: draw it twice, say which it is, and the network trains while you lift the pen. <a href="#self-learning">A program that learns</a></p></div>
+<figure class="live signs" data-live="signs">
+<div class="stage"><canvas aria-label="Draw a sign here with a finger or the mouse."></canvas></div>
+<div class="desk">
+<div class="slots" data-is="slots"></div>
+<p class="tally"><span>Drawings <b data-is="count"></b></span><span>Trained in <b data-is="cost"></b></span><span>Weights <b data-is="size"></b></span></p>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<div class="acts"><button type="button" data-is="clear" disabled>Wipe the pad</button><button type="button" data-is="undo" disabled>Forget the last one</button><button type="button" data-is="again">Start from nothing</button></div>
+</div>
+</figure></div>
+</div>
+</section>
+
+<style>
 .row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:28px clamp(24px,5vw,80px);padding-block:clamp(56px,8vw,112px)}
 .row>*{grid-column:2}.row>h2{grid-column:1;grid-row:1}
 .row .text{max-width:42em}.row .text p+p{margin-top:1.1em}
@@ -185,19 +274,6 @@ cargo run --release</code></pre></div>
 @media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>h2{grid-column:1;grid-row:auto}}
 </style>
 <section class="wrap row">
-<h2>It's an ordinary function</h2>
-<div>
-<div class="text"><p>There is no client to set up, nothing to <code>await</code> and no error to handle. You call it like the rest of your code:</p></div>
-<div class="code"><button type="button">Copy</button><pre><code><span class="k">if</span> is_urgent(ticket) {
-    page_someone(ticket);
-}
-
-<span class="k">let</span> (now, later): (Vec&lt;_&gt;, Vec&lt;_&gt;) =
-    tickets.partition(|&amp;ticket| is_urgent(ticket));</code></pre></div>
-<div class="text"><p>The compiler checks the types, your tests can call it, and your editor shows the description when you hover over the name.</p></div>
-</div>
-</section>
-<section class="wrap row" style="padding-top:0">
 <h2>From words to weights</h2>
 <ol class="steps">
 <li><h3>Describe it</h3><p>Say what the function should do, list a few cases with the right answer, and add the rules that must never be broken.</p><div class="code"><button type="button">Copy</button><pre><code>#[nematic_fn(
@@ -218,6 +294,19 @@ cargo run --release</code></pre></div>
 </ol>
 </section>
 
+<section class="wrap row" style="padding-top:0">
+<h2>It's an ordinary function</h2>
+<div>
+<div class="text"><p>There is no client to set up, nothing to <code>await</code> and no error to handle. You call it like the rest of your code:</p></div>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">if</span> is_urgent(ticket) {
+    page_someone(ticket);
+}
+
+<span class="k">let</span> (now, later): (Vec&lt;_&gt;, Vec&lt;_&gt;) =
+    tickets.partition(|&amp;ticket| is_urgent(ticket));</code></pre></div>
+<div class="text"><p>The compiler checks the types, your tests can call it, and your editor shows the description when you hover over the name.</p></div>
+</div>
+</section>
 <style>
 .dark{background:light-dark(#000,#0f0f0f);color:#fff}
 .dots{display:block;width:100%;max-width:760px;height:auto;overflow:visible}
@@ -270,9 +359,15 @@ cargo run --release</code></pre></div>
 </main>
 
 <style>
-.docs{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(32px,6vw,96px);padding-block:clamp(16px,3vw,40px) 96px}
-.side{align-self:start;position:sticky;top:28px;display:grid}.side a{display:flex;align-items:center;min-height:40px;text-decoration:none;color:var(--soft);font-size:15.5px}.side a:hover{color:var(--ink)}.side a[aria-current]{color:var(--ink);font-weight:600}
-.side a[aria-current]::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--thread);margin-inline-end:10px}
+.docs{display:grid;grid-template-columns:216px minmax(0,1fr);gap:clamp(32px,6vw,96px);padding-block:clamp(16px,3vw,40px) 96px}
+.side{align-self:start;position:sticky;top:0;max-height:100vh;overflow-y:auto;padding-block:28px 40px;padding-inline-start:6px;margin:-28px 0 0 -6px;scrollbar-width:none}.side::-webkit-scrollbar{display:none}
+.side a{display:flex;align-items:baseline;padding-block:6px;text-decoration:none;color:var(--soft);font-size:15.5px;line-height:1.5}.side a:hover{color:var(--ink)}.side a[aria-current]{color:var(--ink);font-weight:600}
+.side a[aria-current]::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--thread);margin-inline-end:10px}
+.side .part{font:400 19px/1.3 var(--serif);letter-spacing:0;margin:26px 0 6px}.side .part:first-child{margin-top:0}
+.inside{display:none;margin:2px 0 8px 4px;padding-inline-start:14px;border-inline-start:1px solid var(--line)}.side a[aria-current]+.inside{display:block}.inside a{padding-block:4px;font-size:14px;line-height:1.45}.inside a.here{color:var(--ink);box-shadow:-15px 0 0 var(--bg),-16px 0 0 var(--thread)}
+.find{display:block;width:100%;min-height:44px;margin-bottom:26px;padding:0 12px;font:inherit;font-size:15px;color:inherit;background:none;border:1px solid var(--line);border-radius:0;-webkit-appearance:none;appearance:none}.find::placeholder{color:var(--soft);opacity:1}.find:hover,.find:focus{border-color:var(--ink)}
+.found a{display:block;padding-block:10px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5}.found b{display:block;color:var(--ink);font-size:15.5px;font-weight:600}.found mark{background:none;color:var(--threadtext);font-weight:600}.found p{font-size:15px;color:var(--soft)}
+.menu{display:none}
 article{max-width:760px}article h1{margin-bottom:26px}article h2{margin:68px 0 16px}article h3{margin:40px 0 12px}
 article video{display:block;width:100%;aspect-ratio:16/9;background:#000}article p img{display:block;width:100%;height:auto}article p,article ul,article ol{max-width:41em}article p+p,article ul+p,article ol+p{margin-top:1.1em}
 article ul,article ol{margin:1em 0;padding-inline-start:1.3em}article li{margin-block:.45em}article li::marker{color:var(--threadtext)}
@@ -282,16 +377,27 @@ article strong{font-weight:700}
 blockquote{margin:26px 0;padding:18px 24px;border:1px solid var(--thread)}
 table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;line-height:1.65}th,td{text-align:start;vertical-align:top;padding:11px 20px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:600;border-color:var(--ink)}th:empty{border-color:var(--ink)}
 .turn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin-top:80px;padding-top:22px;border-top:1px solid var(--ink)}.turn a{min-height:44px;display:flex;align-items:center}
-@media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;scrollbar-width:none;display:flex;gap:4px 24px;overflow-x:auto;padding-bottom:6px}.side a{flex:none;min-height:44px}pre{padding:20px 18px;font-size:13px}.code pre{padding-top:42px}}
+@media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;max-height:none;margin:0;padding:0;border-block:1px solid var(--ink)}.menu{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0;font:inherit;font-weight:600;color:inherit;background:none;border:0;text-align:start;cursor:pointer}.menu::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 4px auto;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.menu[aria-expanded=true]::after{transform:translateY(5px) rotate(225deg)}.menu[aria-expanded=false]+.list{display:none}.list{padding-block:14px 22px}.side a{min-height:44px;align-items:center}.inside a{min-height:40px}pre{padding:20px 18px;font-size:13px}.code pre{padding-top:42px}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
-<nav class="side" aria-label="Documentation"><a href="#worm">Start with a worm</a><a href="#quickstart">Quickstart</a><a href="#self-learning">A program that learns</a><a href="#cli">Command line</a><a href="#how-it-works">How it works</a><a href="#growing">Growing networks</a><a href="#laws">Laws</a><a href="#goals">Goals</a><a href="#lean">Lean proofs</a><a href="#sealed">Sealed weights</a><a href="#shadow-mode">Shadow mode</a><a href="#feedback">Feedback</a><a href="#teachers">Teachers</a><a href="#large-models">Next to a large model</a><a href="#compared">Compared with others</a><a href="#examples">Examples</a><a href="#advanced">Advanced examples</a><a href="#notebook">A notebook</a><a href="#balance">A slow algorithm</a><a href="#receipts">Reading receipts</a><a href="#science">Atoms and concrete</a><a href="#agents">Coding agents</a><a href="#reference">Reference</a><a href="#limits">Limits</a></nav>
+<nav class="side" aria-label="Documentation"><button class="menu" id="menu" type="button" aria-expanded="false">All pages</button><div class="list"><input class="find" id="find" type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><div class="found" id="found" hidden></div><div id="pages"><p class="part">First steps</p><a href="#worm">Start with a worm</a><div class="inside"><a href="#worm-it-steers">It steers</a><a href="#worm-it-learns">It learns</a><a href="#worm-it-has-reflexes">It has reflexes</a><a href="#worm-it-keeps-what-it-has-learned">It keeps what it has learned</a><a href="#worm-the-parts-again">The parts again</a></div><a href="#quickstart">Quickstart</a><div class="inside"><a href="#quickstart-add-the-dependencies">Add the dependencies</a><a href="#quickstart-describe-the-input">Describe the input</a><a href="#quickstart-declare-the-function">Declare the function</a><a href="#quickstart-write-a-law">Write a law</a><a href="#quickstart-write-the-eval-suites">Write the eval suites</a><a href="#quickstart-tune-and-freeze">Tune and freeze</a><a href="#quickstart-use-it">Use it</a><a href="#quickstart-add-a-test">Add a test</a></div><a href="#self-learning">A program that learns</a><div class="inside"><a href="#self-learning-1-declare-what-goes-in-and-what-comes-out">1. Declare what goes in and what comes out</a><a href="#self-learning-2-say-where-it-may-remember-things">2. Say where it may remember things</a><a href="#self-learning-3-decide-and-say-what-would-have-been-right">3. Decide, and say what would have been right</a><a href="#self-learning-what-becomes-of-it">What becomes of it</a><a href="#self-learning-what-happens-in-the-background">What happens in the background</a><a href="#self-learning-when-the-world-changes">When the world changes</a><a href="#self-learning-how-light-it-is">How light it is</a><a href="#self-learning-before-you-ship-it">Before you ship it</a></div><a href="#cli">Command line</a><div class="inside"><a href="#cli-set-it-up">Set it up</a><a href="#cli-from-declaration-to-weights">From declaration to weights</a><a href="#cli-commands">Commands</a><a href="#cli-in-ci">In CI</a><a href="#cli-in-scripts">In scripts</a></div><p class="part">What's inside</p><a href="#how-it-works">How it works</a><div class="inside"><a href="#how-it-works-learning">Learning</a><a href="#how-it-works-freezing">Freezing</a><a href="#how-it-works-same-labels-same-bytes">Same labels, same bytes</a><a href="#how-it-works-labels-you-can-read">Labels you can read</a><a href="#how-it-works-what-breaks-the-build">What breaks the build</a><a href="#how-it-works-the-network">The network</a><a href="#how-it-works-why-a-call-is-so-fast">Why a call is so fast</a></div><a href="#growing">Growing networks</a><div class="inside"><a href="#growing-how-it-finds-its-size">How it finds its size</a><a href="#growing-does-it-help">Does it help?</a><a href="#growing-while-it-runs">While it runs</a><a href="#growing-with-feedback">With feedback</a><a href="#growing-what-it-costs">What it costs</a></div><a href="#laws">Laws</a><div class="inside"><a href="#laws-why-eval-cases-aren-t-enough">Why eval cases aren't enough</a><a href="#laws-how-a-proof-works">How a proof works</a><a href="#laws-conditions">Conditions</a><a href="#laws-when-teacher-and-law-disagree">When teacher and law disagree</a><a href="#laws-what-laws-can-t-do">What laws can't do</a></div><a href="#goals">Goals</a><div class="inside"><a href="#goals-metrics">Metrics</a><a href="#goals-what-a-goal-changes">What a goal changes</a><a href="#goals-how-it-works">How it works</a><a href="#goals-what-to-watch-out-for">What to watch out for</a></div><a href="#lean">Lean proofs</a><div class="inside"><a href="#lean-what-gets-proven">What gets proven</a><a href="#lean-how-it-works">How it works</a><a href="#lean-make-it-a-requirement">Make it a requirement</a><a href="#lean-check-it-in-ci">Check it in CI</a><a href="#lean-what-lean-doesn-t-check">What Lean doesn't check</a></div><a href="#sealed">Sealed weights</a><div class="inside"><a href="#sealed-seal-a-function">Seal a function</a><a href="#sealed-give-your-program-the-key">Give your program the key</a><a href="#sealed-work-with-labels-that-you-can-t-read">Work with labels that you can't read</a><a href="#sealed-how-it-s-done">How it's done</a><a href="#sealed-what-it-can-t-protect">What it can't protect</a></div><p class="part">Who teaches it</p><a href="#shadow-mode">Shadow mode</a><div class="inside"><a href="#shadow-mode-start-it">Start it</a><a href="#shadow-mode-read-the-answer">Read the answer</a><a href="#shadow-mode-freeze-while-running">Freeze while running</a><a href="#shadow-mode-let-it-freeze-by-itself">Let it freeze by itself</a><a href="#shadow-mode-watch-it-learn">Watch it learn</a><a href="#shadow-mode-limit-the-memory">Limit the memory</a><a href="#shadow-mode-record-the-labels">Record the labels</a><a href="#shadow-mode-before-you-point-it-at-production-traffic">Before you point it at production traffic</a></div><a href="#feedback">Feedback</a><div class="inside"><a href="#feedback-decide-and-say-how-it-went">Decide, and say how it went</a><a href="#feedback-in-production">In production</a><a href="#feedback-people">People</a><a href="#feedback-a-language-model-as-judge">A language model as judge</a><a href="#feedback-while-the-program-runs">While the program runs</a><a href="#feedback-why-a-few-answers-are-enough">Why a few answers are enough</a><a href="#feedback-if-all-you-have-is-a-score">If all you have is a score</a><a href="#feedback-what-to-watch-out-for">What to watch out for</a></div><a href="#teachers">Teachers</a><div class="inside"><a href="#teachers-a-language-model">A language model</a><a href="#teachers-a-rule-you-write">A rule you write</a><a href="#teachers-your-own">Your own</a></div><p class="part">When to use it</p><a href="#large-models">Next to a large model</a><div class="inside"><a href="#large-models-why-not-one-large-network">Why not one large network</a><a href="#large-models-what-a-large-network-is-for">What a large network is for</a><a href="#large-models-four-places-for-a-reflex">Four places for a reflex</a><a href="#large-models-when-it-isn-t-worth-it">When it isn't worth it</a></div><a href="#compared">Compared with others</a><div class="inside"><a href="#compared-who-gets-more-right">Who gets more right</a><a href="#compared-the-rules">The rules</a><a href="#compared-what-it-takes">What it takes</a><a href="#compared-what-the-others-don-t-do">What the others don't do</a><a href="#compared-others-with-a-similar-idea">Others with a similar idea</a><a href="#compared-when-to-take-something-else">When to take something else</a></div><p class="part">Examples</p><a href="#examples">Examples</a><div class="inside"><a href="#examples-return-a-number">Return a number</a><a href="#examples-pick-one-of-several">Pick one of several</a><a href="#examples-compile-ahead-of-time">Compile ahead of time</a><a href="#examples-more-in-the-repository">More in the repository</a></div><a href="#advanced">Advanced examples</a><div class="inside"><a href="#advanced-ask-the-model-only-when-unsure">Ask the model only when unsure</a><a href="#advanced-read-short-texts">Read short texts</a><a href="#advanced-learn-in-staging-freeze-in-production">Learn in staging, freeze in production</a><a href="#advanced-catch-stale-weights-in-ci">Catch stale weights in CI</a><a href="#advanced-run-it-in-a-browser">Run it in a browser</a><a href="#advanced-call-it-from-python">Call it from Python</a></div><a href="#notebook">A notebook</a><div class="inside"><a href="#notebook-set-it-up">Set it up</a><a href="#notebook-declare-the-function">Declare the function</a><a href="#notebook-train-it">Train it</a><a href="#notebook-look-at-the-mistakes">Look at the mistakes</a><a href="#notebook-let-it-say-not-sure">Let it say "not sure"</a></div><a href="#balance">A slow algorithm</a><div class="inside"><a href="#balance-the-slow-way">The slow way</a><a href="#balance-the-fast-way">The fast way</a><a href="#balance-how-well-it-balances">How well it balances</a><a href="#balance-leave-out-what-can-t-be-saved">Leave out what can't be saved</a></div><a href="#receipts">Reading receipts</a><div class="inside"><a href="#receipts-who-decides-what">Who decides what</a><a href="#receipts-one-of-the-four">One of the four</a><a href="#receipts-a-function-that-watches-the-others">A function that watches the others</a><a href="#receipts-how-well-it-reads">How well it reads</a><a href="#receipts-what-we-learned">What we learned</a><a href="#receipts-train-it-yourself">Train it yourself</a></div><a href="#science">Atoms and concrete</a><div class="inside"><a href="#science-physics-when-does-a-crystal-melt">Physics: when does a crystal melt?</a><a href="#science-engineering-is-the-concrete-strong-enough">Engineering: is the concrete strong enough?</a><a href="#science-where-it-didn-t-help">Where it didn't help</a></div><p class="part">To look up</p><a href="#agents">Coding agents</a><div class="inside"><a href="#agents-install-the-skills">Install the skills</a><a href="#agents-ask-for-it">Ask for it</a><a href="#agents-what-the-skills-insist-on">What the skills insist on</a><a href="#agents-how-well-it-works">How well it works</a><a href="#agents-read-the-documentation-as-markdown">Read the documentation as Markdown</a><a href="#agents-tell-agents-about-your-functions">Tell agents about your functions</a></div><a href="#reference">Reference</a><div class="inside"><a href="#reference-the-attribute">The attribute</a><a href="#reference-features">Features</a><a href="#reference-generated-functions">Generated functions</a><a href="#reference-freezeerror">FreezeError</a><a href="#reference-dispatch">Dispatch</a><a href="#reference-cargo-features">Cargo features</a><a href="#reference-files">Files</a></div><a href="#limits">Limits</a></div></div></nav>
 <div>
 <article id="page-worm" data-page="worm" hidden>
 <h1>Start with a worm</h1>
 <p>The first brains belonged to small worms, and what they did was steer. It still works: <em>C. elegans</em> finds its food with 302 neurons, and a robot vacuum finds the dust with even less. Neither has a map. Both take the same small decision over and over: go on, or turn around?</p>
-<p>That makes a worm a good way to see what a nematic function is. <a href="https://github.com/kamilrybacki/nemalite/tree/main/examples/worm">examples/worm</a> has one that crawls over a plate with salt on it:</p>
+<p>That makes a worm a good way to see what a nematic function is. These are fourteen of them. Drag the salt, tap the plate to put something in their way, or change what salt has meant to them.</p>
+<figure class="live worm" data-live="worm">
+<div class="stage"><canvas tabindex="0" role="application" aria-label="Worms on a round plate with salt in one spot. The arrow keys move the salt, Enter puts something in front of the golden worm."></canvas></div>
+<noscript><img src="images/worm.svg" width="970" height="470" alt="Two worms on the same plate for an hour. The one that has found food in salt before crawls to the salt and stays there. The one that has starved in salt leaves it and crawls everywhere else."></noscript>
+<div class="desk">
+<div class="pick" role="radiogroup" aria-label="Where the salt was, the worms have"><span>Where the salt was, they have</span><div><label><input class="vh" type="radio" name="worm-worm" value="0" checked>found food</label><label><input class="vh" type="radio" name="worm-worm" value="1">starved</label></div></div>
+<pre class="call"><code data-is="call">turn_when_fed(Sensed { … })</code></pre>
+<p class="tally"><span>In the salt <b data-is="near">0 of 14</b></span><span>Time on the plate <b data-is="time">0 min</b></span></p>
+<div class="acts"><button type="button" data-is="pause">Pause</button><button type="button" data-is="again">New plate</button></div>
+</div>
+</figure>
+<p>They come from <a href="https://github.com/kamilrybacki/nemalite/tree/main/examples/worm">examples/worm</a>, which also draws one in your terminal:</p>
 <div class="code"><button type="button">Copy</button><pre><code>cargo run --release -p worm</code></pre></div>
 <h2 id="worm-it-steers">It steers</h2>
 <p>A worm doesn't know where it is. These three values are all it has:</p>
@@ -656,6 +762,17 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
 <article id="page-self-learning" data-page="self-learning" hidden>
 <h1>A program that learns</h1>
 <p>You don't need labels, a teacher or a build with weights to begin with. A function can start out knowing nothing but its laws, and learn while it works.</p>
+<p>This one has seen two drawings of each sign. Draw something, and if it gets it wrong, tell it. It trains again on the spot:</p>
+<figure class="live signs" data-live="signs">
+<div class="stage"><canvas aria-label="Draw a sign here with a finger or the mouse."></canvas></div>
+<div class="desk">
+<div class="slots" data-is="slots"></div>
+<p class="tally"><span>Drawings <b data-is="count"></b></span><span>Trained in <b data-is="cost"></b></span><span>Weights <b data-is="size"></b></span></p>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<div class="acts"><button type="button" data-is="clear" disabled>Wipe the pad</button><button type="button" data-is="undo" disabled>Forget the last one</button><button type="button" data-is="again">Start from nothing</button></div>
+</div>
+</figure>
+<p><a href="https://github.com/kamilrybacki/nemalite/blob/main/docs/source/playground/src/signs.rs">signs.rs</a> has the whole function. The rest of this page is about one that learns inside your program.</p>
 <h2 id="self-learning-1-declare-what-goes-in-and-what-comes-out">1. Declare what goes in and what comes out</h2>
 <div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> nemalite::law::{Law, is};
 <span class="k">use</span> nemalite::{EvalCase, Features, nematic_fn};
@@ -2659,7 +2776,17 @@ println!(<span class="s">"</span><span class="s">sure about {} of {}, {wrong} of
 <article id="page-balance" data-page="balance" hidden>
 <h1>A slow algorithm</h1>
 <p>Sometimes you already have code that gives the right answer, but it's too slow to run every time. Then it can be the teacher.</p>
-<p><a href="https://github.com/kamilrybacki/nemalite/tree/main/examples/balance">examples/balance</a> keeps a pole upright on a cart whose motor only knows full left and full right. This draws it in your terminal and shoves the pole every two seconds:</p>
+<p><a href="https://github.com/kamilrybacki/nemalite/tree/main/examples/balance">examples/balance</a> keeps a pole upright on a cart whose motor only knows full left and full right. Shove it, and change who decides:</p>
+<figure class="live pole" data-live="pole">
+<div class="stage"><canvas tabindex="0" role="application" aria-label="A cart that keeps a pole upright. The left and right arrow keys shove the pole."></canvas></div>
+<div class="desk">
+<div class="pick" role="radiogroup" aria-label="Who decides"><span>Who decides</span><div><label><input class="vh" type="radio" name="pole-balance" value="0" checked>the network</label><label><input class="vh" type="radio" name="pole-balance" value="1">its teacher</label><label><input class="vh" type="radio" name="pole-balance" value="2">an <code>if</code></label></div></div>
+<div class="acts"><button type="button" data-is="left">Shove it left</button><button type="button" data-is="right">Shove it right</button><button type="button" data-is="pause">Pause</button></div>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<dl class="facts"><div><dt>Upright for</dt><dd data-is="up"></dd></div><div><dt>Shoves so far</dt><dd data-is="shoves"></dd></div><div><dt>One decision, on your device</dt><dd data-is="cost"></dd></div></dl>
+</div>
+</figure>
+<p>This draws it in your terminal and shoves the pole every two seconds:</p>
 <div class="code"><button type="button">Copy</button><pre><code>cargo run --release -p balance</code></pre></div>
 <h2 id="balance-the-slow-way">The slow way</h2>
 <p>Try all 1024 ways to push during the next 0.8 seconds and take the best. Then do it again, 50 times a second.</p>
@@ -2892,7 +3019,17 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <h1>Atoms and concrete</h1>
 <p>Two small programs, one from physics and one from engineering. Both compare the network with rules that people already use.</p>
 <h2 id="science-physics-when-does-a-crystal-melt">Physics: when does a crystal melt?</h2>
-<p><a href="https://github.com/kamilrybacki/nemalite/tree/main/examples/melting">examples/melting</a> simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal:</p>
+<p><a href="https://github.com/kamilrybacki/nemalite/tree/main/examples/melting">examples/melting</a> simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal. This box has 256 of them, seen from the front:</p>
+<figure class="live crystal" data-live="crystal">
+<div class="stage"><canvas role="img" aria-label="256 atoms, seen from the front of their crystal. Atoms that the network counts as part of the crystal are filled, the others are rings."></canvas></div>
+<div class="desk">
+<div class="curve"><canvas role="img" aria-label="The share of atoms in the crystal at every temperature so far"></canvas><input type="range" data-is="heat" min="0.3" max="2.1" step="0.01" value="0.6" aria-label="Temperature"></div>
+<p class="tally"><span>Temperature <b data-is="now">0.60</b></span><span>In the crystal <b data-is="share"></b></span></p>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<div class="acts"><button type="button" data-is="pause">Pause</button><button type="button" data-is="again">New crystal</button></div>
+</div>
+</figure>
+<p>The whole example runs in a terminal:</p>
 <div class="code"><button type="button">Copy</button><pre><code>cargo run --release -p melting</code></pre></div>
 <div class="code"><button type="button">Copy</button><pre><code>temperature  atoms in the crystal
        0.80  #########################################          82%
@@ -3469,7 +3606,7 @@ const threads = lineUp(step).sort((a, b) => b.skin - a.skin).slice(0, THREADS).m
     ...place,
     ticket: {errors: draw() * 100, users: draw() * 10000, outage: draw() < .5, billing: draw() < .3},
     // Where it swims while the network gets it wrong.
-    away: [far * Math.cos(to) - place.x, far * Math.sin(to) - place.y, (drift() - .5) * 180],
+    away: [far * Math.cos(to) - place.x, .7 * far * Math.sin(to) - place.y, (drift() - .5) * 180],
   };
 });
 // ---- end of the worm
@@ -3557,13 +3694,798 @@ function route() {
   document.querySelectorAll('.side a').forEach(a => {
     const here = a.hash === '#' + page.dataset.page;
     if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    if (here && innerWidth <= 860) a.parentElement.scrollLeft = a.offsetLeft - 40;
+    if (here) $('menu').textContent = a.textContent;
   });
+  $('menu').setAttribute('aria-expanded', 'false');
   if (target && target !== page) target.scrollIntoView(); else scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 if (location.hash) route();
 
+// ---- the menu of the docs: opens on phones, follows the reader, and searches
+$('menu').addEventListener('click', event => {
+  const open = event.currentTarget.getAttribute('aria-expanded') === 'true';
+  event.currentTarget.setAttribute('aria-expanded', !open);
+});
+{
+let waiting = false;
+const follow = () => {
+  waiting = false;
+  const open = document.querySelector('.side a[aria-current]+.inside');
+  if (!open || $('docs').hidden) return;
+  const passed = [...open.children].filter(a => $(a.hash.slice(1)).getBoundingClientRect().top < 140).at(-1);
+  for (const a of open.children) a.classList.toggle('here', a === passed);
+};
+addEventListener('scroll', () => { if (!waiting) { waiting = true; requestAnimationFrame(follow); } }, {passive: true});
+
+// Every heading with the text below it.
+let places;
+const collect = () => [...document.querySelectorAll('article')].flatMap(article => {
+  const title = article.querySelector('h1').textContent, list = [];
+  for (const part of article.children) {
+    if (/^H[123]$/.test(part.tagName)) list.push({title, heading: part.textContent, id: part.id || article.dataset.page, text: ''});
+    else if (list.length && !part.matches('.turn,.live')) list.at(-1).text += ' ' + part.textContent.replace(/\s+/g, ' ');
+  }
+  return list;
+});
+const safe = words => words.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const search = () => {
+  const words = $('find').value.toLowerCase().split(/\s+/).filter(Boolean);
+  $('pages').hidden = words.length > 0;
+  $('found').hidden = !words.length;
+  if (!words.length) return;
+  const hits = (places ??= collect()).map(place => {
+    const [heading, text, title] = [place.heading, place.text, place.title].map(part => part.toLowerCase());
+    let score = 0;
+    for (const word of words) {
+      const points = (heading.includes(word) && 12) + (title.includes(word) && 6) + Math.min(5, text.split(word).length - 1);
+      if (!points) return null;
+      score += points;
+    }
+    return {...place, score};
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12);
+  $('found').innerHTML = hits.map(({title, heading, id, text}) => {
+    const at = Math.max(0, text.toLowerCase().indexOf(words[0])), from = at < 30 ? 0 : text.lastIndexOf(' ', at - 24) + 1;
+    const piece = safe((from ? '… ' : '') + text.slice(from, from + 96).trim());
+    const marked = words.reduce((all, word) => all.replace(new RegExp(safe(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), hit => `\u0001${hit}\u0002`), piece).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>');
+    return `<a href="#${id}"><b>${safe(heading)}</b>${heading === title ? '' : safe(title) + '. '}${marked}</a>`;
+  }).join('') || '<p>Nothing about that. Try one word less.</p>';
+};
+$('find').addEventListener('input', search);
+$('find').addEventListener('keydown', event => {
+  const links = [...$('found').querySelectorAll('a')];
+  if (event.key === 'Enter' && links[0]) links[0].click();
+  if (event.key === 'ArrowDown' && links[0]) { links[0].focus(); event.preventDefault(); }
+  if (event.key === 'Escape') { event.target.value = ''; search(); }
+});
+$('found').addEventListener('keydown', event => {
+  const next = {ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling'}[event.key];
+  if (next) { (document.activeElement[next] ?? $('find')).focus(); event.preventDefault(); }
+});
+$('found').addEventListener('click', () => { $('find').value = ''; search(); });
+addEventListener('keydown', event => {
+  if (event.key !== '/' || $('docs').hidden || event.target.matches('input,textarea,canvas,[role=application]')) return;
+  event.preventDefault();
+  $('menu').setAttribute('aria-expanded', 'true');
+  $('find').focus();
+});
+}
+
+// ---- figures that move. Each runs an example of the repository, compiled to WebAssembly: what moves and what decides comes
+// from there, this only draws it. The markup is in live.html.
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let compiled;
+const program = () => compiled ??= fetch('playground.wasm').then(reply => {
+  if (!reply.ok) throw new Error(reply.status);
+  return reply.arrayBuffer();
+}).then(bytes => WebAssembly.compile(bytes)).catch(problem => { compiled = null; throw problem; });
+// A program of its own for everyone who asks, so that two figures never share their memory.
+const instance = async () => (await WebAssembly.instantiate(await program())).exports;
+// The address comes first, because asking for it can move the memory.
+const floats = (wasm, at, length) => new Float32Array(wasm.memory.buffer, at, length);
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const took = ms => ms < 1e-3 ? Math.max(1, Math.round(ms * 1e6)) + ' ns' : ms < 1 ? Math.round(ms * 1e3) + ' µs' : ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms';
+const figures = {};
+
+function bringToLife(root) {
+  const find = name => root.querySelector(`[data-is="${name}"]`);
+  const canvases = [...root.querySelectorAll('canvas')], [canvas] = canvases, pens = canvases.map(c => c.getContext('2d'));
+  let figure, seen = false, running = !still.matches, asked = false, last = 0;
+  const kit = {root, find, canvas, redraw: () => ask(), chosen: () => Number(root.querySelector(':checked')?.value)};
+
+  // A canvas can't read `var()`, so these colours take the way through its own style.
+  const colours = () => {
+    const style = getComputedStyle(canvas);
+    return {ink: style.color, paper: style.backgroundColor, soft: style.outlineColor, thread: style.borderTopColor, line: style.borderBottomColor};
+  };
+  const paint = () => canvases.forEach((surface, i) => {
+    const {width, height} = surface.getBoundingClientRect(), sharp = Math.min(devicePixelRatio || 1, 2);
+    if (!width) return;
+    const [w, h] = [Math.round(width * sharp), Math.round(height * sharp)];
+    if (surface.width !== w || surface.height !== h) [surface.width, surface.height] = [w, h];
+    pens[i].setTransform(sharp, 0, 0, sharp, 0, 0);
+    pens[i].clearRect(0, 0, width, height);
+    pens[i].lineCap = pens[i].lineJoin = 'round';
+    figure.draw[i](pens[i], width, height, colours());
+  });
+  const frame = now => {
+    asked = false;
+    if (!seen || !figure) return;
+    if (running) figure.live(clamp((now - last) / 1000, 0, .06));
+    last = now;
+    paint();
+    if (running && figure.live !== idle) ask();
+  };
+  const ask = () => { if (!asked) { asked = true; requestAnimationFrame(frame); } };
+  const pause = find('pause');
+  const say = () => { if (pause) pause.textContent = running ? 'Pause' : 'Let it run'; };
+  pause?.addEventListener('click', () => { running = !running; say(); ask(); });
+  say();
+
+  // It starts when somebody comes near and rests when nobody looks.
+  let started = false;
+  new IntersectionObserver(async ([entry]) => {
+    seen = entry.isIntersecting;
+    if (seen && !started) {
+      started = true;
+      try { figure = figures[root.dataset.live]({...kit, wasm: await instance()}); } catch (problem) {
+        console.error(problem);
+        started = false;
+        const words = find('say') ?? find('call');
+        words.textContent = 'The program didn\'t load. It needs a browser with WebAssembly; reloading the page may help too.';
+        return;
+      }
+      document.fonts.load('italic 20px "EB Garamond"').then(ask);
+      new ResizeObserver(ask).observe(canvas);
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ask);
+      new MutationObserver(ask).observe(document.documentElement, {attributeFilter: ['data-theme']});
+    }
+    if (seen) ask();
+  }, {rootMargin: '160px'}).observe(root);
+}
+const idle = () => {};
+
+// Where a pointer is on a canvas, in its own pixels.
+const spotOf = (canvas, event) => {
+  const box = canvas.getBoundingClientRect();
+  return [event.clientX - box.left, event.clientY - box.top];
+};
+const text = (pen, words, x, y, size = 19) => {
+  pen.font = `italic 400 ${size}px "EB Garamond", serif`;
+  pen.fillText(words, x, y);
+};
+// Lines under 45 degrees, the way an engraver makes something grey.
+function hatch(pen, x, y, width, height, gap) {
+  pen.beginPath();
+  for (let at = -height; at < width; at += gap) { pen.moveTo(x + at, y + height); pen.lineTo(x + at + height, y); }
+  pen.stroke();
+}
+// Dots the way an engraver sets them: one somewhere in every cell of a grid, so there are no rows and no holes.
+function stipple(side) {
+  let seed = 7;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  return Array.from({length: side * side}, (_, i) => [(i % side + random()) / side, (Math.floor(i / side) + random()) / side, random()]);
+}
+
+// ---- worms on a plate
+figures.worm = ({wasm, find, canvas, root, redraw, chosen}) => {
+  // How many steps of five seconds pass in one, and how long the worms are drawn, in millimetres. A real one measures 1.
+  const WORMS = 14, SPEED = 12, BODY = 9, TAIL = 160, plate = wasm.dish_radius();
+  const grains = stipple(120).map(([x, y, rank]) => [(2 * x - 1) * plate, (2 * y - 1) * plate, rank]).filter(([x, y]) => Math.hypot(x, y) < plate - 1.2);
+  let worms, steps, part, plates = 7, salt, crumbs, drag = false, shown = 0, scale = 1, middle = [0, 0];
+  const sand = document.createElement('canvas');
+
+  const read = () => {
+    const at = wasm.dish_crumbs(), size = wasm.dish_crumbs_len(), all = [...floats(wasm, at, size)];
+    crumbs = Array.from({length: size / 3}, (_, i) => all.slice(3 * i, 3 * i + 3));
+    salt = [wasm.dish_salt_x(), wasm.dish_salt_y()];
+  };
+  const crawl = () => {
+    const report = floats(wasm, wasm.dish_crawl(chosen() === 1), WORMS * 6);
+    worms.forEach((worm, i) => {
+      const [x, y, tasted, change, touched, turned] = report.subarray(6 * i, 6 * i + 6), before = worm.way.at(-1);
+      Object.assign(worm, {tasted, change, touched, turned, moved: !before || Math.hypot(x - before[0], y - before[1]) > .01});
+      if (worm.moved) worm.way.push([x, y]);
+      if (!before) worm.way.push([x, y]);
+      if (worm.way.length > (i ? 2 : TAIL)) worm.way.shift();
+    });
+    steps++;
+  };
+  const stroll = (time, pieces = 1) => {
+    for (let i = 0; i < pieces; i++) {
+      part += time / pieces;
+      while (part >= 1) { part--; crawl(); }
+      worms.forEach(follow);
+    }
+  };
+  const start = () => {
+    wasm.dish_start(plates, WORMS);
+    worms = Array.from({length: WORMS}, () => ({way: []}));
+    [steps, part] = [0, 0];
+    read(); crawl(); crawl();
+    for (let i = 0; i < 24; i++) stroll(1, 5);
+  };
+  const report = () => {
+    const near = worms.filter(worm => wasm.dish_salt_at(...worm.way.at(-1)) > 50).length;
+    const {tasted, change, touched, turned} = worms[0], name = chosen() ? 'turn_when_starved' : 'turn_when_fed';
+    find('near').textContent = `${near} of ${WORMS}`;
+    find('time').textContent = Math.round(steps / 12) + ' min';
+    find('call').innerHTML = `${name}(Sensed { salt: ${tasted.toFixed(1)}, change: ${change.toFixed(2)}, touched: ${!!touched} })\n<span class="c">// ${!!turned}, the golden worm ${turned ? 'turns around' : 'goes on'}</span>`;
+  };
+  // The nose goes where the program says, and every joint follows the one before it.
+  const JOINTS = 18, LINK = BODY / JOINTS;
+  const nose = worm => {
+    const [from, to] = worm.way.slice(-2), share = worm.moved ? part : 1;
+    return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+  };
+  function follow(worm) {
+    const at = nose(worm);
+    worm.joints ??= Array.from({length: JOINTS + 1}, (_, k) => [at[0] - k * LINK, at[1]]);
+    worm.joints[0] = at;
+    for (let k = 1; k <= JOINTS; k++) {
+      const [ahead, joint] = [worm.joints[k - 1], worm.joints[k]], gap = Math.hypot(ahead[0] - joint[0], ahead[1] - joint[1]) || 1;
+      worm.joints[k] = joint.map((value, axis) => ahead[axis] + (value - ahead[axis]) * LINK / gap);
+    }
+  }
+  // With the wriggle that a worm has.
+  const body = worm => worm.joints.map((point, k, all) => {
+    const [a, b] = [all[Math.max(0, k - 1)], all[Math.min(JOINTS, k + 1)]], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const sway = .5 * Math.sin(k * .72 + (steps + part) * 1.5) * Math.min(1, k / 5);
+    return [point[0] - (b[1] - a[1]) / long * sway, point[1] + (b[0] - a[0]) / long * sway];
+  });
+
+  start();
+  // Whoever doesn't want things to move finds the worms where they are after half an hour.
+  if (still.matches) for (let i = 0; i < 360; i++) stroll(1, 5);
+  report();
+
+  const draw = (pen, width, height, {ink, paper, soft, thread}) => {
+    scale = Math.min(width, height) / 2 / (plate + 1.5);
+    middle = [width / 2, height / 2];
+    pen.translate(...middle);
+    pen.scale(scale, scale);
+    const px = 1 / scale;
+    // The more salt, the more dots. They only move with the salt, so they are drawn once and kept.
+    const key = [salt, width, height, ink].join();
+    if (sand.key !== key) {
+      const {a: sharp} = pen.getTransform(), dots = sand.getContext('2d');
+      [sand.width, sand.height, sand.key] = [width * sharp * px, height * sharp * px, key];
+      const zoom = sand.width / width;
+      dots.scale(zoom, zoom);
+      dots.fillStyle = ink;
+      for (const [x, y, rank] of grains) {
+        const share = wasm.dish_salt_at(x, y) / 100;
+        if (share < .012 || rank > share * .85) continue;
+        dots.beginPath(); dots.arc(middle[0] + x * scale, middle[1] + y * scale, .72, 0, 7); dots.fill();
+      }
+    }
+    pen.drawImage(sand, -middle[0] * px, -middle[1] * px, width * px, height * px);
+    const spot = salt, ring = 12 * px, arm = 5 * px;
+    pen.strokeStyle = ink; pen.lineWidth = 1.5 * px; pen.fillStyle = paper;
+    pen.beginPath(); pen.arc(...spot, drag ? ring * 1.25 : ring, 0, 7); pen.fill(); pen.stroke();
+    pen.beginPath(); pen.moveTo(spot[0] - arm, spot[1]); pen.lineTo(spot[0] + arm, spot[1]); pen.moveTo(spot[0], spot[1] - arm); pen.lineTo(spot[0], spot[1] + arm); pen.stroke();
+    pen.strokeStyle = ink;
+    pen.lineWidth = 1.6 * px;
+    pen.beginPath(); pen.arc(0, 0, plate + .9, 0, 7); pen.stroke();
+    pen.lineWidth = .7 * px;
+    pen.beginPath(); pen.arc(0, 0, plate - .1, 0, 7); pen.stroke();
+
+    for (const [x, y, size] of crumbs) {
+      pen.save();
+      pen.beginPath(); pen.arc(x, y, size, 0, 7);
+      pen.fillStyle = paper; pen.fill();
+      pen.clip();
+      pen.strokeStyle = ink; pen.lineWidth = .7 * px;
+      hatch(pen, x - size, y - size * .1, 2 * size, 1.3 * size, Math.max(.8, 4 * px));
+      pen.restore();
+      pen.strokeStyle = ink; pen.lineWidth = 1.4 * px;
+      pen.beginPath(); pen.arc(x, y, size, 0, 7); pen.stroke();
+    }
+
+    // Where the golden one has been.
+    pen.strokeStyle = thread; pen.lineWidth = 1.4 * px;
+    const {way} = worms[0];
+    for (let from = 0; from < way.length - 2; from += 16) {
+      pen.globalAlpha = .15 + from / way.length * .85;
+      pen.beginPath();
+      way.slice(from, from + 17).forEach((point, i) => pen[i ? 'lineTo' : 'moveTo'](...point));
+      pen.stroke();
+    }
+    pen.globalAlpha = 1;
+    const thick = Math.max(.72, 2.8 * px);
+    worms.map((worm, i) => [worm, i]).reverse().forEach(([worm, i]) => {
+      const points = body(worm);
+      const wide = thick * (i ? 1 : 1.5);
+      // A thin line of paper keeps it apart from what is below.
+      pen.strokeStyle = paper; pen.lineWidth = wide + 2.2 * px;
+      pen.beginPath(); points.forEach((point, k) => pen[k ? 'lineTo' : 'moveTo'](...point)); pen.stroke();
+      pen.strokeStyle = i ? ink : thread;
+      for (let k = JOINTS; k > 0; k--) {
+        pen.lineWidth = wide * Math.min(1, .3 + (JOINTS - k) / 11, .6 + k / 6);
+        pen.beginPath(); pen.moveTo(...points[k]); pen.lineTo(...points[k - 1]); pen.stroke();
+      }
+    });
+
+    pen.setTransform(pen.getTransform().a / scale, 0, 0, pen.getTransform().d / scale, 0, 0);
+    const [x, y] = [middle[0] + salt[0] * scale, middle[1] + salt[1] * scale];
+    const right = x < width - 90;
+    pen.textAlign = right ? 'left' : 'right';
+    pen.strokeStyle = paper; pen.lineWidth = 6;
+    pen.font = 'italic 400 21px "EB Garamond", serif';
+    pen.strokeText('salt', x + (right ? 20 : -20), y + 6);
+    pen.fillStyle = ink;
+    text(pen, 'salt', x + (right ? 20 : -20), y + 6, 21);
+  };
+
+  const place = event => spotOf(canvas, event).map((value, axis) => (value - middle[axis]) / scale);
+  const put = ([x, y]) => {
+    const far = Math.max(1, Math.hypot(x, y) / (plate - 5));
+    wasm.dish_put_salt(x / far, y / far);
+    read(); redraw();
+  };
+  const touch = (x, y) => {
+    if (Math.hypot(x, y) > plate - 1) return;
+    wasm.dish_touch(x, y, 3.6);
+    read(); redraw();
+  };
+  const onSalt = event => Math.hypot(...place(event).map((value, axis) => value - salt[axis])) * scale < 30;
+  // A finger on the salt drags it. Anywhere else it may want to scroll the page.
+  canvas.addEventListener('touchstart', event => { if (onSalt(event.touches[0])) event.preventDefault(); }, {passive: false});
+  let dragged = false;
+  canvas.addEventListener('pointerdown', event => {
+    dragged = false;
+    if (event.button || !onSalt(event)) return;
+    drag = true;
+    canvas.setPointerCapture(event.pointerId);
+    redraw();
+  });
+  canvas.addEventListener('pointermove', event => {
+    canvas.style.cursor = drag ? 'grabbing' : onSalt(event) ? 'grab' : 'crosshair';
+    if (drag) { dragged = true; put(place(event)); }
+  });
+  const drop = () => { drag = false; redraw(); };
+  canvas.addEventListener('pointerup', event => {
+    // A touch on the salt never becomes a click, so it ends here.
+    if (drag) dragged = true;
+    drop();
+  });
+  canvas.addEventListener('pointercancel', drop);
+  canvas.addEventListener('click', event => { if (!dragged && !onSalt(event)) touch(...place(event)); });
+  canvas.addEventListener('keydown', event => {
+    const step = {ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, -3], ArrowDown: [0, 3]}[event.key];
+    if (step) put(salt.map((value, axis) => value + step[axis]));
+    else if (event.key === 'Enter' || event.key === ' ') {
+      const [a, b] = worms[0].way.slice(-2), long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      touch(...[0, 1].map(axis => b[axis] + (b[axis] - a[axis]) / long * 6));
+    } else return;
+    event.preventDefault();
+  });
+  root.addEventListener('change', () => { report(); redraw(); });
+  find('again').addEventListener('click', () => { plates++; start(); report(); redraw(); });
+
+  return {
+    live(seconds) {
+      stroll(seconds * SPEED);
+      if ((shown += seconds) > .34) { shown = 0; report(); }
+    },
+    draw: [draw],
+  };
+};
+
+// ---- a pole on a cart
+figures.pole = ({wasm, find, canvas, root, redraw, chosen}) => {
+  const track = wasm.pole_track(), rate = wasm.pole_rate(), limit = wasm.pole_fallen(), SHOVE = 50, STRIP = 260;
+  let cart, before, late, steps, shoves, puff, fallen, history = [];
+  const costs = [];
+  const step = () => {
+    const [position, speed, lean, falling, right, up] = floats(wasm, wasm.pole_step(chosen()), 6);
+    before = cart;
+    cart = {position, speed, lean, falling, right, up};
+    history.push(right);
+    if (history.length > STRIP) history.shift();
+    steps++;
+  };
+  const start = () => {
+    wasm.pole_start(1);
+    cart = before = {position: 0, speed: 0, lean: 1, falling: 0, right: 1, up: 1};
+    [late, steps, shoves, puff, fallen] = [0, 0, 0, null, 0];
+  };
+  const shove = way => {
+    if (fallen) return;
+    wasm.pole_shove(way * SHOVE);
+    shoves++;
+    puff = {way, age: 0};
+    redraw();
+  };
+  const cost = () => {
+    const who = chosen();
+    if (costs[who]) return;
+    const calls = who === 1 ? 100 : 5e4;
+    // The browser makes a program faster while it runs.
+    for (let i = 0; i < 4; i++) wasm.pole_decide_repeatedly(who, calls);
+    const from = performance.now();
+    wasm.pole_decide_repeatedly(who, calls);
+    costs[who] = Math.max(performance.now() - from, .02) / calls;
+  };
+  const WORDS = [
+    'It has watched its teacher decide 3,607 times. That fits into 436 bytes. Give it a shove.',
+    'This one tries all 1,024 ways to push during the next 0.8 seconds, 50 times a second, and takes the best.',
+    'If the pole leans right, push right. Everybody\'s first idea, and after one shove it\'s a matter of seconds.',
+  ];
+  const report = () => {
+    const seconds = steps / rate, now = fallen ? `It fell after ${seconds.toFixed(1)} seconds.` : WORDS[chosen()];
+    find('up').textContent = seconds.toFixed(0) + ' s';
+    find('shoves').textContent = shoves;
+    find('cost').textContent = took(costs[chosen()]);
+    if (find('say').textContent !== now) find('say').textContent = now;
+  };
+  start(); cost(); report();
+  if (still.matches) { shove(1); for (let i = 0; i < 12; i++) step(); }
+
+  const draw = (pen, width, height, {ink, paper, soft, thread, line}) => {
+    // All of the track if there is room, or a part of it that follows the cart.
+    const unit = Math.max(width / (2 * track + .5), Math.min(150, height / 1.95)), ground = height - 74;
+    const mix = (a, b) => a + (b - a) * clamp(late, 0, 1);
+    const [position, lean] = [mix(before.position, cart.position), fallen ? cart.lean : mix(before.lean, cart.lean)];
+    const room = Math.max(0, track + .25 - width / 2 / unit), eye = clamp(position, -room, room);
+    const x = metres => width / 2 + (metres - eye) * unit;
+
+    pen.strokeStyle = ink; pen.lineWidth = 1.5;
+    pen.beginPath(); pen.moveTo(x(-track), ground); pen.lineTo(x(track), ground); pen.stroke();
+    pen.lineWidth = .7; pen.strokeStyle = soft;
+    pen.save(); pen.beginPath(); pen.rect(x(-track), ground, 2 * track * unit, 9); pen.clip();
+    hatch(pen, x(-track), ground, 2 * track * unit, 9, 7);
+    pen.restore();
+    pen.strokeStyle = ink; pen.lineWidth = 1.5;
+    for (const end of [-track, track]) { pen.beginPath(); pen.moveTo(x(end), ground - 26); pen.lineTo(x(end), ground + 9); pen.stroke(); }
+
+    // As far as it may lean.
+    const wide = .5 * unit, tall = .22 * unit, round = .085 * unit, top = ground - 2 * round - tall, pole = unit;
+    const foot = [x(position), top];
+    const angle = lean * Math.PI / 180, tip = [foot[0] + Math.sin(angle) * pole, foot[1] - Math.cos(angle) * pole];
+    pen.strokeStyle = soft; pen.lineWidth = 1; pen.setLineDash([1, 6]);
+    pen.beginPath(); pen.arc(...foot, pole + 12, -Math.PI / 2 - limit * Math.PI / 180, -Math.PI / 2 + limit * Math.PI / 180); pen.stroke();
+    pen.setLineDash([]);
+
+    // The cart, and wheels that turn as far as it rolls.
+    pen.fillStyle = paper; pen.strokeStyle = ink; pen.lineWidth = 1.6;
+    pen.beginPath(); pen.rect(foot[0] - wide / 2, top, wide, tall); pen.fill();
+    pen.save(); pen.clip(); pen.lineWidth = .8;
+    hatch(pen, foot[0] - wide / 2, top + tall * .42, wide, tall * .58, 4.5);
+    pen.restore();
+    pen.beginPath(); pen.rect(foot[0] - wide / 2, top, wide, tall); pen.stroke();
+    for (const side of [-1, 1]) {
+      const hub = [foot[0] + side * wide * .3, ground - round];
+      pen.fillStyle = paper;
+      pen.beginPath(); pen.arc(...hub, round, 0, 7); pen.fill(); pen.stroke();
+      pen.lineWidth = .9;
+      for (let k = 0; k < 3; k++) {
+        const turn = position * unit / round + k * Math.PI / 3;
+        pen.beginPath(); pen.moveTo(hub[0] - Math.cos(turn) * round, hub[1] - Math.sin(turn) * round); pen.lineTo(hub[0] + Math.cos(turn) * round, hub[1] + Math.sin(turn) * round); pen.stroke();
+      }
+      pen.lineWidth = 1.6;
+    }
+    pen.strokeStyle = ink; pen.lineWidth = Math.max(6, unit * .062);
+    pen.beginPath(); pen.moveTo(...foot); pen.lineTo(...tip); pen.stroke();
+    pen.strokeStyle = paper; pen.lineWidth = Math.max(1, unit * .012);
+    pen.beginPath(); pen.moveTo(foot[0] + (tip[0] - foot[0]) * .12, foot[1] + (tip[1] - foot[1]) * .12); pen.lineTo(foot[0] + (tip[0] - foot[0]) * .96, foot[1] + (tip[1] - foot[1]) * .96); pen.stroke();
+    pen.fillStyle = thread;
+    pen.beginPath(); pen.arc(...foot, Math.max(4.5, unit * .045), 0, 7); pen.fill();
+
+    // A shove, as a few quick strokes at the tip.
+    if (puff) {
+      pen.globalAlpha = clamp(1 - puff.age / .5, 0, 1);
+      pen.strokeStyle = thread; pen.lineWidth = 2.4;
+      for (const k of [-1, 0, 1]) {
+        const from = tip[0] - puff.way * (14 + puff.age * 60 + Math.abs(k) * 5), y = tip[1] + 14 + k * 10;
+        pen.beginPath(); pen.moveTo(from, y); pen.lineTo(from - puff.way * (26 - Math.abs(k) * 7), y); pen.stroke();
+      }
+      pen.globalAlpha = 1;
+    }
+
+    // Every decision leaves a stroke, up for right and down for left, like the drum in an old laboratory.
+    const base = height - 26, gap = Math.max(2, Math.min(4, width / STRIP)), room2 = Math.floor(width / gap);
+    pen.strokeStyle = line; pen.lineWidth = 1;
+    pen.beginPath(); pen.moveTo(0, base); pen.lineTo(width, base); pen.stroke();
+    pen.strokeStyle = ink; pen.lineWidth = 1.1;
+    pen.beginPath();
+    history.slice(-room2).forEach((right, i, all) => {
+      const at = width - (all.length - i) * gap + gap / 2;
+      pen.moveTo(at, base); pen.lineTo(at, base + (right ? -13 : 13));
+    });
+    pen.stroke();
+  };
+
+  canvas.addEventListener('click', event => {
+    const [x] = spotOf(canvas, event), box = canvas.getBoundingClientRect();
+    const unit = Math.max(box.width / (2 * track + .5), Math.min(150, box.height / 1.95)), room = Math.max(0, track + .25 - box.width / 2 / unit);
+    shove(x < box.width / 2 + (cart.position - clamp(cart.position, -room, room)) * unit ? 1 : -1);
+  });
+  canvas.addEventListener('keydown', event => {
+    const way = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+    if (way) { shove(way); event.preventDefault(); }
+  });
+  find('left').addEventListener('click', () => shove(-1));
+  find('right').addEventListener('click', () => shove(1));
+  root.addEventListener('change', () => { start(); cost(); report(); redraw(); });
+
+  let told = 0;
+  return {
+    live(seconds) {
+      if (puff && (puff.age += seconds) > .5) puff = null;
+      if (fallen) {
+        // It goes on falling, slowly enough to watch, and gets another chance.
+        cart.lean += Math.sign(cart.lean) * seconds * (60 + 190 * fallen);
+        cart.lean = clamp(cart.lean, -101, 101);
+        if ((fallen += seconds) > 2) { start(); report(); }
+        return;
+      }
+      late += seconds * rate;
+      while (late >= 1 && !fallen) {
+        late--; step();
+        // It begins with a shove, so that there is something to see.
+        if (steps === 60) shove(1);
+        if (!cart.up) { fallen = .01; report(); }
+      }
+      if ((told += seconds) > .25) { told = 0; report(); }
+    },
+    draw: [draw],
+  };
+};
+
+// ---- a crystal that melts
+figures.crystal = ({wasm, find, canvas, redraw}) => {
+  const slider = find('heat'), [COLD, HOT] = [+slider.min, +slider.max], COLDEST = .6;
+  let atoms, places, ink = [], heat, share, trace, seed = 7, next = 0, speed = 4, said = '', molten = false, settled = 0;
+  const start = () => {
+    heat = COLDEST;
+    slider.value = heat;
+    slider.style.setProperty('--p', (heat - COLD) / (HOT - COLD));
+    atoms = wasm.crystal_start(seed, heat);
+    ink = new Float32Array(atoms).fill(1);
+    for (let i = 0; i < 8; i++) { move(25); look(atoms, i ? .3 : 1); }
+    trace = [[heat, share]];
+    [molten, settled] = [false, 0];
+  };
+  const move = steps => { places = floats(wasm, wasm.crystal_run(steps, heat), 3 * atoms).slice(); };
+  const look = (count, weight) => {
+    const at = wasm.crystal_look(next, count), solid = new Uint8Array(wasm.memory.buffer, at, atoms);
+    // A single look at a jittering atom is a guess. The drawing shows the last few.
+    for (let i = next; i < next + count; i++) { const k = i % atoms; ink[k] += (solid[k] - ink[k]) * weight; }
+    next = (next + count) % atoms;
+    share = ink.reduce((sum, value) => sum + value, 0) / atoms;
+  };
+  const report = () => {
+    find('now').textContent = heat.toFixed(2);
+    find('share').textContent = Math.round(share * 100) + '%';
+    molten ||= share < .12;
+    const words = molten && heat < 1.1
+      ? share < .35 ? 'Cold again, and still a liquid. A crystal has to start somewhere, and that can take a while.' : 'There it is. Some of the atoms have found their places again.'
+      : share < .15 ? 'All of it has melted. Now cool it down and see whether it comes back.'
+        : share < .6 ? 'It\'s coming apart. Watch where the rings show up first.'
+          : heat > 1.15 ? 'Hot, but the neighbours still hold on to each other.' : 'Filled atoms belong to the crystal, rings don\'t. Turn up the heat.';
+    if (words !== said) find('say').textContent = said = words;
+  };
+  start(); report();
+  if (still.matches) redraw();
+
+  // Atoms look alike, so each kind is drawn once: how far at the back it is, and how full.
+  const DEPTHS = 9, LEVELS = 6, stamps = document.createElement('canvas');
+  const cut = (radius, sharp, black, paper) => {
+    const key = [radius, sharp, black].join(), cell = Math.ceil((radius * 1.12 + 3) * 2 * sharp);
+    if (stamps.key === key) return cell;
+    [stamps.width, stamps.height, stamps.key] = [cell * LEVELS, cell * DEPTHS, key];
+    const pen = stamps.getContext('2d');
+    for (let depth = 0; depth < DEPTHS; depth++) for (let level = 0; level < LEVELS; level++) {
+      const share = depth / (DEPTHS - 1), r = radius * (.72 + .4 * share);
+      pen.setTransform(sharp, 0, 0, sharp, (level + .5) * cell, (depth + .5) * cell);
+      pen.globalAlpha = 1; pen.fillStyle = paper;
+      pen.beginPath(); pen.arc(0, 0, r + 1, 0, 7); pen.fill();
+      // Those at the back are paler.
+      pen.globalAlpha = .28 + .72 * share; pen.strokeStyle = pen.fillStyle = black; pen.lineWidth = 1.3;
+      pen.beginPath(); pen.arc(0, 0, r, 0, 7); pen.stroke();
+      if (level) { pen.beginPath(); pen.arc(0, 0, r * Math.sqrt(level / (LEVELS - 1)), 0, 7); pen.fill(); }
+    }
+    return cell;
+  };
+  const draw = (pen, width, height, {ink: black, paper}) => {
+    const size = Math.min(width, height), sharp = pen.getTransform().a, cell = cut(size * .031, sharp, black, paper), wide = cell / sharp;
+    pen.save();
+    pen.beginPath(); pen.rect(0, 0, size, size); pen.clip();
+    const order = Array.from({length: atoms}, (_, i) => i).sort((a, b) => places[3 * a + 2] - places[3 * b + 2]);
+    for (const i of order) {
+      const [x, y, depth] = places.subarray(3 * i, 3 * i + 3), level = Math.round(clamp(ink[i] * 1.15, 0, 1) * (LEVELS - 1));
+      const from = [level * cell, Math.round(depth * (DEPTHS - 1)) * cell, cell, cell];
+      // An atom on the edge shows on both sides.
+      for (const dx of x < .06 ? [0, 1] : x > .94 ? [0, -1] : [0]) for (const dy of y < .06 ? [0, 1] : y > .94 ? [0, -1] : [0])
+        pen.drawImage(stamps, ...from, (x + dx) * size - wide / 2, (y + dy) * size - wide / 2, wide, wide);
+    }
+    pen.restore();
+    pen.strokeStyle = black; pen.lineWidth = 1.5;
+    pen.strokeRect(.75, .75, size - 1.5, size - 1.5);
+  };
+  // The slider is the axis of this curve: the dot is right above its knob.
+  const curve = (pen, width, height, {thread, soft, line, paper, ink: black}) => {
+    const at = ([warmth, solid]) => [11 + (warmth - COLD) / (HOT - COLD) * (width - 22), 8 + (1 - solid) * (height - 14)];
+    pen.strokeStyle = line; pen.lineWidth = 1;
+    for (const level of [0, 1]) { pen.beginPath(); pen.moveTo(0, at([COLD, level])[1]); pen.lineTo(width, at([COLD, level])[1]); pen.stroke(); }
+    pen.fillStyle = soft; pen.textAlign = 'right';
+    text(pen, 'all in the crystal', width, at([COLD, 1])[1] + 19, 17);
+    pen.textAlign = 'left';
+    text(pen, 'none', 0, at([COLD, 0])[1] - 7, 17);
+    pen.strokeStyle = thread; pen.lineWidth = 2;
+    pen.beginPath();
+    trace.forEach((point, i) => pen[i ? 'lineTo' : 'moveTo'](...at(point)));
+    pen.stroke();
+    pen.fillStyle = thread;
+    pen.beginPath(); pen.arc(...at(trace.at(-1)), 5, 0, 7); pen.fill();
+  };
+  slider.addEventListener('input', () => slider.style.setProperty('--p', (slider.value - COLD) / (HOT - COLD)));
+  find('again').addEventListener('click', () => { seed++; start(); report(); redraw(); });
+
+  let told = 0;
+  return {
+    live(seconds) {
+      const from = performance.now(), gap = slider.value - heat;
+      heat += clamp(gap, -.5 * seconds, .5 * seconds);
+      move(speed);
+      look(48, .22);
+      // As many steps as this device can take without a stutter.
+      const cost = performance.now() - from;
+      speed = clamp(speed + (cost < 6 ? 1 : cost > 9 ? -1 : 0), 1, 10);
+      // The curve begins when the atoms have found their pace.
+      if ((settled += seconds) < 1.2 && Math.abs(gap) < .01) trace = [[heat, share]];
+      const [warmth, solid] = trace.at(-1);
+      if (Math.abs(heat - warmth) > .004 || Math.abs(share - solid) > .01) trace.push([heat, share]);
+      if (trace.length > 900) trace.splice(0, 200);
+      if ((told += seconds) > .2) { told = 0; report(); }
+    },
+    draw: [draw, curve],
+  };
+};
+
+// ---- signs that visitors teach
+figures.signs = ({wasm, find, canvas, redraw}) => {
+  const turn = (x, y, by) => [.5 + x * Math.cos(by) - y * Math.sin(by), .5 + x * Math.sin(by) + y * Math.cos(by)];
+  const line = (from, to, by = 0) => [from, to].map(([x, y], i) => [...turn(x, y, by), +!i]);
+  const curve = (count, at, by = 0) => Array.from({length: count}, (_, i) => [...turn(...at(i / (count - 1)), by), +!i]);
+  const SAMPLES = [
+    ['ring', curve(30, t => [.26 * Math.sin(t * 6.1), -.3 * Math.cos(t * 6.1)]), curve(30, t => [-.31 * Math.sin(t * 6.4 + .5), -.25 * Math.cos(t * 6.4 + .5)], .3)],
+    ['cross', [...line([-.25, -.28], [.27, .26]), ...line([.26, -.25], [-.24, .28])], [...line([-.3, -.2], [.28, .24], .1), ...line([.2, -.3], [-.22, .3], .1)]],
+    ['wave', curve(30, t => [.7 * t - .35, .13 * Math.sin(t * 9.4)]), curve(30, t => [.64 * t - .32, -.17 * Math.sin(t * 8.6 + .3)], .12)],
+  ];
+  const MOST = 1900;
+  let lessons, names, points = [], drawing = false, lifted = 0, likely = [0, 0, 0], pixels = null, taught = '', cost = 0, touched = false, clash = false;
+
+  const send = list => { floats(wasm, wasm.signs_ink(), 3 * list.length).set(list.flat()); return list.length; };
+  const keep = (list, sign) => { wasm.signs_keep(send(list), sign); lessons.push({list: list.map(point => [...point]), sign}); };
+  const learn = () => {
+    const from = performance.now();
+    clash = lessons.length > 0 && !wasm.signs_learn();
+    if (!lessons.length) wasm.signs_learn();
+    cost = performance.now() - from;
+  };
+  const look = () => {
+    if (!points.length) { likely = [0, 0, 0]; pixels = null; return; }
+    pixels = floats(wasm, wasm.signs_look(send(points)), 64).slice();
+    likely = lessons.length ? [...floats(wasm, wasm.signs_read(), 3)] : [0, 0, 0];
+  };
+  const forget = () => { while (lessons.length) { lessons.pop(); wasm.signs_forget(lessons.length); } };
+  const begin = own => {
+    lessons ??= [];
+    forget();
+    names = own ? ['first sign', 'second sign', 'third sign'] : SAMPLES.map(([name]) => name);
+    if (!own) for (const k of [1, 2]) SAMPLES.forEach((sample, sign) => keep(sample[k], sign));
+    learn();
+  };
+
+  // Every drawing of a sign on top of the others, all brought to one size as the network gets them.
+  const sketch = sign => lessons.filter(lesson => lesson.sign === sign).map(({list}) => {
+    const [xs, ys] = [0, 1].map(axis => list.map(point => point[axis]));
+    const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const scale = 40 / Math.max(right - left, bottom - top, .08);
+    return `<path d="${list.map(([x, y, down], i) => `${down || !i ? 'M' : 'L'}${(30 + (x - (left + right) / 2) * scale).toFixed(1)} ${(30 + (y - (top + bottom) / 2) * scale).toFixed(1)}`).join('')}"/>`;
+  }).join('');
+  const slots = find('slots');
+  slots.innerHTML = [0, 1, 2].map(sign => `<button type="button" data-sign="${sign}"><svg viewBox="0 0 60 60" aria-hidden="true"></svg><span class="bar"><i></i></span><span class="name"></span></button>`).join('');
+  const best = () => likely.indexOf(Math.max(...likely)), sure = () => likely[best()] > .7;
+  const report = () => {
+    const known = names.filter((_, sign) => lessons.some(lesson => lesson.sign === sign)).length, top = Math.round(likely[best()] * 100);
+    [...slots.children].forEach((slot, sign) => {
+      const seen = lessons.filter(lesson => lesson.sign === sign).length;
+      slot.querySelector('svg').innerHTML = sketch(sign);
+      slot.querySelector('i').style.transform = `scaleX(${likely[sign].toFixed(3)})`;
+      slot.querySelector('.name').textContent = names[sign];
+      slot.classList.toggle('on', points.length > 0 && sure() && best() === sign);
+      slot.classList.toggle('empty', !seen);
+      slot.setAttribute('aria-label', `This is the ${names[sign]}. ${count(seen, 'drawing')} so far.`);
+      slot.disabled = !points.length;
+    });
+    find('count').textContent = lessons.length;
+    find('cost').textContent = lessons.length ? took(cost) : 'nothing yet';
+    find('size').textContent = lessons.length ? wasm.signs_bytes().toLocaleString('en') + ' bytes' : 'none';
+    find('clear').disabled = !points.length;
+    find('undo').disabled = !lessons.length;
+    const words = clash ? 'Two of the drawings contradict each other, so Nemalite keeps the old weights. Forget the last one.'
+      : taught ? taught
+        : !points.length ? (known ? (names[0] === 'ring' ? 'It knows a ring, a cross and a wave from two drawings each. Draw one of them.' : 'Draw one of your signs.') : 'It knows nothing now. Draw a sign and tap a box to say that it\'s this one.')
+          : !known ? 'Tap a box to say that it\'s this one.'
+            : sure() ? `That's the ${names[best()]}, it says, ${top}% sure. If it's wrong, tap the right box.`
+              : likely[best()] > .3 ? `It isn't sure. The ${names[best()]}, perhaps? Tap the right box and it learns.`
+                : 'None of the three, it says. Tap a box and it learns.';
+    if (find('say').textContent !== words) find('say').textContent = words;
+  };
+  begin(false); report();
+
+  const draw = (pen, width, height, {ink, paper, soft, thread, line: pale}) => {
+    pen.strokeStyle = ink; pen.lineWidth = 1.5;
+    pen.strokeRect(.75, .75, width - 1.5, height - 1.5);
+    if (!points.length && !touched) {
+      pen.fillStyle = soft; pen.textAlign = 'center';
+      text(pen, 'draw here', width / 2, height / 2 + 8, 27);
+    }
+    pen.strokeStyle = ink; pen.lineWidth = Math.max(7, width * .024);
+    pen.beginPath();
+    points.forEach(([x, y, down], i) => { pen[down || !i ? 'moveTo' : 'lineTo'](x * width, y * height); if (down || !i) pen.lineTo(x * width + .1, y * height); });
+    pen.stroke();
+    // In the corner, all that the network gets to see.
+    if (pixels) {
+      const size = Math.max(54, width * .16), dot = size / 8, [left, top] = [width - size - 14, height - size - 14];
+      pen.fillStyle = paper;
+      pen.fillRect(left - 5, top - 5, size + 10, size + 10);
+      pen.fillStyle = ink;
+      pixels.forEach((value, i) => {
+        if (value < .04) return;
+        pen.beginPath(); pen.arc(left + (i % 8 + .5) * dot, top + (Math.floor(i / 8) + .5) * dot, dot * .56 * Math.sqrt(value), 0, 7); pen.fill();
+      });
+      pen.strokeStyle = pale; pen.lineWidth = 1;
+      pen.strokeRect(left - 5, top - 5, size + 10, size + 10);
+    }
+  };
+
+  const add = (event, down) => {
+    const box = canvas.getBoundingClientRect(), [x, y] = spotOf(canvas, event), point = [clamp(x / box.width, 0, 1), clamp(y / box.height, 0, 1), +down], end = points.at(-1);
+    if (!down && end && Math.hypot(point[0] - end[0], point[1] - end[1]) < .008 || points.length >= MOST) return;
+    points.push(point);
+  };
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button) return;
+    // After a second, the next stroke is a new sign.
+    if (performance.now() - lifted > 1000) points = [];
+    [drawing, touched, taught] = [true, true, ''];
+    canvas.setPointerCapture(event.pointerId);
+    add(event, true); look(); report(); redraw();
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drawing) return;
+    for (const part of event.getCoalescedEvents?.() ?? [event]) add(part, false);
+    look(); report(); redraw();
+  });
+  const lift = () => { if (drawing) { drawing = false; lifted = performance.now(); } };
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
+  slots.addEventListener('click', event => {
+    const slot = event.target.closest('button');
+    if (!slot || !points.length) return;
+    const sign = +slot.dataset.sign, before = likely[sign];
+    keep(points, sign); learn(); look();
+    lifted = 0;
+    taught = clash ? '' : before > .7 ? `Noted. That makes ${count(lessons.filter(lesson => lesson.sign === sign).length, 'drawing')} of the ${names[sign]}.` : `Learned in ${took(cost)}. Now it takes this for the ${names[sign]}, and what looks like it too. Draw another.`;
+    report(); redraw();
+  });
+  const wipe = () => { points = []; taught = ''; look(); report(); redraw(); };
+  find('clear').addEventListener('click', wipe);
+  find('undo').addEventListener('click', () => { lessons.pop(); wasm.signs_forget(lessons.length); learn(); taught = ''; look(); report(); redraw(); });
+  find('again').addEventListener('click', event => {
+    const own = names[0] === 'ring';
+    begin(own);
+    event.currentTarget.textContent = own ? 'Bring back the ring' : 'Start from nothing';
+    wipe();
+  });
+  return {live: idle, draw: [draw]};
+};
+document.querySelectorAll('.live').forEach(bringToLife);
 // ---- the playground: the library itself, compiled to WebAssembly
 {
 const map = $('map'), field = $('field'), shade = $('shade'), brush = shade.getContext('2d');
@@ -3573,7 +4495,6 @@ const SAMPLE = [[-40, 1000, 0], [-10, 3000, 0], [-15, 40, 0], [-30, 6, 0], [12, 
   [60, 4000, 1], [110, 7000, 1], [90, 50, 2], [120, 4, 2], [130, 900, 2]].map(label => [...label, true]);
 const PHASES = ['solid', 'liquid', 'gas'], TRIPLE = [.01, 10 ** .785];
 const copy = list => list.map(label => [...label]);
-const still = matchMedia('(prefers-reduced-motion: reduce)');
 const side = 81, cells = side * side, MOST = 200;
 
 let wasm, labels = copy(SAMPLE), past = [];
@@ -3992,9 +4913,7 @@ document.querySelector('.take').addEventListener('toggle', () => { if (state) ha
 
 async function start() {
   try {
-    const reply = await fetch('playground.wasm');
-    if (!reply.ok) throw new Error(reply.status);
-    wasm = (await WebAssembly.instantiate(await reply.arrayBuffer())).instance.exports;
+    wasm = await instance();
     real = Uint8Array.from({length: cells}, (_, i) =>
       wasm.measure(i % side * 200 / (side - 1) - 50, 10 ** (Math.floor(i / side) * 4 / (side - 1))));
     curve = Array.from({length: 401}, (_, i) => i / 2 - 50)

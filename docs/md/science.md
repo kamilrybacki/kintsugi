@@ -4,7 +4,11 @@ Two small programs, one from physics and one from engineering. Both compare the 
 
 ## Physics: when does a crystal melt?
 
-[examples/melting](https://github.com/kamilrybacki/nemalite/tree/main/examples/melting) simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal:
+[examples/melting](https://github.com/kamilrybacki/nemalite/tree/main/examples/melting) simulates 500 atoms and heats them. For every atom, a network of 308 bytes says whether it still belongs to the crystal. This box has 256 of them, seen from the front:
+
+[It moves on the website](https://kamilrybacki.github.io/nemalite/#science)
+
+The whole example runs in a terminal:
 
 ```sh
 cargo run --release -p melting

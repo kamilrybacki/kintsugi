@@ -110,7 +110,9 @@ whether a language model is asked, what it gets to read and when to step in.
 ## Try it
 
 The [playground](https://kamilrybacki.github.io/nemalite/#playground) runs the library in your browser. Measure
-water at any temperature and pressure, and watch a network work out where it freezes and boils.
+water at any temperature and pressure, and watch a network work out where it freezes and boils. Next to it are
+[more figures that move](https://kamilrybacki.github.io/nemalite/#figures): shove a pole that a network keeps upright,
+heat a crystal until it melts, and teach a network the signs that you draw.
 
 Or on your machine:
 
