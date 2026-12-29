@@ -408,8 +408,8 @@ impl Workout {
         }
     }
 
-    /// Turns logits into what's wrong with them, see [`loss_gradient`](crate::domain::loss_gradient). Returns
-    /// the sum of all losses if somebody needs it. Only the first samples count.
+    /// Turns logits into what's wrong with them: how [`sample_loss`](crate::domain::sample_loss) changes with
+    /// each. Returns the sum of all losses if somebody needs it. Only the first samples count.
     #[inline(always)]
     fn judge<const FASTEST: bool>(&mut self, outputs: usize, samples: usize, scale: f32) -> f32 {
         let lessons = &self.lessons;

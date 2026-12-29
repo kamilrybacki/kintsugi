@@ -31,7 +31,7 @@ pub use history::{Current, History};
 pub use labels::{Correction, LabelSet, LabelsError};
 pub use layers::Layers;
 pub use lockfile::{LockEntry, Lockfile, LockfileError};
-pub use loss::{loss, loss_gradient, losses, sample_loss};
+pub use loss::{loss, losses, sample_loss};
 pub use measured::Measured;
 pub use mutation::Mutation;
 pub use nemalite::domain::{FeatureRow, feature_names};
