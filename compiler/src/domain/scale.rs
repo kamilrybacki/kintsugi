@@ -56,6 +56,21 @@ impl Scale {
         }
         weights
     }
+
+    /// The other way round: weights that make of scaled inputs what `weights` make of ordinary ones.
+    pub fn unfold(&self, weights: &WeightArtifact) -> WeightArtifact {
+        let mut weights = weights.clone();
+        let width = self.inputs.len();
+        let neurons = weights.shape.hidden_layers()[0];
+        let (first, biases) = weights.params[..(width + 1) * neurons].split_at_mut(width * neurons);
+        for (row, bias) in first.chunks_exact_mut(width).zip(biases) {
+            for (weight, (mean, spread)) in row.iter_mut().zip(&self.inputs) {
+                *bias += *weight * mean;
+                *weight *= spread;
+            }
+        }
+        weights
+    }
 }
 
 #[cfg(test)]
@@ -87,6 +102,10 @@ mod tests {
                     answer(&weights, &scaled.input),
                 );
                 assert!((a - b).abs() < 1e-3, "{a} and {b}");
+            }
+            let unfolded = scale.unfold(&folded).params;
+            for (a, b) in unfolded.iter().zip(&weights.params) {
+                assert!((a - b).abs() < 1e-4, "{a} and {b}");
             }
         }
     }

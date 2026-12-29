@@ -353,7 +353,7 @@ mod tests {
             let logits = [value - 1.01 * CLEARLY, value, f32::NEG_INFINITY];
             assert_eq!(
                 clearly_largest(&logits),
-                Some(1).filter(|_| value.abs() < ORDERED)
+                (value.abs() < ORDERED).then_some(1)
             );
             assert!(sigmoid(logits[0]) < sigmoid(value), "{value}");
         }

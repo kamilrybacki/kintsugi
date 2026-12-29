@@ -78,19 +78,22 @@ pub struct Built {
 
 /// What earlier builds of the same function have found out, so that not all of it has to be found again.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Experience {
+pub(super) struct Experience<'a> {
     pub habits: Option<Habits>,
     /// Whether to look for better ones, starting from these.
     pub adapts: bool,
     pub attention: Option<Attention>,
+    /// The network that the new one takes over from.
+    pub network: Option<&'a WeightArtifact>,
 }
 
-impl Experience {
+impl Experience<'_> {
     pub(super) const fn none() -> Self {
         Self {
             habits: None,
             adapts: true,
             attention: None,
+            network: None,
         }
     }
 }
@@ -137,7 +140,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
 
     pub(super) fn build_with(
         &self,
-        known: Experience,
+        known: Experience<'_>,
         task: &Task,
         labels: &LabelSet,
         watch: &mut dyn FnMut(Generation),
@@ -177,7 +180,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                     self.attempt(
                         task,
                         samples.clone(),
-                        Some(habits),
+                        Some((habits, known.network.filter(|_| attempt == 0))),
                         seed,
                         &mut best,
                         &no_goals,
@@ -234,16 +237,17 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         &self,
         task: &Task,
         mut samples: Vec<EncodedSample>,
-        habits: Option<Habits>,
+        habits: Option<(Habits, Option<&WeightArtifact>)>,
         seed: u64,
         best: &mut Option<Shortcomings>,
         unmet: &Unmet<'_>,
     ) -> Result<Option<WeightArtifact>, BuildError> {
         let labels = samples.len();
-        if let Some(habits) = habits {
+        if let Some((habits, before)) = habits {
             // What really happens is never as tidy as what a teacher says. Whoever wants to get all of it
             // right learns the noise by heart, so this one stops in time.
-            let mut apprentice = Apprentice::new(self.trainer, task, &samples, habits, seed);
+            let mut apprentice =
+                Apprentice::new(self.trainer, task, &samples, habits, seed).taking_over(before);
             let train = |samples: &[_]| apprentice.practise(samples);
             return self.teach_laws(task, &mut samples, labels, seed, best, unmet, train);
         }
@@ -353,6 +357,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         let unmet = |weights: &WeightArtifact| unmet(&balancer, &balanced.measured, weights);
         let has_facts = raw.iter().any(|one| one.source.is_fact());
         let habits = has_facts.then(|| Habits::first(&task.spec));
+        let habits = habits.map(|habits| (habits, None));
         let weights = self.attempt(task, samples, habits, seed, best, &unmet)?;
         Ok(weights.map(|weights| with_goals(weights, balanced.clone())))
     }

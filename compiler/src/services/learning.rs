@@ -10,23 +10,29 @@ use crate::ports::{ModelTrainer, Practice, TrainError};
 
 /// How long networks practise that learn from facts: how often they see each label, and how many updates that
 /// are at least. First those that are only tried out, then those that are going to ship.
-const TRIAL: (usize, usize) = (20, 400);
-const DILIGENCE: (usize, usize) = (300, 3_000);
+const TRIAL: (usize, usize) = (15, 300);
+const DILIGENCE: (usize, usize) = (200, 2_000);
 /// After a law was broken, a network only has to learn that. This many times less.
 const REPETITION: usize = 3;
+/// A network that takes over from another one starts with this share of its weights and with that share of new
+/// ones. Without the new ones it would hardly learn anything new, see Ash and Adams, "On Warm-Starting Neural
+/// Network Training".
+const HERITAGE: (f32, f32) = (0.7, 0.3);
+/// It needs this many times fewer updates.
+const HEAD_START: usize = 2;
 /// Labels per update, see `TrainerConfig`.
 const BATCH: usize = 32;
 /// Inputs are scaled, so steps can be longer than usual.
-const LEARNING_RATE: f32 = 0.02;
+const LEARNING_RATE: f32 = 0.04;
 /// From networks that believe every single fact to those that only believe what many have in common. The
 /// first is where they start.
 const MODESTIES: [f32; 4] = [0.03, 0.09, 0.27, 0.81];
 /// From networks that look at all inputs to those that look at the ones that matter most. The second is where
 /// they start.
 const FOCUSES: [f32; 5] = [0.0, 0.1, 0.3, 1.0, 3.0];
-/// To judge habits, networks practise for this share of the time that the final one gets. What they lead to
-/// only shows after a while.
-const PROBATION: usize = 2;
+/// To judge habits, networks practise this many times less than the final one. What a size is good for takes
+/// longer to show, so with `hidden = auto` it's the second number.
+const PROBATION: (usize, usize) = (3, 2);
 /// Neurons per layer that a network of `hidden = auto` starts with, and the most it may have.
 const NEURONS: (usize, usize) = (16, 32);
 /// Most hidden layers that it may have.
@@ -129,6 +135,8 @@ pub(super) struct Apprentice<'a, M> {
     habits: Habits,
     /// Whether it has practised before.
     has_practised: bool,
+    /// Whether it knows something from the beginning.
+    is_heir: bool,
 }
 
 impl<'a, M: ModelTrainer> Apprentice<'a, M> {
@@ -147,7 +155,21 @@ impl<'a, M: ModelTrainer> Apprentice<'a, M> {
             scale: Scale::of(lessons),
             habits,
             has_practised: false,
+            is_heir: false,
         }
+    }
+
+    /// Starts from what this network knows, if it has the same shape.
+    pub(super) fn taking_over(mut self, from: Option<&WeightArtifact>) -> Self {
+        let Some(old) = from.filter(|old| old.shape == self.habits.shape) else {
+            return self;
+        };
+        let old = self.scale.unfold(old);
+        for (weight, old) in self.session.weights.params.iter_mut().zip(old.params) {
+            *weight = HERITAGE.0 * old + HERITAGE.1 * *weight;
+        }
+        self.is_heir = true;
+        self
     }
 
     /// Practises until it's good enough to ship. The next time, there are only a few more lessons.
@@ -156,10 +178,10 @@ impl<'a, M: ModelTrainer> Apprentice<'a, M> {
         lessons: &[EncodedSample],
     ) -> Result<WeightArtifact, TrainError> {
         let updates = diligence(lessons);
-        let updates = if self.has_practised {
-            updates / REPETITION
-        } else {
-            updates
+        let updates = match (self.has_practised, self.is_heir) {
+            (true, _) => updates / REPETITION,
+            (false, true) => updates / HEAD_START,
+            (false, false) => updates,
         };
         self.has_practised = true;
         self.spend(lessons, updates)
@@ -215,15 +237,16 @@ impl<M: ModelTrainer, E, P> Builder<'_, M, E, P> {
         if weigher.facts() < ENOUGH {
             return Ok(start);
         }
-        let grade = |habits| {
-            weigher.halves(attention, &mut |lessons| {
-                let updates = diligence(lessons) / PROBATION;
+        let may_grow = task.spec.hidden == Hidden::Grown;
+        let probation = if may_grow { PROBATION.1 } else { PROBATION.0 };
+        let grade = |habits, rival: Option<&[_]>| {
+            weigher.halves(attention, rival, &mut |lessons| {
+                let updates = diligence(lessons) / probation;
                 Apprentice::new(self.trainer, task, lessons, habits, seed).spend(lessons, updates)
             })
         };
-        let may_grow = task.spec.hidden == Hidden::Grown;
         let mut here = start;
-        let mut best = grade(here)?;
+        let mut best = grade(here, None)?.expect("it has no rival");
         let mut tried = vec![here];
         'search: loop {
             let founders = [&[NEURONS.0][..], &[NEURONS.0; 2]].map(|layers| here.with(layers));
@@ -233,7 +256,9 @@ impl<M: ModelTrainer, E, P> Builder<'_, M, E, P> {
                     continue;
                 }
                 tried.push(next);
-                let grades = grade(next)?;
+                let Some(grades) = grade(next, Some(&best))? else {
+                    continue;
+                };
                 let (gain, error) = weigher.gap(&best, &grades);
                 let is_better = match next.shape.param_count().cmp(&here.shape.param_count()) {
                     Ordering::Greater => {

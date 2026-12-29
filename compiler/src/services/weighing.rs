@@ -13,6 +13,8 @@ const FACTORS: [f32; 4] = [1.0, 4.0, 16.0, 64.0];
 /// Most that a label of a metric may count next to an ordinary one. A single expensive outcome
 /// shouldn't decide about everything.
 const MOST: f32 = 20.0;
+/// Standard errors that a network may be behind after the first half of an exam.
+const HOPELESS: f32 = 0.25;
 /// Most that a single fact may say against a network. Otherwise one that is certain and wrong about an
 /// oddity would lose, however good it is.
 pub(super) const WORST: f32 = 3.0;
@@ -238,12 +240,14 @@ impl<'a> Weigher<'a> {
     }
 
     /// How two networks do that have each learned from one half of the facts and are asked about the other
-    /// one. All other labels are for both.
+    /// one. All other labels are for both. `None` if the first one is so much worse than that of its rival that
+    /// the second one has little hope to make up for it.
     pub(super) fn halves(
         &self,
         attention: Option<&Attention>,
+        rival: Option<&[Grade]>,
         train: &mut Train<'_>,
-    ) -> Result<Vec<Grade>, TrainError> {
+    ) -> Result<Option<Vec<Grade>>, TrainError> {
         let halves = in_halves(self.facts.len());
         let half = |which: bool| {
             let all = self.facts.iter().zip(&halves);
@@ -252,7 +256,15 @@ impl<'a> Weigher<'a> {
                 .collect()
         };
         let choice = attention.map_or(Choice::EQUAL, Attention::choice);
-        self.grade(choice, &[half(false), half(true)], train)
+        let mut grades = self.grade(choice, &[half(false)], train)?;
+        if let Some(rival) = rival {
+            let (gain, error) = self.gap(&rival[..grades.len()], &grades);
+            if gain < -HOPELESS * error {
+                return Ok(None);
+            }
+        }
+        grades.extend(self.grade(choice, &[half(true)], train)?);
+        Ok(Some(grades))
     }
 
     /// Groups of facts to grade networks on that haven't seen them, as positions among all labels. `None`
@@ -577,10 +589,8 @@ mod tests {
         learn(&mut labels, 2, 60, 6.0, Source::Person);
         let built = build(&labels);
         let attention = built.attention.unwrap();
-        assert!(
-            attention.factor < 64.0 && attention.after < 0.03,
-            "{attention}"
-        );
+        // How much they count is all the same then.
+        assert!(attention.after < 0.03, "{attention}");
         assert!(wrong(&built.weights, 6.0) < 0.02);
     }
 

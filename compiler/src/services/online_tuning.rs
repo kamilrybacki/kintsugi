@@ -172,7 +172,7 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore> Shared<T
 
     fn build(
         &self,
-        known: Experience,
+        known: Experience<'_>,
         task: &Task,
         labels: &LabelSet,
     ) -> Result<Built, FreezeError> {
@@ -718,16 +718,19 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
             known.attention = self.attention.filter(|_| recall.is_calm);
             known.adapts = false;
             // With half as much more to go by, other habits may be better, and also after the world has changed.
-            let count = count(recall.current);
-            let is_settled = |then: usize| (then / 2 + 1..then * 3 / 2).contains(&count);
+            let known_facts = count(recall.current);
+            let is_settled = |then: usize| (then / 2 + 1..then * 3 / 2).contains(&known_facts);
             if !self.habits.is_some_and(|(_, then)| is_settled(then)) {
                 let start = self.habits.map(|(habits, _)| habits);
-                let recent = &facts[facts.len() - count..];
+                let recent = &facts[facts.len() - known_facts..];
                 let labels = shared.labels(task, &recall.settled).unwrap_or_default();
                 let habits = shared.adapt(task, &labels, recent, self.attention, start)?;
-                self.habits = Some((habits, count));
+                self.habits = Some((habits, known_facts));
             }
             known.habits = self.habits.map(|(habits, _)| habits);
+            // After a change, what the last network knows is only in the way.
+            let forgets = count(recall.current) < count(recall.before);
+            known.network = self.in_use.as_ref().filter(|_| !forgets);
         }
         // What was left out may be all that is known about an eval case or a law.
         let all_opinions = Current {
