@@ -2,6 +2,7 @@
 
 mod builtin;
 
+pub use crate::domain::Asked;
 use crate::domain::{Activation, Feature};
 use crate::inference::Packed;
 
@@ -35,18 +36,6 @@ pub trait FeatureEncode {
     fn write(&self, out: &mut [f32]);
 }
 
-/// What [`FeatureDecode::read`] wants to know about the probabilities that come out of a network. If that
-/// isn't their value, nobody computes them, and `read` gets a 1 for yes and a 0 for no.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Asked {
-    /// How high they are.
-    Values,
-    /// Only which of them are above 0.5.
-    YesOrNo,
-    /// Only which one is the highest. It's the first one if there are several.
-    Largest,
-}
-
 /// A type that can be read off a network's output layer.
 ///
 /// The [`FeatureEncode`] half describes the same slots in the other direction. It is how expected
@@ -56,7 +45,8 @@ pub trait FeatureDecode: FeatureEncode + Sized {
     const ACTIVATION: Activation;
 
     /// What [`read`](Self::read) wants to know about probabilities. Anything but [`Asked::Values`] makes
-    /// a function answer about twice as fast.
+    /// a function answer about twice as fast. It also says what is right: with [`Asked::Largest`], an eval
+    /// case passes if its option is the likeliest, even if none of them is above 0.5.
     const ASKED: Asked = Asked::Values;
 
     /// Builds a value from one number per feature: probabilities for flags, natural units

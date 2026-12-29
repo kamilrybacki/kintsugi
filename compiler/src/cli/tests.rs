@@ -1,8 +1,10 @@
-use nemalite::domain::RawCase;
+use nemalite::WeightArtifact;
+use nemalite::domain::{Asked, Feature, FunctionSpec, RawCase};
 use nemalite::law::{Law, at_least, is};
 
 use super::*;
 use crate::domain::{LabelSet, RawSample, SAMPLE_SPEC as SPEC};
+use crate::ports::{ArtifactStore, Provenance};
 
 /// One function and a folder of its own. `overloaded` means a load above 6 unless idle.
 struct Lab {
@@ -117,6 +119,46 @@ fn the_commands_lead_from_nothing_to_frozen_weights() {
     assert!(answer["output"]["result"].as_f64().unwrap() > 0.5);
     let text = lab.run("call overloaded 9.5 true", "").out;
     assert!(text.starts_with("result: false ("), "{text}");
+}
+
+#[test]
+fn of_two_options_that_look_the_same_when_rounded_the_likelier_one_is_the_answer() {
+    const OPTIONS: &[Feature] = &[
+        Feature::flag("retry"),
+        Feature::flag("wait"),
+        Feature::flag("give_up"),
+    ];
+    let mut lab = Lab::new();
+    let spec = FunctionSpec {
+        outputs: OPTIONS,
+        asked: Asked::Largest,
+        ..SPEC
+    };
+    lab.task = TuningTask {
+        spec,
+        eval_suite: vec![RawCase {
+            input: vec![1.0, 0.0],
+            expected: vec![0.0, 1.0, 0.0],
+        }],
+        laws: vec![],
+        goals: vec![],
+    };
+    let mut weights = WeightArtifact::zeroed(&spec);
+    let biases = weights.params.len() - 3;
+    let chances = [0.4001_f32, 0.4004, 0.1];
+    let logits = chances.map(|chance| (chance / (1.0 - chance)).ln());
+    weights.params[biases..].copy_from_slice(&logits);
+    let provenance = Provenance {
+        labels: 0,
+        eval_cases: 1,
+        laws: 0,
+    };
+    let store = FsArtifactStore::rooted_at(lab.folder.path());
+    store.save(&spec, &weights, provenance).unwrap();
+
+    let answer = lab.run("call overloaded 1 false", "").out;
+    let expected = "retry: false (0.4)\nwait: true (0.4)\ngive_up: false (0.1)\n";
+    assert_eq!(answer, expected);
 }
 
 #[test]

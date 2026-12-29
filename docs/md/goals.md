@@ -33,7 +33,7 @@ fn minutes_lost(ticket: FeatureRow<'_>, urgent: bool, answer: bool) -> f32 {
 }
 ```
 
-`freeze` looks for a network that keeps all limits. Within them, it makes the sum of everything that you minimize as small as it can. If it can't keep a limit, it refuses and says by how much it missed.
+`freeze` looks for a network that keeps all limits. Within them, it makes the sum of everything that you minimize as small as it can. It's the same whether you write that sum as one goal or as several, so a factor in front of one of them counts. If it can't keep a limit, it refuses and says by how much it missed.
 
 ## Metrics
 

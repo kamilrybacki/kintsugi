@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use nemalite::domain::{Activation, Shape};
 use nemalite::{FunctionSpec, WeightArtifact};
 
@@ -113,9 +115,8 @@ pub struct Grower<'a, M> {
 #[derive(Debug)]
 pub(super) struct Split {
     order: Vec<usize>,
-    /// Labels per exam.
-    exam: usize,
-    exams: usize,
+    /// Which part of the deck each exam is.
+    exams: Vec<Range<usize>>,
 }
 
 impl Split {
@@ -125,31 +126,40 @@ impl Split {
         if labels > 1 {
             rng.shuffle(&mut order);
         }
-        let enough = config.enough_grades.max(1);
-        let exam = (labels / 5).clamp(1, enough);
-        let exams = enough.div_ceil(exam).min(config.folds.max(1));
-        (labels > 0).then_some(Self { order, exam, exams })
+        let folds = config.folds.max(1);
+        let exams = if config.enough_grades == usize::MAX {
+            // Nobody is spared, so some exams have one label more than others.
+            let exams = folds.min(labels);
+            let part = |i: usize| i * labels / exams..(i + 1) * labels / exams;
+            (0..exams).map(part).collect()
+        } else {
+            let enough = config.enough_grades.max(1);
+            let exam = (labels / 5).clamp(1, enough);
+            let exams = enough.div_ceil(exam).min(folds);
+            let parts = (0..exams).map(|i| i * exam..(i + 1) * exam);
+            parts.filter(|part| part.end <= labels).collect()
+        };
+        (labels > 0).then_some(Self { order, exams })
     }
 
     /// Positions of the labels in each exam.
     pub(super) fn exams(&self) -> Vec<Vec<usize>> {
-        let exams = self.order.chunks_exact(self.exam).take(self.exams);
-        exams.map(<[_]>::to_vec).collect()
+        let exams = self.exams.iter().cloned();
+        exams.map(|part| self.order[part].to_vec()).collect()
     }
 
     fn folds(&self, samples: &[EncodedSample]) -> Vec<Fold> {
         let pick = |order: &[usize]| order.iter().map(|&i| samples[i].clone()).collect();
-        let exams = self.exams().into_iter().enumerate();
-        let fold = |(i, exam): (usize, Vec<usize>)| {
-            let before = &self.order[..i * self.exam];
-            let lessons = [before, &self.order[(i + 1) * self.exam..]].concat();
+        let fold = |part: &Range<usize>| {
+            let exam = &self.order[part.clone()];
+            let lessons = [&self.order[..part.start], &self.order[part.end..]].concat();
             Fold {
                 // Somebody with a single label has to learn from it, too.
-                lessons: pick(if lessons.is_empty() { &exam } else { &lessons }),
-                exam: pick(&exam),
+                lessons: pick(if lessons.is_empty() { exam } else { &lessons }),
+                exam: pick(exam),
             }
         };
-        exams.map(fold).collect()
+        self.exams.iter().map(fold).collect()
     }
 }
 
@@ -535,6 +545,29 @@ mod tests {
     fn rings(x: f32, y: f32) -> bool {
         let distance = (x * x + y * y).sqrt();
         !(0.35..0.7).contains(&distance)
+    }
+
+    #[test]
+    fn nobody_is_spared_if_everybody_has_to_sit_an_exam() {
+        let config = GrowthConfig {
+            enough_grades: usize::MAX,
+            ..GrowthConfig::default()
+        };
+        for count in [1, 2, 4, 5, 9, 23, 100] {
+            let samples = samples(count, 1, line);
+            let split = Split::new(count, &config, &mut Rng::seeded(1)).unwrap();
+            let exams = split.exams();
+            assert_eq!(exams.len(), count.min(5));
+            let sizes = exams.iter().map(Vec::len);
+            assert!(sizes.clone().max().unwrap() - sizes.min().unwrap() <= 1);
+            let mut graded = exams.concat();
+            graded.sort_unstable();
+            assert_eq!(graded, (0..count).collect::<Vec<_>>());
+            for fold in split.folds(&samples).iter().filter(|_| count > 1) {
+                assert_eq!(fold.lessons.len() + fold.exam.len(), count);
+                assert!(fold.exam.iter().all(|one| !fold.lessons.contains(one)));
+            }
+        }
     }
 
     #[test]

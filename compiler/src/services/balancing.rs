@@ -1,6 +1,7 @@
-use nemalite::domain::{Activation, RawGoal};
+use nemalite::domain::{Activation, Asked, RawGoal};
 use nemalite::goal::Aim;
 use nemalite::inference::{exp, ln, sigmoid};
+use nemalite::macro_support::likeliest;
 use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::measured::{Total, size_of};
@@ -99,7 +100,7 @@ impl<'a> Balancer<'a> {
             encoded,
             say,
             exams,
-            is_choice: is_choice(samples),
+            is_choice: is_choice(&task.spec, samples),
             swings: Vec::new(),
         };
         balancer.swings = balancer.all_swings();
@@ -357,6 +358,8 @@ impl<'a> Balancer<'a> {
             1.0
         };
         let mut costs = vec![[common; 2]; self.samples.len() * outputs];
+        // What is minimized is one sum, whether it was written as one goal or as several.
+        let mut objective = vec![[0.0; 2]; costs.len()];
         let terms_of_all: usize = self.goals().iter().map(|goal| goal.terms.len()).sum();
         let mut offset = 0;
         for ((goal, totals), scale) in self.goals().iter().zip(totals).zip(scales) {
@@ -380,17 +383,15 @@ impl<'a> Balancer<'a> {
                 })
                 .collect();
             offset += goal.terms.len();
-            let size = moves.iter().flatten().map(|one| one.abs()).sum::<f64>();
-            if size == 0.0 {
-                continue;
-            }
-            // So that prices mean the same whatever a goal is measured in.
-            let scale = scale * moves.len() as f64 / size;
-            for (cost, moved) in costs.iter_mut().zip(&moves) {
-                cost[0] += scale * moved[0];
-                cost[1] += scale * moved[1];
+            if goal.is_limit() {
+                charge(&mut costs, &moves, *scale);
+            } else {
+                for (sum, moved) in objective.iter_mut().flatten().zip(moves.iter().flatten()) {
+                    *sum += moved;
+                }
             }
         }
+        charge(&mut costs, &objective, 1.0);
 
         // If a goal likes a mistake, the labels still win in the end.
         let costs: Vec<_> = (costs.into_iter())
@@ -510,8 +511,14 @@ pub(super) fn standing<'a>(
     (score.excess, score.objective)
 }
 
-/// Whether exactly one of several flags is set in every label, so that an answer is the likeliest.
-pub(super) fn is_choice(samples: &[RawSample]) -> bool {
+/// Whether an answer is the likeliest of several flags. If the function doesn't say, it is if exactly one of
+/// them is set in every label.
+pub(super) fn is_choice(spec: &FunctionSpec, samples: &[RawSample]) -> bool {
+    match spec.asked {
+        Asked::Largest => return true,
+        Asked::YesOrNo => return false,
+        Asked::Values => {}
+    }
     let set = |sample: &RawSample| sample.target.iter().filter(|flag| **flag > 0.5).count();
     let mut samples = samples.iter();
     samples.all(|sample| sample.target.len() > 1 && set(sample) == 1)
@@ -520,14 +527,7 @@ pub(super) fn is_choice(samples: &[RawSample]) -> bool {
 /// Whether an answer made of flags is another one than the label.
 pub(super) fn is_wrong(is_choice: bool, answer: &[f32], target: &[f32]) -> bool {
     if is_choice {
-        let likeliest = |best, next| {
-            if answer[next] > answer[best] {
-                next
-            } else {
-                best
-            }
-        };
-        target[(1..answer.len()).fold(0, likeliest)] < 0.5
+        target[likeliest(answer)] < 0.5
     } else {
         (answer.iter().zip(target)).any(|(a, t)| (*a > 0.5) != (*t > 0.5))
     }
@@ -544,6 +544,17 @@ pub(super) fn answer(spec: &FunctionSpec, logits: &[f32], stakes: Option<&Vec<St
             }
         })
         .collect()
+}
+
+/// Adds what mistakes do to a goal at this price, which means the same whatever the goal is measured in.
+fn charge(costs: &mut [[f64; 2]], moves: &[[f64; 2]], price: f64) {
+    let size = moves.iter().flatten().map(|one| one.abs()).sum::<f64>();
+    if size > 0.0 {
+        let scale = price * moves.len() as f64 / size;
+        for (cost, moved) in costs.iter_mut().flatten().zip(moves.iter().flatten()) {
+            *cost += scale * moved;
+        }
+    }
 }
 
 fn score(measured: &[Measured], mistakes: usize) -> Score {
@@ -689,6 +700,30 @@ mod tests {
         let small = vec![bytes().at_most(50.0)];
         let refused = build(&task(Hidden::Grown, small), &labels).unwrap_err();
         assert!(refused.to_string().contains("at most 50"), "{refused}");
+    }
+
+    #[test]
+    fn it_does_not_matter_whether_a_sum_is_one_goal_or_two() {
+        let labels = unsure(300);
+        let raw: Vec<_> = labels.samples().cloned().collect();
+        let encoded: Vec<_> = raw.iter().map(|one| one.encode(&SPEC).unwrap()).collect();
+        let everything = vec![(0..raw.len()).collect::<Vec<_>>()];
+        let weights = build(&task(SPEC.hidden, vec![]), &labels).unwrap().weights;
+        let stakes = |goals: Vec<Goal<bool>>| {
+            let task = task(SPEC.hidden, goals);
+            let balancer = Balancer::new(&task, &raw, &encoded, &[], everything.clone());
+            let answers = balancer.sit_exams(std::slice::from_ref(&weights));
+            let (_, totals) = balancer.measure(&answers, &Stakes::new(), size_of(&weights));
+            balancer.stakes(&vec![1.0; task.goals().len()], &totals)
+        };
+        let one = stakes(vec![(misses() * 10.0 + false_alarms()).minimize()]);
+        let two = stakes(vec![
+            (misses() * 10.0).minimize(),
+            false_alarms().minimize(),
+        ]);
+        assert!(one == two, "{:?} and {:?}", one[0], two[0]);
+        // A miss is worth ten false alarms.
+        assert!(one[0][0].lean > 1.5, "{:?}", one[0]);
     }
 
     /// Big machines matter more, and only for them it is worth asking twice.

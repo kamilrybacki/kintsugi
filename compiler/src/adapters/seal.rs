@@ -1,21 +1,16 @@
-//! The key to functions that are declared `sealed`. Without the feature of the same name there is
-//! none, and everything here refuses rather than writing something readable.
+//! Everything that needs the key to functions that are declared `sealed`. Without the feature of the same
+//! name there is none, and all of this refuses rather than writing something readable.
 
+#[cfg(feature = "online-tuning")]
+use nemalite::feedback::Report;
 use nemalite::{FunctionSpec, WeightArtifact};
 
-/// Why a sealed function can't be read, trained or written.
-#[derive(Clone, Debug, PartialEq, thiserror::Error)]
-pub enum LockedError {
-    #[cfg(feature = "sealed")]
-    #[error(transparent)]
-    Seal(#[from] nemalite::sealed::SealError),
-    #[cfg(not(feature = "sealed"))]
-    #[error("sealed functions need the feature `sealed` of `compiler`")]
-    NoFeature,
-}
+use crate::domain::LockedError;
+#[cfg(feature = "online-tuning")]
+use crate::domain::{self, LogError};
 
 /// What the key adds to the seed of the training. Nothing for functions that aren't sealed.
-pub(crate) fn seed(spec: &FunctionSpec) -> Result<u64, LockedError> {
+pub(super) fn seed(spec: &FunctionSpec) -> Result<u64, LockedError> {
     if !spec.sealed {
         return Ok(0);
     }
@@ -25,7 +20,7 @@ pub(crate) fn seed(spec: &FunctionSpec) -> Result<u64, LockedError> {
     Err(LockedError::NoFeature)
 }
 
-pub(crate) fn seal_weights(weights: &WeightArtifact) -> Result<Vec<u8>, LockedError> {
+pub(super) fn seal_weights(weights: &WeightArtifact) -> Result<Vec<u8>, LockedError> {
     #[cfg(feature = "sealed")]
     return Ok(weights.seal(nemalite::sealed::key()?));
     #[cfg(not(feature = "sealed"))]
@@ -35,7 +30,7 @@ pub(crate) fn seal_weights(weights: &WeightArtifact) -> Result<Vec<u8>, LockedEr
     }
 }
 
-pub(crate) fn open_weights(bytes: &[u8]) -> Result<WeightArtifact, LockedError> {
+pub(super) fn open_weights(bytes: &[u8]) -> Result<WeightArtifact, LockedError> {
     #[cfg(feature = "sealed")]
     return Ok(WeightArtifact::unseal(bytes, nemalite::sealed::key()?)?);
     #[cfg(not(feature = "sealed"))]
@@ -45,7 +40,7 @@ pub(crate) fn open_weights(bytes: &[u8]) -> Result<WeightArtifact, LockedError> 
     }
 }
 
-pub(crate) fn seal_labels(spec: &FunctionSpec, csv: &str) -> Result<Vec<u8>, LockedError> {
+pub(super) fn seal_labels(spec: &FunctionSpec, csv: &str) -> Result<Vec<u8>, LockedError> {
     #[cfg(feature = "sealed")]
     return Ok(nemalite::sealed::key()?.seal_labels(spec.hash, csv));
     #[cfg(not(feature = "sealed"))]
@@ -55,7 +50,7 @@ pub(crate) fn seal_labels(spec: &FunctionSpec, csv: &str) -> Result<Vec<u8>, Loc
     }
 }
 
-pub(crate) fn open_labels(spec: &FunctionSpec, bytes: &[u8]) -> Result<String, LockedError> {
+pub(super) fn open_labels(spec: &FunctionSpec, bytes: &[u8]) -> Result<String, LockedError> {
     #[cfg(feature = "sealed")]
     return Ok(nemalite::sealed::key()?.open_labels(spec.hash, bytes)?);
     #[cfg(not(feature = "sealed"))]
@@ -63,4 +58,10 @@ pub(crate) fn open_labels(spec: &FunctionSpec, bytes: &[u8]) -> Result<String, L
         let _ = (spec, bytes);
         Err(LockedError::NoFeature)
     }
+}
+
+/// [`domain::read_log`] with the key of this process, should it take one.
+#[cfg(feature = "online-tuning")]
+pub fn read_log(spec: &FunctionSpec, text: &str) -> Result<Vec<Report>, LogError> {
+    domain::read_log(spec, text, |row| open_labels(spec, row))
 }

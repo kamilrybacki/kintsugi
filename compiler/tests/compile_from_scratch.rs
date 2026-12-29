@@ -6,7 +6,9 @@ use compiler::adapters::{
 use compiler::domain::Task;
 use compiler::ports::{ArtifactStore, EvalRunner};
 use compiler::services::{CompilationConfig, CompilationService, CompileError};
-use nemalite::domain::{Activation, Feature, FeatureRow, FunctionSpec, Hidden, RawCase, SpecHash};
+use nemalite::domain::{
+    Activation, Asked, Feature, FeatureRow, FunctionSpec, Hidden, RawCase, SpecHash,
+};
 use nemalite::goal::{false_alarms, mean, misses};
 use pollster::block_on;
 
@@ -19,6 +21,7 @@ const XOR: FunctionSpec = FunctionSpec {
     inputs: &[Feature::real("x"), Feature::real("y")],
     outputs: &[Feature::flag("result")],
     activation: Activation::Sigmoid,
+    asked: Asked::Values,
     hidden: Hidden::Neurons(8),
     sealed: false,
     crate_root: "",
@@ -118,8 +121,8 @@ fn weights_with_goals_are_identical_on_every_platform() {
     ];
     let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
     for (hidden, checksum) in [
-        (XOR.hidden, "3f871ea425f163ce"),
-        (Hidden::Grown, "cfbe52d2b3630180"),
+        (XOR.hidden, "2aebf867dc88ce8f"),
+        (Hidden::Grown, "0de11f1110298453"),
     ] {
         let task = xor_task(FunctionSpec { hidden, ..XOR });
         let task = task.with_goals(goals.clone()).unwrap();

@@ -129,7 +129,7 @@ impl error::Error for AlreadyInstalled {}
 mod tests {
     use super::*;
     use crate::domain::law::{Law, at_least};
-    use crate::domain::{Activation, Feature, Hidden, SpecHash};
+    use crate::domain::{Activation, Asked, Feature, Hidden, SpecHash};
 
     /// By the name of the function, because all tests share the listener.
     static HEARD: Mutex<Vec<(&str, Report)>> = Mutex::new(Vec::new());
@@ -156,6 +156,7 @@ mod tests {
             inputs: <Load as crate::FeatureEncode>::FEATURES,
             outputs: OUTPUTS,
             activation: Activation::Sigmoid,
+            asked: Asked::Values,
             hidden: Hidden::Neurons(1),
             sealed: false,
             crate_root: "",

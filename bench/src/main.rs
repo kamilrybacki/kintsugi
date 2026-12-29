@@ -15,7 +15,7 @@ use compiler::adapters::{
 use compiler::domain::{EvalReport, EvalSuite};
 use compiler::ports::EvalRunner;
 use compiler::services::{OnlineTuningConfig, OnlineTuningService};
-use nemalite::domain::{Activation, Feature, FunctionSpec, Hidden, RawCase, SpecHash};
+use nemalite::domain::{Activation, Asked, Feature, FunctionSpec, Hidden, RawCase, SpecHash};
 use nemalite::feedback::{Report, Verdict};
 use nemalite::tuning::{TuningBackend, TuningTask};
 use nemalite::{WeightArtifact, inference};
@@ -99,6 +99,10 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
             inputs: inputs.clone().leak(),
             outputs: outputs.clone().leak(),
             activation: Activation::Sigmoid,
+            asked: match outputs.len() {
+                1 => Asked::YesOrNo,
+                _ => Asked::Largest,
+            },
             hidden: if is_auto {
                 Hidden::Grown
             } else {

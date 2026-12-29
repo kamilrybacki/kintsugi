@@ -7,7 +7,7 @@ use super::learning::{Apprentice, Habits};
 use super::weighing::{Attention, Weigher};
 use crate::domain::{
     EncodedSample, EvalReport, LabelSet, LockedError, Measured, RawSample, Region, Rng,
-    SampleError, Task, TrainingSession, losses, measured::size_of, seal,
+    SampleError, Task, TrainingSession, losses, measured::size_of,
 };
 use crate::ports::{EvalRunner, LawProver, ModelTrainer, TrainError, Verdict};
 
@@ -205,7 +205,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
     }
 
     pub(super) fn seed(&self, spec: &FunctionSpec) -> Result<u64, LockedError> {
-        Ok(self.config.seed ^ seal::seed(spec)? ^ spec.hash.as_raw())
+        Ok(self.config.seed ^ self.trainer.secret(spec)? ^ spec.hash.as_raw())
     }
 
     /// Quickly trains a network that only has to find something out. If the function looks for its own

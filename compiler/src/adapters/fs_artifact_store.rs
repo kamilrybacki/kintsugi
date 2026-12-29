@@ -7,10 +7,9 @@ use std::sync::{Mutex, PoisonError};
 use nemalite::feedback::{FileLog, Listener, Report, log_header, log_row};
 use nemalite::{FunctionSpec, WeightArtifact};
 
-#[cfg(feature = "online-tuning")]
-use crate::domain::read_log;
+use super::seal;
 use crate::domain::{
-    LabelSet, LockEntry, LockedError, Lockfile, Measured, PROGRESS_HEADER, Progress, seal,
+    LabelSet, LockEntry, LockedError, Lockfile, Measured, PROGRESS_HEADER, Progress,
 };
 use crate::ports::{ArtifactStore, Provenance, StoreError};
 
@@ -270,7 +269,7 @@ impl ArtifactStore for FsArtifactStore {
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
             Err(source) => return Err(io_error(&path, source)),
         };
-        let mut reports = read_log(spec, &text).map_err(|error| decisions(error.into()))?;
+        let mut reports = seal::read_log(spec, &text).map_err(|error| decisions(error.into()))?;
         let forgotten = reports.len().saturating_sub(count);
         reports.drain(..forgotten);
         // A program that died while it was writing leaves half a line, and the next one would be glued to

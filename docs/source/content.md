@@ -286,6 +286,7 @@ How well that works is on the page [Compared with others](#compared).
 - **Laws first.** Whoever tells it how a decision went can change what it does. Laws hold anyway, so state everything that must never happen.
 - **At first it guesses.** Until the first network has passed the eval cases, answers come from one that has just begun. If that's too risky, start with [labels](#cli) or keep your old code next to it.
 - **The folder contains live inputs.** Treat it like a log. For a [sealed](#sealed) function it's encrypted.
+- **The folder doesn't grow forever.** It keeps the latest 20,000 decisions. Older ones are thrown away while the program runs, before there are three times as many.
 - **One program per folder.** Two that write to the same one don't hear of each other.
 - **Another declaration starts anew.** What it knows belongs to the exact description, types, eval suites and laws. To take old decisions along, use `cargo nemalite learn`.
 - **Nobody can review it.** Weights that learn in production aren't in your repository. If that matters, let production only [keep a log](#feedback-in-production), and train where the source code is.
@@ -459,7 +460,7 @@ The ticket function from the [quickstart](#quickstart) takes 11 nanoseconds per 
 - **Up to 16 neurons take the next input together.** One after the other, each would have to wait for its own sum, and a processor can do several things in the meantime. The weights are put into the order for that while your program is compiled.
 - **Nobody computes a probability that nobody asks for.** A yes or no only depends on whether it's above one half, and an option on which one is the highest. Both can be seen before the last step, and that step takes as long as the rest of the network.
 
-If you write your own `FeatureDecode`, say in `ASKED` what it looks at. Otherwise it gets the probabilities, which takes about twice as long.
+If you write your own `FeatureDecode`, say in `ASKED` what it looks at. Otherwise it gets the probabilities, which takes about twice as long. With `Asked::Largest`, an eval case also counts as passed if its option is the likeliest, even if none is above one half. `#[derive(Features)]` does all that for you.
 
 A program for processors with AVX2, built with `RUSTFLAGS="-C target-cpu=x86-64-v3"`, needs 9 nanoseconds in place of 11, and a fifth less time for learning. The results are the same.
 
@@ -645,7 +646,7 @@ A goal is a metric and what should become of it. You list goals next to the laws
 {{../../../examples/goals.rs#declare}}
 ```
 
-`freeze` looks for a network that keeps all limits. Within them, it makes the sum of everything that you minimize as small as it can. If it can't keep a limit, it refuses and says by how much it missed.
+`freeze` looks for a network that keeps all limits. Within them, it makes the sum of everything that you minimize as small as it can. It's the same whether you write that sum as one goal or as several, so a factor in front of one of them counts. If it can't keep a limit, it refuses and says by how much it missed.
 
 ## Metrics
 
@@ -1175,7 +1176,7 @@ It takes at least 20 decisions that tried the other answer. With fewer, chance d
 - **Feedback can be wrong, too.** A click isn't always a judgement. If it's one person's opinion, use `label --by judge`.
 - **Goals need answers, not scores.** A single score is mostly chance, so a limit such as "at most 1% missed" can't be measured with them.
 - **On the command line, old feedback stays.** A [running program](#self-learning-when-the-world-changes) forgets what no longer holds. Labels in your repository are yours, so `freeze` uses all of them, and so does a program with `record_labels`. If the world has changed since, `label --replace` takes a list without the old ones.
-- **Contradictions are settled by majority.** If the same input was right five times and wrong once, the five win. What a person says with `label --by person` always wins.
+- **Contradictions are settled by majority.** If the same input was right five times and wrong once, the five win. What a person says with `label --by person` always wins, also in the network that learns while your program runs: a teacher can repeat the opposite as often as it wants.
 
 <!-- page: teachers | Teachers | Where labels come from: language models, rules, your own service -->
 

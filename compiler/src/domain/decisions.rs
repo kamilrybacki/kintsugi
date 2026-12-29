@@ -4,7 +4,7 @@ use nemalite::FunctionSpec;
 use nemalite::feedback::{Report, Verdict, log_header};
 
 use super::labels::number;
-use super::{LockedError, RawSample, SampleError, Source, seal};
+use super::{LockedError, RawSample, SampleError, Source};
 
 /// What is wrong with a log, and in which line.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
@@ -33,8 +33,13 @@ pub enum LogError {
 /// Reads what a [`FileLog`](nemalite::feedback::FileLog) has written, oldest first. People may have
 /// filled in the right answers.
 ///
-/// A last line without an end is left out: the program may be writing it right now.
-pub fn read_log(spec: &FunctionSpec, text: &str) -> Result<Vec<Report>, LogError> {
+/// A last line without an end is left out: the program may be writing it right now. Rows of a sealed
+/// function are encrypted, and `unseal` is asked to open them.
+pub fn read_log(
+    spec: &FunctionSpec,
+    text: &str,
+    unseal: impl Fn(&[u8]) -> Result<String, LockedError>,
+) -> Result<Vec<Report>, LogError> {
     let expected = log_header(spec);
     let complete = text.rfind('\n').map_or("", |end| &text[..end]);
     let mut lines = complete.lines().map(str::trim).enumerate();
@@ -54,7 +59,7 @@ pub fn read_log(spec: &FunctionSpec, text: &str) -> Result<Vec<Report>, LogError
             let bytes: Option<Vec<u8>> = (text.as_bytes().chunks(2))
                 .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok())
                 .collect();
-            let row = seal::open_labels(spec, &bytes.unwrap_or_default())
+            let row = unseal(&bytes.unwrap_or_default())
                 .map_err(|source| LogError::Locked { line, source })?;
             read_row(spec, line, &row)
         })
@@ -139,13 +144,17 @@ mod tests {
 
     const HEADER: &str = "load,idle,given result,=result,cost of no,cost of yes,score,chance\n";
 
+    fn read(log: &str) -> Result<Vec<Report>, LogError> {
+        read_log(&SPEC, log, |_| unreachable!("nothing is sealed"))
+    }
+
     #[test]
     fn every_kind_of_row_is_understood() {
         let log = format!(
             "{HEADER}9.5,0,1,,,,,1\n1,0,1,0,,,,1\n2,0,0,true,,,,1\n3,0,0,,80,5,,1\n\
              4,1,0,,,,-2.5,0.1\n5,0,1,,,,"
         );
-        let reports = read_log(&SPEC, &log).unwrap();
+        let reports = read(&log).unwrap();
         let verdicts: Vec<_> = reports.iter().map(|one| one.verdict.clone()).collect();
         assert_eq!(
             verdicts,
@@ -169,7 +178,7 @@ mod tests {
     #[test]
     fn answers_that_cost_the_same_teach_nothing() {
         let log = format!("{HEADER}3,0,0,,5,5,,1\n");
-        let reports = read_log(&SPEC, &log).unwrap();
+        let reports = read(&log).unwrap();
         assert_eq!(label_of(&reports[0]), None);
     }
 
@@ -189,7 +198,7 @@ mod tests {
                 "line 2: output `result`",
             ),
         ] {
-            let error = read_log(&SPEC, &log).unwrap_err().to_string();
+            let error = read(&log).unwrap_err().to_string();
             assert!(error.contains(hint), "{log:?} gave {error}");
         }
     }

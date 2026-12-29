@@ -1,7 +1,7 @@
 use nemalite::domain::Shape;
 use nemalite::{FunctionSpec, WeightArtifact};
 
-use crate::domain::{EncodedSample, Rng, TrainingSession};
+use crate::domain::{EncodedSample, LockedError, Rng, TrainingSession};
 
 /// Why a training gave nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -16,6 +16,10 @@ pub enum TrainError {
 ///
 /// On error the session keeps the last good weights.
 pub trait ModelTrainer: Send + Sync + 'static {
+    /// What the key of a sealed function adds to the seed, or nobody would need it to make the same weights
+    /// from the same labels. 0 for functions that aren't sealed.
+    fn secret(&self, spec: &FunctionSpec) -> Result<u64, LockedError>;
+
     /// Fresh, untrained weights in the shape `spec` asks for.
     fn initialize(&self, spec: &FunctionSpec, rng: &mut Rng) -> WeightArtifact {
         self.initialize_in(spec, spec.shape(), rng)
