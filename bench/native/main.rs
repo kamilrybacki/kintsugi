@@ -30,7 +30,7 @@ mod learning {
                 1 => vec![class as f32],
                 _ => (0..outputs).map(|i| f32::from(u8::from(i == class))).collect(),
             };
-            labels.insert(RawSample::new(&row[..width], right).by(Source::Metric));
+            labels.observe(RawSample::new(&row[..width], right).by(Source::Metric));
         }
         let builder = Builder {
             trainer: &SimpleMlpTrainer::default(),

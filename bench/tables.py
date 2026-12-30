@@ -3,12 +3,13 @@
     python3 tables.py <folder> tune|exam
 
 They come from PMLB, the Penn Machine Learning Benchmarks. Which ones take part follows from its index and the
-rules below, not from a look at them. Those in `tune` are for trying this code out.
+rules below, not from a look at them. Those in `tune` are for improving Nemalite. The first exam is among them now.
 """
 
 import gzip
 import io
 import os
+import re
 import sys
 import urllib.request
 
@@ -21,21 +22,39 @@ ABOUT = "https://raw.githubusercontent.com/EpistasisLab/pmlb/master/datasets/{0}
 TABLE = "https://media.githubusercontent.com/media/EpistasisLab/pmlb/master/datasets/{0}/{0}.tsv.gz"
 CACHE = os.environ.get("CACHE", "/tmp/nemalite-pmlb")
 
-# At least this many rows, and at most this many columns and classes.
-ROWS, COLUMNS, CLASSES = 1_000, 60, 10
-# Nemalite was improved on these, or on others from the same generator.
-TUNED_ON = ["banana", "phoneme", "segmentation", "wine_quality_white", "led7", "led24", "waveform_21", "waveform_40"]
+# At most this many columns and classes.
+COLUMNS, CLASSES = 60, 10
+# Tables with a class have at least this many rows, and those with a number to predict this many. There, the question is
+# whether it's above the middle value, as in Grinsztajn et al., "Why do tree-based models still outperform deep
+# learning on typical tabular data?" (2022).
+WITH_CLASS, WITH_NUMBER = 200, 1_000
+# The first exam had all tables with a class and at least this many rows. Nemalite was improved on them since.
+FIRST = 1_000
 # The same things described in several tables, or several tables from one generator. The first name counts.
 SAME = [
-    ["chess", "kr_vs_kp"],
-    ["agaricus_lepiota", "mushroom"],
-    ["allbp", "allhyper", "allhypo", "allrep", "dis"],
-    ["mfeat_morphological", "mfeat_zernike"],
-    ["GAMETES_Epistasis_2_Way_20atts_0.1H_EDM_1_1", "GAMETES_"],
+    "chess|kr_vs_kp",
+    "agaricus_lepiota|mushroom",
+    "allbp|allhyper|allhypo|allrep|dis",
+    "mfeat_morphological|mfeat_zernike",
+    "GAMETES_.*",
+    "satimage|294_satellite_image",
+    "poker|1595_poker",
+    "heart_disease_.*",
+    "horse_colic_.*",
+    "monk[123]",
+    "spectf?",
+    "[0-9]+_(cpu_act|cpu_small)",
+    "[0-9]+_house_(8L|16H)",
+    "[0-9]+_(fried|fri_c.*)",
+    "[0-9]+_BNG_.*",
+    "feynman_.*",
+    "strogatz_.*",
 ]
 # Rows to learn from and to be asked about, at most. At least three in ten are for asking.
 LEARN, ASK = 3_000, 5_000
 SPLITS = 3
+# Of a small table, few rows are left for asking, so chance plays a larger part.
+SPLITS_OF_SMALL = 10
 # Categories that get a flag of their own. The rarer ones share one.
 CATEGORIES = 20
 
@@ -49,21 +68,33 @@ def fetch(url, name):
     return path
 
 
-def names(part):
+def index():
+    """All tables that would be possible, with those first that have a class."""
     index = pd.read_csv(fetch(INDEX, "index.tsv"), sep="\t")
-    index = index[(index.task == "classification") & ~index.dataset.str.startswith("_deprecated_")]
-    fits = (index.n_instances >= ROWS) & (index.n_features <= COLUMNS) & (index.n_classes <= CLASSES)
-    found = sorted(index[fits].dataset)
-    if part == "tune":
-        return [name for name in found if name in TUNED_ON]
-    copies = {name for first, *others in SAME for name in found for other in others if name.startswith(other)}
-    copies -= {first for first, *_ in SAME}
-    return [name for name in found if name not in copies and name not in TUNED_ON]
+    index = index[~index.dataset.str.startswith("_deprecated_") & (index.n_features <= COLUMNS)]
+    has_class = index.task == "classification"
+    fits = np.where(has_class, (index.n_instances >= WITH_CLASS) & (index.n_classes <= CLASSES), index.n_instances >= WITH_NUMBER)
+    return index[fits].assign(has_class=has_class).sort_values(["has_class", "dataset"], ascending=[False, True])
+
+
+def names(part):
+    found, seen = index(), set()
+    is_first = found.has_class & (found.n_instances >= FIRST)
+    # Whatever is like a table that Nemalite was improved on isn't new either.
+    found = pd.concat([found[is_first], found[~is_first]])
+    kept = []
+    for table in found.itertuples():
+        family = next((family for family in SAME if re.fullmatch(family, table.dataset)), table.dataset)
+        if family not in seen:
+            seen.add(family)
+            kept.append((table.dataset, table.has_class and table.n_instances >= FIRST))
+    return sorted(name for name, is_first in kept if is_first == (part == "tune"))
 
 
 def load(name):
     """Inputs as numbers and flags, the class of each row, which inputs are flags, and which of them come from the
     same column. In a table with two classes, the rarer one is a yes."""
+    has_class = index().set_index("dataset").has_class[name]
     with gzip.open(fetch(TABLE.format(name), f"{name}.tsv.gz")) as file:
         table = pd.read_csv(file, sep="\t")
     about = yaml.safe_load(open(fetch(ABOUT.format(name), f"{name}.yaml"), encoding="utf-8"))
@@ -89,6 +120,8 @@ def load(name):
                 is_flag.append(True)
         if len(columns) > before:
             groups.append(list(range(before, len(columns))))
+    if not has_class:
+        table.target = table.target > table.target.median()
     counts = table.target.value_counts()
     order = sorted(counts.index, key=lambda label: (-counts[label], label)) if len(counts) == 2 else sorted(counts.index)
     y = table.target.map({label: i for i, label in enumerate(order)})

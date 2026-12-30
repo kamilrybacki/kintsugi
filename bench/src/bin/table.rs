@@ -88,7 +88,7 @@ fn main() -> Result<(), Failure> {
     for row in &table.rows {
         let input = &row[..table.inputs.len()];
         let right = one_hot(table.class_of(row), spec.outputs.len());
-        labels.insert(RawSample::new(input, right).by(source));
+        labels.observe(RawSample::new(input, right).by(source));
     }
 
     let builder = Builder {

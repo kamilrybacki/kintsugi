@@ -21,26 +21,30 @@ python3 bench/native/native.py tables bench/results/native.csv     # with nothin
 python3 bench/report.py && python3 docs/source/build.py
 ```
 
-It takes about two hours on two cores. `report.py` turns the results into
+It takes about four hours on two cores. `report.py` turns the results into
 [tables](results/summary.md) and charts, and the website inserts them. So nobody copies a number.
+
+There have been two exams. In the [first one](results/first/summary.md), on 31 tables, Nemalite had fewer wrong answers than most, but XGBoost,
+LightGBM and CatBoost had fewer than Nemalite. It refused most laws and two of eight limits. Then it was improved on these tables, so they
+say nothing about it any more. They are in `tune` now, and the second exam has tables that nobody has looked at.
 
 These rules were written down and pushed before anything was measured on the tables in `exam`:
 
-- **Nobody picked the tables.** They are those of [PMLB](https://epistasislab.github.io/pmlb/) with a class to predict, at
-  least 1,000 rows, and at most 60 columns and 10 classes. Without the ones that PMLB calls deprecated. If several
-  describe the same things or come from the same generator, the first name counts. Those that Nemalite was improved
-  on, or that come from the same generator, are left out. That makes 31. `tables.py` has the rule and all exceptions.
-- **The version is the one in `main`**, `1992093`. Nothing about how it learns changes because of what comes out.
-- **Everybody gets the same.** Up to 3,000 rows to learn from, the same columns, categories as flags, one CPU core. Up
-  to 5,000 other rows are asked about. That happens with three random splits, and each table counts once.
+- **Nobody picked the tables.** They are those of [PMLB](https://epistasislab.github.io/pmlb/) that weren't in the first exam: all with a
+  class to predict and at least 200 rows, and all with a number to predict and at least 1,000 rows. At most 60 columns and 10 classes. Without the
+  ones that PMLB calls deprecated. If several describe the same things or come from the same generator, the first
+  name counts, and none of them if one is in `tune`. That makes 52. `tables.py` has the rule and all exceptions.
+- **For a number, the question is whether it's above the middle value.** Grinsztajn et al. did the same in the
+  [benchmark](https://arxiv.org/abs/2207.08815) that is known for trees being ahead.
+- **The version is the one of the commit with these rules.** Nothing about how it learns changes because of what comes out.
+- **Everybody gets the same.** Up to 3,000 rows to learn from, but at most 7 of 10, the same columns, categories as flags, one CPU core. Up
+  to 5,000 other rows are asked about. That happens with three random splits, or ten if there are fewer than 1,000 rows. Each table counts once.
 - **Categories are known beforehand.** Which ones get a flag of their own, and the middle value for a gap, come from the
   whole table and not only from the rows to learn from. No class is involved, and it's the same for everybody. How far
   a number reaches comes from the rows to learn from.
 - **Everybody has default settings**, and most of the others are also tuned: 20 settings tried on a quarter of the
-  rows, the best one trained on all. Nemalite looks for its own settings while it learns, with the same rows. Labels
+  rows, the best one trained on all. Nemalite has `hidden = auto`, and once more a fixed size of 16 neurons. Labels
   are marked as measured (`--by metric`), as the command line does for recorded outcomes.
-- **Main result: the share of wrong answers**, and in how many tables somebody is better. Next to it the loss of the
-  probabilities, and the mean rank.
 - **Limits:** at most 5% of misses, on tables with two classes and at least 300 yeses to ask about, 20 splits. The
   others get the line that keeps the limit in five exams, once as it is and once with the margin that Nemalite uses.
 - **Laws:** on tables with two classes. The rule is the one with at most two conditions that covers most rows and that all
@@ -48,7 +52,15 @@ These rules were written down and pushed before anything was measured on the tab
   occur.
 - **All results are published**, also where Nemalite loses.
 
-Some things had to be fixed on the way:
+**What it takes to beat everybody** was written down as well. All of it has to be true, or the website says that it isn't:
+
+1. Fewer wrong answers than each of the 13 others, on average over all tables.
+2. Against each of them alone, better on more tables than worse.
+3. A faster answer and a smaller program than every forest and every kind of boosting, in the middle over all tables.
+4. The limit is broken in at most 5 of 100 runs and never refused, with fewer false alarms than everybody who keeps the same margin.
+5. No law is ever broken and none is refused.
+
+Some things had to be fixed on the way to the first exam:
 
 - `titanic` has gaps, and no rule said what to do with them. They get the middle value of their column, and a flag
   says so, for everybody. Nobody had looked at a result by then.
@@ -58,9 +70,6 @@ Some things had to be fixed on the way:
   made it look better than it was. Now only tables count for which everybody has an answer.
 - On `yeast`, 1 in 200 answers of a model in C is another one than in Python, because C adds 32-bit numbers here. The
   measurement of time allows for 1 in 100.
-
-Tables named in `TUNED_ON` are for trying this code out. That's what happened before, and it's how we found that labels
-have to be marked as measured.
 
 ## Streams
 

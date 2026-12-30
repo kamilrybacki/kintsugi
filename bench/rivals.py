@@ -114,7 +114,7 @@ def rival(name, x, y, classes, ask):
     return model.chances(ask), seconds
 
 
-NEMALITE = {"Nemalite": {"SOURCE": "metric"}, "Nemalite, auto": {"SOURCE": "metric", "HIDDEN": "auto"}}
+NEMALITE = {"Nemalite": {"SOURCE": "metric", "HIDDEN": "auto"}, "Nemalite, 16": {"SOURCE": "metric", "HIDDEN": "16"}}
 
 
 def nemalite(learn, asks, **settings):

@@ -89,15 +89,15 @@ mod t{k} {{
     {kind}
     pub fn read(v: &[f32]) -> Row {{ Row {{ {' '.join(reads)} }} }}
     fn cases() -> Vec<EvalCase<Row, {answer}>> {{ let row = read(&[0.0; {len(fields)}]); vec![EvalCase::new(row, {first}), EvalCase::new(row, {first})] }}
-    #[nematic_fn(behavior = "{table.name}", eval_suite = [cases])]
+    #[nematic_fn(behavior = "{table.name}", eval_suite = [cases], hidden = auto)]
     pub fn decide(row: Row) -> {answer};
     #[inline(never)] #[unsafe(no_mangle)] pub extern "Rust" fn ask_{k}(row: &Row) -> i32 {{ decide(*row) as i32 }}
-    #[nematic_fn(behavior = "{table.name}", eval_suite = [cases], hidden = auto)]
-    pub fn decide_auto(row: Row) -> {answer};
-    #[inline(never)] #[unsafe(no_mangle)] pub extern "Rust" fn ask_auto_{k}(row: &Row) -> i32 {{ decide_auto(*row) as i32 }}
+    #[nematic_fn(behavior = "{table.name}", eval_suite = [cases], hidden = 16)]
+    pub fn decide_16(row: Row) -> {answer};
+    #[inline(never)] #[unsafe(no_mangle)] pub extern "Rust" fn ask_16_{k}(row: &Row) -> i32 {{ decide_16(*row) as i32 }}
 }}""")
         calls.append(f'"{table.name}" => work!(t{k}, decide, ask_{k}, folder, name, "{table.name}"),')
-        calls.append(f'"{table.name}+auto" => work!(t{k}, decide_auto, ask_auto_{k}, folder, name, "{table.name}"),')
+        calls.append(f'"{table.name}+16" => work!(t{k}, decide_16, ask_16_{k}, folder, name, "{table.name}"),')
     code.append("fn one(folder: &str, name: &str) { match name { " + " ".join(calls) + ' _ => panic!("{name}") } }')
     os.makedirs(f"{work}/crate/src", exist_ok=True)
     open(f"{work}/crate/src/main.rs", "w", encoding="utf-8").write("\n".join(code))
@@ -108,7 +108,7 @@ mod t{k} {{
 def nemalite(tables, work, writer):
     rust(tables, work)
     crate = {"cwd": f"{work}/crate"}
-    names = [f"{table.name}{more}" for table, _, _ in tables for more in ("", "+auto")]
+    names = [f"{table.name}{more}" for table, _, _ in tables for more in ("", "+16")]
     # Their weights end up in `.seams/`, where the macro looks for them in the next build.
     learned = run("cargo", "run", "--release", "--features", "learn", "--", work, *names, **crate)
     weights = {name: int(size) for name, size in map(str.split, learned.splitlines())}
@@ -122,10 +122,10 @@ def nemalite(tables, work, writer):
             took, same = run(program, work, name).split()
             if float(same) < 1:
                 raise RuntimeError(f"{name}: only {same} of the answers are the same")
-            is_auto = name.endswith("+auto")
-            found = re.search(rf"^\S+ (\S+) \w ask_{'auto_' if is_auto else ''}{k // 2}$", symbols, re.M)
-            method = "Nemalite, auto" if is_auto else "Nemalite"
-            writer.writerow([name.removesuffix("+auto"), method, machine, took, int(found[1], 16) + weights[name]])
+            is_fixed = name.endswith("+16")
+            found = re.search(rf"^\S+ (\S+) \w ask_{'16_' if is_fixed else ''}{k // 2}$", symbols, re.M)
+            method = "Nemalite, 16" if is_fixed else "Nemalite"
+            writer.writerow([name.removesuffix("+16"), method, machine, took, int(found[1], 16) + weights[name]])
 
 
 def main(folder, out, work="/tmp/nemalite-native"):

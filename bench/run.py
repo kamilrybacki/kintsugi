@@ -5,8 +5,8 @@
 What is there already isn't measured again, so it can be stopped at any time.
 
 tables  who gets how many answers wrong, after up to 3,000 rows
-labels  the same after 50 to 700 rows
-rows    the same after 1,000 to 30,000 rows, for tables that have as many
+labels  the same after 50 to 700 rows, for tables with at least 1,000
+rows    the same after 1,000 to 10,000 rows, for tables that have as many
 limits  how often a limit of 5% for misses is broken on new rows, and what it costs
 laws    how often a rule that all rows obeyed is broken for others
 """
@@ -23,11 +23,11 @@ import numpy as np
 from rivals import DEFAULT, METHODS, NEMALITE, SPACE, Fitted, loss_of, nemalite, rival
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold
-from tables import ASK, SPLITS, split, write
+from tables import ASK, FIRST, SPLITS, SPLITS_OF_SMALL, split, write
 
 QUICK = ["Nemalite", "logistic regression", "random forest", "LightGBM", "CatBoost"]
 FEW = [50, 100, 200, 400, 700]
-MANY = [1_000, 3_000, 10_000, 30_000]
+MANY = [1_000, 3_000, 10_000]
 LIMIT, LIMIT_SPLITS = 0.05, 20
 # Yeses among the rows that are asked about, so that the share of misses says something.
 ENOUGH_YES = 300
@@ -73,11 +73,14 @@ def grade(chances, y):
 
 
 def measure_tables(table):
-    for seed, method in itertools.product(range(SPLITS), METHODS):
+    splits = SPLITS if len(table.y) >= FIRST else SPLITS_OF_SMALL
+    for seed, method in itertools.product(range(splits), METHODS):
         yield (table.name, seed, method), lambda seed=seed, method=method: accuracy(table, seed, method, None)
 
 
 def measure_labels(table):
+    if len(table.y) < FIRST:
+        return
     for seed, count, method in itertools.product(range(SPLITS), FEW, QUICK):
         yield (table.name, seed, count, method), lambda seed=seed, count=count, method=method: accuracy(
             table, seed, method, count
@@ -125,7 +128,7 @@ def limit(table, seed, name):
     yes = table.y[asks] == 1
     if name.startswith("Nemalite"):
         more = {"ON_AVERAGE": "1"} if name.endswith("average") else {}
-        chances, details = table.nemalite(learn, [table.x[asks]], SOURCE="metric", MISSES=str(LIMIT), **more)
+        chances, details = table.nemalite(learn, [table.x[asks]], **NEMALITE["Nemalite"], MISSES=str(LIMIT), **more)
         if chances is None:
             return "", "", details.replace(",", ";")[:120]
         said = chances[:, 1] > 0.5
@@ -191,7 +194,7 @@ def probes(table, conditions, seed):
 def measure_laws(table):
     if table.classes != 2:
         return
-    names = [name for name in METHODS if name != "Nemalite, auto"] + ["Nemalite, with the law"]
+    names = [name for name in METHODS if name != "Nemalite, 16"] + ["Nemalite, with the law"]
     for seed, name in itertools.product(range(SPLITS), names):
         yield (table.name, seed, name), lambda seed=seed, name=name: law(table, seed, name)
 
@@ -207,7 +210,7 @@ def law(table, seed, name):
     words = {"is": "x{0}", "not": "!x{0}", ">=": "x{0}>={1:.9g}", "<=": "x{0}<={1:.9g}"}
     text = ",".join([*(words[kind].format(i, value) for i, kind, value in conditions), "yes" if answer else "no"])
     if name == "Nemalite, with the law":
-        chances, details = table.nemalite(learn, [questions], SOURCE="metric", LAW=text)
+        chances, details = table.nemalite(learn, [questions], **NEMALITE["Nemalite"], LAW=text)
         if chances is None:
             return rows, text.replace(",", " "), "", "", details.replace(",", ";")[:120]
     else:
