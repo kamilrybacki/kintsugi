@@ -22,9 +22,9 @@ const LEAST_EVIDENCE: f32 = 1.0;
 /// A split has to bring more than rounding.
 const LEAST_GAIN: f32 = 1e-6;
 
-/// Many small decision trees, each of which puts right what those before it got wrong (Friedman, "Greedy function
-/// approximation: a gradient boosting machine", 2001; the second derivatives are from Chen and Guestrin,
-/// "XGBoost", 2016).
+/// Many small decision trees, each of which puts right what those before it got wrong (Friedman, "Greedy
+/// function approximation: a gradient boosting machine", 2001; the second derivatives are from Chen and
+/// Guestrin, "XGBoost", 2016).
 ///
 /// They never ship. They see steps and thresholds that a small network takes long to find on its own, and
 /// networks can learn from them.

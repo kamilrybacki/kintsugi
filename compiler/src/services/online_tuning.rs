@@ -728,7 +728,8 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
             known.attention = self.attention.filter(|_| recall.is_calm);
             known.adapts = false;
             known.asks_masters = false;
-            // With half as much more to go by, other habits may be better, and also after the world has changed.
+            // With half as much more to go by, other habits may be better, and also after the world has
+            // changed.
             let known_facts = count(recall.current);
             let is_settled = |then: usize| (then / 2 + 1..then * 3 / 2).contains(&known_facts);
             if !self.habits.is_some_and(|(_, then)| is_settled(then)) {

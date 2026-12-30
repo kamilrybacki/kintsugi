@@ -15,9 +15,9 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = f"{HERE}/results"
 CHARTS = f"{HERE}/../docs/source/charts"
-OURS = "Nemalite"
+OURS, FIXED = "Nemalite", "Nemalite, 16"
 NAMES = {
-    "Nemalite": "**Nemalite**", "Nemalite, auto": "**Nemalite, `hidden = auto`**", "network, 16": "Network, 16 neurons",
+    "Nemalite": "**Nemalite**", FIXED: "Nemalite, 16 neurons", "network, 16": "Network, 16 neurons",
     "network, 100": "Network, 100 neurons",
 }
 
@@ -108,9 +108,43 @@ def families():
     return markdown(head, [row for _, row in sorted(rows, key=lambda one: one[0])])
 
 
+def verdict():
+    """What it takes to beat everybody, as written down in `bench/README.md` before anything was measured."""
+    results, native, limit, law = read("tables"), read("native"), read("limits"), read("laws")
+    wrong = per_table(results, "wrong")
+    others = [method for method in wrong if method not in (OURS, FIXED)]
+    means = wrong.mean()
+    closest = means[others].idxmin()
+    gaps = {method: (wrong[method] - wrong[OURS]).round(2) for method in others}
+    duels = {method: ((gap > 0).sum(), (gap < 0).sum()) for method, gap in gaps.items()}
+    hardest = min(duels, key=lambda method: duels[method][0] - duels[method][1])
+    native = native[native.machine == "any"].groupby("method")[["nanoseconds", "bytes"]].median()
+    big = native.loc[["random forest", "LightGBM", "XGBoost", "CatBoost"]]
+    ours = native.loc[OURS]
+    mine = limit[limit.method == OURS]
+    broken, refused = 100 * (mine.missed.dropna() > 5).mean(), mine.refused.notna().sum()
+    alarms = limit[limit.method.isin([OURS]) | limit.method.str.endswith("same margin")].groupby(["method", "table"]).alarms.mean().groupby("method").mean()
+    calmest = alarms.drop(OURS).idxmin()
+    kept = law[(law.method == "Nemalite, with the law") & law.law.notna()]
+    claims = [
+        ("Fewer wrong answers than everybody, on average", means[OURS] < means[others].min(),
+         f"{means[OURS]:.1f}%, and {means[closest]:.1f}% for {called(closest)}, the next best"),
+        ("Better than each of them on more tables than worse", all(better > worse for better, worse in duels.values()),
+         f"closest with {called(hardest)}: better on {duels[hardest][0]}, worse on {duels[hardest][1]}"),
+        ("Faster and smaller than every forest and all boosting", ours.nanoseconds < big.nanoseconds.min() and ours.bytes < big.bytes.min(),
+         f"{moment(ours.nanoseconds)} and {amount(ours.bytes)}, and {moment(big.nanoseconds.min())} and {amount(big.bytes.min())} at best"),
+        ("Keeps the limit, never refuses, fewest false alarms", broken <= 5 and refused == 0 and alarms[OURS] < alarms.drop(OURS).min(),
+         f"broken in {broken:.0f}% of runs, refused {refused} times, {alarms[OURS]:.1f}% false alarms, and {alarms[calmest]:.1f}% for {called(calmest).split(',')[0]}"),
+        ("Keeps every law and never refuses", (kept.broken.dropna() == 0).all() and kept.refused.isna().all(),
+         f"{(kept.broken == 0).sum()} of {len(kept)}"),
+    ]
+    rows = [[what, "yes" if holds else "**no**", how] for what, holds, how in claims]
+    return markdown(["What it takes", "", "What came out"], rows)
+
+
 def every_table():
     wrong, about = per_table(read("tables"), "wrong"), read("about").set_index("table")
-    methods = [OURS, "Nemalite, auto", "logistic regression", "decision tree, tuned", "random forest, tuned",
+    methods = [OURS, FIXED, "logistic regression", "decision tree, tuned", "random forest, tuned",
                "LightGBM, tuned", "XGBoost, tuned", "CatBoost", "network, 100"]
     rows = []
     for table, line in wrong.iterrows():
@@ -191,7 +225,7 @@ def chart_map():
     wrong = per_table(read("tables"), "wrong").mean()
     native = read("native")
     native = native[native.machine == "any"].groupby("method")[["nanoseconds", "bytes"]].median()
-    methods = [method for method in native.index if method != "Nemalite, auto"]
+    methods = [method for method in native.index if method != FIXED]
     width, height, left, right, top, bottom = 480, 400, 44, 16, 22, 48
     low, high = 1, 10 ** np.ceil(np.log10(native.nanoseconds.max()))
     floor, ceiling = np.floor(wrong[methods].min() / 2) * 2 - 1.5, np.ceil(wrong[methods].max() / 2) * 2 + 1
@@ -227,7 +261,7 @@ def chart_map():
 
 def chart_strips():
     """One line per table: how many points everybody is behind the best one."""
-    wrong = per_table(read("tables"), "wrong").drop(columns="Nemalite, auto")
+    wrong = per_table(read("tables"), "wrong").drop(columns=FIXED)
     behind = wrong.sub(wrong.min(axis=1), axis=0)
     behind = behind.sort_values(OURS, kind="stable")
     most, step, left, width, top = 20, 17, 158, 480, 24
@@ -252,7 +286,7 @@ def chart_strips():
 def chart_rows():
     """Wrong answers by number of rows to learn from, in two parts."""
     parts, width, top = [], 480, 0
-    for name, title in (("labels", "all 31 tables"), ("rows", "the tables with enough rows")):
+    for name, title in (("labels", "at least 1,000 rows"), ("rows", "at least 14,000 rows")):
         found = read(name)
         wrong = found.pivot_table(index=["table", "labels"], columns="method", values="wrong").groupby("labels").mean()
         tables = found.table.nunique()
@@ -262,7 +296,7 @@ def chart_rows():
         counts = np.log(wrong.index.to_numpy(float))
         x = lambda count: left + (np.log(count) - counts[0]) / (counts[-1] - counts[0]) * (width - left - right)
         y = lambda share: top + 34 + (high - share) / (high - low) * (height - 70)
-        parts.append(words(left, top + 16, title.replace("31", str(tables)).replace("the tables with enough rows", f"the {tables} tables with enough rows")))
+        parts.append(words(left, top + 16, f"the {tables} tables with {title}"))
         for share in np.arange(low, high + 1, step):
             parts += [line(left, y(share), width - right, y(share)), words(left - 7, y(share) + 4, f"{share:.0f}%", "q", "end")]
         for count in wrong.index:
@@ -289,7 +323,7 @@ def spread(places, gap=15):
 
 
 PARTS = {
-    "families": families, "tables": main_table, "every": every_table, "labels": lambda: growing("labels"), "rows": lambda: growing("rows"),
+    "verdict": verdict, "families": families, "tables": main_table, "every": every_table, "labels": lambda: growing("labels"), "rows": lambda: growing("rows"),
     "limits": limits, "laws": laws,
 }
 

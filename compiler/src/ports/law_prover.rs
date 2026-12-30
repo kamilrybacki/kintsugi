@@ -27,8 +27,8 @@ pub trait LawProver: Send + Sync + 'static {
         region: &Region,
     ) -> Verdict;
 
-    /// Something that `sign` times the logit of an output never exceeds in a region. It may well be too much. `None`
-    /// if nobody can tell.
+    /// Something that `sign` times the logit of an output never exceeds in a region. It may well be too
+    /// much. `None` if nobody can tell.
     fn most(
         &self,
         _weights: &WeightArtifact,

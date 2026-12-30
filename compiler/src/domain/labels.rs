@@ -8,11 +8,12 @@ use super::{Dataset, RawSample, SampleError, Source, feature_names};
 
 /// Everything that is known about the right answers of one function.
 ///
-/// An input has one label, because there is one right answer. Only what a metric has measured can be there several
-/// times: the same case can end one way today and the other way tomorrow, and how often it does says how likely that is.
+/// An input has one label, because there is one right answer. Only what a metric has measured can be
+/// there several times: the same case can end one way today and the other way tomorrow, and how often it
+/// does says how likely that is.
 ///
-/// Always in the same order, no matter how the labels arrived. Together with deterministic training
-/// this makes weights a pure function of their labels.
+/// Always in the same order, no matter how the labels arrived. Together with deterministic training this
+/// makes weights a pure function of their labels.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LabelSet(BTreeMap<Vec<i32>, Vec<RawSample>>);
 
@@ -111,8 +112,8 @@ impl LabelSet {
         }
     }
 
-    /// The same for something that was measured. Next to earlier outcomes for the same input it's one more, even if it
-    /// says the opposite.
+    /// The same for something that was measured. Next to earlier outcomes for the same input it's one
+    /// more, even if it says the opposite.
     pub fn observe(&mut self, sample: RawSample) -> bool {
         match self.0.get_mut(&sort_key(&sample.input)) {
             Some(known) if are_outcomes(known, &sample) => {

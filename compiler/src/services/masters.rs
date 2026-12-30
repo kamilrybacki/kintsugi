@@ -9,16 +9,18 @@ use crate::ports::{ModelTrainer, TrainError};
 
 /// Masters of each kind. Each of them has learned from all facts but one part, and is asked about that part.
 pub(super) const FOLDS: usize = 8;
-/// Fewer of them teach a network that only sits an exam, because every exam needs its own. It gets a little worse by
-/// that, so what the exams say is on the safe side.
+/// Fewer of them teach a network that only sits an exam, because every exam needs its own. It gets a
+/// little worse by that, so what the exams say is on the safe side.
 pub(super) const EXAM_FOLDS: usize = 4;
 /// Fewer facts can't be shared out.
 pub(super) const ENOUGH: usize = 40;
-/// How long a network practises that becomes a master: how often it sees each fact, and how many updates that
-/// are at least and at most. With thousands of facts it has seen enough before it has seen each of them that often.
+/// How long a network practises that becomes a master: how often it sees each fact, and how many updates
+/// that are at least and at most. With thousands of facts it has seen enough before it has seen each of
+/// them that often.
 const PRACTICE: (usize, usize, usize) = (120, 2_000, 12_000);
-/// Pieces, neurons, modesty and focus of the networks among the masters. The first one believes every single fact, the
-/// second one only what many have in common, and the third one sees steps and what takes two of them to see.
+/// Pieces, neurons, modesty and focus of the networks among the masters. The first one believes every
+/// single fact, the second one only what many have in common, and the third one sees steps and what takes
+/// two of them to see.
 const NETWORKS: [(usize, &[usize], f32, f32); 3] = [
     (0, &[16], 0.03, 0.1),
     (0, &[16], 0.81, 0.3),
@@ -40,16 +42,19 @@ const TRUTH: f32 = 0.5;
 /// How surely a master may be wrong. One that is certain of everything would otherwise never get a voice.
 const LEAST_CHANCE: f32 = 1e-5;
 
-/// What learners make of the facts that are too big to ship, written down so that a small network can learn it.
+/// What learners make of the facts that are too big to ship, written down so that a small network can
+/// learn it.
 ///
 /// Facts are few and noisy. A small network that learns from them alone picks up some of the noise, and a
-/// different part of it with every start. Many learners of different kinds make different mistakes, so their
-/// average is better than any of them, but thousands of times too big. It has an opinion on every input though, not
-/// only on those with a label. With as many examples as it wants, a small network can learn most of what they know
-/// together: Bucilă, Caruana and Niculescu-Mizil, "Model Compression" (2006); for tables, Fakoor et al.,
-/// "Fast, Accurate, and Simple Models for Tabular Data via Augmented Distillation" (2020).
+/// different part of it with every start. Many learners of different kinds make different mistakes, so
+/// their average is better than any of them, but thousands of times too big. It has an opinion on every
+/// input though, not only on those with a label. With as many examples as it wants, a small network can
+/// learn most of what they know together: Bucilă, Caruana and Niculescu-Mizil, "Model Compression"
+/// (2006); for tables, Fakoor et al., "Fast, Accurate, and Simple Models for Tabular Data via Augmented
+/// Distillation" (2020).
 ///
-/// What is a fact stays one: masters are only asked about facts that they haven't seen, and laws overrule them.
+/// What is a fact stays one: masters are only asked about facts that they haven't seen, and laws overrule
+/// them.
 #[derive(Debug)]
 pub(super) struct Lessons {
     /// First the facts, and then those that were made from them.
@@ -239,7 +244,8 @@ fn loss_of(activation: Activation, answer: &[f32], fact: &EncodedSample) -> f32 
         .sum()
 }
 
-/// What nobody can get below, because the masters aren't sure themselves. A mean, as in [`crate::domain::loss`].
+/// What nobody can get below, because the masters aren't sure themselves. A mean, as in
+/// [`crate::domain::loss`].
 fn least_loss(activation: Activation, target: &[f32]) -> f32 {
     let fact = EncodedSample {
         input: Vec::new(),
@@ -251,8 +257,8 @@ fn least_loss(activation: Activation, target: &[f32]) -> f32 {
 
 /// How much each kind of master has to say.
 ///
-/// One voice after the other goes to whoever makes the average better, as in Caruana et al., "Ensemble Selection
-/// from Libraries of Models" (2004). Everybody is only judged by facts they haven't seen.
+/// One voice after the other goes to whoever makes the average better, as in Caruana et al., "Ensemble
+/// Selection from Libraries of Models" (2004). Everybody is only judged by facts they haven't seen.
 fn council(activation: Activation, voices: &[Voice], facts: &[EncodedSample]) -> Vec<f32> {
     let mut counts = vec![0_usize; voices.len()];
     let mut sum = vec![vec![0.0; facts[0].target.len()]; facts.len()];
@@ -429,7 +435,8 @@ mod tests {
         }
     }
 
-    /// Machines and whether they broke down. That happens in two ranges of the load, with these chances inside and outside.
+    /// Machines and whether they broke down. That happens in two ranges of the load, with these chances
+    /// inside and outside.
     fn outcomes(count: usize, seed: u64, chances: (f32, f32)) -> Vec<RawSample> {
         let mut rng = Rng::seeded(seed);
         (0..count)

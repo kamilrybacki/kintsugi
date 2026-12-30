@@ -3,13 +3,16 @@
 use compiler::adapters::{
     BoundProver, FsArtifactStore, LocalEvalRunner, MockTeacher, SimpleMlpTrainer,
 };
-use compiler::domain::Task;
+use compiler::domain::{LabelSet, RawSample, Rng, Source, Task};
 use compiler::ports::{ArtifactStore, EvalRunner};
-use compiler::services::{CompilationConfig, CompilationService, CompileError};
+use compiler::services::{
+    BuildConfig, Builder, CompilationConfig, CompilationService, CompileError,
+};
 use nemalite::domain::{
     Activation, Asked, Feature, FeatureRow, FunctionSpec, Hidden, RawCase, SpecHash,
 };
 use nemalite::goal::{false_alarms, mean, misses};
+use nemalite::law::{Law, at_least};
 use pollster::block_on;
 
 /// The sign of `x * y`: XOR on a plane, which no linear model can represent.
@@ -131,6 +134,64 @@ fn weights_with_goals_are_identical_on_every_platform() {
         let lockfile = std::fs::read_to_string(dir.path().join("nemalite.lock")).unwrap();
         assert!(lockfile.contains("few_misses: "), "{lockfile}");
         assert_eq!(hex(&outcome.weights.to_bytes()[40..48]), checksum);
+    }
+}
+
+/// And for networks that learn from masters: trees, other networks, and what they say about invented inputs.
+#[test]
+fn weights_from_facts_are_identical_on_every_platform() {
+    const INPUTS: &[Feature] = &[
+        Feature::range("x", -1.0, 1.0),
+        Feature::range("y", -1.0, 1.0),
+    ];
+    let mut rng = Rng::seeded(3);
+    let mut labels = LabelSet::default();
+    for _ in 0..300 {
+        // Coarse numbers, so that some inputs come up more than once.
+        let (x, y) = (
+            rng.below(21) as f32 / 10.0 - 1.0,
+            rng.below(21) as f32 / 10.0 - 1.0,
+        );
+        let happened = xor(x, y) != (rng.unit() < 0.15);
+        labels.observe(RawSample::new([x, y], [f32::from(happened)]).by(Source::Metric));
+    }
+    assert!(labels.inputs().count() < labels.len());
+    let builder = Builder {
+        trainer: &SimpleMlpTrainer::default(),
+        evaluator: &LocalEvalRunner::default(),
+        prover: &BoundProver::default(),
+        config: BuildConfig::default(),
+    };
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    for (hidden, goals, shape, checksum) in [
+        (Hidden::Neurons(8), vec![], "2 → 8 → 1", "92feac27986182d7"),
+        (Hidden::Grown, vec![], "2 → 14 pieces → 33 → 33 → 1", "fc01173fc3f21f63"),
+        (
+            Hidden::Grown,
+            vec![misses().at_most(0.4).named("few_misses")],
+            "2 → 14 pieces → 33 → 33 → 1",
+            "fc01173fc3f21f63",
+        ),
+    ] {
+        let case = |x: f32, y: f32| RawCase {
+            input: vec![x, y],
+            expected: vec![f32::from(xor(x, y))],
+        };
+        let spec = FunctionSpec {
+            inputs: INPUTS,
+            hidden,
+            ..XOR
+        };
+        let law = Law::when(at_least("x", 0.5))
+            .and(at_least("y", 0.5))
+            .returns(false);
+        let laws = (hidden == Hidden::Grown).then(|| law.into());
+        let task = Task::new(spec, [case(0.5, -0.5), case(-0.5, -0.5)], laws).unwrap();
+        let weights = builder
+            .build(&task.with_goals(goals).unwrap(), &labels)
+            .unwrap();
+        let found = (weights.shape.to_string(), hex(&weights.to_bytes()[40..48]));
+        assert_eq!(found, (shape.to_owned(), checksum.to_owned()));
     }
 }
 

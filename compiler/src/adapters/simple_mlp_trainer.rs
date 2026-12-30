@@ -206,8 +206,8 @@ impl SimpleMlpTrainer {
     }
 }
 
-/// Lets a network learn that sees its inputs cut into pieces. The pieces stay, so all that learns is the ordinary network
-/// behind them.
+/// Lets a network learn that sees its inputs cut into pieces. The pieces stay, so all that learns is the
+/// ordinary network behind them.
 fn behind_pieces<T>(
     session: &mut TrainingSession,
     samples: &[&EncodedSample],

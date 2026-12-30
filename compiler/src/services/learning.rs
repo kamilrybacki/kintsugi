@@ -24,8 +24,9 @@ const HEAD_START: usize = 2;
 pub(super) const BATCH: usize = 32;
 /// Inputs are scaled, so steps can be longer than usual.
 const LEARNING_RATE: f32 = 0.04;
-/// How a network learns from masters: updates, how long the steps are, and how strongly its neurons prefer to look at few inputs.
-/// Masters have left out the noise already, so it needs no modesty and can take its time.
+/// How a network learns from masters: updates, how long the steps are, and how strongly its neurons
+/// prefer to look at few inputs. Masters have left out the noise already, so it needs no modesty and can
+/// take its time.
 const LISTENING: (usize, f32, f32) = (40_000, 0.01, 0.3);
 /// From networks that believe every single fact to those that only believe what many have in common. The
 /// first is where they start.
@@ -93,8 +94,8 @@ impl Habits {
         }
     }
 
-    /// The same with one mutation: more or less modest or focused and, if it may grow, twice or half as wide or with a
-    /// layer more or less.
+    /// The same with one mutation: more or less modest or focused and, if it may grow, twice or half as
+    /// wide or with a layer more or less.
     fn mutations(self, may_grow: bool) -> Vec<Self> {
         let mut mutations = Vec::new();
         for modesty in neighbours(&MODESTIES, self.modesty) {

@@ -833,7 +833,8 @@ mod tests {
             refused.contains("it takes at least 299 labels"),
             "{refused}"
         );
-        // It doesn't make the network say yes to everything, or cases would fail that have nothing to do with it.
+        // It doesn't make the network say yes to everything, or cases would fail that have nothing to do
+        // with it.
         assert!(refused.contains("0 of 2 eval cases fail"), "{refused}");
 
         let built = build(misses().at_most(0.01).on_average()).unwrap();

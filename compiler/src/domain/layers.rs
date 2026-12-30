@@ -3,8 +3,8 @@ use nemalite::{FunctionSpec, WeightArtifact};
 
 use super::{EncodedSample, Pieces, Region, Rng};
 
-/// How far outside its region a guard still has something to say, as a share of what the samples span: half of the
-/// distance to the closest one, but at least and at most this much.
+/// How far outside its region a guard still has something to say, as a share of what the samples span:
+/// half of the distance to the closest one, but at least and at most this much.
 const EDGE: (f32, f32) = (1e-4, 0.01);
 
 /// A network taken apart into its layers, so that it can change shape without forgetting what it
@@ -219,11 +219,11 @@ impl Layers {
         }
     }
 
-    /// Adds a neuron that watches a region: it's exactly 1 for every input there, and 0 for those that are clearly
-    /// outside, going by where the inputs of the samples lie. Nobody listens to it yet.
+    /// Adds a neuron that watches a region: it's exactly 1 for every input there, and 0 for those that
+    /// are clearly outside, going by where the inputs of the samples lie. Nobody listens to it yet.
     ///
-    /// Every condition gets a piece that says how far an input is from meeting it, from 0 to 1. The neuron is what is
-    /// left of 1 without all of them, and the layers behind it pass that on.
+    /// Every condition gets a piece that says how far an input is from meeting it, from 0 to 1. The
+    /// neuron is what is left of 1 without all of them, and the layers behind it pass that on.
     ///
     /// Returns its position in the last hidden layer. `None` if an input has neither pieces nor a range.
     pub fn add_guard(
@@ -298,7 +298,8 @@ impl Layers {
         self.layers[depth].rows[output][neuron] += by;
     }
 
-    /// Puts pieces in front of a network that it can't tell from its inputs. `None` if one of them has no range.
+    /// Puts pieces in front of a network that it can't tell from its inputs. `None` if one of them has no
+    /// range.
     fn cut_nothing(&mut self, spec: &FunctionSpec) -> Option<()> {
         let pieces = Pieces::whole(spec)?;
         let Layer { rows, biases } = &mut self.layers[0];

@@ -176,8 +176,8 @@ impl Piece {
         let (from, to) = corners[self.input];
         let ends = [from, to].map(|value| (value - self.begin) * self.steepness);
         let (low, high) = (ends[0].min(ends[1]), ends[0].max(ends[1]));
-        // A difference and a product. What comes out is never further off than what goes in. Before a piece begins
-        // it's exactly 0, because a difference of two numbers never gets the wrong sign.
+        // A difference and a product. What comes out is never further off than what goes in. Before a
+        // piece begins it's exactly 0, because a difference of two numbers never gets the wrong sign.
         let size = (from.abs().max(to.abs()) + self.begin.abs()) * self.steepness.abs();
         let mut reach = vec![0.0; corners.len()];
         if to > from {
@@ -341,9 +341,9 @@ impl Network {
 
     /// Bounds `sign` times what goes into a neuron from above.
     ///
-    /// Replaces every ReLU and every piece below it by a line above it (or below, where that is the bad direction),
-    /// layer by layer, which leaves a linear function of the inputs. Also says how much of the
-    /// uncertainty that brings in is due to each input.
+    /// Replaces every ReLU and every piece below it by a line above it (or below, where that is the bad
+    /// direction), layer by layer, which leaves a linear function of the inputs. Also says how much of
+    /// the uncertainty that brings in is due to each input.
     fn above(
         &self,
         neuron: &Neuron,

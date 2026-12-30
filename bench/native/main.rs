@@ -1,5 +1,5 @@
-//! Written by `native.py`: one function per table, frozen by the program with the feature `learn`, and measured by
-//! the one without it.
+//! Written by `native.py`: one function per table, frozen by the program with the feature `learn`, and
+//! measured by the one without it.
 
 #[cfg(feature = "learn")]
 mod learning {

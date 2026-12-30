@@ -48,15 +48,15 @@ Start from `assets/health.rs`. Its rule is simpler than one you would need a net
 3. **A language model**: `cargo nemalite ask <function>`, if the package enables `compiler/openai` and the user agrees that the inputs go to that server. It costs tokens.
 4. **You**, going by the behavior, row by row. Tell the user that these labels are your judgement. If you catch yourself applying a fixed formula, stop and suggest writing that formula as code.
 
-Record them with `cargo nemalite label <function> sample.csv`. Labels from production can contain private data and end up in the repository, so ask before you use them.
+Record them with `cargo nemalite label <function> sample.csv`. Say so if they are facts and not opinions: `--by metric` for outcomes that were recorded or measured, `--by person` for what people have said about real inputs. Nemalite trusts facts more, and it learns a lot more from them. Then `hidden = auto` in the declaration is usually the best choice. The same input may come up several times with different outcomes, but only with `--by metric`. Labels from production can contain private data and end up in the repository, so ask before you use them.
 
 ## 4. Freeze
 
-`cargo nemalite freeze <function>` trains, proves the laws and stores the weights. It takes well under a second for a few hundred labels. If it refuses, it prints the failing cases:
+`cargo nemalite freeze <function>` trains, proves the laws and stores the weights. It takes well under a second for a few hundred labels, or some seconds if they are facts. If it refuses, it prints the failing cases:
 
 - Label more inputs around them: `cargo nemalite sample <function> --near-failures -n 60`, then `label` and `freeze` again. Two or three rounds are normal.
 - Still the same case? Check whether the labels nearby agree with it. Often the behavior and the case mean different things.
-- No case fails but a law can't be proven? Look for eval cases that contradict it.
+- No case fails but a law can't be proven? Look for eval cases that contradict it. If there are none, write `hidden = auto`: then a law is built into the network and always holds.
 - Many cases fail in different places? Write `hidden = auto` in the declaration, so that the network finds its own size, then label and freeze. Freezing then takes seconds, not milliseconds. Changing the declaration starts with an empty set of labels, so keep the CSV files until you are done.
 
 Never delete a case, move a threshold or drop a law to get past this step. They are what the user asked for, and the refusal is the answer. If it can't be done, say which case fails and what the options are.

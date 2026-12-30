@@ -83,7 +83,8 @@ pub(super) struct Experience<'a> {
     pub habits: Option<Habits>,
     /// Whether to look for better ones, starting from these.
     pub adapts: bool,
-    /// Whether there is time to ask [masters](super::masters), which takes ten times as long as everything else.
+    /// Whether there is time to ask [masters](super::masters), which takes ten times as long as
+    /// everything else.
     pub asks_masters: bool,
     pub attention: Option<Attention>,
     /// The network that the new one takes over from.
@@ -490,8 +491,8 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         }))
     }
 
-    /// To build a law into a network takes one neuron, and to teach it by examples takes much longer. But only a network that may
-    /// have any form can take one more.
+    /// To build a law into a network takes one neuron, and to teach it by examples takes much longer. But
+    /// only a network that may have any form can take one more.
     fn rounds_for_masters(&self, task: &Task) -> u64 {
         match task.spec.hidden {
             Hidden::Grown => 0,
@@ -586,10 +587,11 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         Ok(None)
     }
 
-    /// Trains until every law holds. What a law was broken by joins the samples, for this many rounds. If the network may have
-    /// any form, laws that it still hasn't learned are built in after the last one.
+    /// Trains until every law holds. What a law was broken by joins the samples, for this many rounds. If
+    /// the network may have any form, laws that it still hasn't learned are built in after the last one.
     ///
-    /// Returns weights only if they pass every eval case and meet every goal too. Otherwise `best` keeps what was missing.
+    /// Returns weights only if they pass every eval case and meet every goal too. Otherwise `best` keeps
+    /// what was missing.
     #[allow(clippy::too_many_arguments)]
     fn teach_laws(
         &self,
@@ -639,9 +641,9 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
 
     /// The same network with a guard for every law that it doesn't keep by a clear margin.
     ///
-    /// A guard is a neuron that is 1 if the law applies and 0 otherwise. It speaks louder than all others together can, and
-    /// how loud that is follows from the bounds that are used for a proof. So the proof is certain to succeed. `None` if
-    /// there is nothing to do, or if it can't be done.
+    /// A guard is a neuron that is 1 if the law applies and 0 otherwise. It speaks louder than all others
+    /// together can, and how loud that is follows from the bounds that are used for a proof. So the proof
+    /// is certain to succeed. `None` if there is nothing to do, or if it can't be done.
     fn guarded(
         &self,
         task: &Task,
@@ -650,7 +652,8 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
     ) -> Option<WeightArtifact> {
         /// How sure a guarded answer is at least, as a logit: about 88%.
         const FIRM: f64 = 2.0;
-        /// Guards can get in each other's way where regions touch. Then they have to raise their voices several times.
+        /// Guards can get in each other's way where regions touch. Then they have to raise their voices
+        /// several times.
         const ROUNDS: usize = 20;
 
         let outputs = 0..task.spec.outputs.len();
@@ -754,8 +757,8 @@ impl<'a> Wishes<'a> {
 
     /// Which goals these weights miss, and by how much.
     ///
-    /// What counts is what similar networks make of labels that they haven't seen. Still, the one that ships has
-    /// to be as good on those that it knows.
+    /// What counts is what similar networks make of labels that they haven't seen. Still, the one that
+    /// ships has to be as good on those that it knows.
     fn unmet(&self, weights: &WeightArtifact) -> Vec<String> {
         let Some((balancer, balanced)) = self.0 else {
             return Vec::new();

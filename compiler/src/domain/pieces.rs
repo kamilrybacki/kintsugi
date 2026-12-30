@@ -3,10 +3,11 @@ use nemalite::domain::{Feature, FeatureKind, FunctionSpec, PIECE};
 
 use super::EncodedSample;
 
-/// Where the inputs of a network are cut into pieces, see [`Shape::pieces`](nemalite::domain::Shape::pieces).
+/// Where the inputs of a network are cut into pieces, see
+/// [`Shape::pieces`](nemalite::domain::Shape::pieces).
 ///
-/// The cuts are where the values lie: every piece of an input has about as many of them. They stay where they are
-/// while the network behind them learns.
+/// The cuts are where the values lie: every piece of an input has about as many of them. They stay where
+/// they are while the network behind them learns.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pieces {
     inputs: usize,
@@ -21,8 +22,9 @@ struct Piece {
 }
 
 impl Pieces {
-    /// Cuts every number into at most this many pieces. A flag is a piece by itself, and what never changes isn't
-    /// worth one. `None` if there is nothing to cut, because then the inputs are as good as they are.
+    /// Cuts every number into at most this many pieces. A flag is a piece by itself, and what never
+    /// changes isn't worth one. `None` if there is nothing to cut, because then the inputs are as good as
+    /// they are.
     pub fn of(spec: &FunctionSpec, samples: &[EncodedSample], most: usize) -> Option<Self> {
         let last = samples.len().checked_sub(1)?;
         let mut pieces = Vec::new();
@@ -81,8 +83,8 @@ impl Pieces {
         pieces.map(|piece| (piece.begin, 1.0 / piece.steepness))
     }
 
-    /// Adds a piece that is exactly 0 on one side of a value and rises to 1 on the other one, within this distance.
-    /// Below the value if the distance is negative.
+    /// Adds a piece that is exactly 0 on one side of a value and rises to 1 on the other one, within this
+    /// distance. Below the value if the distance is negative.
     pub(super) fn add_edge(&mut self, input: usize, value: f32, distance: f32) {
         self.pieces.push(Piece {
             input,

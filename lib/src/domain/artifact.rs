@@ -27,9 +27,10 @@ pub struct Shape {
     pub outputs: usize,
     /// Pieces that the inputs are cut into, or 0 if the first hidden layer sees them as they are.
     ///
-    /// A piece is 0 for every value before it, 1 for every value after it, and in between it says how far the value
-    /// has come. The other way round if its steepness is negative. So a small network sees steps and thresholds that would otherwise take it many neurons, see
-    /// Gorishniy et al., "On Embeddings for Numerical Features in Tabular Deep Learning" (2022).
+    /// A piece is 0 for every value before it, 1 for every value after it, and in between it says how far
+    /// the value has come. The other way round if its steepness is negative. So a small network sees
+    /// steps and thresholds that would otherwise take it many neurons, see Gorishniy et al., "On
+    /// Embeddings for Numerical Features in Tabular Deep Learning" (2022).
     pub pieces: usize,
     /// Pieces and neurons of all hidden layers together. A forward pass needs this much scratch space.
     pub hidden: usize,
