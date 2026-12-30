@@ -421,14 +421,14 @@ If that doesn't work out after three fresh starts, `freeze()` returns an error a
 
 Some labels say how things should be, and others say what really happened: labels by people, [feedback](#feedback), and what a metric has measured. Facts are few and never tidy. A small network that learns them on its own picks up some of the noise, and a different part of it with every start. So from 40 facts on, it gets masters:
 
-1. Boosted trees and three kinds of networks learn from the facts. There are eight of each. Every one of them leaves out an eighth of the facts, and is only asked about those.
+1. Three kinds of boosted trees, three kinds of networks and a straight line learn from the facts. Some are careful, and others learn everything by heart. There are eight of each. Every one of them leaves out an eighth of the facts, and is only asked about those.
 2. They form a council. Whoever is right about facts it hasn't seen gets more of a say.
 3. Nemalite makes up 10,000 inputs or more, each from a fact and one that is like it, and asks the council about them.
 4. The network that ships learns from all of that. There is plenty of it now, and most of the noise is gone.
 
 The masters never ship. Together they would be thousands of times too big, and most of what they know [fits into a small network](https://www.cs.cornell.edu/~caruana/compression.kdd06.pdf). [Compared with others](#compared) shows what that is worth.
 
-It takes seconds and not milliseconds: about 6 for 3,000 facts with 10 inputs, on one core. A program that learns [while it runs](#self-learning) doesn't have that time, so there it works without masters. `cargo nemalite freeze` asks them.
+It takes seconds and not milliseconds: about 10 for 3,000 facts with 10 inputs, on one core. A program that learns [while it runs](#self-learning) doesn't have that time, so there it works without masters. `cargo nemalite freeze` asks them.
 
 ## Same labels, same bytes
 
@@ -518,16 +518,20 @@ receipts::decisions::looks_like_total: frozen
 
 ## From facts
 
-If the labels are [facts](#how-it-works-when-the-labels-are-facts), nothing evolves. The masters know the answers to as many inputs as anybody wants, so it's quick to see how much of that a network of some size has understood. Four of them have a try, and the smallest one that has understood about as much as any of the others ships:
+If the labels are [facts](#how-it-works-when-the-labels-are-facts), nothing evolves. The masters know the answers to as many inputs as anybody wants, so it's quick to see how much of that a network of some size has understood. The first four of these have a try. If the largest one is the only one that has understood enough, or if none of them has, the next one has its turn, too. The smallest one that has understood about as much as any of the others ships:
 
-| Pieces for each number | Neurons |
-|---|---|
-| none | 16 |
-| 4 | 16 |
-| 4 | 16 and 16 |
-| 6 | 32 and 32 |
+| Pieces for each number | Cuts | Neurons |
+|---|---|---|
+| none | | 16 |
+| 4 | | 16 |
+| 4 | | 16 and 16 |
+| 6 | | 32 and 32 |
+| 6 | 64 | 32 and 32 |
+| 6 | 256 | 64 and 32 |
 
 **Pieces** are for steps. A network with few neurons draws smooth lines, but many decisions have thresholds: from this age on, below that price. So a number is cut into pieces, each with about as many of the facts. A piece is 0 for every value before it, 1 for every value after it, and in between it says how far the value has come. The idea is [from here](https://arxiv.org/abs/2203.05556), and it makes small networks much better: 16 and 16 neurons that see 4 pieces follow their masters as closely as 64 and 32 without.
+
+**Cuts** are for names. Some numbers don't say how much of something there is, but who it is: a school, a machine, a postal code. Number 17 has nothing to do with number 18, and a line from one to the other makes no sense. Trees find that out, because they cut wherever it helps. So a network that hasn't understood its masters gets a piece exactly where their trees have cut most, between two values that are next to each other. With a table of pupils whose class decides almost everything, that takes a network from 8.7% wrong to 1.6%.
 
 ```text
 31 → 107 pieces → 32 → 32 → 1
@@ -535,7 +539,7 @@ If the labels are [facts](#how-it-works-when-the-labels-are-facts), nothing evol
 
 If there are [laws](#laws), a network of any of these sizes [has room for them](#laws-a-law-that-is-built-in).
 
-**If your labels are recorded outcomes, use `hidden = auto`.** On the [public tables](#compared) that's 15.8% wrong in place of 16.0%, and in most of them it makes no difference. But only `auto` has room for laws.
+**If your labels are recorded outcomes, use `hidden = auto`.** On the [public tables](#compared) that's 16.6% wrong in place of 18.1% with 16 neurons. And only `auto` has room for laws.
 
 ## Does it help?
 
@@ -789,7 +793,7 @@ Nothing is free. Fewer misses mean more false alarms. The last network overlooks
 
 With `hidden = auto`, the stakes also decide which networks survive. If a network of a fixed size meets all goals anyway, it comes out exactly as it would without them.
 
-The same labels still give the same bytes. It takes longer, though. If the labels are facts, every exam has masters of its own, and it's three to four times as long as without goals. For 3,000 labels it's 0.6 seconds in place of 0.1, and 2.2 seconds if the cost of a mistake depends on the input.
+The same labels still give the same bytes. It takes longer, though. If the labels are facts, every exam has masters of its own, and it's two to four times as long as without goals. For 3,000 labels it's 0.6 seconds in place of 0.1, and 2.2 seconds if the cost of a mistake depends on the input.
 
 ## What to watch out for
 
@@ -1219,12 +1223,12 @@ So Nemalite tries what helps. It trains networks in which feedback counts 1, 4, 
 |---|---|---|
 | nothing | 4.26% | 1.98 |
 | 100 decisions, added like any other label | 2.90% | 1.38 |
-| 100 decisions that people have reviewed | 1.23% | 0.66 |
-| 400 decisions that people have reviewed | 0.48% | 0.25 |
-| 100 decisions with costs | 2.71% | 1.05 |
-| 400 decisions with costs | 0.85% | 0.14 |
+| 100 decisions that people have reviewed | 1.23% | 0.68 |
+| 400 decisions that people have reviewed | 0.52% | 0.27 |
+| 100 decisions with costs | 2.82% | 1.08 |
+| 400 decisions with costs | 0.99% | 0.21 |
 | 400 by a judge who is wrong about 1 in 20 | 1.89% | 0.97 |
-| 50 by people and those 400 by the judge | 0.93% | 0.49 |
+| 50 by people and those 400 by the judge | 0.95% | 0.51 |
 
 The reviewed ones are chosen as `review` does it. Those with costs are simply the next ones that came in, so there are fewer close calls among them.
 
@@ -1240,7 +1244,7 @@ decision.scored(-minutes_open);
 
 One in ten answers is the other one, on purpose. **Never where a law decides**, so say what must not happen before you turn this on.
 
-From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.21, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.41%: the rest are false alarms, which are cheap.
+From the scores Nemalite works out which answer would have been better. In the comparison above, 1,000 decisions with a score got the minutes lost down from 1.98 to 0.37, although most of the score depended on other things. The wrong answers only went from 4.26% to 3.12%: the rest are false alarms, which are cheap.
 
 It takes at least 20 decisions that tried the other answer. With fewer, chance decides, and in our tests that made functions much worse. `learn` refuses then. If you can say what both answers would have cost, use `cost`, which doesn't need any of this.
 
@@ -1344,65 +1348,65 @@ If the large model is asked ten times a day, ask it. If the input is a text and 
 
 There are many ways to let a program learn a decision. Most of them are older than this one. This page compares them, with a benchmark that anybody can [repeat](https://github.com/kamilrybacki/nemalite/tree/main/bench).
 
-- **It was more often right than everybody else here.** On 52 public tables that nobody had looked at, Nemalite gets 15.8% wrong. Of 13 others, the best one gets 16.5%, with settings that were tuned for each table.
-- **It's small and fast.** One answer takes 139 nanoseconds in a finished program, code and weights are 14 KB. XGBoost, the fastest and smallest kind of boosting, needs twice as long and nearly twice the space.
-- **It's level with a network 7,000 times its size.** [TabPFN](#compared-with-a-network-that-has-seen-millions-of-tables) has learned from millions of tables before it sees yours. Nemalite was a little ahead, but not by enough to be sure.
-- **It keeps its word.** It kept all 62 laws and never refused one. A limit was broken in 2 of 100 runs.
+- **It was more often right than everybody else here.** On 313 public tables that nobody had looked at, Nemalite gets 16.6% wrong. Of 14 others, the best one gets 17.2%: XGBoost, with settings that were tuned for each table. No lead is so small that it could be luck.
+- **That goes for a network 7,000 times its size, too.** [TabPFN](#compared-a-network-that-has-seen-millions-of-tables) has learned from millions of tables before it sees yours, and gets 18.5%.
+- **It's small and fast.** One answer takes 139 nanoseconds in a finished program, code and weights are 14 KB. XGBoost, the fastest and smallest kind of boosting, needs 298 nanoseconds and 24 KB.
+- **It keeps its word.** It kept all 62 laws and never refused one. A limit was broken in @BROKEN@ of 100 runs.
 - **It keeps up when the world changes.** On streams of decisions, nobody here was more often right.
 
 ## What it takes to beat everybody
 
-That's a big claim, so we wrote down what it takes before we measured anything, together with the rule that decides which tables take part. Both were [published first](https://github.com/kamilrybacki/nemalite/commit/284e41a):
+That's a big claim, so we wrote down what it takes before anybody had seen a table, together with the rule that decides which tables take part. Both were [published first](https://github.com/kamilrybacki/nemalite/commit/2d703cc):
 
-{{bench:verdict}}
+{{bench:third-verdict}}
 
-**It was the second exam.** In the first one, on 31 tables, boosting was ahead, and Nemalite refused most laws. [Those results](https://github.com/kamilrybacki/nemalite/blob/main/bench/results/first/summary.md) are still there. Then Nemalite got [masters](#how-it-works-when-the-labels-are-facts), [pieces](#growing-from-facts) and [guards](#laws-a-law-that-is-built-in), and was tried out on these 31. On them it's wrong for 12.8% now and not 13.9%, but that says little, because it was improved until it did well there. So new ones had to be found.
+<!-- chart: gaps -->
+
+Each line is one of the others: how many more wrong answers in 100 it gives than Nemalite. The bar says where that would be with other tables of this kind, 19 times out of 20. None of them reaches the golden line.
+
+**It was the third exam.** In the [first one](https://github.com/kamilrybacki/nemalite/blob/main/bench/results/first/summary.md), on 31 tables, boosting was ahead. In the second one, on 52, Nemalite was ahead of all 13 others, but it was a draw with TabPFN. Each time we looked at what went wrong and improved Nemalite until it did well there: first it got [masters](#how-it-works-when-the-labels-are-facts), [pieces](#growing-from-facts) and [guards](#laws-a-law-that-is-built-in), then more masters and [cuts](#growing-from-facts). After that, those tables say nothing about it any more, so new ones had to be found.
 
 ## On tables that nobody picked
 
-The tables are from [PMLB](https://epistasislab.github.io/pmlb/), a public collection. A rule took all that are large enough and that Nemalite hadn't been tried out on. They are about hearts, crabs, penguins, houses, sonar and votes in Congress, and some are made up. They have 2 to 129 inputs and 2 to 6 classes. Where a table has a number to predict, the question is whether it's above the middle. Everybody learned from up to 3,000 rows and was asked about up to 5,000 others.
+The tables come from [Rdatasets](https://vincentarelbundock.github.io/Rdatasets/), the data that packages for R bring along. They are about hospitals, harvests, elections, baseball players, brain scans and ketchup, and nobody collected them to compare how machines learn. A rule took all that fit, and another rule picked the question: the last column with a yes or a no, or else the last category, or else whether the last number is above the middle. Everybody learned from up to 1,000 rows and was asked about up to 1,000 others.
+
+{{bench:third}}
+
+**How sure is that?** The lead doesn't hang on one table, nor on one package: whichever you leave out, it stays at half a point or more. It's there for the 142 tables with fewer than 1,000 rows (17.9% against 18.7% for the next best) and for the 171 larger ones (15.5% against 16.0%). The probabilities are better, too.
+
+**Where others are better:** on 115 of the 313 tables, nobody was better than Nemalite, and on 226 it was at most a point behind the best of the 14, whichever that was. It's furthest behind where there is hardly anything to learn, or where a straight line does it: who got the Z in a [game of words](https://vincentarelbundock.github.io/Rdatasets/doc/Stat2Data/WordsWithFriends.html) (51% against 45% for logistic regression), or which of three groups of students somebody belongs to, judging by five traits of character (42% against 36% for a plain network). [All results](https://github.com/kamilrybacki/nemalite/blob/main/bench/results/third/third.csv) are in the repository.
+
+**Does it need to find its own size?** Yes. This is [`hidden = auto`](#growing-from-facts). With 16 neurons in one layer it's 18.1%, still ahead of everybody with default settings but CatBoost, and behind boosting that was tuned.
+
+## How fast and how small
 
 <!-- chart: map -->
 
-The bigger the circle, the bigger the model. Numbers for all of them, with default settings and with the best of 20 that were tried:
+The bigger the circle, the bigger the model. These are the same shares of wrong answers, with default settings and with the best of 20 that were tried. Time and size are for finished programs, in the middle over 52 other tables, and belong to the default settings:
 
 {{bench:families}}
 
-The last columns are medians and belong to the default settings. The one before them compares with whichever of the two is better.
+## A network that has seen millions of tables
 
-Each line is a table, the golden dot is Nemalite, and the gray ones are the 13 others:
+[TabPFN](https://arxiv.org/abs/2207.01848) works in another way. It's one large network that has learned from millions of made-up tables how to read a new one. It takes your rows along with every question and never learns anything from them for good. It was made for up to 1,000 rows and 100 columns, and that's why nobody had more in this exam. Still, Nemalite was more often right on 168 tables, and less often on 76. In the exam before, with a Nemalite that knew less, it had been a draw.
 
-<!-- chart: strips -->
-
-**How sure is that?** The lead doesn't hang on one table: whichever you leave out, it stays above 0.6 points. It's there for the 36 small tables with fewer than 1,000 rows (17.0% against 18.0% for the next best) and for the 16 larger ones (12.9% against 13.2%). Nemalite is within one point of the best of 13 others on 41 of the 52. The probabilities are better, too: a loss of 0.35, and 0.38 for tuned XGBoost.
-
-**Where others are better:** mostly where there is little to learn and a straight line does it, such as `bupa` (42% against 37% for logistic regression) and `saheart` (30% against 28%). Boosting is ahead by more than a point on `breast_cancer` (29% against 26%) and `calendarDOW`. [All results](https://github.com/kamilrybacki/nemalite/blob/main/bench/results/summary.md) are in the repository.
-
-**Does it need to find its own size?** Hardly. These are networks with [`hidden = auto`](#growing-from-facts). With 16 neurons in one layer it's 16.0%, still ahead of all others, with 3.5 KB and 40 nanoseconds per answer.
-
-## With few rows, and with many
-
-<!-- chart: rows -->
-
-It's ahead with 50 rows and with 10,000, and with few rows the lead is larger. The more there is to learn from, the closer they get.
-
-## With a network that has seen millions of tables
-
-[TabPFN](https://arxiv.org/abs/2207.01848) works in another way. It's one large network that has learned from millions of made-up tables how to read a new one. It takes your rows along with every question and never learns anything from them for good. It was made for up to 1,000 rows, so here everybody learned from at most 700, on the 50 tables that it accepts:
-
-{{bench:pretrained}}
-
-**That's a draw.** Nemalite is ahead on average and on more tables, which is what we had [asked for beforehand](https://github.com/kamilrybacki/nemalite/commit/8a70fcd). But the lead is so small that other tables of this kind could turn it around. Without `cars`, TabPFN would be ahead by 0.03 points.
-
-**What comes out is something else.** TabPFN's weights are 103 MB. One answer takes about 15 seconds on one CPU core with its most exact setting, or 0.05 seconds each if you ask for 400 at once. It's made for graphics cards, which are much faster at that. Nemalite leaves you a function of 14 KB that answers in 139 nanoseconds, and it can have [laws](#laws).
+**What comes out is something else, too.** TabPFN's weights are 103 MB. One answer takes about 15 seconds on one CPU core with its most exact setting, or 0.05 seconds each if you ask for 400 at once. It's made for graphics cards, which are much faster at that. Nemalite leaves you a function of 14 KB that answers in 139 nanoseconds, and it can have [laws](#laws).
 
 This was the first version, from 2022. The newer ones are said to be better, but we can't download their weights here. So we don't know who would win.
 
+## With few rows, and with many
+
+This is from the second exam, with the Nemalite of that day and 52 tables from [PMLB](https://epistasislab.github.io/pmlb/), another public collection:
+
+<!-- chart: rows -->
+
+It was ahead with 50 rows and with 10,000, and with few rows the lead was larger. The more there is to learn from, the closer they get.
+
 ## Keeping a limit
 
-Say at most 5% of all yeses may be missed. The others can do that too: you move the line between yes and no until the limit is kept in an exam, and hope. This is what happened on rows that nobody had seen, on tables with two classes, 20 times each:
+Say at most 5% of all yeses may be missed. The others can do that too: you move the line between yes and no until the limit is kept in an exam, and hope. This is what happened on rows that nobody had seen, on those of the 52 tables with two classes and enough rows, 20 times each:
 
-{{bench:limits}}
+{{bench:limits-now}}
 
 A line that just keeps the limit in the exam breaks it in a quarter to a third of all cases. [Something to spare](#goals-how-sure-a-limit-is) fixes that for everybody, not only here. Nemalite does it without being told, and pays less for it: of all that keep the limit, it has the fewest false alarms.
 
@@ -1410,11 +1414,11 @@ A line that just keeps the limit in the exam breaks it in a quarter to a third o
 
 In many tables, all rows that one learns from obey some rule. We took the rule with at most two conditions that covers most rows, and asked everybody about 100,000 inputs that it's about. All their values do occur in the table, only not together.
 
-{{bench:laws}}
+{{bench:laws-now}}
 
 All rows obeyed, and still most models break the rule somewhere. A test wouldn't have told, because no row shows it. If the rule is a [law](#laws), Nemalite never breaks it, and here it never refused either: a network that hasn't learned the law gets a [guard](#laws-a-law-that-is-built-in).
 
-**Does a law cost anything?** On new rows it was 10.2% wrong with the law and 9.8% without. These rules were only found in up to 3,000 rows, and some of them don't hold for the others. A law is for what must be so, not for what happened to be so far.
+**Does a law cost anything?** On new rows it was 10.2% wrong with the law and 9.7% without. These rules were only found in up to 3,000 rows, and some of them don't hold for the others. A law is for what must be so, not for what happened to be so far.
 
 An `if` in front of any other model keeps a simple rule as well. Then the rule is in one place and the model in another, and somebody has to remember both.
 
@@ -1456,11 +1460,14 @@ Nine methods took part, six of them in two versions, and the table shows the bes
 **For the tables:**
 
 - **The rules came first.** They were pushed before anything was measured, and [`bench/README.md`](https://github.com/kamilrybacki/nemalite/tree/main/bench#tables) has all of them, also what had to be fixed on the way. Nemalite wasn't changed because of the results.
-- **Everybody gets the same** rows, columns and one CPU core, with three random splits, or ten if there are fewer than 1,000 rows. Each table counts once. That they have 52 different subjects is also why the mean says little about yours.
-- **Tuned** means 20 settings, tried on a quarter of the rows. Nemalite has no settings to tune. Its masters take longer to learn than a single model does, 3 seconds in the middle, about as long as tuning a random forest.
+- **A rule asks the question**, not somebody who knows the field. Often it's one that nobody would ask, such as who got the Z.
+- **One table is out:** constants of physics up to 10⁵⁰, which decision trees, forests, XGBoost and Nemalite all refuse.
+- **Everybody gets the same** rows, columns and one CPU core, with two random splits, or three if there are fewer than 1,000 rows. Each table counts once. That they have 313 different subjects is also why the mean says little about yours.
+- **Tuned** means 20 settings, tried on a quarter of the rows. Nemalite has no settings to tune. Its masters take longer to learn than a single model does, 4 seconds in the middle, a little longer than tuning a random forest.
 - **Labels are marked as measured** (`--by metric`), because they are. Without that there are no masters.
-- **Time and size are those of finished programs.** We turned the models of the others into C and let gcc optimize it, in two ways for trees, and counted the better one. Nemalite is a real `#[nematic_fn]`. The rows come one at a time, in random order. Special compilers for trees may do better.
-- **TabPFN came later**, when everybody else had been measured, and with [rules of its own](https://github.com/kamilrybacki/nemalite/tree/main/bench#tables). It isn't one of the 13 others, because it can't take part in all of the exam.
+- **Time and size are those of finished programs**, for the 52 tables of the second exam. We turned the models of the others into C and let gcc optimize it, in two ways for trees, and counted the better one. Nemalite is a real `#[nematic_fn]`. The rows come one at a time, in random order. Special compilers for trees may do better.
+- **TabPFN plays at home.** Nobody has more rows or columns than it was made for, and it has its most exact setting.
+- **Few rows and many, limits and rules** are from the second exam: three random splits of those 52 tables, or ten of the small ones. The first of these is what Nemalite was back then. The last two are what it is now.
 - **Who's missing:** newer versions of TabPFN and its relatives, because we couldn't download their weights here.
 
 **For the streams:**
@@ -1489,9 +1496,9 @@ It's also one crate instead of a second language, a model server and a pipeline 
 
 ## When to take something else
 
-- **Your table is much larger.** Nobody here had more than 10,000 rows to learn from. We haven't tried what happens with millions, and boosting is made for them.
+- **Your table is much larger.** Nobody here had more than 10,000 rows to learn from, and mostly it was 1,000. We haven't tried what happens with millions, and boosting is made for them.
 - **You know that a straight line does it.** Logistic regression is smaller still, and learns in milliseconds.
-- **Your data sits in a table and you live in Python.** A random forest or LightGBM is less work, and a point less right is often good enough.
+- **Your data sits in a table and you live in Python.** A random forest or LightGBM is less work, and one or two points less right is often good enough.
 - **You need to know why.** You can read a small decision tree. You can't read this.
 - **The input is a text, a picture or a sound.** Ask a [large model](#large-models).
 - **You can write the rule down.** Then do that.

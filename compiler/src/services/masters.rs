@@ -490,10 +490,12 @@ fn write_down(
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     use super::*;
     use crate::adapters::{BoundProver, LocalEvalRunner, SimpleMlpTrainer};
-    use crate::domain::{LabelSet, RawSample, SAMPLE_SPEC as SPEC, Source};
-    use crate::ports::{LawProver, Verdict};
+    use crate::domain::{LabelSet, RawSample, SAMPLE_SPEC as SPEC, Source, TrainingSession};
+    use crate::ports::{LawProver, Practice, Verdict};
     use crate::services::{BuildConfig, Built};
     use nemalite::domain::{Feature, Hidden, RawCase, RawGoal, RawLaw};
     use nemalite::goal::misses;
@@ -611,6 +613,92 @@ mod tests {
             .filter(|&machine| says_yes(&built.weights, load(machine), 0.0) != is_bad(machine));
         assert!(wrong.count() <= 3, "{}", built.weights.shape);
         assert!(built.weights.shape.pieces > 32, "{}", built.weights.shape);
+    }
+
+    /// Counts how often a network practises.
+    #[derive(Debug, Default)]
+    struct Counting(SimpleMlpTrainer, AtomicUsize);
+
+    impl ModelTrainer for Counting {
+        fn secret(&self, spec: &FunctionSpec) -> Result<u64, crate::domain::LockedError> {
+            self.0.secret(spec)
+        }
+
+        fn initialize_in(
+            &self,
+            spec: &FunctionSpec,
+            shape: Shape,
+            rng: &mut Rng,
+        ) -> WeightArtifact {
+            self.0.initialize_in(spec, shape, rng)
+        }
+
+        fn fit(
+            &self,
+            session: &mut TrainingSession,
+            samples: &[EncodedSample],
+        ) -> Result<f32, TrainError> {
+            self.0.fit(session, samples)
+        }
+
+        fn step(
+            &self,
+            session: &mut TrainingSession,
+            samples: &[EncodedSample],
+        ) -> Result<f32, TrainError> {
+            self.0.step(session, samples)
+        }
+
+        fn practise(
+            &self,
+            session: &mut TrainingSession,
+            samples: &[EncodedSample],
+            updates: usize,
+        ) -> Result<(), TrainError> {
+            self.0.practise(session, samples, updates)
+        }
+
+        fn practise_like(
+            &self,
+            session: &mut TrainingSession,
+            samples: &[EncodedSample],
+            practice: Practice,
+        ) -> Result<(), TrainError> {
+            self.1.fetch_add(1, Ordering::Relaxed);
+            self.0.practise_like(session, samples, practice)
+        }
+    }
+
+    /// If they are wrong about a case, whoever learns from them is, too, however often he tries.
+    #[test]
+    fn who_fails_gets_other_masters() {
+        let practised = |attempts| {
+            let trainer = Counting::default();
+            let builder = Builder {
+                trainer: &trainer,
+                evaluator: &LocalEvalRunner::default(),
+                prover: &BoundProver::default(),
+                config: BuildConfig {
+                    attempts,
+                    ..BuildConfig::default()
+                },
+            };
+            // Nothing breaks down in the middle.
+            let case = RawCase {
+                input: vec![5.5, 0.0],
+                expected: vec![1.0],
+            };
+            let task = Task::new(SPEC, [case], []).unwrap();
+            let mut labels = LabelSet::default();
+            for fact in outcomes(100, 1, (1.0, 0.0)) {
+                labels.observe(fact);
+            }
+            assert!(builder.build(&task, &labels).is_err());
+            trainer.1.load(Ordering::Relaxed)
+        };
+        let networks = NETWORKS.len() * FOLDS;
+        assert_eq!(practised(1), networks + 1);
+        assert_eq!(practised(2), 2 * (networks + 1));
     }
 
     #[test]

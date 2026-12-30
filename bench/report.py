@@ -27,6 +27,12 @@ def read(name):
     return pd.read_csv(f"{RESULTS}/{name}.csv")
 
 
+def now(name):
+    """The same with today's Nemalite, for what doesn't get better by looking at the tables: time, size and keeping its word."""
+    before, after = read(name), read(f"after/{name}")
+    return pd.concat([after, before[~before.method.isin(after.method.unique())]])
+
+
 def called(method):
     return NAMES.get(method, method[0].upper() + method[1:])
 
@@ -90,22 +96,21 @@ def main_table():
 
 
 def families():
-    """The same in short, with one line for the default settings and the tuned ones."""
-    results, native = read("tables"), read("native")
-    wrong = per_table(results, "wrong")
-    seconds = results.groupby("method").seconds.median()
+    """The third exam in short, with one line for the default settings and the tuned ones. Time and size are from the
+    tables of the second one."""
+    wrong, native = per_table(third(), "wrong"), now("native")
+    seconds = third().groupby("method").seconds.median()
     native = native[native.machine == "any"].groupby("method")[["nanoseconds", "bytes"]].median()
     rows = []
     for method in native.index:
+        if method == FIXED:
+            continue
         both = [one for one in (method, f"{method}, tuned") if one in wrong]
-        best = min(both, key=lambda one: wrong[one].mean())
-        gap = (wrong[best] - wrong[OURS]).round(2)
-        rows.append((wrong[best].mean(), [
+        rows.append((wrong[both].mean().min(), [
             called(method), f"{wrong[method].mean():.1f}%", f"{wrong[both[1]].mean():.1f}%" if len(both) > 1 else "",
-            "" if method == OURS else f"{(gap > 0).sum()} : {(gap < 0).sum()}",
             moment(native.nanoseconds[method]), amount(native.bytes[method]), duration(seconds[method]),
         ]))
-    head = ["", "Wrong", "Wrong, tuned", "Tables where Nemalite is better : worse", "One answer", "Size", "Learning"]
+    head = ["", "Wrong", "Wrong, tuned", "One answer", "Size", "Learning"]
     return markdown(head, [row for _, row in sorted(rows, key=lambda one: one[0])])
 
 
@@ -163,13 +168,15 @@ def growing(name):
     return markdown(["", *(f"{count:,} rows" for count in wrong.index)], rows)
 
 
-def limits():
+def limits(read=read):
     results = read("limits")
     results["broken"] = np.where(results.missed.isna(), np.nan, results.missed > 5)
     # Only where everybody has an answer, or somebody who refuses the hard ones would look better.
     everywhere = results[~results.table.isin(results[results.refused.notna()].table)]
     rows = []
-    for method in dict.fromkeys(results.method):
+    # The website has no room for the way that only keeps a limit on average.
+    shown = [method for method in dict.fromkeys(results.method) if read is not now or method != "Nemalite, on average"]
+    for method in shown:
         mine, all = everywhere[everywhere.method == method], results[results.method == method]
         means = mine.groupby("table")[["broken", "missed", "alarms"]].mean().mean()
         rows.append([
@@ -179,7 +186,7 @@ def limits():
     return markdown(["", "Broken on new rows", "Missed", "False alarms", "Tables where it refuses"], rows)
 
 
-def laws():
+def laws(read=read):
     results = read("laws")
     results = results[results.law.notna()]
     results["breaks"] = np.where(results.broken.isna(), np.nan, results.broken > 0)
@@ -301,8 +308,7 @@ APART = {
 
 def chart_map():
     """Time for an answer, wrong answers and size, all at once."""
-    wrong = per_table(read("tables"), "wrong").mean()
-    native = read("native")
+    wrong, native = per_table(third(), "wrong").mean(), now("native")
     native = native[native.machine == "any"].groupby("method")[["nanoseconds", "bytes"]].median()
     methods = [method for method in native.index if method != FIXED]
     width, height, left, right, top, bottom = 480, 400, 44, 16, 22, 48
@@ -413,6 +419,23 @@ def chart_rows():
     svg("rows", width, top, "Wrong answers by number of rows to learn from", parts)
 
 
+def in_short():
+    """What the text says about everybody at once, so that nobody has to look it up."""
+    wrong, _ = rivals_of_third()
+    others = wrong.drop(columns=[OURS, FIXED])
+    ahead = (wrong[OURS].round(2) <= others.min(axis=1).round(2)).sum()
+    near = (wrong[OURS] - others.min(axis=1) <= 1).sum()
+    small = wrong.index.isin(third().groupby("table").split.nunique().pipe(lambda n: n[n == 3]).index)
+    means = {name: wrong[part].mean() for name, part in (("small", small), ("large", ~small))}
+    lines = [f"- {len(wrong)} tables. On {ahead} of them nobody was better than Nemalite, and on {near} it was at most a point behind the best one."]
+    for name, mean in means.items():
+        best = mean.drop([OURS, FIXED]).idxmin()
+        lines.append(f"- {name}, {small.sum() if name == 'small' else (~small).sum()} tables: {mean[OURS]:.1f}%, and {mean[best]:.1f}% for {called(best)}, the next best.")
+    gaps = (others.sub(wrong[OURS], axis=0)).mean(axis=1).sort_values()
+    lines += [f"- `{table}`: {wrong[OURS][table]:.1f}%, and {others.loc[table].min():.1f}% for {called(others.loc[table].idxmin())}." for table in gaps.index[:6]]
+    return "\n".join(lines)
+
+
 def spread(places, gap=15):
     """Moves labels apart that come from top to bottom, no further than they have to."""
     found = list(places)
@@ -427,7 +450,8 @@ def spread(places, gap=15):
 PARTS = {
     "third": third_table, "third-verdict": third_verdict,
     "verdict": verdict, "families": families, "tables": main_table, "every": every_table, "labels": lambda: growing("labels"), "rows": lambda: growing("rows"),
-    "limits": limits, "laws": laws, "pretrained": pretrained,
+    "limits": limits, "laws": laws, "pretrained": pretrained, "limits-now": lambda: limits(now), "laws-now": lambda: laws(now),
+    "in-short": in_short,
 }
 
 

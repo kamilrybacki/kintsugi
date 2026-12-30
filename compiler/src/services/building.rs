@@ -187,6 +187,10 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         let mut best = None;
         for attempt in 0..self.config.attempts.max(1) {
             let seed = seed ^ (attempt << 32);
+            // If an eval case fails, it may be the masters who are wrong. Then it's no use to ask them again.
+            if attempt > 0 && masters.is_some() {
+                masters = self.ask_masters(task, &samples, FOLDS, seed)?;
+            }
             let found = match spec.hidden {
                 _ if learns_from_masters => {
                     self.pursue_like_masters(task, &raw, &samples, &say, seed, &mut best)?

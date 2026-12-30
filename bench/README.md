@@ -24,11 +24,15 @@ python3 bench/report.py && python3 docs/source/build.py
 It takes about four hours on two cores. `report.py` turns the results into
 [tables](results/summary.md) and charts, and the website inserts them. So nobody copies a number.
 
-There have been two exams. In the [first one](results/first/summary.md), on 31 tables, Nemalite had fewer wrong answers than most, but XGBoost,
+There have been three exams. In the [first one](results/first/summary.md), on 31 tables, Nemalite had fewer wrong answers than most, but XGBoost,
 LightGBM and CatBoost had fewer than Nemalite. It refused most laws and two of eight limits. Then it was improved on these tables, so they
-say nothing about it any more. They are in `tune` now, and the second exam has tables that nobody has looked at.
+say nothing about it any more. They are in `tune` now.
 
-These rules were written down and pushed before anything was measured on the tables in `exam`:
+In the [second one](results/summary.md), on 52 tables that nobody had looked at, Nemalite was ahead of all 13 others, but it was a draw with TabPFN. It was
+improved again, and so these tables say nothing about it any more, either. The third one has 313 new tables and everybody at once,
+and Nemalite was ahead of all 14.
+
+These rules were written down and pushed before anything was measured in the second exam:
 
 - **Nobody picked the tables.** They are those of [PMLB](https://epistasislab.github.io/pmlb/) that weren't in the first exam: all with a
   class to predict and at least 200 rows, and all with a number to predict and at least 1,000 rows. At most 60 columns and 10 classes. Without the

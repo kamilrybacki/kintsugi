@@ -2,7 +2,7 @@
 
     python3 run.py <folder of tables.py> <folder for results> tables|labels|rows|limits|laws|third [<processes>]
 
-What is there already isn't measured again, so it can be stopped at any time.
+What is there already isn't measured again, so it can be stopped at any time. `ONLY=Nemalite` leaves out everybody else.
 
 tables  who gets how many answers wrong, after up to 3,000 rows
 labels  the same after 50 to 700 rows, for tables with at least 1,000
@@ -255,7 +255,7 @@ def work(job):
     table = Table(folder, name)
     results = []
     for key, measure in globals()[f"measure_{what}"](table):
-        if tuple(map(str, key)) not in done:
+        if tuple(map(str, key)) not in done and key[-1].startswith(os.environ.get("ONLY", "")):
             results.append([*key, *measure()])
     return name, results
 
