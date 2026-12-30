@@ -4,7 +4,9 @@ use nemalite::{FunctionSpec, WeightArtifact};
 
 use super::building::Builder;
 use super::learning::{Apprentice, Habits};
-use crate::domain::{EncodedSample, Orchard, Rng, Task};
+use crate::domain::{
+    Cut, EncodedSample, Gains, HOLDS, Lines, Manner, Orchard, Rng, Straightened, Task,
+};
 use crate::ports::{ModelTrainer, TrainError};
 
 /// Masters of each kind. Each of them has learned from all facts but one part, and is asked about that part.
@@ -61,6 +63,8 @@ pub(super) struct Lessons {
     pub(super) samples: Vec<EncodedSample>,
     /// The fact that each of them was made from.
     parents: Vec<usize>,
+    /// Where the trees among the masters have cut, with the most important cuts first.
+    pub(super) cuts: Vec<Cut>,
     /// Some more invented ones, to see how much of it a network has understood.
     exam: Vec<EncodedSample>,
 }
@@ -132,17 +136,22 @@ impl<M: ModelTrainer, E, P> Builder<'_, M, E, P> {
         };
 
         let orchard = Orchard::new(spec.activation, facts);
-        let mut voices = vec![ask(&mut |fold| {
-            let trees = orchard.grow(&part(fold, false), &part(fold, true), &mut rng);
-            let activation = spec.activation;
-            Ok(Box::new(move |input: &[f32]| {
-                activated(activation, trees.logits(input))
-            }))
-        })?];
+        let (mut voices, mut gains) = (Vec::new(), Gains::default());
+        for manner in Manner::ALL {
+            voices.push(ask(&mut |fold| {
+                let trees = orchard.grow(manner, &part(fold, false), &part(fold, true), &mut rng);
+                orchard.weigh(&trees, &mut gains);
+                let activation = spec.activation;
+                Ok(Box::new(move |input: &[f32]| {
+                    activated(activation, trees.logits(input))
+                }))
+            })?);
+        }
         for (pieces, layers, modesty, focus) in NETWORKS {
             let habits = Habits {
                 shape: Shape::deep(spec.inputs.len(), layers, spec.outputs.len()),
                 pieces,
+                cuts: 0,
                 modesty,
                 focus,
             };
@@ -158,8 +167,21 @@ impl<M: ModelTrainer, E, P> Builder<'_, M, E, P> {
                 Ok(Box::new(move |input: &[f32]| answer(&weights, input)))
             })?);
         }
+        let parts: Vec<_> = (0..folds)
+            .map(|fold| (part(fold, false), part(fold, true)))
+            .collect();
+        let (straightened, lines) = draw_lines(spec.activation, facts, &parts);
+        voices.push(ask(&mut |fold| {
+            let (activation, straightened) = (spec.activation, straightened.clone());
+            let lines = lines[fold].clone();
+            Ok(Box::new(move |input: &[f32]| {
+                activated(activation, lines.logits(&straightened.apply(input)))
+            }))
+        })?);
         let council = council(spec.activation, &voices, facts);
-        Ok(Some(write_down(task, facts, &invented, &voices, &council)))
+        let cuts = orchard.cuts(&gains);
+        let lessons = write_down(task, facts, &invented, &voices, &council);
+        Ok(Some(Lessons { cuts, ..lessons }))
     }
 
     /// The smallest of these networks that has understood about as much as any of them.
@@ -170,35 +192,58 @@ impl<M: ModelTrainer, E, P> Builder<'_, M, E, P> {
         habits: Habits,
         seed: u64,
     ) -> Result<Habits, TrainError> {
-        /// Pieces and neurons, from small to large.
-        const SIZES: [(usize, &[usize]); 4] =
-            [(0, &[16]), (4, &[16]), (4, &[16, 16]), (6, &[32, 32])];
+        /// Pieces, cuts of trees and neurons, from small to large.
+        const SIZES: [(usize, usize, &[usize]); 6] = [
+            (0, 0, &[16]),
+            (4, 0, &[16]),
+            (4, 0, &[16, 16]),
+            (6, 0, &[32, 32]),
+            (6, 64, &[32, 32]),
+            (6, 256, &[64, 32]),
+        ];
+        /// So many are always tried. A larger one takes longer, so its turn only comes if none but the last
+        /// one before it was good enough, or if all of them have missed this much.
+        const USUAL: usize = 4;
+        const MISSED: f64 = 0.01;
         /// Share of what a network could still learn that isn't worth a bigger one, and what nobody would
         /// notice.
         const SPARE: (f64, f64) = (0.1, 0.0002);
 
-        let mut tried = Vec::new();
-        for (pieces, layers) in SIZES {
+        let mean = |losses: &mut dyn Iterator<Item = f32>| {
+            losses.map(f64::from).sum::<f64>() / lessons.exam.len().max(1) as f64
+        };
+        let least = mean(
+            &mut (lessons.exam.iter()).map(|one| least_loss(task.spec.activation, &one.target)),
+        );
+        let mut tried: Vec<(Habits, f64)> = Vec::new();
+        let best =
+            |tried: &[(Habits, f64)]| tried.iter().map(|one| one.1).fold(f64::INFINITY, f64::min);
+        // The first one that is good enough, next to the best of all.
+        let found = |tried: &[(Habits, f64)]| {
+            let best = best(tried);
+            let enough = best + (SPARE.0 * (best - least)).max(SPARE.1);
+            tried.iter().position(|one| one.1 <= enough)
+        };
+        for (pieces, cuts, layers) in SIZES {
+            let is_understood = best(&tried) - least <= MISSED;
+            if tried.len() >= USUAL && found(&tried) < Some(tried.len() - 1) && is_understood {
+                break;
+            }
             let shape = Shape::deep(task.spec.inputs.len(), layers, task.spec.outputs.len());
             let habits = Habits {
                 shape,
                 pieces,
+                cuts,
                 ..habits
             };
-            let mut pupil = Apprentice::new(self.trainer, task, &lessons.samples, habits, seed);
-            let weights = pupil.listen(&lessons.samples, 2)?;
+            let samples = &lessons.samples;
+            let mut pupil =
+                Apprentice::with_cuts(self.trainer, task, samples, &lessons.cuts, habits, seed);
+            let weights = pupil.listen(samples, 2)?;
             let losses = crate::domain::losses(&weights, &lessons.exam);
-            let loss = losses.iter().map(|&loss| f64::from(loss)).sum::<f64>();
-            tried.push((habits, loss / losses.len().max(1) as f64));
+            tried.push((habits, mean(&mut losses.into_iter())));
         }
-        let best = tried.iter().map(|one| one.1).fold(f64::INFINITY, f64::min);
-        let least = (lessons.exam.iter())
-            .map(|one| f64::from(least_loss(task.spec.activation, &one.target)))
-            .sum::<f64>()
-            / lessons.exam.len().max(1) as f64;
-        let enough = best + (SPARE.0 * (best - least)).max(SPARE.1);
-        let found = tried.iter().find(|one| one.1 <= enough);
-        Ok(found.expect("the best one is good enough").0)
+        Ok(tried[found(&tried).expect("the best one is good enough")].0)
     }
 }
 
@@ -253,6 +298,38 @@ fn least_loss(activation: Activation, target: &[f32]) -> f32 {
         stakes: Vec::new(),
     };
     loss_of(activation, target, &fact) / target.len() as f32
+}
+
+/// The simplest of the masters. `parts` are the facts that each of them learns from and those that it's asked
+/// about. How strongly their weights are held back is the same for all of them, so all facts can say what
+/// is best.
+fn draw_lines(
+    activation: Activation,
+    facts: &[EncodedSample],
+    parts: &[(Vec<usize>, Vec<usize>)],
+) -> (Straightened, Vec<Lines>) {
+    let straightened = Straightened::new(facts);
+    let inputs: Vec<_> = (facts.iter())
+        .map(|fact| straightened.apply(&fact.input))
+        .collect();
+    let mut losses = [0.0; HOLDS.len()];
+    let mut masters = Vec::with_capacity(parts.len());
+    for (lessons, exam) in parts {
+        let samples: Vec<_> = lessons.iter().map(|&fact| &facts[fact]).collect();
+        let seen: Vec<_> = lessons.iter().map(|&fact| inputs[fact].clone()).collect();
+        let lines = Lines::draw(activation, &seen, &samples);
+        for (loss, lines) in losses.iter_mut().zip(&lines) {
+            for &fact in exam {
+                let said = activated(activation, lines.logits(&inputs[fact]));
+                *loss += f64::from(loss_of(activation, &said, &facts[fact]));
+            }
+        }
+        masters.push(lines);
+    }
+    let best = (0..HOLDS.len()).min_by(|&a, &b| losses[a].total_cmp(&losses[b]));
+    let best = best.expect("there are several");
+    let chosen = masters.into_iter().map(|mut lines| lines.swap_remove(best));
+    (straightened, chosen.collect())
 }
 
 /// How much each kind of master has to say.
@@ -406,6 +483,7 @@ fn write_down(
     Lessons {
         samples,
         parents,
+        cuts: Vec::new(),
         exam,
     }
 }
@@ -504,6 +582,35 @@ mod tests {
             build(AUTO, vec![], vec![], reversed).1.weights,
             built.weights
         );
+    }
+
+    /// The load is the number of a machine here, and each of a hundred machines has its own habits.
+    #[test]
+    fn a_network_tells_apart_what_is_next_to_each_other() {
+        let is_bad = |machine: usize| machine * 7 % 11 < 4;
+        let load = |machine: usize| machine as f32 / 10.0;
+        let mut rng = Rng::seeded(7);
+        let facts = (0..900).map(|at| {
+            let (machine, idle) = (at * 13 % 100, f32::from(u8::from(rng.unit() < 0.5)));
+            let broke = f32::from(u8::from(is_bad(machine)));
+            RawSample::new([load(machine), idle], [broke]).by(Source::Metric)
+        });
+        let case = |machine: usize| RawCase {
+            input: vec![load(machine), 0.0],
+            expected: vec![f32::from(u8::from(is_bad(machine)))],
+        };
+        let task = Task::new(AUTO, [case(0), case(1), case(2)], []).unwrap();
+        let mut labels = LabelSet::default();
+        for fact in facts {
+            labels.observe(fact);
+        }
+        let built = builder()
+            .build_watched(&task, &labels, &mut |_| {})
+            .unwrap();
+        let wrong = (0..100)
+            .filter(|&machine| says_yes(&built.weights, load(machine), 0.0) != is_bad(machine));
+        assert!(wrong.count() <= 3, "{}", built.weights.shape);
+        assert!(built.weights.shape.pieces > 32, "{}", built.weights.shape);
     }
 
     #[test]

@@ -75,7 +75,36 @@ By mistake, a first run began a few minutes before these rules were pushed. It w
 
 `pip install torch`, `pip install --no-deps tabpfn==0.1.11`, and the
 [weights](https://raw.githubusercontent.com/PriorLabs/TabPFN/tabpfn_v1/tabpfn/models_diff/prior_diff_real_checkpoint_n_0_epoch_42.cpkt)
-go into the folder `models_diff` of the package. Then `python3 bench/pretrained.py tables bench/results`.
+go into the folder `models_diff` of the package. Then `python3 bench/pretrained.py tables bench/results second`.
+
+**A third exam, against everybody at once.** With TabPFN it was a draw: 15.9% against 16.1% wrong, better on 27 tables and
+worse on 20. That's no win. So Nemalite was improved again, on the tables of both exams and on a third of a new collection, and all of
+that says nothing about it any more. The other two thirds are the third exam. These rules were pushed before anybody
+had seen anything of them but how many there are in the index:
+
+- **The tables** come from [Rdatasets](https://vincentarelbundock.github.io/Rdatasets/), the data that packages for R bring along. They are from
+  medicine, farming, economics, politics and sports, and nobody collected them to compare how machines learn. `rtables.py` has the rule, and a
+  lottery decides which package is for improving and which is for the exam. At most ten tables of one package take part,
+  with at least 200 rows and three columns to decide from, and with at most 100 inputs, or TabPFN would refuse. Whatever
+  is there twice, or has been in an exam before, is out.
+- **The question** comes from a rule, too: the last column with two values, or else the last category with up to ten, or else whether the
+  last number is above the middle. No answer may be more common than 90%.
+- **Everybody takes part:** the 13 others with their default settings and tuned, as before, and TabPFN with 32 voices.
+- **Everybody gets the same**, and TabPFN plays at home: up to 1,000 rows to learn from, but at most 7 of 10, and up to 1,000 others to be
+  asked about. With two random splits, or three if there are fewer than 1,000 rows. Each table counts once.
+- **The version is the one of the commit with these rules.** Whatever comes out is published.
+
+This time, a lead that could be luck isn't enough. **What it takes to beat everybody:**
+
+1. Fewer wrong answers on average than each of the 14 others, by so much that it would be the same with other tables of this
+   kind, 19 times out of 20: the whole interval of the gap is above zero, for each of them.
+2. Against each of them alone, better on more tables than worse.
+
+```sh
+python3 bench/rtables.py rtables exam
+python3 bench/run.py rtables bench/results/third third
+python3 bench/pretrained.py rtables bench/results/third third
+```
 
 One thing changed on the way to the second exam: for limits, everybody would have been asked about all rows that nobody learned from. One table has
 a million of them, which would have taken half a day. So it's 50,000 at most. There was no result for any limit yet.

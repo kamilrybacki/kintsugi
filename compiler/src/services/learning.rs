@@ -5,7 +5,7 @@ use nemalite::domain::{FunctionSpec, Hidden, Shape};
 
 use super::building::Builder;
 use super::weighing::{Attention, Weigher};
-use crate::domain::{EncodedSample, Pieces, Rng, Scale, Task, TrainingSession};
+use crate::domain::{Cut, EncodedSample, Pieces, Rng, Scale, Task, TrainingSession};
 use crate::ports::{ModelTrainer, Practice, TrainError};
 
 /// How long networks practise that learn from facts: how often they see each label, and how many updates that
@@ -59,6 +59,8 @@ pub struct Habits {
     pub shape: Shape,
     /// Most pieces that a number is cut into. Zero if a network sees its inputs as they are.
     pub pieces: usize,
+    /// How many pieces come on top of that where trees have cut, see [`Pieces::with_cuts`].
+    pub cuts: usize,
     /// How strongly it prefers small weights, see [`Practice`].
     pub modesty: f32,
     /// How strongly its neurons prefer to look at few inputs, see [`Practice`].
@@ -74,6 +76,7 @@ impl Habits {
                 Hidden::Grown => Shape::new(spec.inputs.len(), NEURONS.0, spec.outputs.len()),
             },
             pieces: 0,
+            cuts: 0,
             modesty: MODESTIES[0],
             focus: FOCUSES[1],
         }
@@ -158,10 +161,23 @@ impl<'a, M: ModelTrainer> Apprentice<'a, M> {
         habits: Habits,
         seed: u64,
     ) -> Self {
+        Self::with_cuts(trainer, task, lessons, &[], habits, seed)
+    }
+
+    /// Also knows where trees have cut, with the most important cuts first.
+    pub(super) fn with_cuts(
+        trainer: &'a M,
+        task: &Task,
+        lessons: &[EncodedSample],
+        cuts: &[Cut],
+        habits: Habits,
+        seed: u64,
+    ) -> Self {
+        let cuts = &cuts[..habits.cuts.min(cuts.len())];
         let mut rng = Rng::seeded(seed);
         let pieces = match habits.pieces {
             0 => None,
-            most => Pieces::of(&task.spec, lessons, most),
+            most => Pieces::of(&task.spec, lessons, most).map(|pieces| pieces.with_cuts(cuts)),
         };
         let (shape, scale) = match &pieces {
             None => (habits.shape, Scale::of(lessons)),

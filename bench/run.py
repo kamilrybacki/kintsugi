@@ -1,6 +1,6 @@
 """Measures everything about tables, and writes one line per result.
 
-    python3 run.py <folder of tables.py> <folder for results> tables|labels|rows|limits|laws [<processes>]
+    python3 run.py <folder of tables.py> <folder for results> tables|labels|rows|limits|laws|third [<processes>]
 
 What is there already isn't measured again, so it can be stopped at any time.
 
@@ -9,6 +9,7 @@ labels  the same after 50 to 700 rows, for tables with at least 1,000
 rows    the same after 1,000 to 10,000 rows, for tables that have as many
 limits  how often a limit of 5% for misses is broken on new rows, and what it costs
 laws    how often a rule that all rows obeyed is broken for others
+third   the same as `tables` for those of `rtables.py`, with up to 1,000 rows
 """
 
 import csv
@@ -34,6 +35,8 @@ ENOUGH_YES = 300
 # Rows that are asked about for a limit, at most. One table has a million.
 ASK_FOR_LIMIT = 50_000
 PROBES = 100_000
+# Rows to learn from and to be asked about in the third exam. TabPFN was made for no more.
+THIRD = (1_000, 1_000)
 
 
 class Table:
@@ -96,6 +99,20 @@ def measure_rows(table):
         yield (table.name, seed, count, method), lambda seed=seed, count=count, method=method: accuracy(
             table, seed, method, count
         )
+
+
+def splits_of_third(rows):
+    return 2 if rows >= THIRD[0] else 3
+
+
+def measure_third(table):
+    def measure(seed, method):
+        learn, asks = split(len(table.y), seed, *THIRD)
+        chances, seconds, size = ask(table, method, learn, table.x[asks])
+        return *grade(chances, table.y[asks]), f"{seconds:.4f}", size
+
+    for seed, method in itertools.product(range(splits_of_third(len(table.y))), METHODS):
+        yield (table.name, seed, method), lambda seed=seed, method=method: measure(seed, method)
 
 
 def accuracy(table, seed, method, count):
@@ -225,6 +242,7 @@ def law(table, seed, name):
 
 HEADS = {
     "tables": "table,split,method,wrong,loss,area,seconds,bytes",
+    "third": "table,split,method,wrong,loss,area,seconds,bytes",
     "labels": "table,split,labels,method,wrong,loss,area,seconds,bytes",
     "rows": "table,split,labels,method,wrong,loss,area,seconds,bytes",
     "limits": "table,split,method,missed,alarms,refused",

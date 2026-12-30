@@ -9,6 +9,7 @@ mod eval_report;
 mod history;
 mod labels;
 mod layers;
+mod lines;
 mod locked;
 mod lockfile;
 mod loss;
@@ -34,6 +35,7 @@ pub use eval_report::{EvalFailure, EvalReport};
 pub use history::{Current, History};
 pub use labels::{Correction, LabelSet, LabelsError};
 pub use layers::Layers;
+pub use lines::{HOLDS, Lines, Straightened};
 pub use locked::LockedError;
 pub use lockfile::{LockEntry, Lockfile, LockfileError};
 pub use loss::{loss, losses, sample_loss};
@@ -49,7 +51,7 @@ pub use sampler::InputSampler;
 pub use scale::Scale;
 pub use session::TrainingSession;
 pub use task::{GoalError, LawError, Region, Task, TaskError};
-pub use trees::{Orchard, Trees};
+pub use trees::{Cut, Gains, Manner, Orchard, Trees};
 
 /// Spec shared by unit tests across the crate.
 #[cfg(test)]

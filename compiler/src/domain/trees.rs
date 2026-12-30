@@ -3,22 +3,58 @@ use nemalite::inference::{ln, sigmoid};
 
 use super::{EncodedSample, Rng, Stake, sample_loss};
 
-/// Most groups that the values of an input are sorted into. A tree only splits between groups.
-const BINS: usize = 64;
-/// Yes-or-no questions from the root of a tree to an answer.
-const DEPTH: usize = 6;
-/// How much of what is still wrong each tree puts right.
-const RATE: f32 = 0.08;
+/// Most groups that the values of an input are sorted into. A tree only splits between groups. With fewer
+/// of them, it couldn't tell two hospitals apart that stand next to each other in a list of a hundred.
+const BINS: usize = 256;
 /// Most trees, and how many in a row may bring nothing before the last one was the best.
 const ROUNDS: usize = 600;
 const PATIENCE: usize = 40;
-/// Each tree sees this share of the samples and of the inputs. So they don't all make the same mistake.
-const SAMPLES_SEEN: f32 = 0.8;
-const INPUTS_SEEN: f32 = 0.6;
+
+/// How trees learn. No single way is the best one for all samples, so there are several.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Manner {
+    /// Yes-or-no questions from the root of a tree to an answer.
+    depth: usize,
+    /// How much of what is still wrong each tree puts right.
+    rate: f32,
+    /// Each tree sees this share of the samples and of the inputs. So they don't all make the same mistake.
+    samples_seen: f32,
+    inputs_seen: f32,
+    /// Evidence that both sides of a split need.
+    least_evidence: f32,
+}
+
+impl Manner {
+    pub const ALL: [Self; 3] = [
+        // Careful, and usually the best one.
+        Self {
+            depth: 6,
+            rate: 0.08,
+            samples_seen: 0.8,
+            inputs_seen: 0.6,
+            least_evidence: 1.0,
+        },
+        // Learns by heart. That's right if something follows from who it is, such as the number of a class.
+        Self {
+            depth: 8,
+            rate: 0.15,
+            samples_seen: 1.0,
+            inputs_seen: 1.0,
+            least_evidence: 0.3,
+        },
+        // Never looks at more than two inputs at once, and so it doesn't see what isn't there.
+        Self {
+            depth: 2,
+            rate: 0.1,
+            samples_seen: 0.8,
+            inputs_seen: 1.0,
+            least_evidence: 1.0,
+        },
+    ];
+}
+
 /// An answer counts as if this much evidence for "no change" came on top.
 const DOUBT: f32 = 1.0;
-/// Evidence that both sides of a split need.
-const LEAST_EVIDENCE: f32 = 1.0;
 /// A split has to bring more than rounding.
 const LEAST_GAIN: f32 = 1e-6;
 
@@ -37,6 +73,18 @@ pub struct Trees {
     trees: Vec<Tree>,
 }
 
+/// What all cuts of some trees were good for, for each limit of each input. See [`Orchard::weigh`].
+#[derive(Clone, Debug, Default)]
+pub struct Gains(Vec<Vec<f32>>);
+
+/// Two values of an input that are next to each other and belong on different sides.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cut {
+    pub input: usize,
+    pub from: f32,
+    pub to: f32,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 struct Tree {
     /// The first one is the root.
@@ -52,6 +100,8 @@ enum Node {
         input: usize,
         limit: f32,
         next: usize,
+        /// How much better the answers got by it.
+        gain: f32,
     },
     /// Where its answers begin.
     Leaf(usize),
@@ -77,6 +127,7 @@ impl Tree {
                     input: slot,
                     limit,
                     next,
+                    ..
                 } => at = next + usize::from(input[slot] > limit),
                 Node::Leaf(from) => {
                     for (logit, answer) in logits.iter_mut().zip(&self.answers[from..]) {
@@ -137,7 +188,7 @@ impl<'a> Orchard<'a> {
     }
 
     /// Grows trees on some samples for as long as they get better on others.
-    pub fn grow(&self, lessons: &[usize], exam: &[usize], rng: &mut Rng) -> Trees {
+    pub fn grow(&self, manner: Manner, lessons: &[usize], exam: &[usize], rng: &mut Rng) -> Trees {
         let start = self.start(lessons);
         let mut logits: Vec<_> = self.samples.iter().map(|_| start.clone()).collect();
         let mut trees = Trees {
@@ -150,7 +201,7 @@ impl<'a> Orchard<'a> {
         if slots.is_empty() || lessons.is_empty() {
             return trees;
         }
-        let seen = ((slots.len() as f32 * INPUTS_SEEN) as usize + 1).min(slots.len());
+        let seen = ((slots.len() as f32 * manner.inputs_seen) as usize + 1).min(slots.len());
         let mut slopes = vec![0.0; 2 * self.outputs * self.samples.len()];
         let mut best = (f32::INFINITY, 0);
         for round in 1..=ROUNDS {
@@ -159,8 +210,9 @@ impl<'a> Orchard<'a> {
                 self.slopes(&self.samples[row], &logits[row], slopes);
             }
             rng.shuffle(&mut slots);
-            let rows = lessons.iter().filter(|_| rng.unit() < SAMPLES_SEEN);
+            let rows = lessons.iter().filter(|_| rng.unit() < manner.samples_seen);
             let tree = self.tree(
+                manner,
                 rows.map(|&row| row as u32).collect(),
                 &slots[..seen],
                 &slopes,
@@ -182,6 +234,45 @@ impl<'a> Orchard<'a> {
         }
         trees.trees.truncate(best.1);
         trees
+    }
+
+    /// How much better all answers got by each cut of these trees, on top of what is known already.
+    pub fn weigh(&self, trees: &Trees, gains: &mut Gains) {
+        let limits = self.limits.iter().map(|limits| vec![0.0; limits.len()]);
+        if gains.0.is_empty() {
+            gains.0 = limits.collect();
+        }
+        for node in trees.trees.iter().flat_map(|tree| &tree.nodes) {
+            if let Node::Split {
+                input, limit, gain, ..
+            } = *node
+            {
+                let at = self.limits[input].partition_point(|one| *one < limit);
+                gains.0[input][at] += gain;
+            }
+        }
+    }
+
+    /// Where trees have cut, with those cuts first that made the largest difference.
+    pub fn cuts(&self, gains: &Gains) -> Vec<Cut> {
+        let mut cuts = Vec::new();
+        for (input, gains) in gains.0.iter().enumerate() {
+            let mut values: Vec<_> = self.samples.iter().map(|one| one.input[input]).collect();
+            values.sort_by(f32::total_cmp);
+            let limits = self.limits[input].iter().zip(gains);
+            cuts.extend(
+                limits
+                    .filter(|one| *one.1 > 0.0)
+                    .filter_map(|(&limit, &gain)| {
+                        let above = values.partition_point(|value| *value <= limit);
+                        // Between two values that are as close as can be, a limit is one of them.
+                        let (from, to) = (*values.get(above.checked_sub(1)?)?, *values.get(above)?);
+                        Some((gain, Cut { input, from, to }))
+                    }),
+            );
+        }
+        cuts.sort_by(|a, b| b.0.total_cmp(&a.0));
+        cuts.into_iter().map(|one| one.1).collect()
     }
 
     /// The best answer that is the same for every input.
@@ -228,7 +319,7 @@ impl<'a> Orchard<'a> {
         }
     }
 
-    fn tree(&self, rows: Vec<u32>, slots: &[usize], slopes: &[f32]) -> Tree {
+    fn tree(&self, manner: Manner, rows: Vec<u32>, slots: &[usize], slopes: &[f32]) -> Tree {
         let mut tree = Tree {
             nodes: vec![Node::Leaf(0)],
             answers: Vec::new(),
@@ -242,14 +333,14 @@ impl<'a> Orchard<'a> {
         }];
         while let Some(here) = open.pop() {
             let total = self.total(&here.rows, slopes);
-            let split = (here.depth < DEPTH && here.rows.len() > 1)
-                .then(|| self.best_split(&here.histogram, slots, &total))
+            let split = (here.depth < manner.depth && here.rows.len() > 1)
+                .then(|| self.best_split(manner, &here.histogram, slots, &total))
                 .flatten();
             let Some(split) = split else {
                 tree.nodes[here.node] = Node::Leaf(tree.answers.len());
                 let (first, second) = total.split_at(self.outputs);
                 let answers = first.iter().zip(second);
-                (tree.answers).extend(answers.map(|(g, h)| -RATE * g / (h + DOUBT)));
+                (tree.answers).extend(answers.map(|(g, h)| -manner.rate * g / (h + DOUBT)));
                 continue;
             };
             let input = slots[split.slot];
@@ -261,10 +352,11 @@ impl<'a> Orchard<'a> {
                 input,
                 limit: self.limits[input][split.bin],
                 next,
+                gain: split.gain,
             };
             tree.nodes.extend([Node::Leaf(0); 2]);
             let depth = here.depth + 1;
-            let (first, second) = if depth == DEPTH {
+            let (first, second) = if depth == manner.depth {
                 (Vec::new(), Vec::new())
             } else if left.len() < right.len() {
                 let first = self.histogram(&left, slots, slopes);
@@ -334,7 +426,13 @@ impl<'a> Orchard<'a> {
         histogram.into_flattened()
     }
 
-    fn best_split(&self, histogram: &[f32], slots: &[usize], total: &[f32]) -> Option<Split> {
+    fn best_split(
+        &self,
+        manner: Manner,
+        histogram: &[f32],
+        slots: &[usize],
+        total: &[f32],
+    ) -> Option<Split> {
         let width = 2 * self.outputs;
         let before = worth(total);
         let all: f32 = total[self.outputs..].iter().sum();
@@ -350,10 +448,10 @@ impl<'a> Orchard<'a> {
                 }
                 add(&mut left, slopes);
                 let evidence: f32 = left[self.outputs..].iter().sum();
-                if evidence < LEAST_EVIDENCE {
+                if evidence < manner.least_evidence {
                     continue;
                 }
-                if all - evidence < LEAST_EVIDENCE {
+                if all - evidence < manner.least_evidence {
                     break;
                 }
                 let gain = worth(&left) + worth_of_rest(total, &left) - before;
@@ -443,7 +541,12 @@ mod tests {
         let samples = square(1_200, 1, rule);
         let (exam, lessons): (Vec<usize>, Vec<_>) =
             (0..samples.len()).partition(|row| row % 4 == 0);
-        let trees = Orchard::new(activation, &samples).grow(&lessons, &exam, &mut Rng::seeded(2));
+        let trees = Orchard::new(activation, &samples).grow(
+            Manner::ALL[0],
+            &lessons,
+            &exam,
+            &mut Rng::seeded(2),
+        );
         let others = square(1_000, 3, rule);
         let losses = others
             .iter()
@@ -487,7 +590,12 @@ mod tests {
             .iter_mut()
             .for_each(|one| one.target[0] = f32::from(u8::from(rng.unit() < 0.5)));
         let (exam, lessons): (Vec<usize>, Vec<_>) = (0..400).partition(|row| row % 4 == 0);
-        let trees = Orchard::new(Activation::Sigmoid, &samples).grow(&lessons, &exam, &mut rng);
+        let trees = Orchard::new(Activation::Sigmoid, &samples).grow(
+            Manner::ALL[0],
+            &lessons,
+            &exam,
+            &mut rng,
+        );
         assert!(trees.trees.len() < 20, "{}", trees.trees.len());
     }
 
@@ -503,6 +611,7 @@ mod tests {
             .collect();
         let even = Orchard::new(Activation::Sigmoid, &samples)
             .grow(
+                Manner::ALL[0],
                 &(0..200).collect::<Vec<_>>(),
                 &(0..200).collect::<Vec<_>>(),
                 &mut Rng::seeded(1),
@@ -514,8 +623,12 @@ mod tests {
             one.stakes = vec![Stake { weight, lean: 0.0 }];
         }
         let all: Vec<_> = (0..200).collect();
-        let trees =
-            Orchard::new(Activation::Sigmoid, &samples).grow(&all, &all, &mut Rng::seeded(1));
+        let trees = Orchard::new(Activation::Sigmoid, &samples).grow(
+            Manner::ALL[0],
+            &all,
+            &all,
+            &mut Rng::seeded(1),
+        );
         // Nine to one.
         let logit = trees.logits(&[1.0])[0];
         assert!((logit - ln(9.0)).abs() < 0.3, "{logit}");
@@ -541,14 +654,77 @@ mod tests {
         assert!(super::limits(&samples[..1], 0).is_empty());
     }
 
+    /// Eighty classes in a school, and everybody in some of them has passed.
+    fn classes() -> Vec<EncodedSample> {
+        let has_passed = |class: usize| class * 7 % 11 < 4;
+        (0..800)
+            .map(|row| {
+                let class = row * 13 % 80;
+                let passed = f32::from(u8::from(has_passed(class)));
+                sample([class as f32, (row % 7) as f32], [passed])
+            })
+            .collect()
+    }
+
+    #[test]
+    fn some_learn_by_heart_what_has_no_reason() {
+        let samples = classes();
+        // Each class has ten rows, and one of them is in the exam.
+        let (exam, lessons): (Vec<usize>, Vec<_>) = (0..800).partition(|row| row / 80 == row % 10);
+        let orchard = Orchard::new(Activation::Sigmoid, &samples);
+        let losses = Manner::ALL.map(|manner| {
+            let trees = orchard.grow(manner, &lessons, &exam, &mut Rng::seeded(1));
+            let losses = exam.iter().map(|&row| {
+                let logits = trees.logits(&samples[row].input);
+                sample_loss(Activation::Sigmoid, &logits, &samples[row])
+            });
+            losses.sum::<f32>() / exam.len() as f32
+        });
+        assert!(losses[1] < 0.02 && losses[1] < losses[2], "{losses:?}");
+    }
+
+    #[test]
+    fn they_know_where_they_have_cut() {
+        let samples = classes();
+        let all: Vec<_> = (0..800).collect();
+        let orchard = Orchard::new(Activation::Sigmoid, &samples);
+        let trees = orchard.grow(Manner::ALL[1], &all, &all, &mut Rng::seeded(1));
+        let mut gains = Gains::default();
+        orchard.weigh(&trees, &mut gains);
+        let cuts = orchard.cuts(&gains);
+        // Two classes that are next to each other in the list belong on different sides of 51 cuts.
+        let is_needed = |cut: &Cut| {
+            let has_passed = |class: f32| class as usize * 7 % 11 < 4;
+            cut.input == 0 && has_passed(cut.from) != has_passed(cut.to)
+        };
+        let needed = (0..79).filter(|&class| {
+            let (from, to) = (class as f32, (class + 1) as f32);
+            is_needed(&Cut { input: 0, from, to })
+        });
+        let needed = needed.count();
+        let found = cuts[..needed].iter().filter(|cut| is_needed(cut)).count();
+        assert!(10 * found >= 9 * needed, "{found} of {needed}");
+        assert!(cuts.iter().all(|cut| cut.from < cut.to));
+        // Trees that never cut have nothing to say.
+        let stump = Orchard::new(Activation::Sigmoid, &samples[..1]);
+        let trees = stump.grow(Manner::ALL[0], &[0], &[0], &mut Rng::seeded(1));
+        let mut gains = Gains::default();
+        stump.weigh(&trees, &mut gains);
+        assert_eq!(stump.cuts(&gains), []);
+    }
+
     #[test]
     fn nothing_to_go_by_gives_the_average() {
         let samples: Vec<_> = (0..40)
             .map(|row| sample([1.0], [f32::from(u8::from(row < 10))]))
             .collect();
         let all: Vec<_> = (0..40).collect();
-        let trees =
-            Orchard::new(Activation::Sigmoid, &samples).grow(&all, &all, &mut Rng::seeded(1));
+        let trees = Orchard::new(Activation::Sigmoid, &samples).grow(
+            Manner::ALL[0],
+            &all,
+            &all,
+            &mut Rng::seeded(1),
+        );
         assert!((sigmoid(trees.logits(&[1.0])[0]) - 0.25).abs() < 1e-4);
     }
 }

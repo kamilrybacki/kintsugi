@@ -1,6 +1,6 @@
 """Measures the first TabPFN, a large network that has learned from millions of made-up tables how to read a new one.
 
-    python3 pretrained.py <folder of tables.py> <folder for results> [<processes>]
+    python3 pretrained.py <folder of tables.py> <folder for results> second|third [<processes>]
     python3 pretrained.py <folder of tables.py> one <table>    # how long an answer takes
 
 It isn't in `rivals.py` because it needs PyTorch, 100 MB of weights and about a minute for every table. The rules are in
@@ -20,13 +20,14 @@ import warnings
 import numpy as np
 import torch
 import torch.nn.modules.transformer
-from run import Table, grade
-from tables import FIRST, SPLITS, SPLITS_OF_SMALL, split
+from run import THIRD, Table, grade, splits_of_third
+from tables import ASK, FIRST, SPLITS, SPLITS_OF_SMALL, split
 
 warnings.filterwarnings("ignore")
 
-# It was made for up to 1,000 rows and refuses more than 100 columns. `labels` in `run.py` asks everybody at 700 rows.
-ROWS, COLUMNS = 700, 100
+# It was made for up to 1,000 rows and refuses more than 100 columns. In the second exam, everybody was asked at 700
+# rows anyway. The third one has as many as it was made for.
+COLUMNS = 100
 # As in its paper. The default is 3, which is faster and less exact.
 VOICES = 32
 # Rows that are asked about at once. The answers are the same with any number.
@@ -51,17 +52,23 @@ def load():
     return its.TabPFNClassifier
 
 
-def learned(folder, name, seed):
+def rows_of(table, seed, exam):
+    if exam == "third":
+        return split(len(table.y), seed, *THIRD)
+    learn, asks = split(len(table.y), seed, ask=ASK)
+    return learn[:700], asks
+
+
+def learned(folder, name, seed, exam):
     torch.set_num_threads(1)
     table = Table(folder, name)
-    learn, asks = split(len(table.y), seed)
-    learn = learn[:ROWS]
+    learn, asks = rows_of(table, seed, exam)
     model = load()(device="cpu", N_ensemble_configurations=VOICES, batch_size_inference=4, seed=0)
     return table, learn, asks, model.fit(table.x[learn], table.y[learn])
 
 
 def one(folder, name):
-    table, _, asks, model = learned(folder, name, 0)
+    table, _, asks, model = learned(folder, name, 0, "second")
     # The first one also reads the weights.
     model.predict_proba(table.x[asks[:1]])
     for count in (1, 400):
@@ -71,9 +78,9 @@ def one(folder, name):
 
 
 def work(job):
-    folder, name, seed = job
+    folder, name, seed, exam = job
     began = time.process_time()
-    table, learn, asks, model = learned(folder, name, seed)
+    table, learn, asks, model = learned(folder, name, seed, exam)
     parts = [model.predict_proba(table.x[asks[at : at + PORTION]]) for at in range(0, len(asks), PORTION)]
     seconds = time.process_time() - began
     chances = np.zeros((len(asks), table.classes))
@@ -82,7 +89,7 @@ def work(job):
     return [name, seed, len(learn), *grade(chances, table.y[asks]), f"{seconds:.1f}"]
 
 
-def main(folder, out, processes=2):
+def main(folder, out, exam, processes=2):
     path = f"{out}/tabpfn.csv"
     known = list(csv.reader(open(path, encoding="utf-8")))[1:] if os.path.exists(path) else []
     if not known:
@@ -93,9 +100,11 @@ def main(folder, out, processes=2):
         name = os.path.basename(file)[:-4]
         table = Table(folder, name)
         if table.x.shape[1] <= COLUMNS:
-            jobs += [(folder, name, seed) for seed in range(SPLITS if len(table.y) >= FIRST else SPLITS_OF_SMALL)]
+            second = SPLITS if len(table.y) >= FIRST else SPLITS_OF_SMALL
+            splits = splits_of_third(len(table.y)) if exam == "third" else second
+            jobs += [(folder, name, seed, exam) for seed in range(splits)]
     # The first split of every table comes first, so that all tables count even if somebody stops it.
-    jobs = sorted((job for job in jobs if job[1:] not in done), key=lambda job: job[2])
+    jobs = sorted((job for job in jobs if job[1:3] not in done), key=lambda job: job[2])
     with multiprocessing.Pool(int(processes)) as pool, open(path, "a", encoding="utf-8", newline="") as file:
         for row in pool.imap_unordered(work, jobs):
             csv.writer(file, lineterminator="\n").writerow(row)

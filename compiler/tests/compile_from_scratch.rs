@@ -200,6 +200,52 @@ fn weights_from_facts_are_identical_on_every_platform() {
     }
 }
 
+/// The same where trees, straight lines and networks all have a say, and where trees have cut. Some machines
+/// are worse than others for no reason, old ones are, and those that stand in the cold.
+#[test]
+fn weights_from_all_masters_are_identical_on_every_platform() {
+    const INPUTS: &[Feature] = &[
+        Feature::range("machine", 0.0, 49.0),
+        Feature::range("warmth", 0.0, 1.0),
+        Feature::range("age", 0.0, 1.0),
+    ];
+    let mut rng = Rng::seeded(4);
+    let mut labels = LabelSet::default();
+    for _ in 0..900 {
+        let machine = rng.below(50);
+        // Most of them are small.
+        let warmth = rng.unit() * rng.unit() * rng.unit();
+        let age = rng.unit();
+        let is_bad = if machine * 7 % 11 < 4 { 0.25 } else { 0.0 };
+        let chance = 0.1 + is_bad + 0.5 * age - if warmth > 0.05 { 0.3 } else { 0.0 };
+        let broke = f32::from(rng.unit() < chance);
+        let row = RawSample::new([machine as f32, warmth, age], [broke]);
+        labels.observe(row.by(Source::Metric));
+    }
+    let builder = Builder {
+        trainer: &SimpleMlpTrainer::default(),
+        evaluator: &LocalEvalRunner { tolerance: 1.0 },
+        prover: &BoundProver::default(),
+        config: BuildConfig::default(),
+    };
+    let spec = FunctionSpec {
+        inputs: INPUTS,
+        hidden: Hidden::Grown,
+        ..XOR
+    };
+    let case = RawCase {
+        input: vec![1.0, 0.5, 0.5],
+        expected: vec![0.0],
+    };
+    let task = Task::new(spec, [case], []).unwrap();
+    let weights = builder.build(&task, &labels).unwrap();
+    let bytes = weights.to_bytes();
+    let checksum: String = bytes[40..48].iter().map(|b| format!("{b:02x}")).collect();
+    let found = (weights.shape.to_string(), checksum);
+    let expected = ("3 → 274 pieces → 64 → 32 → 1", "0530f71953b7baac");
+    assert_eq!(found, (expected.0.to_owned(), expected.1.to_owned()));
+}
+
 #[test]
 fn compiling_again_needs_no_teacher() {
     let dir = tempfile::tempdir().unwrap();

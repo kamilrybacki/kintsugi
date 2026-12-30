@@ -317,7 +317,8 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
     ) -> Result<Option<WeightArtifact>, BuildError> {
         let mut samples = lessons.samples.clone();
         let labels = samples.len();
-        let mut pupil = Apprentice::new(self.trainer, task, &samples, habits, seed);
+        let mut pupil =
+            Apprentice::with_cuts(self.trainer, task, &samples, &lessons.cuts, habits, seed);
         let train = |samples: &[_]| pupil.listen(samples, 1);
         let wishes = &Wishes::NONE;
         let rounds = self.rounds_for_masters(task);
@@ -467,12 +468,14 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             }
             let lessons = heard[exam].as_ref().ok_or(TrainError::NoData)?;
             let samples = lessons.with_stakes_of(facts);
-            Apprentice::new(self.trainer, task, &samples, habits, seed).listen(&samples, 2)
+            Apprentice::with_cuts(self.trainer, task, &samples, &lessons.cuts, habits, seed)
+                .listen(&samples, 2)
         })?;
         let mut samples = lessons.with_stakes_of(&balancer.staked(&balanced.stakes));
         let count = samples.len();
         let wishes = Wishes::of(&balancer, &balanced);
-        let mut pupil = Apprentice::new(self.trainer, task, &samples, habits, seed);
+        let mut pupil =
+            Apprentice::with_cuts(self.trainer, task, &samples, &lessons.cuts, habits, seed);
         let train = |samples: &[_]| pupil.listen(samples, 1);
         let rounds = self.rounds_for_masters(task);
         let found = self.teach_laws(

@@ -1,13 +1,15 @@
 use nemalite::WeightArtifact;
 use nemalite::domain::{Feature, FeatureKind, FunctionSpec, PIECE};
 
-use super::EncodedSample;
+use super::{Cut, EncodedSample};
 
 /// Where the inputs of a network are cut into pieces, see
 /// [`Shape::pieces`](nemalite::domain::Shape::pieces).
 ///
-/// The cuts are where the values lie: every piece of an input has about as many of them. They stay where
-/// they are while the network behind them learns.
+/// They begin and end where the values lie: every piece of an input has about as many of them. That's good
+/// enough for whatever goes up and down slowly. Where the answer jumps from one value to the next, trees know
+/// better, see [`with_cuts`](Self::with_cuts). All pieces stay where they are while the network behind them
+/// learns.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pieces {
     inputs: usize,
@@ -53,6 +55,22 @@ impl Pieces {
             inputs: spec.inputs.len(),
             pieces,
         })
+    }
+
+    /// One more piece for each of these cuts. It goes from 0 to 1 between two values that are next to each
+    /// other, so a network can tell them apart however close they are.
+    pub fn with_cuts(mut self, cuts: &[Cut]) -> Self {
+        for cut in cuts {
+            let piece = Piece {
+                input: cut.input,
+                begin: cut.from,
+                steepness: (1.0 / (cut.to - cut.from)).min(1e6),
+            };
+            if !self.pieces.contains(&piece) {
+                self.pieces.push(piece);
+            }
+        }
+        self
     }
 
     /// Every input as one piece that is as long as its range. `None` if one of them has no range.
@@ -170,6 +188,23 @@ mod tests {
         let inputs = InputSampler::seeded(1).random(&SPEC, 101);
         let samples = inputs.into_iter().map(|input| RawSample::new(input, [0.0]));
         samples.map(|one| one.encode(&SPEC).unwrap()).collect()
+    }
+
+    #[test]
+    fn a_cut_tells_neighbours_apart() {
+        let cut = |from: f32, to: f32| Cut { input: 0, from, to };
+        let pieces = Pieces::of(&SPEC, &samples(), 4).unwrap();
+        let count = pieces.len();
+        let cuts = [cut(0.25, 0.26), cut(-0.5, -0.5 + 1e-7), cut(0.25, 0.26)];
+        let pieces = pieces.with_cuts(&cuts);
+        // The third one is there already.
+        assert_eq!(pieces.len(), count + 2);
+        let seen = |value: f32| pieces.cut(&[value, 0.0])[count..].to_vec();
+        assert_eq!(seen(-1.0), [0.0, 0.0]);
+        assert_eq!(seen(-0.4), [0.0, 1.0]);
+        assert_eq!(seen(0.25), [0.0, 1.0]);
+        assert_eq!(seen(0.26), [1.0, 1.0]);
+        assert!((seen(0.255)[0] - 0.5).abs() < 1e-3);
     }
 
     #[test]
