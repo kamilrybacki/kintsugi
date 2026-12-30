@@ -60,6 +60,21 @@ These rules were written down and pushed before anything was measured on the tab
 4. The limit is broken in at most 5 of 100 runs and never refused, with fewer false alarms than everybody who keeps the same margin.
 5. No law is ever broken and none is refused.
 
+**TabPFN came later.** It's a large network that has learned from millions of made-up tables how to read a new one, and
+at first its weights couldn't be downloaded here. Those of the [first version](https://github.com/PriorLabs/TabPFN/tree/tabpfn_v1) can.
+Everybody else had been measured by then, and nothing about them changes any more. These rules were pushed before TabPFN saw a table in `exam`:
+
+- **It plays at home.** It was made for up to 1,000 rows and refuses more than 100 columns. So everybody has at most 700 rows
+  to learn from, and the two tables with more than 100 columns don't count. That leaves 50.
+- **It has its most exact setting**, 32 voices as in its paper instead of 3.
+- **The others are those that were asked at 700 rows anyway:** Nemalite, logistic regression, random forest, LightGBM and
+  CatBoost, with the same rows and the same questions.
+- **It counts like everybody else:** fewer wrong answers on average, and better on more tables than worse. If Nemalite loses, the website says so.
+
+`pip install torch`, `pip install --no-deps tabpfn==0.1.11`, and the
+[weights](https://raw.githubusercontent.com/PriorLabs/TabPFN/tabpfn_v1/tabpfn/models_diff/prior_diff_real_checkpoint_n_0_epoch_42.cpkt)
+go into the folder `models_diff` of the package. Then `python3 bench/pretrained.py tables bench/results`.
+
 One thing changed on the way to the second exam: for limits, everybody would have been asked about all rows that nobody learned from. One table has
 a million of them, which would have taken half a day. So it's 50,000 at most. There was no result for any limit yet.
 
