@@ -30,6 +30,19 @@ The network you've been talking to is not the one that ships. It depends on timi
 
 If that doesn't work out after three fresh starts, `freeze()` returns an error and writes nothing. With 200 labels it usually takes about 3 ms.
 
+## When the labels are facts
+
+Some labels say how things should be, and others say what really happened: labels by people, [feedback](feedback.md), and what a metric has measured. Facts are few and never tidy. A small network that learns them on its own picks up some of the noise, and a different part of it with every start. So from 40 facts on, it gets masters:
+
+1. Boosted trees and three kinds of networks learn from the facts. There are eight of each. Every one of them leaves out an eighth of the facts, and is only asked about those.
+2. They form a council. Whoever is right about facts it hasn't seen gets more of a say.
+3. Nemalite makes up 10,000 inputs or more, each from a fact and one that is like it, and asks the council about them.
+4. The network that ships learns from all of that. There is plenty of it now, and most of the noise is gone.
+
+The masters never ship. Together they would be thousands of times too big, and most of what they know [fits into a small network](https://www.cs.cornell.edu/~caruana/compression.kdd06.pdf). [Compared with others](compared.md) shows what that is worth.
+
+It takes seconds and not milliseconds: about 6 for 3,000 facts with 10 inputs, on one core. A program that learns [while it runs](self-learning.md) doesn't have that time, so there it works without masters. `cargo nemalite freeze` asks them.
+
 ## Same labels, same bytes
 
 Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes. The WebAssembly build behind the [playground](https://kamilrybacki.github.io/nemalite/#playground) gets the same check.
@@ -38,7 +51,7 @@ The numbers you put in are up to you. If your `FeatureEncode` calls `log10`, `si
 
 ## Labels you can read
 
-Labels can be kept in `.seams/labels/`, one line per input:
+Labels can be kept in `.seams/labels/`, one line for each:
 
 ```text
 error_rate,affected_users,mentions_outage,is_billing,=value
@@ -47,6 +60,8 @@ error_rate,affected_users,mentions_outage,is_billing,=value
 ```
 
 If the teacher got one wrong, fix the line and compile again. You get a diff in the pull request, and the teacher isn't asked a second time.
+
+An input has one label, because there is one right answer. Only outcomes that were measured (`by` is `metric`) can be there several times. The same case can end well today and badly tomorrow, and how often it does is what a network should learn.
 
 [Compiling ahead of time](examples.md) records labels by default, because its inputs are made up. Shadow mode only does it when you [ask for it](shadow-mode.md).
 
@@ -63,7 +78,7 @@ The declaration is hashed: name, types, description, names of the eval suites, l
 
 ## The network
 
-It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. You can also let the network [find its own size](growing.md), and then it may have up to three hidden layers. The forward pass is plain Rust without `unsafe`, and it doesn't allocate in a frozen build.
+It has two layers: one hidden layer with ReLU, and an output that is a sigmoid for flags or left as it is for numbers. The hidden layer has 16 neurons unless you ask for something else. You can also let the network [find its own size](growing.md). Then it may have up to three hidden layers, and see its inputs [in pieces](growing.md#from-facts). The forward pass is plain Rust without `unsafe`, and it doesn't allocate in a frozen build.
 
 ## Why a call is so fast
 

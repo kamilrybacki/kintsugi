@@ -165,7 +165,12 @@ fn weights_from_facts_are_identical_on_every_platform() {
     let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
     for (hidden, goals, shape, checksum) in [
         (Hidden::Neurons(8), vec![], "2 → 8 → 1", "92feac27986182d7"),
-        (Hidden::Grown, vec![], "2 → 14 pieces → 33 → 33 → 1", "fc01173fc3f21f63"),
+        (
+            Hidden::Grown,
+            vec![],
+            "2 → 14 pieces → 33 → 33 → 1",
+            "fc01173fc3f21f63",
+        ),
         (
             Hidden::Grown,
             vec![misses().at_most(0.4).named("few_misses")],

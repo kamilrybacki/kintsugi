@@ -10,7 +10,7 @@ Nemalite is a proof of concept. You're most likely to run into these.
 
 **The network in shadow mode forgets.** It practises on the latest 4,096 inputs. If one kind stops coming in, it gets worse at that kind. Frozen weights don't have this problem as long as your eval cases cover it. See [shadow mode](shadow-mode.md#watch-it-learn).
 
-**Many columns and few rows are not its strength.** With 34 columns and 351 rows, it was wrong for 13.1% and a random forest for 9.1%. See [Compared with others](compared.md).
+**Learning from facts takes a moment.** The [masters](how-it-works.md#when-the-labels-are-facts) need seconds, and with goals about half a minute for 3,000 facts. `cargo nemalite check` learns again and takes just as long. A program that learns while it runs does without them, and knows less than it could.
 
 **Labels are only as good as the description.** One language model has been measured, and it was perfect where the description says exactly where the line is. Where it doesn't, [its answers changed](feedback.md#a-language-model-as-judge) with what it was told. The judge in the comparison of [feedback](feedback.md#why-a-few-answers-are-enough) is made up.
 

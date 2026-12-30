@@ -130,13 +130,13 @@ Nothing is free. Fewer misses mean more false alarms. The last network overlooks
 
 With `hidden = auto`, the stakes also decide which networks survive. If a network of a fixed size meets all goals anyway, it comes out exactly as it would without them.
 
-The same labels still give the same bytes. It takes longer, though. For 3,000 labels it's 0.6 seconds in place of 0.1, and 2.2 seconds if the cost of a mistake depends on the input.
+The same labels still give the same bytes. It takes longer, though. If the labels are facts, every exam has masters of its own, and it's three to four times as long as without goals. For 3,000 labels it's 0.6 seconds in place of 0.1, and 2.2 seconds if the cost of a mistake depends on the input.
 
 ## What to watch out for
 
 - **A limit is about inputs like those with a label.** If tomorrow's outages look different, no test on today's can tell. [Feedback](self-learning.md) can.
 - **Labels that contradict each other cost a lot.** If 3% of your outages are labelled at random, no network can miss fewer than that, except by saying yes to almost everything. `freeze` would do it. That's why it prints the wrong answers with and without the goals, and why eval cases should have both answers.
 - **What must never happen is a [law](laws.md).** A goal is about most inputs, a law about all of them. Laws and eval cases always come first.
-- **With dozens of inputs, a tight limit may be refused.** Its networks can be too sure of themselves then. On [two of eight tables](compared.md#keeping-a-limit) with 31 and 70 inputs, trees kept a limit that Nemalite refused.
+- **Mark facts as facts.** With labels [by people, feedback or a metric](how-it-works.md#when-the-labels-are-facts), networks have masters, also those that sit the exams. Without them, they can be too sure of themselves to keep a tight limit if there are dozens of inputs.
 - **Numbers don't lean.** For a function that returns a number, goals decide how much each label counts and whether the result is good enough. They don't make it guess higher or lower.
 - **Keep your functions simple.** If they use `ln`, `exp` or the like, round the result, or [other machines may get other weights](how-it-works.md#same-labels-same-bytes).

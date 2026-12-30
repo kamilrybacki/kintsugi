@@ -32,6 +32,16 @@ If you'd rather not rely on Nemalite alone, let [Lean](lean.md) check the proof 
 
 The calculation includes the rounding errors of the code that ships. The slowest proof in the experiment above took 0.05 ms.
 
+## A law that is built in
+
+Learning a law from examples is hard if there are many inputs, because it has to hold for combinations that nobody has ever seen. With `hidden = auto`, a network doesn't have to. If it hasn't learned a law by itself, it gets a neuron more, a guard:
+
+- It's 1 where the law applies, down to the last bit, and 0 everywhere else.
+- It speaks louder than all other neurons together can. How loud that is follows from the same calculation as the proof. So the proof is certain to succeed.
+- Next to the edge there is a narrow strip where it already has a little to say, half as wide as the way to the closest label and at most 1% of what the labels span.
+
+On [public tables](compared.md#keeping-a-rule) with up to 100 inputs, networks without guards refused 23 of 26 laws. With them, none of these was refused, and none of 62 others. A network with a fixed number of neurons has no room for a guard, so it still learns laws from examples.
+
 ## Conditions
 
 | Condition | Holds when |
@@ -51,4 +61,4 @@ The law wins. If a teacher calls a billing ticket urgent, the label is corrected
 
 - They only work for functions that return flags: `bool`, or an enum with one flag per option.
 - A `Feature::real` has no declared range, so a law has to give both `at_least` and `at_most` for it.
-- Proofs get harder with every feature, and so does keeping the law. If it doesn't work out, `freeze()` tells you which law it was. On [public tables](compared.md#keeping-a-rule) with 10 to 100 inputs, it refused 23 of 26 laws. For a simple rule, an `if` in front of the function does the same there.
+- For a network with a fixed number of neurons, keeping a law gets harder with every input, and so does the proof. If it doesn't work out, `freeze()` tells you which law it was. With `hidden = auto`, laws are [built in](laws.md#a-law-that-is-built-in).

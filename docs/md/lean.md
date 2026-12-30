@@ -20,7 +20,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-With the [command line](cli.md) set up, `cargo nemalite prove` does the same. Both need [Lean](https://lean-lang.org/install/) on your `PATH`, and a network with one hidden layer. Nothing changes for the code that calls `is_urgent`.
+With the [command line](cli.md) set up, `cargo nemalite prove` does the same. Both need [Lean](https://lean-lang.org/install/) on your `PATH`, and a network with one hidden layer that sees its inputs as they are. So give `hidden` a number. Nothing changes for the code that calls `is_urgent`.
 
 ## What gets proven
 

@@ -1,15 +1,29 @@
 # Compared with others
 
-There are many ways to let a program learn a decision. Most of them are older than this one, and some are better at parts of it. This page says which, with a benchmark that anybody can [repeat](https://github.com/kamilrybacki/nemalite/tree/main/bench).
+There are many ways to let a program learn a decision. Most of them are older than this one. This page compares them, with a benchmark that anybody can [repeat](https://github.com/kamilrybacki/nemalite/tree/main/bench).
 
-- **It's about as often right as much bigger models.** On 31 public tables, Nemalite gets 14.1% wrong, and boosting at its best 13.3 to 13.9%. On 19 of them it's within one point of the best of 13 others. Boosting still wins on more tables than it loses.
-- **It's small and fast.** One answer takes 94 nanoseconds in a finished program. LightGBM needs 43 times as long and takes 32 times the space, a random forest 32 times as long and 74 times the space.
+- **It was more often right than everybody else here.** On 52 public tables that nobody had looked at, Nemalite gets 15.8% wrong. Of 13 others, the best one gets 16.5%, with settings that were tuned for each table.
+- **It's small and fast.** One answer takes 139 nanoseconds in a finished program, code and weights are 14 KB. XGBoost, the fastest and smallest kind of boosting, needs twice as long and nearly twice the space.
+- **It keeps its word.** It kept all 62 laws and never refused one. A limit was broken in 2 of 100 runs.
 - **It keeps up when the world changes.** On streams of decisions, nobody here was more often right.
-- **It doesn't break its word, but it doesn't always give it.** A law is always kept and a limit nearly always, or there are no weights. On tables with dozens of inputs there often are none.
+
+## What it takes to beat everybody
+
+That's a big claim, so we wrote down what it takes before we measured anything, together with the rule that decides which tables take part. Both were [published first](https://github.com/kamilrybacki/nemalite/commit/284e41a):
+
+| What it takes | Came true | What came out |
+| --- | --- | --- |
+| Fewer wrong answers than everybody, on average | yes | 15.8%, and 16.5% for LightGBM, tuned, the next best |
+| Better than each of them on more tables than worse | yes | closest with CatBoost: better on 33, worse on 16 |
+| Faster and smaller than every forest and all boosting | yes | 139 ns and 14 KB, and 298 ns and 24 KB at best |
+| Keeps the limit, never refuses, fewest false alarms | yes | broken in 2% of runs, refused 0 times, 25.3% false alarms, and 28.1% for LightGBM |
+| Keeps every law and never refuses | yes | 62 of 62 |
+
+**It was the second exam.** In the first one, on 31 tables, boosting was ahead, and Nemalite refused most laws. [Those results](https://github.com/kamilrybacki/nemalite/blob/main/bench/results/first/summary.md) are still there. Then Nemalite got [masters](how-it-works.md#when-the-labels-are-facts), [pieces](growing.md#from-facts) and [guards](laws.md#a-law-that-is-built-in), and was tried out on these 31. On them it's wrong for 12.8% now and not 13.9%, but that says little, because it was improved until it did well there. So new ones had to be found.
 
 ## On tables that nobody picked
 
-The tables are from [PMLB](https://epistasislab.github.io/pmlb/), a public collection. A rule decided which of them take part, and it was [published](https://github.com/kamilrybacki/nemalite/commit/64453a5) before anything was measured. They are about thyroids, mushrooms, spam, chess, car crashes, telescopes and phone contracts, with 6 to 287 inputs and 2 to 10 classes. Everybody learned from up to 3,000 rows and was asked about up to 5,000 others.
+The tables are from [PMLB](https://epistasislab.github.io/pmlb/), a public collection. A rule took all that are large enough and that Nemalite hadn't been tried out on. They are about hearts, crabs, penguins, houses, sonar and votes in Congress, and some are made up. They have 2 to 129 inputs and 2 to 6 classes. Where a table has a number to predict, the question is whether it's above the middle. Everybody learned from up to 3,000 rows and was asked about up to 5,000 others.
 
 [There's a chart of this on the website](https://kamilrybacki.github.io/nemalite/#compared)
 
@@ -17,32 +31,34 @@ The bigger the circle, the bigger the model. Numbers for all of them, with defau
 
 |  | Wrong | Wrong, tuned | Tables where Nemalite is better : worse | One answer | Size | Learning |
 | --- | --- | --- | --- | --- | --- | --- |
-| XGBoost | 13.8% | 13.3% | 7 : 22 | 1.2 µs | 55 KB | 105 ms |
-| LightGBM | 13.9% | 14.3% | 12 : 17 | 4.1 µs | 170 KB | 134 ms |
-| **Nemalite, `hidden = auto`** | 13.9% |  | 10 : 16 | 93 ns | 5.7 KB | 371 ms |
-| CatBoost | 13.9% |  | 7 : 23 | 6.2 µs | 804 KB | 1.9 s |
-| **Nemalite** | 14.1% |  |  | 94 ns | 5.3 KB | 155 ms |
-| Network, 100 neurons | 14.4% |  | 19 : 10 | 288 ns | 12 KB | 905 ms |
-| Random forest | 15.4% | 14.4% | 12 : 17 | 3.0 µs | 392 KB | 192 ms |
-| Network, 16 neurons | 16.2% |  | 24 : 6 | 143 ns | 4.7 KB | 612 ms |
-| Logistic regression | 19.3% | 19.1% | 21 : 8 | 14 ns | 1.0 KB | 11 ms |
-| Decision tree | 19.4% | 20.1% | 24 : 5 | 4.1 ns | 4.9 KB | 6 ms |
+| **Nemalite** | 15.8% |  |  | 139 ns | 14 KB | 3.1 s |
+| Nemalite, 16 neurons | 16.0% |  | 25 : 15 | 40 ns | 3.5 KB | 696 ms |
+| LightGBM | 17.2% | 16.5% | 34 : 14 | 977 ns | 50 KB | 17 ms |
+| XGBoost | 17.5% | 16.6% | 36 : 12 | 298 ns | 24 KB | 19 ms |
+| CatBoost | 16.8% |  | 33 : 16 | 6.0 µs | 292 KB | 670 ms |
+| Random forest | 17.6% | 17.0% | 31 : 12 | 1.4 µs | 91 KB | 74 ms |
+| Network, 100 neurons | 17.5% |  | 41 : 7 | 210 ns | 7.6 KB | 131 ms |
+| Network, 16 neurons | 18.2% |  | 41 : 8 | 87 ns | 3.6 KB | 91 ms |
+| Logistic regression | 19.4% | 19.2% | 36 : 15 | 5.0 ns | 0.4 KB | 3 ms |
+| Decision tree | 21.4% | 21.9% | 49 : 2 | 2.3 ns | 0.8 KB | 1 ms |
 
 The last columns are medians and belong to the default settings. The one before them compares with whichever of the two is better.
-
-**How close is it?** One table decides a lot here. In `parity5+5`, the answer depends on five inputs together and on none of them alone. Nemalite gets all of it right, and CatBoost 23% wrong. Without that table, it's 14.6% for Nemalite, 14.4% with `hidden = auto`, and 13.6% for CatBoost, the best one then. So it's a point behind the best.
 
 Each line is a table, the golden dot is Nemalite, and the gray ones are the 13 others:
 
 [There's a chart of this on the website](https://kamilrybacki.github.io/nemalite/#compared)
 
-**Where trees are clearly better:** wine (41% against 32%), credit (30% against 23%) and `ring` (6% against 3%, or 4% with `hidden = auto`). [All results](https://github.com/kamilrybacki/nemalite/blob/main/bench/results/summary.md) are in the repository, also with the loss of the probabilities. There, boosting is ahead by more: how sure Nemalite says it is deserves less trust than what it says.
+**How sure is that?** The lead doesn't hang on one table: whichever you leave out, it stays above 0.6 points. It's there for the 36 small tables with fewer than 1,000 rows (17.0% against 18.0% for the next best) and for the 16 larger ones (12.9% against 13.2%). Nemalite is within one point of the best of 13 others on 41 of the 52. The probabilities are better, too: a loss of 0.35, and 0.38 for tuned XGBoost.
+
+**Where others are better:** mostly where there is little to learn and a straight line does it, such as `bupa` (42% against 37% for logistic regression) and `saheart` (30% against 28%). Boosting is ahead by more than a point on `breast_cancer` (29% against 26%) and `calendarDOW`. [All results](https://github.com/kamilrybacki/nemalite/blob/main/bench/results/summary.md) are in the repository.
+
+**Does it need to find its own size?** Hardly. These are networks with [`hidden = auto`](growing.md#from-facts). With 16 neurons in one layer it's 16.0%, still ahead of all others, with 3.5 KB and 40 nanoseconds per answer.
 
 ## With few rows, and with many
 
 [There's a chart of this on the website](https://kamilrybacki.github.io/nemalite/#compared)
 
-Fewer rows don't change the picture. From 200 rows on, Nemalite is ahead by a bit, but that's `parity5+5` again. Without it, CatBoost stays half a point to a point ahead at every size, and the others are behind both or level with Nemalite. On the six tables that have enough rows for it, Nemalite learned from 30,000 of them and got 20.3% wrong. A random forest got 19.7% and LightGBM 20.4%.
+It's ahead with 50 rows and with 10,000, and with few rows the lead is larger. The more there is to learn from, the closer they get.
 
 ## Keeping a limit
 
@@ -50,44 +66,44 @@ Say at most 5% of all yeses may be missed. The others can do that too: you move 
 
 |  | Broken on new rows | Missed | False alarms | Tables where it refuses |
 | --- | --- | --- | --- | --- |
-| **Nemalite** | 1% | 2.4% | 16.4% | 2 of 8 |
-| Nemalite, on average | 7% | 2.8% | 14.5% | 2 of 8 |
-| Random forest, as many as allowed | 22% | 4.1% | 9.7% | 0 of 8 |
-| Random forest, same margin | 1% | 3.3% | 11.3% | 0 of 8 |
-| LightGBM, as many as allowed | 26% | 4.2% | 9.6% | 0 of 8 |
-| LightGBM, same margin | 6% | 3.3% | 11.2% | 0 of 8 |
-| Logistic regression, as many as allowed | 35% | 4.6% | 29.4% | 0 of 8 |
-| Logistic regression, same margin | 8% | 3.6% | 31.6% | 0 of 8 |
+| **Nemalite** | 2% | 3.0% | 25.3% | 0 of 12 |
+| Nemalite, on average | 17% | 3.7% | 22.9% | 0 of 12 |
+| Random forest, as many as allowed | 31% | 4.6% | 25.9% | 0 of 12 |
+| Random forest, same margin | 4% | 3.8% | 28.6% | 0 of 12 |
+| LightGBM, as many as allowed | 25% | 4.5% | 25.5% | 0 of 12 |
+| LightGBM, same margin | 1% | 3.6% | 28.1% | 0 of 12 |
+| Logistic regression, as many as allowed | 45% | 4.9% | 37.5% | 0 of 12 |
+| Logistic regression, same margin | 6% | 4.0% | 41.4% | 0 of 12 |
 
-A line that just keeps the limit in the exam breaks it in a quarter to a third of all cases. [Something to spare](goals.md#how-sure-a-limit-is) fixes that for everybody, not only here. Nemalite does it without being told.
-
-It pays for it with more false alarms than trees, most of all on `spambase` and `ring`. And for `adult` and `churn` it had no answer. With so many inputs, the networks that sit the exams are too sure of themselves, and no line is far enough to one side. With the same margin, the others kept the limit there most of the time, for 45% false alarms and more.
+A line that just keeps the limit in the exam breaks it in a quarter to a third of all cases. [Something to spare](goals.md#how-sure-a-limit-is) fixes that for everybody, not only here. Nemalite does it without being told, and pays less for it: of all that keep the limit, it has the fewest false alarms.
 
 ## Keeping a rule
 
-In many tables, all rows that one learns from obey some rule. In `spambase`, no mail is spam if more than one word in a hundred is "george", because that's whose mail it is. We took the rule with at most two conditions that covers most rows, and asked everybody about 100,000 inputs that it's about. All their values do occur in the table, only not together.
+In many tables, all rows that one learns from obey some rule. We took the rule with at most two conditions that covers most rows, and asked everybody about 100,000 inputs that it's about. All their values do occur in the table, only not together.
 
 |  | Models that break it | Inputs for which they do | Refused |
 | --- | --- | --- | --- |
-| Nemalite, with the law | 0% | 0.0% | 23 of 26 |
-| LightGBM | 74% | 4.8% | 0 of 26 |
-| LightGBM, tuned | 78% | 5.3% | 0 of 26 |
-| XGBoost, tuned | 78% | 6.3% | 0 of 26 |
-| Decision tree, tuned | 78% | 18.1% | 0 of 26 |
-| XGBoost | 81% | 6.1% | 0 of 26 |
-| Decision tree | 93% | 17.3% | 0 of 26 |
-| Random forest, tuned | 93% | 7.9% | 0 of 26 |
-| CatBoost | 96% | 7.7% | 0 of 26 |
-| Random forest | 100% | 6.7% | 0 of 26 |
-| Network, 100 neurons | 100% | 11.5% | 0 of 26 |
-| **Nemalite** | 100% | 12.1% | 0 of 26 |
-| Network, 16 neurons | 100% | 13.1% | 0 of 26 |
-| Logistic regression, tuned | 100% | 13.3% | 0 of 26 |
-| Logistic regression | 100% | 13.6% | 0 of 26 |
+| Nemalite, with the law | 0% | 0.0% | 0 of 62 |
+| Decision tree, tuned | 29% | 7.9% | 0 of 62 |
+| Random forest, tuned | 55% | 4.8% | 0 of 62 |
+| XGBoost | 60% | 4.0% | 0 of 62 |
+| LightGBM, tuned | 62% | 3.5% | 0 of 62 |
+| LightGBM | 62% | 4.4% | 0 of 62 |
+| XGBoost, tuned | 62% | 3.1% | 0 of 62 |
+| CatBoost | 62% | 3.8% | 0 of 62 |
+| Random forest | 64% | 3.9% | 0 of 62 |
+| Decision tree | 65% | 10.5% | 0 of 62 |
+| **Nemalite** | 74% | 4.7% | 0 of 62 |
+| Network, 16 neurons | 83% | 8.4% | 0 of 62 |
+| Logistic regression, tuned | 83% | 8.9% | 0 of 62 |
+| Network, 100 neurons | 86% | 8.7% | 0 of 62 |
+| Logistic regression | 90% | 8.4% | 0 of 62 |
 
-All rows obeyed, and still about three quarters of the models or more break the rule somewhere. A test wouldn't have told, because no row shows it. If the rule is a [law](laws.md), Nemalite never breaks it. But mostly it refused: 23 of 26 times it found no network that keeps the rule for every input there could be, whether it makes sense or not. With 10 to 100 inputs, that's asking a lot. In the examples on this website it's 3 to 6 inputs, and there it works.
+All rows obeyed, and still most models break the rule somewhere. A test wouldn't have told, because no row shows it. If the rule is a [law](laws.md), Nemalite never breaks it, and here it never refused either: a network that hasn't learned the law gets a [guard](laws.md#a-law-that-is-built-in).
 
-If you have a simple rule and dozens of inputs, put an `if` in front of the function. That works with every model.
+**Does a law cost anything?** On new rows it was 10.2% wrong with the law and 9.8% without. These rules were only found in up to 3,000 rows, and some of them don't hold for the others. A law is for what must be so, not for what happened to be so far.
+
+An `if` in front of any other model keeps a simple rule as well. Then the rule is in one place and the model in another, and somebody has to remember both.
 
 ## On streams, while the world changes
 
@@ -126,9 +142,10 @@ Nine methods took part, six of them in two versions, and the table shows the bes
 
 **For the tables:**
 
-- **The rules came first.** They were pushed before the first measurement, and [`bench/README.md`](https://github.com/kamilrybacki/nemalite/tree/main/bench#tables) has all of them, also what had to be fixed on the way. Nemalite wasn't changed because of the results.
-- **Everybody gets the same** rows, columns and one CPU core, with three random splits. Each table counts once. That they have 31 different subjects is also why the mean says little about yours.
-- **Tuned** means 20 settings, tried on a quarter of the rows. Nemalite looks for its own settings while it learns, with the same rows.
+- **The rules came first.** They were pushed before anything was measured, and [`bench/README.md`](https://github.com/kamilrybacki/nemalite/tree/main/bench#tables) has all of them, also what had to be fixed on the way. Nemalite wasn't changed because of the results.
+- **Everybody gets the same** rows, columns and one CPU core, with three random splits, or ten if there are fewer than 1,000 rows. Each table counts once. That they have 52 different subjects is also why the mean says little about yours.
+- **Tuned** means 20 settings, tried on a quarter of the rows. Nemalite has no settings to tune. Its masters take longer to learn than a single model does, 3 seconds in the middle, about as long as tuning a random forest.
+- **Labels are marked as measured** (`--by metric`), because they are. Without that there are no masters.
 - **Time and size are those of finished programs.** We turned the models of the others into C and let gcc optimize it, in two ways for trees, and counted the better one. Nemalite is a real `#[nematic_fn]`. The rows come one at a time, in random order. Special compilers for trees may do better.
 - **Who's missing:** TabPFN and its relatives, because we couldn't download their weights here. They are strong on tables of this size, and they are large.
 
@@ -158,10 +175,9 @@ It's also one crate instead of a second language, a model server and a pipeline 
 
 ## When to take something else
 
-- **You have many columns and few rows.** Trees cope better with that, as with ionosphere.
-- **A point more or less decides, and size doesn't.** Then take tuned boosting.
-- **The same input comes up again and again, with different outcomes.** `freeze` keeps one label for each input, so it can't tell what happens more often. On a table that we tried this out with, that cost six points.
-- **Your data sits in a table and you live in Python.** A random forest or LightGBM is less work, and if nothing ever changes it's about as good.
+- **Your table is much larger.** Nobody here had more than 10,000 rows to learn from. We haven't tried what happens with millions, and boosting is made for them.
+- **You know that a straight line does it.** Logistic regression is smaller still, and learns in milliseconds.
+- **Your data sits in a table and you live in Python.** A random forest or LightGBM is less work, and a point less right is often good enough.
 - **You need to know why.** You can read a small decision tree. You can't read this.
 - **The input is a text, a picture or a sound.** Ask a [large model](large-models.md).
 - **You can write the rule down.** Then do that.
