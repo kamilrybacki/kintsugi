@@ -60,7 +60,10 @@ These rules were written down and pushed before anything was measured on the tab
 4. The limit is broken in at most 5 of 100 runs and never refused, with fewer false alarms than everybody who keeps the same margin.
 5. No law is ever broken and none is refused.
 
-Some things had to be fixed on the way to the first exam:
+One thing changed on the way to the second exam: for limits, everybody would have been asked about all rows that nobody learned from. One table has
+a million of them, which would have taken half a day. So it's 50,000 at most. There was no result for any limit yet.
+
+And some things on the way to the first one:
 
 - `titanic` has gaps, and no rule said what to do with them. They get the middle value of their column, and a flag
   says so, for everybody. Nobody had looked at a result by then.

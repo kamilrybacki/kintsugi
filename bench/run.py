@@ -31,6 +31,8 @@ MANY = [1_000, 3_000, 10_000]
 LIMIT, LIMIT_SPLITS = 0.05, 20
 # Yeses among the rows that are asked about, so that the share of misses says something.
 ENOUGH_YES = 300
+# Rows that are asked about for a limit, at most. One table has a million.
+ASK_FOR_LIMIT = 50_000
 PROBES = 100_000
 
 
@@ -114,7 +116,7 @@ def most_misses(yes, limit):
 def measure_limits(table):
     if table.classes != 2:
         return
-    _, asks = split(len(table.y), 0, ask=None)
+    _, asks = split(len(table.y), 0, ask=ASK_FOR_LIMIT)
     if table.y[asks].sum() < ENOUGH_YES:
         return
     names = ["Nemalite", "Nemalite, on average"]
@@ -124,7 +126,7 @@ def measure_limits(table):
 
 
 def limit(table, seed, name):
-    learn, asks = split(len(table.y), seed, ask=None)
+    learn, asks = split(len(table.y), seed, ask=ASK_FOR_LIMIT)
     yes = table.y[asks] == 1
     if name.startswith("Nemalite"):
         more = {"ON_AVERAGE": "1"} if name.endswith("average") else {}
