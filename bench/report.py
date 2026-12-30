@@ -7,7 +7,6 @@ Reads `bench/results/*.csv`. Writes `bench/results/summary.md`, whose parts `doc
 """
 
 import os
-import re
 import textwrap
 
 import numpy as np
@@ -106,11 +105,14 @@ def families():
         if method == FIXED:
             continue
         both = [one for one in (method, f"{method}, tuned") if one in wrong]
-        rows.append((wrong[both].mean().min(), [
+        best = wrong[both].mean().idxmin()
+        gap = (wrong[best] - wrong[OURS]).round(2)
+        rows.append((wrong[best].mean(), [
             called(method), f"{wrong[method].mean():.1f}%", f"{wrong[both[1]].mean():.1f}%" if len(both) > 1 else "",
+            "" if method == OURS else f"{(gap > 0).sum()} : {(gap < 0).sum()}",
             moment(native.nanoseconds[method]), amount(native.bytes[method]), duration(seconds[method]),
         ]))
-    head = ["", "Wrong", "Wrong, tuned", "One answer", "Size", "Learning"]
+    head = ["", "Wrong", "Wrong, tuned", "Tables where Nemalite is better : worse", "One answer", "Size", "Learning"]
     return markdown(head, [row for _, row in sorted(rows, key=lambda one: one[0])])
 
 
@@ -335,7 +337,7 @@ def chart_map():
             dx, dy = APART[method]
             parts.append(line(cx, cy, cx + dx, cy + dy + (4 if dy < 0 else -11), "o") + words(cx + dx, cy + dy, name, "", "middle"))
         else:
-            is_left = method in ("network, 100", OURS)
+            is_left = method in ("network, 16", OURS)
             parts.append(words(cx - radius - 5 if is_left else cx + radius + 5, cy + 4, name, "", "end" if is_left else "start"))
     svg("map", width, height, "Time for one answer and share of wrong answers. " + "; ".join(
         f"{method}: {wrong[method]:.1f}% wrong, {moment(native.nanoseconds[method])}, {amount(native.bytes[method])}" for method in methods), parts)
@@ -344,7 +346,7 @@ def chart_map():
 def chart_gaps():
     """How far everybody is behind Nemalite in the third exam, and how sure that is."""
     _, gaps = rivals_of_third()
-    left, width, top, step = 172, 480, 40, 25
+    left, width, top, step = 164, 420, 40, 25
     height = top + step * len(gaps) + 30
     most = max(between(gap)[1] for gap in gaps.values())
     least = min(0, *(between(gap)[0] for gap in gaps.values()))
@@ -364,31 +366,6 @@ def chart_gaps():
     parts.append(words((left + width) / 2, height - 8, "more wrong answers in 100", "q", "middle"))
     svg("gaps", width, height, "How many percentage points more wrong answers everybody has than Nemalite. " + "; ".join(
         f"{method}: {gap.mean():.2f}" for method, gap in gaps.items()), parts)
-
-
-def chart_strips():
-    """One line per table: how many points everybody is behind the best one."""
-    wrong = per_table(read("tables"), "wrong").drop(columns=FIXED)
-    behind = wrong.sub(wrong.min(axis=1), axis=0)
-    behind = behind.sort_values(OURS, kind="stable")
-    most, step, left, width, top = 20, 17, 158, 480, 24
-    height = top + step * len(behind) + 34
-    x = lambda points: left + min(points, most) / most * (width - left - 16)
-    parts = []
-    for points in range(0, most + 1, 5):
-        parts.append(line(x(points), top - 6, x(points), height - 30))
-        parts.append(words(x(points), top - 12, "best" if points == 0 else f"+{points}", "q", "middle"))
-    for k, (table, row) in enumerate(behind.iterrows()):
-        y = top + step * k + 8
-        # Without the number that some have in front, and what everybody can do without.
-        short = re.sub(r"^\d+_|_wisconsin|analcatdata_|_records|_symboling|_type|_cleveland", "", table)
-        parts.append(words(left - 12, y + 4, short.replace("_", " "), "", "end"))
-        for method, points in row.items():
-            if method != OURS:
-                parts.append(f'<circle class="d" cx="{x(points):.1f}" cy="{y}" r="3.4"><title>{table}, {method}: {wrong[method][table]:.1f}% wrong</title></circle>')
-        parts.append(f'<circle class="n" cx="{x(row[OURS]):.1f}" cy="{y}" r="5.6"><title>{table}, Nemalite: {wrong[OURS][table]:.1f}% wrong</title></circle>')
-    parts.append(words((left + width) / 2, height - 8, "percentage points behind the best one", "q", "middle"))
-    svg("strips", width, height, "How far everybody is behind the best method on each table", parts)
 
 
 def chart_rows():
@@ -462,7 +439,6 @@ def main():
     open(f"{RESULTS}/summary.md", "w", encoding="utf-8").write("\n\n".join(out) + "\n<!-- part: end -->\n")
     chart_gaps()
     chart_map()
-    chart_strips()
     chart_rows()
 
 

@@ -21,8 +21,15 @@ python3 bench/native/native.py tables bench/results/native.csv     # with nothin
 python3 bench/report.py && python3 docs/source/build.py
 ```
 
-It takes about four hours on two cores. `report.py` turns the results into
+It takes about four hours on two cores, and the third exam another four. `report.py` turns the results into
 [tables](results/summary.md) and charts, and the website inserts them. So nobody copies a number.
+
+| Folder | What |
+|---|---|
+| [`results/third/`](results/third/) | the third exam, 313 tables and 14 others |
+| [`results/`](results/) | the second one, with the Nemalite of that day |
+| [`results/after/`](results/after/) | today's Nemalite on the same tables: only time, size, limits and laws, which don't get better by having seen a table |
+| [`results/first/`](results/first/) | the first one |
 
 There have been three exams. In the [first one](results/first/summary.md), on 31 tables, Nemalite had fewer wrong answers than most, but XGBoost,
 LightGBM and CatBoost had fewer than Nemalite. It refused most laws and two of eight limits. Then it was improved on these tables, so they

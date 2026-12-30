@@ -1351,7 +1351,7 @@ There are many ways to let a program learn a decision. Most of them are older th
 - **It was more often right than everybody else here.** On 313 public tables that nobody had looked at, Nemalite gets 16.6% wrong. Of 14 others, the best one gets 17.2%: XGBoost, with settings that were tuned for each table. No lead is so small that it could be luck.
 - **That goes for a network 7,000 times its size, too.** [TabPFN](#compared-a-network-that-has-seen-millions-of-tables) has learned from millions of tables before it sees yours, and gets 18.5%.
 - **It's small and fast.** One answer takes 139 nanoseconds in a finished program, code and weights are 14 KB. XGBoost, the fastest and smallest kind of boosting, needs 298 nanoseconds and 24 KB.
-- **It keeps its word.** It kept all 62 laws and never refused one. A limit was broken in @BROKEN@ of 100 runs.
+- **It keeps its word.** It kept all 62 laws and never refused one. A limit was broken in 3 of 100 runs.
 - **It keeps up when the world changes.** On streams of decisions, nobody here was more often right.
 
 ## What it takes to beat everybody
@@ -1370,11 +1370,9 @@ Each line is one of the others: how many more wrong answers in 100 it gives than
 
 The tables come from [Rdatasets](https://vincentarelbundock.github.io/Rdatasets/), the data that packages for R bring along. They are about hospitals, harvests, elections, baseball players, brain scans and ketchup, and nobody collected them to compare how machines learn. A rule took all that fit, and another rule picked the question: the last column with a yes or a no, or else the last category, or else whether the last number is above the middle. Everybody learned from up to 1,000 rows and was asked about up to 1,000 others.
 
-{{bench:third}}
-
 **How sure is that?** The lead doesn't hang on one table, nor on one package: whichever you leave out, it stays at half a point or more. It's there for the 142 tables with fewer than 1,000 rows (17.9% against 18.7% for the next best) and for the 171 larger ones (15.5% against 16.0%). The probabilities are better, too.
 
-**Where others are better:** on 115 of the 313 tables, nobody was better than Nemalite, and on 226 it was at most a point behind the best of the 14, whichever that was. It's furthest behind where there is hardly anything to learn, or where a straight line does it: who got the Z in a [game of words](https://vincentarelbundock.github.io/Rdatasets/doc/Stat2Data/WordsWithFriends.html) (51% against 45% for logistic regression), or which of three groups of students somebody belongs to, judging by five traits of character (42% against 36% for a plain network). [All results](https://github.com/kamilrybacki/nemalite/blob/main/bench/results/third/third.csv) are in the repository.
+**Where others are better:** on 115 of the 313 tables, nobody was better than Nemalite, and on 226 it was at most a point behind the best of the 14, whichever that was. It's furthest behind where there is hardly anything to learn, or where a straight line does it: who got the Z in a [game of words](https://vincentarelbundock.github.io/Rdatasets/doc/Stat2Data/WordsWithFriends.html) (51% against 45% for logistic regression), or which of three groups of students somebody belongs to, judging by five traits of character (42% against 36% for a plain network). [All numbers](https://github.com/kamilrybacki/nemalite/blob/main/bench/results/summary.md) are in the repository, for [every table](https://github.com/kamilrybacki/nemalite/blob/main/bench/results/third/third.csv), too.
 
 **Does it need to find its own size?** Yes. This is [`hidden = auto`](#growing-from-facts). With 16 neurons in one layer it's 18.1%, still ahead of everybody with default settings but CatBoost, and behind boosting that was tuned.
 
@@ -1382,7 +1380,7 @@ The tables come from [Rdatasets](https://vincentarelbundock.github.io/Rdatasets/
 
 <!-- chart: map -->
 
-The bigger the circle, the bigger the model. These are the same shares of wrong answers, with default settings and with the best of 20 that were tried. Time and size are for finished programs, in the middle over 52 other tables, and belong to the default settings:
+The bigger the circle, the bigger the model. The share of wrong answers is that of the 313 tables, with default settings and with the best of 20 that were tried. The next column compares with whichever of the two is better. Time and size are for finished programs, in the middle over 52 other tables, and belong to the default settings:
 
 {{bench:families}}
 
@@ -1408,7 +1406,7 @@ Say at most 5% of all yeses may be missed. The others can do that too: you move 
 
 {{bench:limits-now}}
 
-A line that just keeps the limit in the exam breaks it in a quarter to a third of all cases. [Something to spare](#goals-how-sure-a-limit-is) fixes that for everybody, not only here. Nemalite does it without being told, and pays less for it: of all that keep the limit, it has the fewest false alarms.
+A line that just keeps the limit in the exam breaks it in a quarter to almost half of all cases. [Something to spare](#goals-how-sure-a-limit-is) fixes that for everybody, not only here. Nemalite does it without being told, and pays less for it: of all that keep the limit, it has the fewest false alarms.
 
 ## Keeping a rule
 

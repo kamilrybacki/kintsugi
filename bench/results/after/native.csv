@@ -1,0 +1,209 @@
+table,method,machine,nanoseconds,bytes
+1028_SWD,Nemalite,any,44.50,9350
+1028_SWD,"Nemalite, 16",any,44.37,9350
+1028_SWD,Nemalite,avx2,43.49,8791
+1028_SWD,"Nemalite, 16",avx2,41.53,8791
+1029_LEV,Nemalite,any,28.14,3251
+1029_LEV,"Nemalite, 16",any,28.57,3289
+1029_LEV,Nemalite,avx2,18.72,2497
+1029_LEV,"Nemalite, 16",avx2,18.77,2494
+1030_ERA,Nemalite,any,28.50,3030
+1030_ERA,"Nemalite, 16",any,11.91,1014
+1030_ERA,Nemalite,avx2,22.83,2489
+1030_ERA,"Nemalite, 16",avx2,10.46,941
+1191_BNG_pbc,Nemalite,any,490.46,28848
+1191_BNG_pbc,"Nemalite, 16",any,41.46,3540
+1191_BNG_pbc,Nemalite,avx2,429.24,29107
+1191_BNG_pbc,"Nemalite, 16",avx2,32.61,2642
+197_cpu_act,Nemalite,any,2135.57,113925
+197_cpu_act,"Nemalite, 16",any,43.42,3462
+197_cpu_act,Nemalite,avx2,1996.36,113678
+197_cpu_act,"Nemalite, 16",avx2,35.39,2835
+201_pol,Nemalite,any,302.74,20381
+201_pol,"Nemalite, 16",any,53.44,4151
+201_pol,Nemalite,avx2,247.62,19991
+201_pol,"Nemalite, 16",avx2,40.38,3239
+215_2dplanes,Nemalite,any,145.08,16358
+215_2dplanes,"Nemalite, 16",any,41.58,9176
+215_2dplanes,Nemalite,avx2,122.64,15367
+215_2dplanes,"Nemalite, 16",avx2,41.33,8615
+218_house_8L,Nemalite,any,1909.57,96704
+218_house_8L,"Nemalite, 16",any,19.37,1895
+218_house_8L,Nemalite,avx2,1648.92,96486
+218_house_8L,"Nemalite, 16",avx2,16.24,1539
+225_puma8NH,Nemalite,any,118.44,10564
+225_puma8NH,"Nemalite, 16",any,27.55,1460
+225_puma8NH,Nemalite,avx2,100.98,10308
+225_puma8NH,"Nemalite, 16",avx2,16.70,1221
+344_mv,Nemalite,any,99.81,4443
+344_mv,"Nemalite, 16",any,33.30,2357
+344_mv,Nemalite,avx2,85.00,4057
+344_mv,"Nemalite, 16",avx2,27.70,1934
+503_wind,Nemalite,any,597.08,32505
+503_wind,"Nemalite, 16",any,35.73,2506
+503_wind,Nemalite,avx2,509.64,32435
+503_wind,"Nemalite, 16",avx2,25.71,1739
+529_pollen,Nemalite,any,141.87,15022
+529_pollen,"Nemalite, 16",any,13.21,1070
+529_pollen,Nemalite,avx2,120.07,14290
+529_pollen,"Nemalite, 16",avx2,12.44,957
+537_houses,Nemalite,any,1893.48,96992
+537_houses,"Nemalite, 16",any,29.01,1524
+537_houses,Nemalite,avx2,1755.73,96947
+537_houses,"Nemalite, 16",avx2,16.72,1224
+564_fried,Nemalite,any,286.25,20256
+564_fried,"Nemalite, 16",any,29.21,1763
+564_fried,Nemalite,avx2,233.07,19780
+564_fried,"Nemalite, 16",avx2,22.71,1408
+analcatdata_dmft,Nemalite,any,70.02,8162
+analcatdata_dmft,"Nemalite, 16",any,90.78,7173
+analcatdata_dmft,Nemalite,avx2,64.46,7404
+analcatdata_dmft,"Nemalite, 16",avx2,85.02,6397
+analcatdata_germangss,Nemalite,any,163.11,17446
+analcatdata_germangss,"Nemalite, 16",any,68.68,6273
+analcatdata_germangss,Nemalite,avx2,134.50,16940
+analcatdata_germangss,"Nemalite, 16",avx2,55.04,5064
+analcatdata_lawsuit,Nemalite,any,55.47,8858
+analcatdata_lawsuit,"Nemalite, 16",any,14.68,1197
+analcatdata_lawsuit,Nemalite,avx2,53.39,8478
+analcatdata_lawsuit,"Nemalite, 16",avx2,13.69,1145
+auto_insurance_symboling,Nemalite,any,2282.80,119486
+auto_insurance_symboling,"Nemalite, 16",any,270.23,9816
+auto_insurance_symboling,Nemalite,avx2,2107.60,119008
+auto_insurance_symboling,"Nemalite, 16",avx2,231.10,10609
+balance_scale,Nemalite,any,84.57,12059
+balance_scale,"Nemalite, 16",any,52.99,5110
+balance_scale,Nemalite,avx2,78.61,11740
+balance_scale,"Nemalite, 16",avx2,69.77,4226
+biomed,Nemalite,any,471.82,27385
+biomed,"Nemalite, 16",any,35.19,2631
+biomed,Nemalite,avx2,398.04,27570
+biomed,"Nemalite, 16",avx2,27.06,2109
+breast_cancer,Nemalite,any,98.67,5838
+breast_cancer,"Nemalite, 16",any,46.51,4581
+breast_cancer,Nemalite,avx2,80.97,4500
+breast_cancer,"Nemalite, 16",avx2,33.16,3457
+breast_cancer_wisconsin_diagnostic,Nemalite,any,357.50,17252
+breast_cancer_wisconsin_diagnostic,"Nemalite, 16",any,60.86,4766
+breast_cancer_wisconsin_diagnostic,Nemalite,avx2,308.55,17651
+breast_cancer_wisconsin_diagnostic,"Nemalite, 16",avx2,44.91,3635
+breast_cancer_wisconsin_original,Nemalite,any,50.07,4232
+breast_cancer_wisconsin_original,"Nemalite, 16",any,30.60,1804
+breast_cancer_wisconsin_original,Nemalite,avx2,41.68,3158
+breast_cancer_wisconsin_original,"Nemalite, 16",avx2,25.77,1420
+bupa,Nemalite,any,34.86,3946
+bupa,"Nemalite, 16",any,15.14,1305
+bupa,Nemalite,avx2,27.64,3185
+bupa,"Nemalite, 16",avx2,12.30,1173
+calendarDOW,Nemalite,any,823.42,42024
+calendarDOW,"Nemalite, 16",any,404.63,12564
+calendarDOW,Nemalite,avx2,744.16,42416
+calendarDOW,"Nemalite, 16",avx2,324.41,12081
+cars,Nemalite,any,467.23,29935
+cars,"Nemalite, 16",any,50.13,4209
+cars,Nemalite,avx2,385.10,29843
+cars,"Nemalite, 16",avx2,42.03,3548
+congressional_voting_records,Nemalite,any,54.90,3998
+congressional_voting_records,"Nemalite, 16",any,55.13,3988
+congressional_voting_records,Nemalite,avx2,32.37,3698
+congressional_voting_records,"Nemalite, 16",avx2,33.15,3722
+credit_approval_australia,Nemalite,any,469.62,26796
+credit_approval_australia,"Nemalite, 16",any,68.06,3953
+credit_approval_australia,Nemalite,avx2,394.76,26719
+credit_approval_australia,"Nemalite, 16",avx2,50.49,3551
+dermatology,Nemalite,any,757.82,13754
+dermatology,"Nemalite, 16",any,408.82,13468
+dermatology,Nemalite,avx2,326.55,12602
+dermatology,"Nemalite, 16",avx2,415.66,12410
+ecoli,Nemalite,any,444.69,29986
+ecoli,"Nemalite, 16",any,41.37,5484
+ecoli,Nemalite,avx2,369.22,30043
+ecoli,"Nemalite, 16",avx2,37.26,4862
+feynman_III_10_19,Nemalite,any,58.15,9166
+feynman_III_10_19,"Nemalite, 16",any,13.29,1076
+feynman_III_10_19,Nemalite,avx2,56.14,8738
+feynman_III_10_19,"Nemalite, 16",avx2,11.40,942
+haberman,Nemalite,any,120.55,13630
+haberman,"Nemalite, 16",any,12.07,904
+haberman,Nemalite,avx2,105.24,13026
+haberman,"Nemalite, 16",avx2,9.59,797
+heart_disease_cleveland,Nemalite,any,259.20,18588
+heart_disease_cleveland,"Nemalite, 16",any,40.21,3563
+heart_disease_cleveland,Nemalite,avx2,203.32,18128
+heart_disease_cleveland,"Nemalite, 16",avx2,32.53,2641
+horse_colic_lesion_type,Nemalite,any,456.24,28804
+horse_colic_lesion_type,"Nemalite, 16",any,200.16,9154
+horse_colic_lesion_type,Nemalite,avx2,385.22,28684
+horse_colic_lesion_type,"Nemalite, 16",avx2,185.92,8080
+ionosphere,Nemalite,any,386.96,17686
+ionosphere,"Nemalite, 16",any,78.66,3041
+ionosphere,Nemalite,avx2,331.19,18032
+ionosphere,"Nemalite, 16",avx2,63.45,2786
+irish,Nemalite,any,136.57,14462
+irish,"Nemalite, 16",any,15.59,1393
+irish,Nemalite,avx2,112.38,13730
+irish,"Nemalite, 16",avx2,14.32,1249
+monk1,Nemalite,any,26.40,3172
+monk1,"Nemalite, 16",any,25.60,3123
+monk1,Nemalite,avx2,18.49,2623
+monk1,"Nemalite, 16",avx2,20.48,2657
+new_thyroid,Nemalite,any,79.42,12810
+new_thyroid,"Nemalite, 16",any,32.12,3444
+new_thyroid,Nemalite,avx2,70.45,12316
+new_thyroid,"Nemalite, 16",avx2,30.76,3279
+penguins,Nemalite,any,59.49,4467
+penguins,"Nemalite, 16",any,85.62,6599
+penguins,Nemalite,avx2,49.00,3604
+penguins,"Nemalite, 16",avx2,60.05,5248
+prnn_crabs,Nemalite,any,16.51,1651
+prnn_crabs,"Nemalite, 16",any,15.85,1609
+prnn_crabs,Nemalite,avx2,13.48,1456
+prnn_crabs,"Nemalite, 16",avx2,14.66,1475
+prnn_synth,Nemalite,any,20.40,1983
+prnn_synth,"Nemalite, 16",any,9.25,699
+prnn_synth,Nemalite,avx2,18.31,1701
+prnn_synth,"Nemalite, 16",avx2,8.15,642
+profb,Nemalite,any,121.80,10909
+profb,"Nemalite, 16",any,35.25,2605
+profb,Nemalite,avx2,104.05,10659
+profb,"Nemalite, 16",avx2,27.35,2103
+saheart,Nemalite,any,61.70,3791
+saheart,"Nemalite, 16",any,32.22,1741
+saheart,Nemalite,avx2,46.61,3390
+saheart,"Nemalite, 16",avx2,17.91,1346
+schizo,Nemalite,any,242.61,9108
+schizo,"Nemalite, 16",any,51.81,4481
+schizo,Nemalite,avx2,253.71,8748
+schizo,"Nemalite, 16",avx2,44.08,3679
+solar_flare,Nemalite,any,40.05,9062
+solar_flare,"Nemalite, 16",any,39.89,9062
+solar_flare,Nemalite,avx2,35.05,8487
+solar_flare,"Nemalite, 16",avx2,37.49,8487
+sonar,Nemalite,any,689.66,26202
+sonar,"Nemalite, 16",any,150.18,5382
+sonar,Nemalite,avx2,591.78,27300
+sonar,"Nemalite, 16",avx2,147.76,5173
+spect,Nemalite,any,30.64,3541
+spect,"Nemalite, 16",any,30.59,3542
+spect,Nemalite,avx2,20.04,2728
+spect,"Nemalite, 16",avx2,20.59,2717
+threeOf9,Nemalite,any,21.57,2152
+threeOf9,"Nemalite, 16",any,19.12,2033
+threeOf9,Nemalite,avx2,14.76,1693
+threeOf9,"Nemalite, 16",avx2,13.52,1631
+tic_tac_toe,Nemalite,any,142.04,16262
+tic_tac_toe,"Nemalite, 16",any,42.28,9160
+tic_tac_toe,Nemalite,avx2,125.32,15271
+tic_tac_toe,"Nemalite, 16",avx2,42.50,8583
+tokyo1,Nemalite,any,2820.37,141768
+tokyo1,"Nemalite, 16",any,87.26,3656
+tokyo1,Nemalite,avx2,2344.14,141483
+tokyo1,"Nemalite, 16",avx2,67.07,3348
+vehicle,Nemalite,any,249.81,17539
+vehicle,"Nemalite, 16",any,88.26,5294
+vehicle,Nemalite,avx2,210.64,17282
+vehicle,"Nemalite, 16",avx2,88.41,4991
+xd6,Nemalite,any,18.17,2028
+xd6,"Nemalite, 16",any,23.66,2302
+xd6,Nemalite,avx2,14.27,1739
+xd6,"Nemalite, 16",avx2,16.77,1906

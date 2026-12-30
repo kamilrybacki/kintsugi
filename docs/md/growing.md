@@ -41,16 +41,20 @@ receipts::decisions::looks_like_total: frozen
 
 ## From facts
 
-If the labels are [facts](how-it-works.md#when-the-labels-are-facts), nothing evolves. The masters know the answers to as many inputs as anybody wants, so it's quick to see how much of that a network of some size has understood. Four of them have a try, and the smallest one that has understood about as much as any of the others ships:
+If the labels are [facts](how-it-works.md#when-the-labels-are-facts), nothing evolves. The masters know the answers to as many inputs as anybody wants, so it's quick to see how much of that a network of some size has understood. The first four of these have a try. If the largest one is the only one that has understood enough, or if none of them has, the next one has its turn, too. The smallest one that has understood about as much as any of the others ships:
 
-| Pieces for each number | Neurons |
-|---|---|
-| none | 16 |
-| 4 | 16 |
-| 4 | 16 and 16 |
-| 6 | 32 and 32 |
+| Pieces for each number | Cuts | Neurons |
+|---|---|---|
+| none | | 16 |
+| 4 | | 16 |
+| 4 | | 16 and 16 |
+| 6 | | 32 and 32 |
+| 6 | 64 | 32 and 32 |
+| 6 | 256 | 64 and 32 |
 
 **Pieces** are for steps. A network with few neurons draws smooth lines, but many decisions have thresholds: from this age on, below that price. So a number is cut into pieces, each with about as many of the facts. A piece is 0 for every value before it, 1 for every value after it, and in between it says how far the value has come. The idea is [from here](https://arxiv.org/abs/2203.05556), and it makes small networks much better: 16 and 16 neurons that see 4 pieces follow their masters as closely as 64 and 32 without.
+
+**Cuts** are for names. Some numbers don't say how much of something there is, but who it is: a school, a machine, a postal code. Number 17 has nothing to do with number 18, and a line from one to the other makes no sense. Trees find that out, because they cut wherever it helps. So a network that hasn't understood its masters gets a piece exactly where their trees have cut most, between two values that are next to each other. With a table of pupils whose class decides almost everything, that takes a network from 8.7% wrong to 1.6%.
 
 ```text
 31 → 107 pieces → 32 → 32 → 1
@@ -58,7 +62,7 @@ If the labels are [facts](how-it-works.md#when-the-labels-are-facts), nothing ev
 
 If there are [laws](laws.md), a network of any of these sizes [has room for them](laws.md#a-law-that-is-built-in).
 
-**If your labels are recorded outcomes, use `hidden = auto`.** On the [public tables](compared.md) that's 15.8% wrong in place of 16.0%, and in most of them it makes no difference. But only `auto` has room for laws.
+**If your labels are recorded outcomes, use `hidden = auto`.** On the [public tables](compared.md) that's 16.6% wrong in place of 18.1% with 16 neurons. And only `auto` has room for laws.
 
 ## Does it help?
 

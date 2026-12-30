@@ -1,5 +1,31 @@
 <!-- Written by bench/report.py from the files next to it. -->
 
+<!-- part: third -->
+|  | Wrong | Loss | Behind Nemalite, points | 19 times out of 20 | Nemalite better : worse | Learning |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Nemalite** | 16.6% | 0.34 |  |  |  | 3.9 s |
+| XGBoost, tuned | 17.2% | 0.35 | 0.56 | +0.32 to +0.79 | 168 : 77 | 503 ms |
+| LightGBM, tuned | 17.5% | 0.36 | 0.84 | +0.61 to +1.08 | 165 : 69 | 365 ms |
+| Random forest, tuned | 17.5% | 0.36 | 0.88 | +0.65 to +1.14 | 178 : 61 | 3.2 s |
+| CatBoost | 17.8% | 0.38 | 1.17 | +0.89 to +1.47 | 173 : 67 | 518 ms |
+| Nemalite, 16 neurons | 18.1% | 0.36 |  |  |  | 1.0 s |
+| XGBoost | 18.4% | 0.48 | 1.76 | +1.42 to +2.13 | 203 : 52 | 17 ms |
+| TabPFN | 18.5% | 0.37 | 1.82 | +1.26 to +2.45 | 168 : 76 | 16.2 s, with all answers |
+| LightGBM | 18.5% | 0.43 | 1.86 | +1.48 to +2.29 | 196 : 46 | 16 ms |
+| Random forest | 19.1% | 0.44 | 2.48 | +1.93 to +3.10 | 203 : 48 | 78 ms |
+| Decision tree, tuned | 19.7% | 0.44 | 3.06 | +2.52 to +3.65 | 202 : 46 | 21 ms |
+| Decision tree | 20.5% | 2.70 | 3.88 | +3.41 to +4.35 | 232 : 21 | 1 ms |
+| Logistic regression, tuned | 20.7% | 0.42 | 4.12 | +3.20 to +5.10 | 200 : 51 | 52 ms |
+| Logistic regression | 21.1% | 0.44 | 4.50 | +3.56 to +5.51 | 213 : 49 | 3 ms |
+| Network, 100 neurons | 21.3% | 0.50 | 4.69 | +3.76 to +5.73 | 249 : 31 | 190 ms |
+| Network, 16 neurons | 22.0% | 0.47 | 5.34 | +4.33 to +6.46 | 254 : 30 | 121 ms |
+
+<!-- part: third-verdict -->
+| What it takes | Came true | What came out |
+| --- | --- | --- |
+| Fewer wrong answers than each of the 14 others, by so much that it isn't luck | yes | 16.6%. Closest is XGBoost, tuned with 17.2%, and the gap is 0.32 to 0.79 points |
+| Better than each of them on more tables than worse | yes | closest with XGBoost, tuned: better on 168, worse on 77 |
+
 <!-- part: verdict -->
 | What it takes | Came true | What came out |
 | --- | --- | --- |
@@ -12,16 +38,15 @@
 <!-- part: families -->
 |  | Wrong | Wrong, tuned | Tables where Nemalite is better : worse | One answer | Size | Learning |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Nemalite** | 15.8% |  |  | 139 ns | 14 KB | 3.1 s |
-| Nemalite, 16 neurons | 16.0% |  | 25 : 15 | 40 ns | 3.5 KB | 696 ms |
-| LightGBM | 17.2% | 16.5% | 34 : 14 | 977 ns | 50 KB | 17 ms |
-| XGBoost | 17.5% | 16.6% | 36 : 12 | 298 ns | 24 KB | 19 ms |
-| CatBoost | 16.8% |  | 33 : 16 | 6.0 µs | 292 KB | 670 ms |
-| Random forest | 17.6% | 17.0% | 31 : 12 | 1.4 µs | 91 KB | 74 ms |
-| Network, 100 neurons | 17.5% |  | 41 : 7 | 210 ns | 7.6 KB | 131 ms |
-| Network, 16 neurons | 18.2% |  | 41 : 8 | 87 ns | 3.6 KB | 91 ms |
-| Logistic regression | 19.4% | 19.2% | 36 : 15 | 5.0 ns | 0.4 KB | 3 ms |
-| Decision tree | 21.4% | 21.9% | 49 : 2 | 2.3 ns | 0.8 KB | 1 ms |
+| **Nemalite** | 16.6% |  |  | 139 ns | 14 KB | 3.9 s |
+| XGBoost | 18.4% | 17.2% | 168 : 77 | 298 ns | 24 KB | 17 ms |
+| LightGBM | 18.5% | 17.5% | 165 : 69 | 977 ns | 50 KB | 16 ms |
+| Random forest | 19.1% | 17.5% | 178 : 61 | 1.4 µs | 91 KB | 78 ms |
+| CatBoost | 17.8% |  | 173 : 67 | 6.0 µs | 292 KB | 518 ms |
+| Decision tree | 20.5% | 19.7% | 202 : 46 | 2.3 ns | 0.8 KB | 1 ms |
+| Logistic regression | 21.1% | 20.7% | 200 : 51 | 5.0 ns | 0.4 KB | 3 ms |
+| Network, 100 neurons | 21.3% |  | 249 : 31 | 210 ns | 7.6 KB | 190 ms |
+| Network, 16 neurons | 22.0% |  | 254 : 30 | 87 ns | 3.6 KB | 121 ms |
 
 <!-- part: tables -->
 |  | Wrong | Loss | Mean rank | Nemalite better : worse | Gap to Nemalite, points | One answer | Size | Learning |
@@ -155,4 +180,45 @@
 | LightGBM | 17.5% | 18.5% | 15.3% | 0.46 | 43 : 5 | +1.1 to +2.2 | 16 ms |
 | Random forest | 18.0% | 19.0% | 15.7% | 0.49 | 37 : 9 | +1.2 to +3.2 | 74 ms |
 | Logistic regression | 19.6% | 21.1% | 16.3% | 0.46 | 35 : 13 | +2.0 to +5.6 | 3 ms |
+
+<!-- part: limits-now -->
+|  | Broken on new rows | Missed | False alarms | Tables where it refuses |
+| --- | --- | --- | --- | --- |
+| **Nemalite** | 3% | 3.0% | 25.1% | 0 of 12 |
+| Random forest, as many as allowed | 31% | 4.6% | 25.9% | 0 of 12 |
+| Random forest, same margin | 4% | 3.8% | 28.6% | 0 of 12 |
+| LightGBM, as many as allowed | 25% | 4.5% | 25.5% | 0 of 12 |
+| LightGBM, same margin | 1% | 3.6% | 28.1% | 0 of 12 |
+| Logistic regression, as many as allowed | 45% | 4.9% | 37.5% | 0 of 12 |
+| Logistic regression, same margin | 6% | 4.0% | 41.4% | 0 of 12 |
+
+<!-- part: laws-now -->
+|  | Models that break it | Inputs for which they do | Refused |
+| --- | --- | --- | --- |
+| Nemalite, with the law | 0% | 0.0% | 0 of 62 |
+| Decision tree, tuned | 29% | 7.9% | 0 of 62 |
+| Random forest, tuned | 55% | 4.8% | 0 of 62 |
+| XGBoost | 60% | 4.0% | 0 of 62 |
+| LightGBM, tuned | 62% | 3.5% | 0 of 62 |
+| LightGBM | 62% | 4.4% | 0 of 62 |
+| XGBoost, tuned | 62% | 3.1% | 0 of 62 |
+| CatBoost | 62% | 3.8% | 0 of 62 |
+| Random forest | 64% | 3.9% | 0 of 62 |
+| Decision tree | 65% | 10.5% | 0 of 62 |
+| **Nemalite** | 72% | 4.9% | 0 of 62 |
+| Network, 16 neurons | 83% | 8.4% | 0 of 62 |
+| Logistic regression, tuned | 83% | 8.9% | 0 of 62 |
+| Network, 100 neurons | 86% | 8.7% | 0 of 62 |
+| Logistic regression | 90% | 8.4% | 0 of 62 |
+
+<!-- part: in-short -->
+- 313 tables. On 115 of them nobody was better than Nemalite, and on 226 it was at most a point behind the best one.
+- small, 142 tables: 17.9%, and 18.7% for XGBoost, tuned, the next best.
+- large, 171 tables: 15.5%, and 16.0% for XGBoost, tuned, the next best.
+- `experimentr-balcells`: 57.9%, and 45.8% for Network, 16 neurons.
+- `Stat2Data-WordsWithFriends`: 51.0%, and 44.8% for Logistic regression, tuned.
+- `fishdata-juvenile_metrics`: 46.3%, and 42.1% for Network, 16 neurons.
+- `heplots-Iwasaki_Big_Five`: 42.1%, and 36.1% for Network, 100 neurons.
+- `OncoDataSets-LungNodulesDetected_df`: 17.8%, and 16.4% for Logistic regression.
+- `mlmRev-Mmmec`: 5.9%, and 4.7% for CatBoost.
 <!-- part: end -->

@@ -34,14 +34,14 @@ If that doesn't work out after three fresh starts, `freeze()` returns an error a
 
 Some labels say how things should be, and others say what really happened: labels by people, [feedback](feedback.md), and what a metric has measured. Facts are few and never tidy. A small network that learns them on its own picks up some of the noise, and a different part of it with every start. So from 40 facts on, it gets masters:
 
-1. Boosted trees and three kinds of networks learn from the facts. There are eight of each. Every one of them leaves out an eighth of the facts, and is only asked about those.
+1. Three kinds of boosted trees, three kinds of networks and a straight line learn from the facts. Some are careful, and others learn everything by heart. There are eight of each. Every one of them leaves out an eighth of the facts, and is only asked about those.
 2. They form a council. Whoever is right about facts it hasn't seen gets more of a say.
 3. Nemalite makes up 10,000 inputs or more, each from a fact and one that is like it, and asks the council about them.
 4. The network that ships learns from all of that. There is plenty of it now, and most of the noise is gone.
 
 The masters never ship. Together they would be thousands of times too big, and most of what they know [fits into a small network](https://www.cs.cornell.edu/~caruana/compression.kdd06.pdf). [Compared with others](compared.md) shows what that is worth.
 
-It takes seconds and not milliseconds: about 6 for 3,000 facts with 10 inputs, on one core. A program that learns [while it runs](self-learning.md) doesn't have that time, so there it works without masters. `cargo nemalite freeze` asks them.
+It takes seconds and not milliseconds: about 10 for 3,000 facts with 10 inputs, on one core. A program that learns [while it runs](self-learning.md) doesn't have that time, so there it works without masters. `cargo nemalite freeze` asks them.
 
 ## Same labels, same bytes
 
