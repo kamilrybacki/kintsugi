@@ -106,6 +106,10 @@ python3 bench/run.py rtables bench/results/third third
 python3 bench/pretrained.py rtables bench/results/third third
 ```
 
+One thing changed on the way to the third exam: `gt-constants` has constants of physics, up to 10⁵⁰. That doesn't fit into 32 bits,
+and decision trees, forests, XGBoost and Nemalite all refuse it. So it's out, which leaves 313 tables. The measurement had
+stopped there, and nobody had looked at any result.
+
 One thing changed on the way to the second exam: for limits, everybody would have been asked about all rows that nobody learned from. One table has
 a million of them, which would have taken half a day. So it's 50,000 at most. There was no result for any limit yet.
 

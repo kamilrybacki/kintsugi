@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RESULTS = f"{HERE}/results"
+RESULTS = os.environ.get("RESULTS", f"{HERE}/results")
 CHARTS = f"{HERE}/../docs/source/charts"
 OURS, FIXED = "Nemalite", "Nemalite, 16"
 NAMES = {
@@ -195,6 +195,54 @@ def laws():
     return markdown(["", "Models that break it", "Inputs for which they do", "Refused"], rows)
 
 
+def third():
+    """Everybody in the third exam, TabPFN included."""
+    return pd.concat([read("third/third"), read("third/tabpfn").assign(method="TabPFN")])
+
+
+def rivals_of_third():
+    """For each of them, the share of wrong answers, and the gap to Nemalite on every table."""
+    wrong = per_table(third(), "wrong")
+    assert wrong.notna().all().all()
+    others = [method for method in wrong.mean().sort_values(kind="stable").index if method not in (OURS, FIXED)]
+    return wrong, {method: (wrong[method] - wrong[OURS]).round(2) for method in others}
+
+
+def third_table():
+    wrong, gaps = rivals_of_third()
+    loss = per_table(third(), "loss").mean()
+    seconds = third().groupby("method").seconds.median()
+    rows = []
+    for method in wrong.mean().sort_values(kind="stable").index:
+        line = [called(method), f"{wrong[method].mean():.1f}%", f"{loss[method]:.2f}"]
+        if method in gaps:
+            low, high = between(gaps[method])
+            line += [f"{gaps[method].mean():.2f}", f"{low:+.2f} to {high:+.2f}", f"{(gaps[method] > 0).sum()} : {(gaps[method] < 0).sum()}"]
+        else:
+            line += [""] * 3
+        rows.append([*line, duration(seconds[method]) + (", with all answers" if method == "TabPFN" else "")])
+    head = ["", "Wrong", "Loss", "Behind Nemalite, points", "19 times out of 20", "Nemalite better : worse", "Learning"]
+    return markdown(head, rows)
+
+
+def third_verdict():
+    """What it takes to beat everybody at once, as written down in `bench/README.md` before anybody had seen a table."""
+    wrong, gaps = rivals_of_third()
+    lows = {method: between(gap)[0] for method, gap in gaps.items()}
+    duels = {method: ((gap > 0).sum(), (gap < 0).sum()) for method, gap in gaps.items()}
+    closest = min(lows, key=lows.get)
+    hardest = min(duels, key=lambda method: duels[method][0] - duels[method][1])
+    low, high = between(gaps[closest])
+    claims = [
+        ("Fewer wrong answers than each of the 14 others, by so much that it isn't luck", all(low > 0 for low in lows.values()),
+         f"{wrong[OURS].mean():.1f}%. Closest is {called(closest)} with {wrong[closest].mean():.1f}%, and the gap is {low:.2f} to {high:.2f} points"),
+        ("Better than each of them on more tables than worse", all(better > worse for better, worse in duels.values()),
+         f"closest with {called(hardest)}: better on {duels[hardest][0]}, worse on {duels[hardest][1]}"),
+    ]
+    rows = [[what, "yes" if holds else "**no**", how] for what, holds, how in claims]
+    return markdown(["What it takes", "Came true", "What came out"], rows)
+
+
 def pretrained():
     """TabPFN, with at most 700 rows to learn from for everybody. The rules are in `bench/README.md`."""
     theirs = read("tabpfn").assign(method="TabPFN")
@@ -287,6 +335,31 @@ def chart_map():
         f"{method}: {wrong[method]:.1f}% wrong, {moment(native.nanoseconds[method])}, {amount(native.bytes[method])}" for method in methods), parts)
 
 
+def chart_gaps():
+    """How far everybody is behind Nemalite in the third exam, and how sure that is."""
+    _, gaps = rivals_of_third()
+    left, width, top, step = 172, 480, 40, 25
+    height = top + step * len(gaps) + 30
+    most = max(between(gap)[1] for gap in gaps.values())
+    least = min(0, *(between(gap)[0] for gap in gaps.values()))
+    x = lambda points: left + (points - least) / (most - least) * (width - left - 14)
+    parts = []
+    for points in range(int(np.floor(least)), int(most) + 1):
+        if points >= least:
+            parts.append(line(x(points), top - 12, x(points), height - 34))
+            parts.append(words(x(points), top - 18, "Nemalite" if points == 0 else f"+{points}", "" if points == 0 else "q", "middle"))
+    parts.append(f'<path class="m" d="M{x(0):.1f} {top - 12}V{height - 34}"/>')
+    for k, (method, gap) in enumerate(gaps.items()):
+        y, (low, high) = top + step * k + 4, between(gap)
+        title = f"{method}: {gap.mean():.2f} points behind, {low:.2f} to {high:.2f}"
+        parts.append(words(left - 14, y + 4, called(method), "", "end"))
+        parts.append(f'<path class="i" d="M{x(low):.1f} {y}H{x(high):.1f}"><title>{title}</title></path>')
+        parts.append(f'<circle class="d" cx="{x(gap.mean()):.1f}" cy="{y}" r="4.6"><title>{title}</title></circle>')
+    parts.append(words((left + width) / 2, height - 8, "more wrong answers in 100", "q", "middle"))
+    svg("gaps", width, height, "How many percentage points more wrong answers everybody has than Nemalite. " + "; ".join(
+        f"{method}: {gap.mean():.2f}" for method, gap in gaps.items()), parts)
+
+
 def chart_strips():
     """One line per table: how many points everybody is behind the best one."""
     wrong = per_table(read("tables"), "wrong").drop(columns=FIXED)
@@ -352,6 +425,7 @@ def spread(places, gap=15):
 
 
 PARTS = {
+    "third": third_table, "third-verdict": third_verdict,
     "verdict": verdict, "families": families, "tables": main_table, "every": every_table, "labels": lambda: growing("labels"), "rows": lambda: growing("rows"),
     "limits": limits, "laws": laws, "pretrained": pretrained,
 }
@@ -362,6 +436,7 @@ def main():
     for name, part in PARTS.items():
         out.append(f"<!-- part: {name} -->\n{part()}")
     open(f"{RESULTS}/summary.md", "w", encoding="utf-8").write("\n\n".join(out) + "\n<!-- part: end -->\n")
+    chart_gaps()
     chart_map()
     chart_strips()
     chart_rows()

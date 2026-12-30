@@ -209,6 +209,9 @@ def main(folder, part):
     os.makedirs(folder, exist_ok=True)
     about = []
     for name, (x, y, is_flag, groups, asked, _) in chosen(part):
+        if np.abs(x).max() > np.finfo(np.float32).max:
+            # Half of the methods refuse such numbers. There's one table like that, with constants of physics.
+            continue
         columns = np.repeat(range(len(groups)), [len(group) for group in groups])
         np.savez_compressed(f"{folder}/{name}.npz", x=x, y=y, is_flag=is_flag, columns=columns)
         usual = np.bincount(y).max() / len(y)
