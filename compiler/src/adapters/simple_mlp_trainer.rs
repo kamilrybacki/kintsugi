@@ -3,7 +3,7 @@ use nemalite::{FunctionSpec, WeightArtifact};
 
 use super::lanes::{Order, Update, Workout};
 use super::seal;
-use crate::domain::{EncodedSample, LockedError, Rng, TrainingSession};
+use crate::domain::{EncodedSample, LockedError, Pieces, Rng, TrainingSession};
 use crate::ports::{ModelTrainer, Practice, TrainError};
 
 /// How [`SimpleMlpTrainer`] trains. Other values give other weights for the same labels.
@@ -47,7 +47,11 @@ impl ModelTrainer for SimpleMlpTrainer {
     }
 
     /// He initialization, which suits ReLU; biases start at zero.
+    ///
+    /// # Panics
+    /// If there are pieces, because where to cut is up to the samples.
     fn initialize_in(&self, spec: &FunctionSpec, shape: Shape, rng: &mut Rng) -> WeightArtifact {
+        assert_eq!(shape.pieces, 0, "see `Pieces::of`");
         let mut weights = WeightArtifact::zeroed_in(spec, shape);
         let mut params = weights.params.as_mut_slice();
         let widths = weights.shape.widths();
@@ -68,27 +72,30 @@ impl ModelTrainer for SimpleMlpTrainer {
         if samples.is_empty() {
             return Err(TrainError::NoData);
         }
-        let mut order: Vec<usize> = (0..samples.len()).collect();
-        let mut workout = Workout::new(session, samples.iter(), Order::OutputByOutput);
-        let mut epoch_loss = f32::INFINITY;
+        let samples: Vec<_> = samples.iter().collect();
+        behind_pieces(session, &samples, |session, samples| {
+            let mut order: Vec<usize> = (0..samples.len()).collect();
+            let mut workout = Workout::new(session, samples.iter().copied(), Order::OutputByOutput);
+            let mut epoch_loss = f32::INFINITY;
 
-        for _ in 0..self.config.max_epochs {
-            session.rng.shuffle(&mut order);
-            let mut sum = 0.0;
-            for batch in order.chunks(self.config.batch_size) {
-                let loss = workout.update(&mut session.decay, batch, self.plain_update());
-                if loss.is_err() {
-                    workout.finish(session);
+            for _ in 0..self.config.max_epochs {
+                session.rng.shuffle(&mut order);
+                let mut sum = 0.0;
+                for batch in order.chunks(self.config.batch_size) {
+                    let loss = workout.update(&mut session.decay, batch, self.plain_update());
+                    if loss.is_err() {
+                        workout.finish(session);
+                    }
+                    sum += loss? * batch.len() as f32;
                 }
-                sum += loss? * batch.len() as f32;
+                epoch_loss = sum / samples.len() as f32;
+                if epoch_loss <= self.config.target_loss {
+                    break;
+                }
             }
-            epoch_loss = sum / samples.len() as f32;
-            if epoch_loss <= self.config.target_loss {
-                break;
-            }
-        }
-        workout.finish(session);
-        Ok(epoch_loss)
+            workout.finish(session);
+            Ok(epoch_loss)
+        })
     }
 
     fn step(
@@ -107,13 +114,15 @@ impl ModelTrainer for SimpleMlpTrainer {
         let drawn: Vec<_> = (0..batch_size * batches_per_step)
             .map(|_| &samples[session.rng.below(samples.len())])
             .collect();
-        let mut workout = Workout::new(session, drawn.iter().copied(), Order::OutputByOutput);
-        let batches: Vec<_> = (0..drawn.len()).collect();
-        let losses = (batches.chunks(batch_size))
-            .map(|batch| workout.update(&mut session.decay, batch, self.plain_update()));
-        let sum = losses.sum::<Result<f32, _>>();
-        workout.finish(session);
-        Ok(sum? / batches_per_step as f32)
+        behind_pieces(session, &drawn, |session, drawn| {
+            let mut workout = Workout::new(session, drawn.iter().copied(), Order::OutputByOutput);
+            let batches: Vec<_> = (0..drawn.len()).collect();
+            let losses = (batches.chunks(batch_size))
+                .map(|batch| workout.update(&mut session.decay, batch, self.plain_update()));
+            let sum = losses.sum::<Result<f32, _>>();
+            workout.finish(session);
+            Ok(sum? / batches_per_step as f32)
+        })
     }
 
     fn practise(
@@ -160,38 +169,69 @@ impl SimpleMlpTrainer {
         if samples.is_empty() {
             return Err(TrainError::NoData);
         }
-        let mut workout = Workout::new(session, samples.iter(), order);
-        let mut batch = vec![0; self.config.batch_size];
-        let Practice { updates, .. } = practice;
-        let modesty = practice.modesty / samples.len() as f32;
-        let focus = practice.focus / samples.len() as f32;
-        // The loss of late, or 1 where a loss says by itself how likely the labels are.
-        let mut noise = 1.0;
-        for update in 0..updates {
-            // Full speed for the first half, then slower and slower.
-            let left = (updates - update) as f32 / updates as f32;
-            batch.fill_with(|| session.rng.below(samples.len()));
-            let step = Update {
-                learning_rate: practice.learning_rate * (2.0 * left).clamp(0.02, 1.0),
-                pull: modesty * noise,
-                focus,
-            };
-            let loss = workout.update(&mut session.decay, &batch, step);
-            if loss.is_err() {
-                workout.finish(session);
-            }
-            let loss = loss?;
-            if session.weights.activation == Activation::Identity {
-                noise = if update == 0 {
-                    loss
-                } else {
-                    0.95 * noise + 0.05 * loss
+        let samples: Vec<_> = samples.iter().collect();
+        behind_pieces(session, &samples, |session, samples| {
+            let mut workout = Workout::new(session, samples.iter().copied(), order);
+            let mut batch = vec![0; self.config.batch_size];
+            let Practice { updates, .. } = practice;
+            let modesty = practice.modesty / samples.len() as f32;
+            let focus = practice.focus / samples.len() as f32;
+            // The loss of late, or 1 where a loss says by itself how likely the labels are.
+            let mut noise = 1.0;
+            for update in 0..updates {
+                // Full speed for the first half, then slower and slower.
+                let left = (updates - update) as f32 / updates as f32;
+                batch.fill_with(|| session.rng.below(samples.len()));
+                let step = Update {
+                    learning_rate: practice.learning_rate * (2.0 * left).clamp(0.02, 1.0),
+                    pull: modesty * noise,
+                    focus,
                 };
+                let loss = workout.update(&mut session.decay, &batch, step);
+                if loss.is_err() {
+                    workout.finish(session);
+                }
+                let loss = loss?;
+                if session.weights.activation == Activation::Identity {
+                    noise = if update == 0 {
+                        loss
+                    } else {
+                        0.95 * noise + 0.05 * loss
+                    };
+                }
             }
-        }
-        workout.finish(session);
-        Ok(())
+            workout.finish(session);
+            Ok(())
+        })
     }
+}
+
+/// Lets a network learn that sees its inputs cut into pieces. The pieces stay, so all that learns is the
+/// ordinary network behind them.
+fn behind_pieces<T>(
+    session: &mut TrainingSession,
+    samples: &[&EncodedSample],
+    train: impl FnOnce(&mut TrainingSession, &[&EncodedSample]) -> T,
+) -> T {
+    let Some((pieces, network)) = Pieces::split_off(&session.weights) else {
+        return train(session, samples);
+    };
+    let cut = |sample: &&EncodedSample| EncodedSample {
+        input: pieces.cut(&sample.input),
+        target: sample.target.clone(),
+        stakes: sample.stakes.clone(),
+    };
+    let samples: Vec<_> = samples.iter().map(cut).collect();
+    session.weights = network;
+    let fixed = pieces.param_count();
+    session.first_moment.drain(..fixed);
+    session.second_moment.drain(..fixed);
+    let result = train(session, &samples.iter().collect::<Vec<_>>());
+    session.weights = pieces.put_before(&session.weights);
+    for moment in [&mut session.first_moment, &mut session.second_moment] {
+        moment.splice(0..0, std::iter::repeat_n(0.0, fixed));
+    }
+    result
 }
 
 #[cfg(test)]
@@ -404,6 +444,37 @@ mod tests {
         let checksums: Vec<_> = checksums.iter().map(|one| format!("{one:08x}")).collect();
         let lines: Vec<_> = checksums.chunks(9).map(|line| line.join(" ")).collect();
         assert_eq!(lines, CHECKSUMS);
+    }
+
+    /// Everything that learns gives what the network behind the pieces would have learned by itself.
+    #[test]
+    fn pieces_stay_and_the_network_behind_them_learns() {
+        let spec = spec(Activation::Identity, NUMBER);
+        let samples = noisy_differences(&spec, 60);
+        let pieces = Pieces::of(&spec, &samples, 3).unwrap();
+        let cut = pieces.cut_all(&samples);
+        let network = WeightArtifact {
+            shape: Shape::deep(9, &[5, 4], 1),
+            ..weights_in(&spec, &[5, 4], 1)
+        };
+        let mut rng = Rng::seeded(2);
+        let params = (0..network.shape.param_count()).map(|_| rng.between(-1.0, 1.0));
+        let network = WeightArtifact {
+            params: params.collect(),
+            ..network
+        };
+        let trainer = SimpleMlpTrainer::default();
+        let train = |weights: &WeightArtifact, samples: &[EncodedSample]| {
+            let mut session = TrainingSession::new(weights.clone(), Rng::seeded(3));
+            trainer.step(&mut session, samples).unwrap();
+            trainer.practise(&mut session, samples, 20).unwrap();
+            trainer.step(&mut session, samples).unwrap();
+            trainer.fit(&mut session, samples).unwrap();
+            session.weights
+        };
+        let whole = train(&pieces.put_before(&network), &samples);
+        assert_eq!(whole, pieces.put_before(&train(&network, &cut)));
+        assert_ne!(whole, pieces.put_before(&network));
     }
 
     #[test]

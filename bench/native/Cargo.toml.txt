@@ -1,0 +1,17 @@
+[package]
+name = "frozen"
+version = "0.0.0"
+edition = "2024"
+
+[features]
+learn = ["dep:compiler", "nemalite/online-tuning"]
+
+[dependencies]
+nemalite = { path = "ROOT/lib" }
+compiler = { path = "ROOT/compiler", features = ["online-tuning"], optional = true }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[workspace]

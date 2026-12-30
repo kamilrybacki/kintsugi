@@ -10,7 +10,7 @@ mod row;
 mod spec;
 mod stats;
 
-pub use artifact::{Activation, MAX_HIDDEN_LAYERS, Shape, WeightArtifact};
+pub use artifact::{Activation, MAX_HIDDEN_LAYERS, PIECE, Shape, WeightArtifact};
 pub use eval_case::{EvalCase, EvalSuiteFn, RawCase};
 pub use feature::{Feature, FeatureKind, feature_names};
 pub use goal::{Goal, GoalFn, RawGoal};

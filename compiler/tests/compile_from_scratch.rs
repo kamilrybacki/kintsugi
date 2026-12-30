@@ -3,13 +3,16 @@
 use compiler::adapters::{
     BoundProver, FsArtifactStore, LocalEvalRunner, MockTeacher, SimpleMlpTrainer,
 };
-use compiler::domain::Task;
+use compiler::domain::{LabelSet, RawSample, Rng, Source, Task};
 use compiler::ports::{ArtifactStore, EvalRunner};
-use compiler::services::{CompilationConfig, CompilationService, CompileError};
+use compiler::services::{
+    BuildConfig, Builder, CompilationConfig, CompilationService, CompileError,
+};
 use nemalite::domain::{
     Activation, Asked, Feature, FeatureRow, FunctionSpec, Hidden, RawCase, SpecHash,
 };
 use nemalite::goal::{false_alarms, mean, misses};
+use nemalite::law::{Law, at_least};
 use pollster::block_on;
 
 /// The sign of `x * y`: XOR on a plane, which no linear model can represent.
@@ -132,6 +135,115 @@ fn weights_with_goals_are_identical_on_every_platform() {
         assert!(lockfile.contains("few_misses: "), "{lockfile}");
         assert_eq!(hex(&outcome.weights.to_bytes()[40..48]), checksum);
     }
+}
+
+/// And for networks that learn from masters: trees, other networks, and what they say about invented inputs.
+#[test]
+fn weights_from_facts_are_identical_on_every_platform() {
+    const INPUTS: &[Feature] = &[
+        Feature::range("x", -1.0, 1.0),
+        Feature::range("y", -1.0, 1.0),
+    ];
+    let mut rng = Rng::seeded(3);
+    let mut labels = LabelSet::default();
+    for _ in 0..300 {
+        // Coarse numbers, so that some inputs come up more than once.
+        let (x, y) = (
+            rng.below(21) as f32 / 10.0 - 1.0,
+            rng.below(21) as f32 / 10.0 - 1.0,
+        );
+        let happened = xor(x, y) != (rng.unit() < 0.15);
+        labels.observe(RawSample::new([x, y], [f32::from(happened)]).by(Source::Metric));
+    }
+    assert!(labels.inputs().count() < labels.len());
+    let builder = Builder {
+        trainer: &SimpleMlpTrainer::default(),
+        evaluator: &LocalEvalRunner::default(),
+        prover: &BoundProver::default(),
+        config: BuildConfig::default(),
+    };
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    for (hidden, goals, shape, checksum) in [
+        (Hidden::Neurons(8), vec![], "2 → 8 → 1", "92feac27986182d7"),
+        (
+            Hidden::Grown,
+            vec![],
+            "2 → 14 pieces → 33 → 33 → 1",
+            "fc01173fc3f21f63",
+        ),
+        (
+            Hidden::Grown,
+            vec![misses().at_most(0.4).named("few_misses")],
+            "2 → 14 pieces → 33 → 33 → 1",
+            "fc01173fc3f21f63",
+        ),
+    ] {
+        let case = |x: f32, y: f32| RawCase {
+            input: vec![x, y],
+            expected: vec![f32::from(xor(x, y))],
+        };
+        let spec = FunctionSpec {
+            inputs: INPUTS,
+            hidden,
+            ..XOR
+        };
+        let law = Law::when(at_least("x", 0.5))
+            .and(at_least("y", 0.5))
+            .returns(false);
+        let laws = (hidden == Hidden::Grown).then(|| law.into());
+        let task = Task::new(spec, [case(0.5, -0.5), case(-0.5, -0.5)], laws).unwrap();
+        let weights = builder
+            .build(&task.with_goals(goals).unwrap(), &labels)
+            .unwrap();
+        let found = (weights.shape.to_string(), hex(&weights.to_bytes()[40..48]));
+        assert_eq!(found, (shape.to_owned(), checksum.to_owned()));
+    }
+}
+
+/// The same where trees, straight lines and networks all have a say, and where trees have cut. Some machines
+/// are worse than others for no reason, old ones are, and those that stand in the cold.
+#[test]
+fn weights_from_all_masters_are_identical_on_every_platform() {
+    const INPUTS: &[Feature] = &[
+        Feature::range("machine", 0.0, 49.0),
+        Feature::range("warmth", 0.0, 1.0),
+        Feature::range("age", 0.0, 1.0),
+    ];
+    let mut rng = Rng::seeded(4);
+    let mut labels = LabelSet::default();
+    for _ in 0..900 {
+        let machine = rng.below(50);
+        // Most of them are small.
+        let warmth = rng.unit() * rng.unit() * rng.unit();
+        let age = rng.unit();
+        let is_bad = if machine * 7 % 11 < 4 { 0.25 } else { 0.0 };
+        let chance = 0.1 + is_bad + 0.5 * age - if warmth > 0.05 { 0.3 } else { 0.0 };
+        let broke = f32::from(rng.unit() < chance);
+        let row = RawSample::new([machine as f32, warmth, age], [broke]);
+        labels.observe(row.by(Source::Metric));
+    }
+    let builder = Builder {
+        trainer: &SimpleMlpTrainer::default(),
+        evaluator: &LocalEvalRunner { tolerance: 1.0 },
+        prover: &BoundProver::default(),
+        config: BuildConfig::default(),
+    };
+    let spec = FunctionSpec {
+        inputs: INPUTS,
+        hidden: Hidden::Grown,
+        ..XOR
+    };
+    let case = RawCase {
+        input: vec![1.0, 0.5, 0.5],
+        expected: vec![0.0],
+    };
+    let task = Task::new(spec, [case], []).unwrap();
+    let weights = builder.build(&task, &labels).unwrap();
+    let bytes = weights.to_bytes();
+    let checksum: String = bytes[40..48].iter().map(|b| format!("{b:02x}")).collect();
+    let found = (weights.shape.to_string(), checksum);
+    let expected = ("3 → 274 pieces → 64 → 32 → 1", "0530f71953b7baac");
+    assert_eq!(found, (expected.0.to_owned(), expected.1.to_owned()));
 }
 
 #[test]

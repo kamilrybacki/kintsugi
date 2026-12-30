@@ -10,6 +10,7 @@ mod growing;
 mod learning;
 #[cfg(feature = "online-tuning")]
 mod live_growth;
+mod masters;
 #[cfg(feature = "online-tuning")]
 mod online_tuning;
 #[cfg(feature = "online-tuning")]

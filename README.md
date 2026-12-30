@@ -96,9 +96,11 @@ whether a language model is asked, what it gets to read and when to step in.
   the network is [trained for that](https://kamilrybacki.github.io/nemalite/#goals).
 - **It learns from what became of it.** Tell it what was right, what a decision cost, or let a language model
   judge. A hundred reviewed decisions can [outweigh a thousand outdated labels](https://kamilrybacki.github.io/nemalite/#feedback).
-- **Better than much bigger models.** On fourteen streams of decisions that it had never seen, it was wrong for
-  13.7%, a random forest for 15.2% and LightGBM for 15.8%. It takes less than a kilobyte, and it notices when the
-  world changes. [Compared with others](https://kamilrybacki.github.io/nemalite/#compared), also where they win.
+- **More often right than much bigger models.** On 313 public tables that nobody had looked at, it was wrong for 16.6%.
+  Each of 14 others was wrong more often, by more than luck could explain: tuned XGBoost for 17.2%, CatBoost for 17.8%, and
+  TabPFN, a network of 103 MB, for 18.5%. On fourteen streams of decisions, where the world may change, it was 13.7%, a
+  random forest 15.2% and LightGBM 15.8%.
+  [Compared with others](https://kamilrybacki.github.io/nemalite/#compared), also where they win.
 - **Weights you can trace.** The same labels give the same bytes on Linux, macOS, Windows and in WebAssembly,
   so CI can train again and compare.
 - **Errors while you build.** If weights are missing, damaged or out of date, the code doesn't compile, and the

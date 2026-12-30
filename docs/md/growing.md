@@ -39,6 +39,31 @@ receipts::decisions::looks_like_total: frozen
   found it in 12 generations with 93 networks: 18 → 16 → 1, 18 → 8 → 1, 18 → 5 → 1, 18 → 4 → 1
 ```
 
+## From facts
+
+If the labels are [facts](how-it-works.md#when-the-labels-are-facts), nothing evolves. The masters know the answers to as many inputs as anybody wants, so it's quick to see how much of that a network of some size has understood. The first four of these have a try. If the largest one is the only one that has understood enough, or if none of them has, the next one has its turn, too. The smallest one that has understood about as much as any of the others ships:
+
+| Pieces for each number | Cuts | Neurons |
+|---|---|---|
+| none | | 16 |
+| 4 | | 16 |
+| 4 | | 16 and 16 |
+| 6 | | 32 and 32 |
+| 6 | 64 | 32 and 32 |
+| 6 | 256 | 64 and 32 |
+
+**Pieces** are for steps. A network with few neurons draws smooth lines, but many decisions have thresholds: from this age on, below that price. So a number is cut into pieces, each with about as many of the facts. A piece is 0 for every value before it, 1 for every value after it, and in between it says how far the value has come. The idea is [from here](https://arxiv.org/abs/2203.05556), and it makes small networks much better: 16 and 16 neurons that see 4 pieces follow their masters as closely as 64 and 32 without.
+
+**Cuts** are for names. Some numbers don't say how much of something there is, but who it is: a school, a machine, a postal code. Number 17 has nothing to do with number 18, and a line from one to the other makes no sense. Trees find that out, because they cut wherever it helps. So a network that hasn't understood its masters gets a piece exactly where their trees have cut most, between two values that are next to each other. With a table of pupils whose class decides almost everything, that takes a network from 8.7% wrong to 1.6%.
+
+```text
+31 → 107 pieces → 32 → 32 → 1
+```
+
+If there are [laws](laws.md), a network of any of these sizes [has room for them](laws.md#a-law-that-is-built-in).
+
+**If your labels are recorded outcomes, use `hidden = auto`.** On the [public tables](compared.md) that's 16.6% wrong in place of 18.1% with 16 neurons. And only `auto` has room for laws.
+
 ## Does it help?
 
 It was tried on the recorded labels of the seven functions in the repository's examples, and on ten other tasks from noise with nothing to learn to two spirals wound around each other. Each was learned from 200, 1,000 and up to 4,000 labels, five times each, and tested on labels that were kept apart:
@@ -97,7 +122,7 @@ Ten tasks were streamed one label after the other. For the first 200, a network 
 
 The `stats` that come with an answer have the current `shape`, and `cargo nemalite watch` lists what changed and when. `freeze()` doesn't take over the network that grew while the program ran. It starts over from the labels, so that the result doesn't depend on timing.
 
-## With feedback
+## With feedback, while it runs
 
 A [program that learns](self-learning.md) from what becomes of its decisions evolves in another way, because every decision may change what it should be. It starts with 16 neurons. Whenever there is half as much more to learn from, or after the world has changed, it tries a few mutations: twice or half as wide, a layer more or less, more or less careful with single facts, and looking at fewer or more of the inputs. Each is judged by facts that it hasn't seen. A bigger network has to get more of them right, a smaller one only has to be about as good.
 
@@ -109,7 +134,7 @@ There are at most three layers with 32 neurons each. On the [streams](compared.m
 
 **Speed, if it goes deep.** More layers take longer to compute. For the [pole](balance.md), a shape of 4 → 3 → 5 → 6 → 1 takes 32 ns per decision, and one layer with 16 neurons 9 ns.
 
-**Lean.** [Lean proofs](lean.md) only cover networks with one hidden layer so far. Nemalite's own proofs cover all of them.
+**Lean.** [Lean proofs](lean.md) only cover networks with one hidden layer and without pieces so far. Nemalite's own proofs cover all of them.
 
 **It trusts your labels.** The pole shows what that means. Its labels come from a few long runs, so the exam asks about situations that are much like those in the lessons. Of 30 networks that found their own size, the average one kept the pole up for 99.3% of the runs with shoves of 60°/s, and with 16 neurons it was 99.5%. At 80°/s it was 62% against 66%. If what counts happens after the answer, test for that and set the size yourself.
 

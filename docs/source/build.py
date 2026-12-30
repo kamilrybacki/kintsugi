@@ -17,6 +17,9 @@ docs/images/ and inserts the path.
 `<!-- live: worm -->` in content.md puts the figure of that name from live.html there, and
 `{{LIVE:worm}}` does the same in template.html. live.js brings them to life.
 
+`{{bench:laws}}` inserts a table of the benchmark, and `<!-- chart: map -->` one of its charts. Both come from
+bench/report.py, so no number has to be copied.
+
 playground.wasm next to the page has its own instructions in playground/src/lib.rs.
 """
 
@@ -77,8 +80,16 @@ def cell(notebook, tag):
     return name
 
 
+def measured(part):
+    """Returns a table that bench/report.py has made of the results."""
+    text = (HERE.parent.parent / "bench/results/summary.md").read_text(encoding="utf-8")
+    return re.search(rf"<!-- part: {part} -->\n(.*?)\n+<!-- part: ", text, re.S)[1].strip()
+
+
 def snippet(reference):
     """Returns a file of the example, or the part of it named after the `#`."""
+    if reference.startswith("bench:"):
+        return measured(reference.removeprefix("bench:"))
     file, _, region = reference.partition("#")
     if file.endswith(".ipynb"):
         return cell(file, region)
@@ -151,8 +162,13 @@ def article(page, text, previous, following):
         blocks.append(live(match[1], page))
         return f"\n\nBLOCK{len(blocks) - 1}X\n\n"
 
+    def set_chart(match):
+        blocks.append((HERE / f"charts/{match[1]}.svg").read_text(encoding="utf-8").strip())
+        return f"\n\nBLOCK{len(blocks) - 1}X\n\n"
+
     text = re.sub(r"```(\w+)\n(.*?)```", set_aside, text, flags=re.S)
     text = re.sub(r"<!-- live: (\w+) -->", set_alive, text)
+    text = re.sub(r"<!-- chart: (\w+) -->", set_chart, text)
     body = markdown.markdown(text, extensions=["tables"])
     body = re.sub(r"<p>BLOCK(\d+)X</p>", lambda m: blocks[int(m[1])], body)
     body = re.sub(
@@ -244,9 +260,13 @@ def write_markdown(pages):
     MARKDOWN.mkdir(exist_ok=True)
     SKILL_REFERENCES.mkdir(exist_ok=True)
     # A figure that moves stays on the website.
-    figure = r"<!-- live: \w+ -->"
+    figure, chart = r"<!-- live: \w+ -->", r"<!-- chart: \w+ -->"
     pages = [
         (page, title, topic, re.sub(figure, f"[It moves on the website]({SITE}/#{page})", text))
+        for page, title, topic, text in pages
+    ]
+    pages = [
+        (page, title, topic, re.sub(chart, f"[There's a chart of this on the website]({SITE}/#{page})", text))
         for page, title, topic, text in pages
     ]
     for page, _, _, text in pages:

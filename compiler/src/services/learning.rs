@@ -5,7 +5,7 @@ use nemalite::domain::{FunctionSpec, Hidden, Shape};
 
 use super::building::Builder;
 use super::weighing::{Attention, Weigher};
-use crate::domain::{EncodedSample, Rng, Scale, Task, TrainingSession};
+use crate::domain::{Cut, EncodedSample, Pieces, Rng, Scale, Task, TrainingSession};
 use crate::ports::{ModelTrainer, Practice, TrainError};
 
 /// How long networks practise that learn from facts: how often they see each label, and how many updates that
@@ -21,9 +21,13 @@ const HERITAGE: (f32, f32) = (0.7, 0.3);
 /// It needs this many times fewer updates.
 const HEAD_START: usize = 2;
 /// Labels per update, see `TrainerConfig`.
-const BATCH: usize = 32;
+pub(super) const BATCH: usize = 32;
 /// Inputs are scaled, so steps can be longer than usual.
 const LEARNING_RATE: f32 = 0.04;
+/// How a network learns from masters: updates, how long the steps are, and how strongly its neurons
+/// prefer to look at few inputs. Masters have left out the noise already, so it needs no modesty and can
+/// take its time.
+const LISTENING: (usize, f32, f32) = (40_000, 0.01, 0.3);
 /// From networks that believe every single fact to those that only believe what many have in common. The
 /// first is where they start.
 const MODESTIES: [f32; 4] = [0.03, 0.09, 0.27, 0.81];
@@ -51,7 +55,12 @@ const SPARE: f32 = 0.5;
 /// where every answer is certain.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Habits {
+    /// The layers behind the pieces, if there are any.
     pub shape: Shape,
+    /// Most pieces that a number is cut into. Zero if a network sees its inputs as they are.
+    pub pieces: usize,
+    /// How many pieces come on top of that where trees have cut, see [`Pieces::with_cuts`].
+    pub cuts: usize,
     /// How strongly it prefers small weights, see [`Practice`].
     pub modesty: f32,
     /// How strongly its neurons prefer to look at few inputs, see [`Practice`].
@@ -66,6 +75,8 @@ impl Habits {
                 Hidden::Neurons(_) => spec.shape(),
                 Hidden::Grown => Shape::new(spec.inputs.len(), NEURONS.0, spec.outputs.len()),
             },
+            pieces: 0,
+            cuts: 0,
             modesty: MODESTIES[0],
             focus: FOCUSES[1],
         }
@@ -86,8 +97,8 @@ impl Habits {
         }
     }
 
-    /// The same with one mutation: more or less modest or focused and, if it may grow, twice or half as wide or with a
-    /// layer more or less.
+    /// The same with one mutation: more or less modest or focused and, if it may grow, twice or half as
+    /// wide or with a layer more or less.
     fn mutations(self, may_grow: bool) -> Vec<Self> {
         let mut mutations = Vec::new();
         for modesty in neighbours(&MODESTIES, self.modesty) {
@@ -130,7 +141,10 @@ fn neighbours(values: &[f32], value: f32) -> impl Iterator<Item = f32> {
 /// A network that learns from facts.
 pub(super) struct Apprentice<'a, M> {
     trainer: &'a M,
+    /// Of the network behind the pieces.
     session: TrainingSession,
+    pieces: Option<Pieces>,
+    /// Of what that network sees.
     scale: Scale,
     habits: Habits,
     /// Whether it has practised before.
@@ -147,12 +161,39 @@ impl<'a, M: ModelTrainer> Apprentice<'a, M> {
         habits: Habits,
         seed: u64,
     ) -> Self {
+        Self::with_cuts(trainer, task, lessons, &[], habits, seed)
+    }
+
+    /// Also knows where trees have cut, with the most important cuts first.
+    pub(super) fn with_cuts(
+        trainer: &'a M,
+        task: &Task,
+        lessons: &[EncodedSample],
+        cuts: &[Cut],
+        habits: Habits,
+        seed: u64,
+    ) -> Self {
+        let cuts = &cuts[..habits.cuts.min(cuts.len())];
         let mut rng = Rng::seeded(seed);
-        let weights = trainer.initialize_in(&task.spec, habits.shape, &mut rng);
+        let pieces = match habits.pieces {
+            0 => None,
+            most => Pieces::of(&task.spec, lessons, most).map(|pieces| pieces.with_cuts(cuts)),
+        };
+        let (shape, scale) = match &pieces {
+            None => (habits.shape, Scale::of(lessons)),
+            Some(pieces) => {
+                let scale = Scale::of(&pieces.cut_all(lessons));
+                let layers = habits.shape.hidden_layers();
+                let shape = Shape::deep(scale.width(), layers, task.spec.outputs.len());
+                (shape, scale)
+            }
+        };
+        let weights = trainer.initialize_in(&task.spec, shape, &mut rng);
         Self {
             trainer,
             session: TrainingSession::new(weights, rng),
-            scale: Scale::of(lessons),
+            pieces,
+            scale,
             habits,
             has_practised: false,
             is_heir: false,
@@ -161,7 +202,8 @@ impl<'a, M: ModelTrainer> Apprentice<'a, M> {
 
     /// Starts from what this network knows, if it has the same shape.
     pub(super) fn taking_over(mut self, from: Option<&WeightArtifact>) -> Self {
-        let Some(old) = from.filter(|old| old.shape == self.habits.shape) else {
+        let is_alike = |old: &&WeightArtifact| old.shape == self.habits.shape;
+        let Some(old) = from.filter(is_alike).filter(|_| self.pieces.is_none()) else {
             return self;
         };
         let old = self.scale.unfold(old);
@@ -187,7 +229,25 @@ impl<'a, M: ModelTrainer> Apprentice<'a, M> {
         self.spend(lessons, updates)
     }
 
-    fn spend(
+    /// Learns from what masters have written down, this many times shorter than usual.
+    pub(super) fn listen(
+        &mut self,
+        lessons: &[EncodedSample],
+        shorter: usize,
+    ) -> Result<WeightArtifact, TrainError> {
+        let (updates, learning_rate, focus) = LISTENING;
+        let shorter = shorter * if self.has_practised { REPETITION } else { 1 };
+        self.has_practised = true;
+        let practice = Practice {
+            updates: updates / shorter,
+            learning_rate,
+            modesty: 0.0,
+            focus,
+        };
+        self.practise_like(lessons, practice)
+    }
+
+    pub(super) fn spend(
         &mut self,
         lessons: &[EncodedSample],
         updates: usize,
@@ -198,9 +258,24 @@ impl<'a, M: ModelTrainer> Apprentice<'a, M> {
             modesty: self.habits.modesty,
             focus: self.habits.focus,
         };
-        let lessons = self.scale.apply(lessons);
+        self.practise_like(lessons, practice)
+    }
+
+    fn practise_like(
+        &mut self,
+        lessons: &[EncodedSample],
+        practice: Practice,
+    ) -> Result<WeightArtifact, TrainError> {
+        let lessons = match &self.pieces {
+            None => self.scale.apply(lessons),
+            Some(pieces) => self.scale.apply(&pieces.cut_all(lessons)),
+        };
         (self.trainer).practise_like(&mut self.session, &lessons, practice)?;
-        Ok(self.scale.fold(&self.session.weights))
+        let network = self.scale.fold(&self.session.weights);
+        Ok(match &self.pieces {
+            None => network,
+            Some(pieces) => pieces.put_before(&network),
+        })
     }
 }
 

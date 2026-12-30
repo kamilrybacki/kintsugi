@@ -1,7 +1,11 @@
-use nemalite::WeightArtifact;
-use nemalite::domain::Shape;
+use nemalite::domain::{FeatureKind, Shape};
+use nemalite::{FunctionSpec, WeightArtifact};
 
-use super::{EncodedSample, Rng};
+use super::{EncodedSample, Pieces, Region, Rng};
+
+/// How far outside its region a guard still has something to say, as a share of what the samples span:
+/// half of the distance to the closest one, but at least and at most this much.
+const EDGE: (f32, f32) = (1e-4, 0.01);
 
 /// A network taken apart into its layers, so that it can change shape without forgetting what it
 /// has learned.
@@ -12,6 +16,8 @@ use super::{EncodedSample, Rng};
 pub struct Layers {
     /// Everything but the shape and the parameters.
     template: WeightArtifact,
+    /// Whatever happens to the layers, these stay.
+    pieces: Option<Pieces>,
     /// From the first hidden layer to the output.
     layers: Vec<Layer>,
 }
@@ -25,6 +31,12 @@ struct Layer {
 
 impl From<&WeightArtifact> for Layers {
     fn from(weights: &WeightArtifact) -> Self {
+        if let Some((pieces, network)) = Pieces::split_off(weights) {
+            return Self {
+                pieces: Some(pieces),
+                ..Self::from(&network)
+            };
+        }
         let mut params = weights.params.as_slice();
         let widths = weights.shape.widths();
         let layers = (widths.clone().zip(widths.skip(1)))
@@ -42,7 +54,11 @@ impl From<&WeightArtifact> for Layers {
             params: Vec::new(),
             ..*weights
         };
-        Self { template, layers }
+        Self {
+            template,
+            pieces: None,
+            layers,
+        }
     }
 }
 
@@ -55,10 +71,14 @@ impl From<Layers> for WeightArtifact {
         let params = (network.layers.into_iter())
             .flat_map(|layer| layer.rows.into_iter().flatten().chain(layer.biases))
             .collect();
-        Self {
+        let weights = Self {
             shape,
             params,
             ..network.template
+        };
+        match network.pieces {
+            Some(pieces) => pieces.put_before(&weights),
+            None => weights,
         }
     }
 }
@@ -163,7 +183,11 @@ impl Layers {
 
     /// Puts another network next to this one. Together they answer with the average of what each of
     /// them would have said, before the activation function of the output.
+    ///
+    /// # Panics
+    /// If they don't see the same: their inputs have to be cut into the same pieces, or none of them.
     pub fn join(&mut self, mut other: Self) {
+        assert_eq!(self.pieces, other.pieces, "both have to see the same");
         while self.depth() < other.depth() {
             self.add_layer(self.depth() - 1);
         }
@@ -195,9 +219,106 @@ impl Layers {
         }
     }
 
+    /// Adds a neuron that watches a region: it's exactly 1 for every input there, and 0 for those that
+    /// are clearly outside, going by where the inputs of the samples lie. Nobody listens to it yet.
+    ///
+    /// Every condition gets a piece that says how far an input is from meeting it, from 0 to 1. The
+    /// neuron is what is left of 1 without all of them, and the layers behind it pass that on.
+    ///
+    /// Returns its position in the last hidden layer. `None` if an input has neither pieces nor a range.
+    pub fn add_guard(
+        &mut self,
+        spec: &FunctionSpec,
+        region: &Region,
+        samples: &[EncodedSample],
+    ) -> Option<usize> {
+        if self.pieces.is_none() {
+            self.cut_nothing(spec)?;
+        }
+        let pieces = self.pieces.as_mut()?;
+        let before = pieces.len();
+        for (input, feature) in spec.inputs.iter().enumerate() {
+            let (low, high) = (region.low[input], region.high[input]);
+            let (lowest, highest) = match feature.kind {
+                FeatureKind::Flag => (0.0, 1.0),
+                FeatureKind::Range { .. } => (-1.0, 1.0),
+                FeatureKind::Real => (f32::NEG_INFINITY, f32::INFINITY),
+            };
+            let is_flag = feature.kind == FeatureKind::Flag;
+            let distance = |outside: fn(f32, f32) -> f32, limit: f32| {
+                if is_flag {
+                    return 1.0;
+                }
+                let values = || samples.iter().map(|one| one.input[input]);
+                let (from, to) = values().fold((limit, limit), |(from, to), value| {
+                    (from.min(value), to.max(value))
+                });
+                let gaps = values().map(|value| outside(limit, value));
+                let gap = gaps.filter(|gap| *gap > 0.0).fold(f32::INFINITY, f32::min);
+                let (least, most) = EDGE;
+                let span = (to - from).max(1e-3);
+                (0.5 * gap).clamp(least * span, most * span)
+            };
+            if low > lowest {
+                let distance = distance(|limit, value| limit - value, low);
+                pieces.add_edge(input, low, -distance);
+            }
+            if high < highest {
+                let distance = distance(|limit, value| value - limit, high);
+                pieces.add_edge(input, high, distance);
+            }
+        }
+        let conditions = pieces.len() - before;
+        for row in &mut self.layers[0].rows {
+            row.resize(before + conditions, 0.0);
+        }
+        let mut guard = vec![0.0; before];
+        guard.resize(before + conditions, -1.0);
+        self.layers[0].rows.push(guard);
+        self.layers[0].biases.push(1.0);
+        let (_, above) = self.layers.split_first_mut()?;
+        let (output, hidden) = above.split_last_mut()?;
+        for Layer { rows, biases } in hidden {
+            rows.iter_mut().for_each(|listener| listener.push(0.0));
+            let mut passes_on = vec![0.0; rows[0].len()];
+            *passes_on.last_mut()? = 1.0;
+            rows.push(passes_on);
+            biases.push(0.0);
+        }
+        output
+            .rows
+            .iter_mut()
+            .for_each(|listener| listener.push(0.0));
+        Some(self.layers[self.depth() - 1].rows.len() - 1)
+    }
+
+    /// Lets an output listen to a neuron of the last hidden layer more than before.
+    pub fn listen_more(&mut self, output: usize, neuron: usize, by: f32) {
+        let depth = self.depth();
+        self.layers[depth].rows[output][neuron] += by;
+    }
+
+    /// Puts pieces in front of a network that it can't tell from its inputs. `None` if one of them has no
+    /// range.
+    fn cut_nothing(&mut self, spec: &FunctionSpec) -> Option<()> {
+        let pieces = Pieces::whole(spec)?;
+        let Layer { rows, biases } = &mut self.layers[0];
+        for (row, bias) in rows.iter_mut().zip(biases) {
+            for (weight, (begin, length)) in row.iter_mut().zip(pieces.extents()) {
+                *bias += *weight * begin;
+                *weight *= length;
+            }
+        }
+        self.pieces = Some(pieces);
+        Some(())
+    }
+
     /// What hidden layer `layer` gets to see for an input of the network.
     fn values(&self, input: &[f32], layer: usize) -> Vec<f32> {
-        let mut values = input.to_vec();
+        let mut values = match &self.pieces {
+            Some(pieces) => pieces.cut(input),
+            None => input.to_vec(),
+        };
         for Layer { rows, biases } in &self.layers[..layer] {
             values = (rows.iter().zip(biases))
                 .map(|(row, bias)| (dot(row, &values) + bias).max(0.0))
@@ -257,6 +378,79 @@ mod tests {
         for hidden in [&[5][..], &[3, 4], &[2, 1, 3]] {
             let weights = network(hidden, 1);
             assert_eq!(WeightArtifact::from(Layers::from(&weights)), weights);
+            let weights = behind_pieces(hidden, 1);
+            assert_eq!(WeightArtifact::from(Layers::from(&weights)), weights);
+        }
+    }
+
+    /// Both inputs cut in two.
+    fn behind_pieces(hidden: &[usize], seed: u64) -> WeightArtifact {
+        let mut rng = Rng::seeded(seed);
+        let shape = Shape::deep(2, hidden, 1).with_pieces(4);
+        let mut weights = WeightArtifact::zeroed_in(&SAMPLE_SPEC, shape);
+        weights.params.fill_with(|| rng.between(-1.0, 1.0));
+        let cuts = [
+            0.0, 0.0, 1.0, 1.0, -1.0, 0.2, -1.0, -0.1, 1.0, 1.25, 1.1, 0.9,
+        ];
+        weights.params[..cuts.len()].copy_from_slice(&cuts);
+        weights
+    }
+
+    #[test]
+    fn pieces_stay_whatever_happens_behind_them() {
+        let mut rng = Rng::seeded(3);
+        let weights = behind_pieces(&[3, 2], 5);
+        let grow = |layers: &mut Layers| {
+            layers.add_neuron(0, Some(&[0.3, -0.2]), &mut rng);
+            layers.add_layer(1);
+        };
+        let (shape, change) = difference(&weights, grow);
+        assert_eq!(shape.to_string(), "2 → 4 pieces → 4 → 2 → 2 → 1");
+        assert_eq!(change, 0.0);
+    }
+
+    #[test]
+    fn a_guard_knows_exactly_where_its_region_is() {
+        use nemalite::law::{Law, at_least, at_most, is, is_not};
+
+        let samples = inputs();
+        let laws = [
+            Law::when(at_least("load", 7.3)).and(is_not("idle")),
+            Law::when(at_least("load", 2.0)).and(at_most("load", 4.7)),
+            Law::when(is("idle")),
+        ];
+        for (seed, conditions) in (0..).zip(laws) {
+            let region = Region::of(&SAMPLE_SPEC, &conditions.returns(true).into()).unwrap();
+            for before in [
+                network(&[3], seed),
+                network(&[3, 2], seed),
+                behind_pieces(&[3, 4], seed),
+            ] {
+                let mut layers = Layers::from(&before);
+                let guard = layers.add_guard(&SAMPLE_SPEC, &region, &samples).unwrap();
+                let silent = WeightArtifact::from(layers.clone());
+                layers.listen_more(0, guard, 100.0);
+                let after = WeightArtifact::from(layers);
+                for step in -1000..=1000 {
+                    for idle in [0.0, 1.0] {
+                        let input = [step as f32 / 1000.0, idle];
+                        let own = answer(&before, &input);
+                        assert!((answer(&silent, &input) - own).abs() < 1e-5);
+                        let gain = answer(&after, &input) - own;
+                        if region.contains(&input) {
+                            assert!((gain - 100.0).abs() < 1e-4, "{gain} at {input:?}");
+                        }
+                    }
+                }
+                // Samples outside aren't touched.
+                let outside = samples.iter().filter(|one| !region.contains(&one.input));
+                for EncodedSample { input, .. } in outside.filter(|one| one.input[1] <= 0.0) {
+                    let input = [input[0], 0.0];
+                    if !region.contains(&input) {
+                        assert!((answer(&after, &input) - answer(&before, &input)).abs() < 1e-4);
+                    }
+                }
+            }
         }
     }
 

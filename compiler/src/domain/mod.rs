@@ -9,11 +9,13 @@ mod eval_report;
 mod history;
 mod labels;
 mod layers;
+mod lines;
 mod locked;
 mod lockfile;
 mod loss;
 pub(crate) mod measured;
 mod mutation;
+mod pieces;
 mod progress;
 mod replay;
 mod rng;
@@ -22,6 +24,7 @@ mod sampler;
 mod scale;
 mod session;
 mod task;
+mod trees;
 
 pub use certainty::SURE;
 pub use dataset::{Dataset, EvalSuite, EvalSuiteError};
@@ -32,12 +35,14 @@ pub use eval_report::{EvalFailure, EvalReport};
 pub use history::{Current, History};
 pub use labels::{Correction, LabelSet, LabelsError};
 pub use layers::Layers;
+pub use lines::{HOLDS, Lines, Straightened};
 pub use locked::LockedError;
 pub use lockfile::{LockEntry, Lockfile, LockfileError};
 pub use loss::{loss, losses, sample_loss};
 pub use measured::Measured;
 pub use mutation::Mutation;
 pub use nemalite::domain::{FeatureRow, feature_names};
+pub use pieces::Pieces;
 pub use progress::{PROGRESS_HEADER, Progress};
 pub use replay::ReplayBuffer;
 pub use rng::Rng;
@@ -46,6 +51,7 @@ pub use sampler::InputSampler;
 pub use scale::Scale;
 pub use session::TrainingSession;
 pub use task::{GoalError, LawError, Region, Task, TaskError};
+pub use trees::{Cut, Gains, Manner, Orchard, Trees};
 
 /// Spec shared by unit tests across the crate.
 #[cfg(test)]
