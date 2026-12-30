@@ -1346,6 +1346,7 @@ There are many ways to let a program learn a decision. Most of them are older th
 
 - **It was more often right than everybody else here.** On 52 public tables that nobody had looked at, Nemalite gets 15.8% wrong. Of 13 others, the best one gets 16.5%, with settings that were tuned for each table.
 - **It's small and fast.** One answer takes 139 nanoseconds in a finished program, code and weights are 14 KB. XGBoost, the fastest and smallest kind of boosting, needs twice as long and nearly twice the space.
+- **It's level with a network 7,000 times its size.** [TabPFN](#compared-with-a-network-that-has-seen-millions-of-tables) has learned from millions of tables before it sees yours. Nemalite was a little ahead, but not by enough to be sure.
 - **It keeps its word.** It kept all 62 laws and never refused one. A limit was broken in 2 of 100 runs.
 - **It keeps up when the world changes.** On streams of decisions, nobody here was more often right.
 
@@ -1384,6 +1385,18 @@ Each line is a table, the golden dot is Nemalite, and the gray ones are the 13 o
 <!-- chart: rows -->
 
 It's ahead with 50 rows and with 10,000, and with few rows the lead is larger. The more there is to learn from, the closer they get.
+
+## With a network that has seen millions of tables
+
+[TabPFN](https://arxiv.org/abs/2207.01848) works in another way. It's one large network that has learned from millions of made-up tables how to read a new one. It takes your rows along with every question and never learns anything from them for good. It was made for up to 1,000 rows, so here everybody learned from at most 700, on the 50 tables that it accepts:
+
+{{bench:pretrained}}
+
+**That's a draw.** Nemalite is ahead on average and on more tables, which is what we had [asked for beforehand](https://github.com/kamilrybacki/nemalite/commit/8a70fcd). But the lead is so small that other tables of this kind could turn it around. Without `cars`, TabPFN would be ahead by 0.03 points.
+
+**What comes out is something else.** TabPFN's weights are 103 MB. One answer takes about 15 seconds on one CPU core with its most exact setting, or 0.05 seconds each if you ask for 400 at once. It's made for graphics cards, which are much faster at that. Nemalite leaves you a function of 14 KB that answers in 139 nanoseconds, and it can have [laws](#laws).
+
+This was the first version, from 2022. The newer ones are said to be better, but we can't download their weights here. So we don't know who would win.
 
 ## Keeping a limit
 
@@ -1447,7 +1460,8 @@ Nine methods took part, six of them in two versions, and the table shows the bes
 - **Tuned** means 20 settings, tried on a quarter of the rows. Nemalite has no settings to tune. Its masters take longer to learn than a single model does, 3 seconds in the middle, about as long as tuning a random forest.
 - **Labels are marked as measured** (`--by metric`), because they are. Without that there are no masters.
 - **Time and size are those of finished programs.** We turned the models of the others into C and let gcc optimize it, in two ways for trees, and counted the better one. Nemalite is a real `#[nematic_fn]`. The rows come one at a time, in random order. Special compilers for trees may do better.
-- **Who's missing:** TabPFN and its relatives, because we couldn't download their weights here. They are strong on tables of this size, and they are large.
+- **TabPFN came later**, when everybody else had been measured, and with [rules of its own](https://github.com/kamilrybacki/nemalite/tree/main/bench#tables). It isn't one of the 13 others, because it can't take part in all of the exam.
+- **Who's missing:** newer versions of TabPFN and its relatives, because we couldn't download their weights here.
 
 **For the streams:**
 

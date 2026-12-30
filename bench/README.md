@@ -71,6 +71,8 @@ Everybody else had been measured by then, and nothing about them changes any mor
   CatBoost, with the same rows and the same questions.
 - **It counts like everybody else:** fewer wrong answers on average, and better on more tables than worse. If Nemalite loses, the website says so.
 
+By mistake, a first run began a few minutes before these rules were pushed. It was thrown away, and nobody had looked at it.
+
 `pip install torch`, `pip install --no-deps tabpfn==0.1.11`, and the
 [weights](https://raw.githubusercontent.com/PriorLabs/TabPFN/tabpfn_v1/tabpfn/models_diff/prior_diff_real_checkpoint_n_0_epoch_42.cpkt)
 go into the folder `models_diff` of the package. Then `python3 bench/pretrained.py tables bench/results`.

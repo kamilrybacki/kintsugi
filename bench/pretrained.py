@@ -1,6 +1,7 @@
 """Measures the first TabPFN, a large network that has learned from millions of made-up tables how to read a new one.
 
     python3 pretrained.py <folder of tables.py> <folder for results> [<processes>]
+    python3 pretrained.py <folder of tables.py> one <table>    # how long an answer takes
 
 It isn't in `rivals.py` because it needs PyTorch, 100 MB of weights and about a minute for every table. The rules are in
 `README.md`. What is there already isn't measured again.
@@ -50,15 +51,29 @@ def load():
     return its.TabPFNClassifier
 
 
-def work(job):
-    folder, name, seed = job
+def learned(folder, name, seed):
     torch.set_num_threads(1)
     table = Table(folder, name)
     learn, asks = split(len(table.y), seed)
     learn = learn[:ROWS]
-    began = time.process_time()
     model = load()(device="cpu", N_ensemble_configurations=VOICES, batch_size_inference=4, seed=0)
-    model.fit(table.x[learn], table.y[learn])
+    return table, learn, asks, model.fit(table.x[learn], table.y[learn])
+
+
+def one(folder, name):
+    table, _, asks, model = learned(folder, name, 0)
+    # The first one also reads the weights.
+    model.predict_proba(table.x[asks[:1]])
+    for count in (1, 400):
+        began = time.perf_counter()
+        model.predict_proba(table.x[asks[:count]])
+        print(f"{count} at once: {(time.perf_counter() - began) / count:.3f} s for each")
+
+
+def work(job):
+    folder, name, seed = job
+    began = time.process_time()
+    table, learn, asks, model = learned(folder, name, seed)
     parts = [model.predict_proba(table.x[asks[at : at + PORTION]]) for at in range(0, len(asks), PORTION)]
     seconds = time.process_time() - began
     chances = np.zeros((len(asks), table.classes))
@@ -89,4 +104,4 @@ def main(folder, out, processes=2):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    one(sys.argv[1], sys.argv[3]) if sys.argv[2] == "one" else main(*sys.argv[1:])

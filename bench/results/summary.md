@@ -145,4 +145,14 @@
 | Logistic regression, tuned | 83% | 8.9% | 0 of 62 |
 | Network, 100 neurons | 86% | 8.7% | 0 of 62 |
 | Logistic regression | 90% | 8.4% | 0 of 62 |
+
+<!-- part: pretrained -->
+|  | Wrong | 34 small tables | 16 larger ones | Loss | Nemalite better : worse | Gap to Nemalite, points | Learning |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Nemalite** | 15.9% | 16.8% | 14.0% | 0.35 |  |  | 2.7 s |
+| TabPFN | 16.1% | 16.9% | 14.2% | 0.36 | 27 : 20 | -0.4 to +0.8 | 6.5 s, with all answers |
+| CatBoost | 17.1% | 18.3% | 14.6% | 0.42 | 35 : 12 | +0.6 to +2.0 | 595 ms |
+| LightGBM | 17.5% | 18.5% | 15.3% | 0.46 | 43 : 5 | +1.1 to +2.2 | 16 ms |
+| Random forest | 18.0% | 19.0% | 15.7% | 0.49 | 37 : 9 | +1.2 to +3.2 | 74 ms |
+| Logistic regression | 19.6% | 21.1% | 16.3% | 0.46 | 35 : 13 | +2.0 to +5.6 | 3 ms |
 <!-- part: end -->

@@ -195,6 +195,34 @@ def laws():
     return markdown(["", "Models that break it", "Inputs for which they do", "Refused"], rows)
 
 
+def pretrained():
+    """TabPFN, with at most 700 rows to learn from for everybody. The rules are in `bench/README.md`."""
+    theirs = read("tabpfn").assign(method="TabPFN")
+    few, many = read("tables"), read("labels")
+    # Tables with fewer than 1,000 rows have at most 700 to learn from anyway.
+    small = few[few.table.isin(theirs.table) & ~few.table.isin(many.table) & few.method.isin(many.method.unique())]
+    large = many[(many.labels == 700) & many.table.isin(theirs.table)]
+    results = pd.concat([small, large, theirs])
+    wrong, loss = per_table(results, "wrong"), per_table(results, "loss")
+    assert wrong.notna().all().all()
+    small = wrong.index.isin(small.table)
+    seconds = results.groupby("method").seconds.median()
+    rows = []
+    for method in wrong.mean().sort_values(kind="stable").index:
+        gap = (wrong[method] - wrong[OURS]).round(2)
+        low, high = between(gap)
+        rows.append([
+            called(method), f"{wrong[method].mean():.1f}%", f"{wrong[method][small].mean():.1f}%", f"{wrong[method][~small].mean():.1f}%",
+            f"{loss[method].mean():.2f}",
+            "" if method == OURS else f"{(gap > 0).sum()} : {(gap < 0).sum()}",
+            "" if method == OURS else f"{low:+.1f} to {high:+.1f}",
+            duration(seconds[method]) + (", with all answers" if method == "TabPFN" else ""),
+        ])
+    head = ["", "Wrong", f"{small.sum()} small tables", f"{(~small).sum()} larger ones", "Loss", "Nemalite better : worse",
+            "Gap to Nemalite, points", "Learning"]
+    return markdown(head, rows)
+
+
 def streams():
     path = f"{RESULTS}/streams.csv"
     return "" if not os.path.exists(path) else open(path, encoding="utf-8").read()
@@ -325,7 +353,7 @@ def spread(places, gap=15):
 
 PARTS = {
     "verdict": verdict, "families": families, "tables": main_table, "every": every_table, "labels": lambda: growing("labels"), "rows": lambda: growing("rows"),
-    "limits": limits, "laws": laws,
+    "limits": limits, "laws": laws, "pretrained": pretrained,
 }
 
 
