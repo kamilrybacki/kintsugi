@@ -7,6 +7,7 @@ Reads `bench/results/*.csv`. Writes `bench/results/summary.md`, whose parts `doc
 """
 
 import os
+import re
 import textwrap
 
 import numpy as np
@@ -139,7 +140,7 @@ def verdict():
          f"{(kept.broken == 0).sum()} of {len(kept)}"),
     ]
     rows = [[what, "yes" if holds else "**no**", how] for what, holds, how in claims]
-    return markdown(["What it takes", "", "What came out"], rows)
+    return markdown(["What it takes", "Came true", "What came out"], rows)
 
 
 def every_table():
@@ -216,8 +217,10 @@ def line(x1, y1, x2, y2, kind="g"):
     return f'<path class="{kind}" d="M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}"/>'
 
 
-# Where names go that would cover each other.
-APART = {"LightGBM": (-46, -48), "CatBoost": (-6, -66), "decision tree": (6, -26)}
+# Where names go that would cover each other or the circles.
+APART = {
+    "LightGBM": (4, -50), "XGBoost": (4, -28), "random forest": (24, 40), "CatBoost": (-6, -40), "decision tree": (6, -26),
+}
 
 
 def chart_map():
@@ -247,13 +250,10 @@ def chart_map():
         parts.append(f'<circle class="{kind}" cx="{cx:.1f}" cy="{cy:.1f}" r="{radius:.1f}"><title>{title}</title></circle>')
         name = called(method).strip("*").replace(" neurons", "")
         if method in APART:
-            # Three of them are so close to each other that their names need some distance.
             dx, dy = APART[method]
-            parts.append(line(cx, cy, cx + dx, cy + dy + 4, "o") + words(cx + dx, cy + dy, name, "", "middle"))
-        elif method == "XGBoost":
-            parts.append(words(cx, cy - radius - 6, name, "", "middle"))
+            parts.append(line(cx, cy, cx + dx, cy + dy + (4 if dy < 0 else -11), "o") + words(cx + dx, cy + dy, name, "", "middle"))
         else:
-            is_left = method in ("random forest", OURS)
+            is_left = method in ("network, 100", OURS)
             parts.append(words(cx - radius - 5 if is_left else cx + radius + 5, cy + 4, name, "", "end" if is_left else "start"))
     svg("map", width, height, "Time for one answer and share of wrong answers. " + "; ".join(
         f"{method}: {wrong[method]:.1f}% wrong, {moment(native.nanoseconds[method])}, {amount(native.bytes[method])}" for method in methods), parts)
@@ -273,7 +273,8 @@ def chart_strips():
         parts.append(words(x(points), top - 12, "best" if points == 0 else f"+{points}", "q", "middle"))
     for k, (table, row) in enumerate(behind.iterrows()):
         y = top + step * k + 8
-        short = table.split("_Epistasis")[0].replace("credit_approval_germany", "credit_germany")
+        # Without the number that some have in front, and what everybody can do without.
+        short = re.sub(r"^\d+_|_wisconsin|analcatdata_|_records|_symboling|_type|_cleveland", "", table)
         parts.append(words(left - 12, y + 4, short.replace("_", " "), "", "end"))
         for method, points in row.items():
             if method != OURS:
