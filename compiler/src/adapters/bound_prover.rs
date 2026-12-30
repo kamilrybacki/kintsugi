@@ -1,4 +1,4 @@
-use nemalite::domain::{FeatureKind, RawLaw};
+use nemalite::domain::{FeatureKind, PIECE, RawLaw};
 use nemalite::{FunctionSpec, WeightArtifact};
 
 use crate::domain::Region;
@@ -55,12 +55,32 @@ impl LawProver for BoundProver {
         }
         Verdict::Proven
     }
+
+    fn most(
+        &self,
+        weights: &WeightArtifact,
+        output: usize,
+        sign: f32,
+        region: &Region,
+    ) -> Option<f64> {
+        let network = Network::new(weights);
+        Some(network.bound(output, sign.into(), region).value)
+    }
 }
 
 /// The network's parameters in `f64`, where rounding is negligible next to that of `f32`.
 struct Network {
+    /// What the first hidden layer sees in place of the inputs, or nothing.
+    pieces: Vec<Piece>,
     /// From the first hidden layer to the output.
     layers: Vec<Vec<Neuron>>,
+}
+
+/// How far an input has come between two values, from 0 to 1.
+struct Piece {
+    input: usize,
+    begin: f64,
+    steepness: f64,
 }
 
 struct Neuron {
@@ -77,16 +97,26 @@ struct Bound {
     influence: Vec<f64>,
 }
 
-/// What is known about a hidden neuron as long as the input stays within a region.
+/// What becomes of the sum that goes into a hidden neuron, or of an input in a piece.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Bend {
+    /// Nothing below 0.
+    Relu,
+    /// Nothing below 0 and nothing above 1.
+    Clamp,
+}
+
+/// What is known about a hidden neuron or a piece as long as the input stays within a region.
 struct Range {
-    /// Bounds of what goes into the ReLU, in exact arithmetic.
+    bend: Bend,
+    /// Bounds of what goes in, in exact arithmetic.
     low: f64,
     high: f64,
     /// How far the 32-bit code can be from the exact value.
     error: f64,
-    /// Largest value that can come out of the ReLU, including that error.
+    /// Largest value that can come out, including that error.
     top: f64,
-    /// Upper bound of how strongly each input can move this neuron.
+    /// About how strongly each input can move this neuron.
     reach: Vec<f64>,
 }
 
@@ -141,9 +171,38 @@ impl Neuron {
     }
 }
 
+impl Piece {
+    fn over(&self, corners: &[(f64, f64)]) -> Range {
+        let (from, to) = corners[self.input];
+        let ends = [from, to].map(|value| (value - self.begin) * self.steepness);
+        let (low, high) = (ends[0].min(ends[1]), ends[0].max(ends[1]));
+        // A difference and a product. What comes out is never further off than what goes in. Before a piece begins
+        // it's exactly 0, because a difference of two numbers never gets the wrong sign.
+        let size = (from.abs().max(to.abs()) + self.begin.abs()) * self.steepness.abs();
+        let mut reach = vec![0.0; corners.len()];
+        if to > from {
+            // A steep piece moves a lot in a small part of the region, but never by more than 1.
+            reach[self.input] = (high.clamp(0.0, 1.0) - low.clamp(0.0, 1.0)) / (to - from);
+        }
+        Range {
+            bend: Bend::Clamp,
+            low,
+            high,
+            error: if high > 0.0 {
+                (4.0 * ROUNDING * size).min(1.0)
+            } else {
+                0.0
+            },
+            top: 1.0,
+            reach,
+        }
+    }
+}
+
 impl Range {
     fn new(low: f64, high: f64, error: f64, reach: Vec<f64>) -> Self {
         Self {
+            bend: Bend::Relu,
             low,
             high,
             error,
@@ -152,10 +211,18 @@ impl Range {
         }
     }
 
-    /// Slope and offset of a line above the ReLU, or below it if `factor` is negative. Within the
-    /// range, `factor` times the line is never smaller than `factor` times the ReLU.
+    /// Slope and offset of a line above the bend, or below it if `factor` is negative. Within the
+    /// range, `factor` times the line is never smaller than `factor` times what comes out.
     fn line(&self, factor: f64) -> (f64, f64) {
         let (low, high) = (self.low, self.high);
+        if self.bend == Bend::Clamp {
+            if factor > 0.0 {
+                return above_clamp(low, high);
+            }
+            // Seen upside down and backwards, below is above.
+            let (slope, offset) = above_clamp(1.0 - high, 1.0 - low);
+            return (slope, 1.0 - slope - offset);
+        }
         if low >= 0.0 {
             (1.0, 0.0)
         } else if high <= 0.0 {
@@ -168,14 +235,40 @@ impl Range {
         }
     }
 
+    /// Whether a line is only an approximation.
     fn is_open(&self) -> bool {
-        self.low < 0.0 && self.high > 0.0
+        let is_bent_at = |value| self.low < value && self.high > value;
+        is_bent_at(0.0) || (self.bend == Bend::Clamp && is_bent_at(1.0))
+    }
+}
+
+/// Slope and offset of a line that is nowhere between `low` and `high` below its argument, clamped to 0 to 1.
+fn above_clamp(low: f64, high: f64) -> (f64, f64) {
+    if high <= 0.0 {
+        (0.0, 0.0)
+    } else if low >= 1.0 {
+        (0.0, 1.0)
+    } else {
+        // From where it begins to rise to where it stops. If most of the range lies behind that, 1 is closer.
+        let (start, end) = (low.min(0.0), high.min(1.0));
+        if high - 1.0 > 1.0 - low {
+            (0.0, 1.0)
+        } else {
+            let slope = end / (end - start);
+            (slope, -slope * start)
+        }
     }
 }
 
 impl Network {
     fn new(weights: &WeightArtifact) -> Self {
-        let mut params = weights.params.as_slice();
+        let count = weights.shape.pieces;
+        let (cuts, mut params) = weights.params.split_at(PIECE * count);
+        let pieces = (0..count).map(|at| Piece {
+            input: cuts[at] as usize,
+            begin: cuts[count + at].into(),
+            steepness: cuts[2 * count + at].into(),
+        });
         let widths = weights.shape.widths();
         let layers = (widths.clone().zip(widths.skip(1)))
             .map(|(inputs, neurons)| {
@@ -190,7 +283,10 @@ impl Network {
                     .collect()
             })
             .collect();
-        Self { layers }
+        Self {
+            pieces: pieces.collect(),
+            layers,
+        }
     }
 
     /// Bounds an output from above. The hidden layers come first, because how to replace a ReLU
@@ -200,7 +296,15 @@ impl Network {
             .map(|(&low, &high)| (low.into(), high.into()))
             .collect();
         let (outputs, hidden) = self.layers.split_last().expect("there is an output layer");
-        let mut known: Vec<Vec<Range>> = Vec::with_capacity(hidden.len());
+        let mut known: Vec<Vec<Range>> = Vec::with_capacity(1 + hidden.len());
+        if !self.pieces.is_empty() {
+            known.push(
+                self.pieces
+                    .iter()
+                    .map(|piece| piece.over(&corners))
+                    .collect(),
+            );
+        }
         for layer in hidden {
             let ranges = (layer.iter())
                 .map(|neuron| match known.last() {
@@ -237,7 +341,7 @@ impl Network {
 
     /// Bounds `sign` times what goes into a neuron from above.
     ///
-    /// Replaces every ReLU below it by a line above it (or below, where that is the bad direction),
+    /// Replaces every ReLU and every piece below it by a line above it (or below, where that is the bad direction),
     /// layer by layer, which leaves a linear function of the inputs. Also says how much of the
     /// uncertainty that brings in is due to each input.
     fn above(
@@ -250,6 +354,7 @@ impl Network {
         let mut factors: Vec<f64> = neuron.weights.iter().map(|weight| sign * weight).collect();
         let mut constant = sign * neuron.bias;
         let mut influence = vec![0.0; corners.len()];
+        let (cut, known) = known.split_at(usize::from(!self.pieces.is_empty()));
         for (layer, ranges) in self.layers.iter().zip(known).rev() {
             let mut below = vec![0.0; layer[0].weights.len()];
             for ((neuron, range), &factor) in layer.iter().zip(ranges).zip(&factors) {
@@ -267,6 +372,19 @@ impl Network {
                 }
             }
             factors = below;
+        }
+        for ranges in cut {
+            let mut slopes = vec![0.0; corners.len()];
+            for ((piece, range), &factor) in self.pieces.iter().zip(ranges).zip(&factors) {
+                let (line, offset) = range.line(factor);
+                constant += factor * (offset - line * piece.begin * piece.steepness);
+                slopes[piece.input] += factor * line * piece.steepness;
+                if range.is_open() {
+                    let (from, to) = corners[piece.input];
+                    influence[piece.input] += factor.abs() * range.reach[piece.input] * (to - from);
+                }
+            }
+            factors = slopes;
         }
         let slope = factors;
         (Linear { slope, constant }, influence)
@@ -387,13 +505,15 @@ mod tests {
     #[test]
     fn verdicts_agree_with_brute_force() {
         let trainer = SimpleMlpTrainer::default();
-        check_against_brute_force(|seed| trainer.initialize(&SPEC, &mut Rng::seeded(seed)));
+        check_against_brute_force(1e-4, |seed| {
+            trainer.initialize(&SPEC, &mut Rng::seeded(seed))
+        });
     }
 
     #[test]
     fn verdicts_about_deep_networks_agree_with_brute_force() {
         for hidden in [&[5, 4][..], &[4, 5, 3]] {
-            check_against_brute_force(|seed| {
+            check_against_brute_force(1e-4, |seed| {
                 let shape = Shape::deep(2, hidden, 1);
                 let mut rng = Rng::seeded(seed);
                 let mut weights = WeightArtifact::zeroed_in(&SPEC, shape);
@@ -403,15 +523,75 @@ mod tests {
         }
     }
 
+    /// Random weights behind inputs that are cut at random places. Some pieces are nearly steps.
+    fn behind_pieces(hidden: &[usize], size: f32, rng: &mut Rng) -> WeightArtifact {
+        const PIECES: usize = 7;
+        let shape = Shape::deep(2, hidden, 1).with_pieces(PIECES);
+        let mut weights = WeightArtifact::zeroed_in(&SPEC, shape);
+        weights.params.fill_with(|| rng.between(-size, size));
+        for piece in 0..PIECES {
+            weights.params[piece] = (piece % 2) as f32;
+            weights.params[PIECES + piece] = rng.between(-1.0, 1.0);
+            let sign = if rng.unit() < 0.3 { -1.0 } else { 1.0 };
+            weights.params[2 * PIECES + piece] = sign / rng.between(0.0002, 1.5);
+        }
+        weights
+    }
+
+    #[test]
+    fn verdicts_about_networks_behind_pieces_agree_with_brute_force() {
+        for hidden in [&[6][..], &[5, 4], &[4, 5, 3]] {
+            // The steeper a piece, the more of a difference it makes how its input was rounded.
+            check_against_brute_force(0.05, |seed| {
+                behind_pieces(hidden, 1.5, &mut Rng::seeded(seed))
+            });
+        }
+    }
+
+    #[test]
+    fn a_line_above_a_piece_is_never_below_it() {
+        let mut rng = Rng::seeded(1);
+        for _ in 0..2_000 {
+            let low = f64::from(rng.between(-3.0, 2.0));
+            let high = low + f64::from(rng.between(0.0, 4.0));
+            let range = Range {
+                bend: Bend::Clamp,
+                low,
+                high,
+                error: 0.0,
+                top: 1.0,
+                reach: Vec::new(),
+            };
+            for factor in [1.0, -1.0] {
+                let (slope, offset) = range.line(factor);
+                let mut closest = f64::INFINITY;
+                for step in 0..=100 {
+                    let value = low + (high - low) * f64::from(step) / 100.0;
+                    let gap = factor * (slope * value + offset - value.clamp(0.0, 1.0));
+                    assert!(gap > -1e-9, "{gap} at {value} from {low} to {high}");
+                    closest = closest.min(gap);
+                }
+                assert!(closest < 0.03, "{closest} from {low} to {high}");
+                assert!(range.is_open() || closest < 1e-9);
+            }
+        }
+    }
+
     /// Bounds have to hold for whatever the 32-bit code computes, not only for the exact result.
     #[test]
     fn no_logit_is_above_its_bound() {
-        for seed in 0..200 {
+        for seed in 0..400 {
             let mut rng = Rng::seeded(seed);
-            let shape = [&[6][..], &[5, 4], &[4, 5, 3]].map(|hidden| Shape::deep(2, hidden, 1))
-                [seed as usize % 3];
-            let mut weights = WeightArtifact::zeroed_in(&SPEC, shape);
-            weights.params.fill_with(|| rng.between(-2.0, 2.0));
+            let hidden = [&[6][..], &[5, 4], &[4, 5, 3]][seed as usize % 3];
+            let mut weights = if seed < 200 {
+                WeightArtifact::zeroed_in(&SPEC, Shape::deep(2, hidden, 1))
+            } else {
+                behind_pieces(hidden, 2.0, &mut rng)
+            };
+            let shape = weights.shape;
+            if seed < 200 {
+                weights.params.fill_with(|| rng.between(-2.0, 2.0));
+            }
             let corner = [rng.between(-1.0, 0.8), rng.between(0.0, 0.8)];
             let size = rng.between(0.001, 0.2);
             let region = Region {
@@ -430,7 +610,8 @@ mod tests {
         }
     }
 
-    fn check_against_brute_force(weights_for: impl Fn(u64) -> WeightArtifact) {
+    /// `fence` is how close a logit has to be to 0 if nobody can tell on which side it is.
+    fn check_against_brute_force(fence: f32, weights_for: impl Fn(u64) -> WeightArtifact) {
         let laws: [RawLaw; 4] = [
             Law::when(is("idle")).returns(false).into(),
             Law::when(is_not("idle")).returns(true).into(),
@@ -470,7 +651,7 @@ mod tests {
                         let encoded = [SPEC.inputs[0].normalize(input[0]), input[1]];
                         let network = weights.network();
                         network.logits(&encoded, &mut hidden, &mut logit);
-                        assert!(logit[0].abs() < 1e-4, "{law} undecided at {input:?}");
+                        assert!(logit[0].abs() < fence, "{law} undecided at {input:?}");
                     }
                     Verdict::Rejected { reason } => unreachable!("{reason}"),
                 }

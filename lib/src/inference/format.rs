@@ -1,4 +1,4 @@
-//! Binary weight format, versions 1 and 2. All integers and floats are little-endian.
+//! Binary weight format, versions 1 to 3. All integers and floats are little-endian.
 //!
 //! | offset | size | field                                              |
 //! |-------:|-----:|----------------------------------------------------|
@@ -14,7 +14,8 @@
 //! |     48 |  4*n | parameters as `f32`, see [`WeightArtifact::params`]|
 //!
 //! Weights with one hidden layer are written as version 1, which only knows these. Version 2 is the same
-//! with more of them.
+//! with more of them. In version 3 the inputs are cut into pieces. How many there are is in the upper half of the first hidden
+//! layer, and the parameters begin with those of the pieces.
 //!
 //! With the feature `sealed` there are encrypted files as well. Their magic is `NRLS`, their checksum
 //! is zero, and in place of the parameters they have 24 bytes of nonce, the encrypted parameters, and
@@ -25,7 +26,7 @@
 
 use std::fmt;
 
-use crate::domain::{Activation, Fnv1a, MAX_HIDDEN_LAYERS, Shape, SpecHash, WeightArtifact};
+use crate::domain::{Activation, Fnv1a, MAX_HIDDEN_LAYERS, PIECE, Shape, SpecHash, WeightArtifact};
 
 /// Size of the fixed part in front of the parameters.
 pub const HEADER_LEN: usize = 48;
@@ -37,6 +38,8 @@ pub(crate) const SEALED_MAGIC: [u8; 4] = *b"NRLS";
 const FLAT: u16 = 1;
 /// Has several.
 const DEEP: u16 = 2;
+/// Has pieces, and one or more hidden layers behind them.
+const CUT: u16 = 3;
 const CHECKSUM_AT: usize = 40;
 
 /// Why some bytes are not usable as weights.
@@ -54,6 +57,8 @@ pub enum FormatError {
     EmptyLayer,
     /// Has more or fewer parameters than its layers need.
     WrongLength,
+    /// Has a piece of an input that doesn't exist.
+    UnknownInput,
     /// Was changed after it had been written.
     ChecksumMismatch,
 }
@@ -68,6 +73,7 @@ impl FormatError {
             Self::UnknownActivation => "the weight file names an unknown activation",
             Self::EmptyLayer => "the weight file describes a layer without neurons",
             Self::WrongLength => "the weight file size does not match its layer widths",
+            Self::UnknownInput => "the weight file cuts an input into pieces that does not exist",
             Self::ChecksumMismatch => "the weight file is corrupt (checksum mismatch)",
         }
     }
@@ -104,6 +110,16 @@ impl Header {
         if read_u64(bytes, CHECKSUM_AT) != checksum(bytes) {
             return Err(FormatError::ChecksumMismatch);
         }
+        let mut piece = 0;
+        while piece < header.shape.pieces {
+            let which = f32::from_bits(read_u32(bytes, HEADER_LEN + 4 * piece));
+            // Only numbers of inputs survive this unchanged. Everything else would ask for the wrong one.
+            let input = which as usize;
+            if input as f32 != which || input >= header.shape.inputs {
+                return Err(FormatError::UnknownInput);
+            }
+            piece += 1;
+        }
         Ok(header)
     }
 
@@ -128,10 +144,15 @@ impl Header {
         if read_u32(bytes, 0) != u32::from_le_bytes(magic) {
             return Err(FormatError::BadMagic);
         }
-        let further = match u16::from_le_bytes([bytes[4], bytes[5]]) {
+        let version = u16::from_le_bytes([bytes[4], bytes[5]]);
+        let further = match version {
             FLAT => [0, 0],
-            DEEP => [read_u16(bytes, 20), read_u16(bytes, 22)],
+            DEEP | CUT => [read_u16(bytes, 20), read_u16(bytes, 22)],
             _ => return Err(FormatError::UnsupportedVersion),
+        };
+        let (first, pieces) = match version {
+            CUT => (read_u16(bytes, 12) as usize, read_u16(bytes, 14) as usize),
+            _ => (read_u32(bytes, 12) as usize, 0),
         };
         let activation = match bytes[6] {
             0 => Activation::Identity,
@@ -140,17 +161,19 @@ impl Header {
         };
         let widths = [
             read_u32(bytes, 8) as usize,
-            read_u32(bytes, 12) as usize,
+            first,
             further[0] as usize,
             further[1] as usize,
             read_u32(bytes, 16) as usize,
         ];
         let [inputs, first, second, third, outputs] = widths;
-        if inputs == 0 || first == 0 || outputs == 0 || (second == 0 && third > 0) {
+        let has_gap = second == 0 && third > 0;
+        if inputs == 0 || first == 0 || outputs == 0 || has_gap || (version == CUT && pieces == 0) {
             return Err(FormatError::EmptyLayer);
         }
         // In u128 the widths cannot overflow, no matter what a corrupt header claims.
-        let (mut params, mut from) = (0, inputs as u128);
+        let seen = if pieces > 0 { pieces } else { inputs };
+        let (mut params, mut from) = ((PIECE * pieces) as u128, seen as u128);
         let mut i = 1;
         while i < widths.len() {
             if widths[i] > 0 {
@@ -167,6 +190,7 @@ impl Header {
             (_, 0) => Shape::deep(inputs, &[first, second], outputs),
             _ => Shape::deep(inputs, &[first, second, third], outputs),
         };
+        let shape = shape.with_pieces(pieces);
         Ok(Self {
             spec: SpecHash::from_raw(read_u64(bytes, 24)),
             schema: read_u64(bytes, 32),
@@ -209,7 +233,7 @@ impl WeightArtifact {
     ///
     /// # Panics
     /// If a layer is wider than the format allows, which is billions of neurons in the first hidden
-    /// layer and 65,535 in the next ones.
+    /// layer and 65,535 in the next ones. With pieces, there can be 65,535 of those and of any neurons.
     pub fn to_bytes(&self) -> Vec<u8> {
         let width = |neurons: usize| {
             u32::try_from(neurons)
@@ -218,13 +242,25 @@ impl WeightArtifact {
         };
         let (&first, further) =
             (self.shape.hidden_layers().split_first()).expect("there is a layer");
-        let version = if further.is_empty() { FLAT } else { DEEP };
+        let pieces = self.shape.pieces;
+        let version = match further {
+            _ if pieces > 0 => CUT,
+            [] => FLAT,
+            _ => DEEP,
+        };
         let mut bytes = Vec::with_capacity(HEADER_LEN + 4 * self.params.len());
         bytes.extend(MAGIC);
         bytes.extend(version.to_le_bytes());
         bytes.extend([self.activation as u8, 0]);
         bytes.extend(width(self.shape.inputs));
-        bytes.extend(width(first));
+        if pieces > 0 {
+            for count in [first, pieces] {
+                let count = u16::try_from(count).expect("behind pieces, layers fit into 16 bits");
+                bytes.extend(count.to_le_bytes());
+            }
+        } else {
+            bytes.extend(width(first));
+        }
         bytes.extend(width(self.shape.outputs));
         for layer in 0..MAX_HIDDEN_LAYERS - 1 {
             let neurons = further.get(layer).copied().unwrap_or(0);
@@ -270,9 +306,13 @@ mod tests {
         artifact_in(Shape::new(3, 2, 1))
     }
 
-    /// One, two and three hidden layers.
-    fn artifacts() -> [WeightArtifact; 3] {
-        [&[2][..], &[2, 4], &[2, 4, 3]].map(|hidden| artifact_in(Shape::deep(3, hidden, 1)))
+    /// One, two and three hidden layers, and two behind pieces.
+    fn artifacts() -> [WeightArtifact; 4] {
+        let deep = |hidden: &[usize]| Shape::deep(3, hidden, 1);
+        let mut cut = artifact_in(deep(&[2, 4]).with_pieces(5));
+        cut.params[..5].copy_from_slice(&[0.0, 0.0, 1.0, 2.0, 2.0]);
+        let [one, two, three] = [&[2][..], &[2, 4], &[2, 4, 3]].map(|one| artifact_in(deep(one)));
+        [one, two, three, cut]
     }
 
     fn artifact_in(shape: Shape) -> WeightArtifact {
@@ -299,9 +339,30 @@ mod tests {
     /// Everybody who has weights has them in version 1.
     #[test]
     fn one_hidden_layer_is_still_version_1() {
-        let [flat, deep, _] = artifacts().map(|artifact| artifact.to_bytes());
+        let [flat, deep, _, cut] = artifacts().map(|artifact| artifact.to_bytes());
         assert_eq!((flat[4], &flat[20..24]), (1, &[0; 4][..]));
         assert_eq!((deep[4], &deep[20..24]), (2, &[4, 0, 0, 0][..]));
+        assert_eq!((cut[4], &cut[12..16]), (3, &[2, 0, 5, 0][..]));
+    }
+
+    #[test]
+    fn a_piece_belongs_to_an_input() {
+        let [_, _, _, artifact] = artifacts();
+        for which in [3.0, -1.0, 0.5, f32::NAN, f32::INFINITY, 1e20] {
+            let mut artifact = artifact.clone();
+            artifact.params[2] = which;
+            assert_eq!(
+                WeightArtifact::from_bytes(&artifact.to_bytes()),
+                Err(FormatError::UnknownInput),
+                "{which}"
+            );
+        }
+        let mut bytes = artifact.to_bytes();
+        bytes[14] = 0;
+        assert_eq!(
+            WeightArtifact::from_bytes(&bytes),
+            Err(FormatError::EmptyLayer)
+        );
     }
 
     #[test]

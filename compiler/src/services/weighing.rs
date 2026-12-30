@@ -471,7 +471,9 @@ mod tests {
     use super::*;
     use crate::adapters::{BoundProver, LocalEvalRunner, SimpleMlpTrainer};
     use crate::domain::{InputSampler, LabelSet, SAMPLE_SPEC as SPEC};
-    use crate::services::{BuildConfig, Builder, Built, Habits};
+    #[cfg(feature = "online-tuning")]
+    use crate::services::Habits;
+    use crate::services::{BuildConfig, Builder, Built};
     use nemalite::domain::RawCase;
 
     fn task() -> Task {

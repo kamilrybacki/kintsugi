@@ -2,7 +2,8 @@ use super::math::sigmoid;
 use crate::domain::{Activation, Shape, WeightArtifact};
 
 /// A multilayer perceptron borrowing its parameters. With one hidden layer it computes
-/// `output = activation(W2 * relu(W1 * input + b1) + b2)`, and every further one works like the first.
+/// `output = activation(W2 * relu(W1 * input + b1) + b2)`, and every further one works like the first. If the
+/// inputs are cut into [pieces](Shape::pieces), those take the place of `input`.
 ///
 /// Weights are stored row by row, one row per neuron, so evaluating a neuron walks memory linearly.
 #[derive(Clone, Copy, Debug)]
@@ -47,7 +48,10 @@ impl<'a> Mlp<'a> {
         assert_eq!(hidden.len(), self.shape.hidden, "hidden width");
         assert_eq!(output.len(), self.shape.outputs, "output width");
 
-        let (mut from, mut params, mut ahead) = (input, self.params, hidden);
+        let (pieces, ahead) = hidden.split_at_mut(self.shape.pieces);
+        let params = cut(self.params, input, pieces);
+        let from = if pieces.is_empty() { input } else { pieces };
+        let (mut from, mut params, mut ahead) = (from, params, ahead);
         for &neurons in self.shape.hidden_layers() {
             let (values, rest) = ahead.split_at_mut(neurons);
             params = layer(params, from, values);
@@ -65,6 +69,21 @@ impl WeightArtifact {
     pub fn network(&self) -> Mlp<'_> {
         Mlp::new(self.shape, self.activation, &self.params)
     }
+}
+
+/// Says of each piece how far its input has come in it, from 0 to 1, and returns the parameters of the layers.
+#[inline(always)]
+pub(super) fn cut<'a>(params: &'a [f32], input: &[f32], pieces: &mut [f32]) -> &'a [f32] {
+    let (which, rest) = params.split_at(pieces.len());
+    let (begins, rest) = rest.split_at(pieces.len());
+    let (steepness, rest) = rest.split_at(pieces.len());
+    for (piece, which) in pieces.iter_mut().zip(which) {
+        *piece = input[*which as usize];
+    }
+    for ((piece, begin), steepness) in pieces.iter_mut().zip(begins).zip(steepness) {
+        *piece = ((*piece - begin) * steepness).clamp(0.0, 1.0);
+    }
+    rest
 }
 
 /// Computes one layer from the parameters at the start of `params` and returns the rest of them.
@@ -147,6 +166,28 @@ mod tests {
             &mut output,
         );
         close(output[0], 0.5);
+    }
+
+    #[test]
+    fn pieces_say_how_far_a_value_has_come() {
+        #[rustfmt::skip]
+        let params = [
+            1.0, 1.0, 0.0,  // which input
+            0.0, 2.0, -1.0, // where it begins
+            0.5, 1.0, 0.5,  // how steep it is
+            1.0, 10.0, 100.0, 0.0, // a neuron and its bias
+            1.0, 0.0,       // the output and its bias
+        ];
+        let shape = Shape::new(2, 1, 1).with_pieces(3);
+        let ask = |input: [f32; 2]| {
+            let (mut hidden, mut output) = ([0.0; 4], [0.0; 1]);
+            let network = Mlp::new(shape, Activation::Identity, &params);
+            network.forward(&input, &mut hidden, &mut output);
+            (hidden[..3].to_vec(), output[0])
+        };
+        assert_eq!(ask([0.0, -5.0]), (vec![0.0, 0.0, 0.5], 50.0));
+        assert_eq!(ask([-9.0, 1.0]), (vec![0.5, 0.0, 0.0], 0.5));
+        assert_eq!(ask([9.0, 2.25]), (vec![1.0, 0.25, 1.0], 103.5));
     }
 
     #[test]

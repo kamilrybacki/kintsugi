@@ -94,9 +94,9 @@ struct Score {
     mistakes: usize,
 }
 
-/// Teaches the network of one exam, from the lessons and from where it stands.
-pub(super) type Teach<'a> =
-    dyn FnMut(&[EncodedSample], Option<&WeightArtifact>) -> Result<WeightArtifact, TrainError> + 'a;
+/// Teaches the network of one exam, by its number, from the lessons and from where it stands.
+pub(super) type Teach<'a> = dyn FnMut(usize, &[EncodedSample], Option<&WeightArtifact>) -> Result<WeightArtifact, TrainError>
+    + 'a;
 
 impl<'a> Balancer<'a> {
     pub(super) fn new(
@@ -272,7 +272,7 @@ impl<'a> Balancer<'a> {
                     .filter(|&i| is_lesson[i])
                     .map(|i| self.with_stakes(i, stakes))
                     .collect();
-                teach(&lessons, networks.map(|networks| &networks[fold]))
+                teach(fold, &lessons, networks.map(|networks| &networks[fold]))
             })
             .collect()
     }
@@ -875,7 +875,7 @@ mod tests {
         let mut lessons = 0;
         let trainer = SimpleMlpTrainer::default();
         balancer
-            .balance(None, &mut |samples, _| {
+            .balance(None, &mut |_, samples, _| {
                 lessons += 1;
                 let mut rng = Rng::seeded(1);
                 let weights = trainer.initialize(&SPEC, &mut rng);

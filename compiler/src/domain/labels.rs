@@ -6,12 +6,15 @@ use nemalite::FunctionSpec;
 
 use super::{Dataset, RawSample, SampleError, Source, feature_names};
 
-/// Everything a teacher has labelled for one function, with one label per input.
+/// Everything that is known about the right answers of one function.
+///
+/// An input has one label, because there is one right answer. Only what a metric has measured can be there several
+/// times: the same case can end one way today and the other way tomorrow, and how often it does says how likely that is.
 ///
 /// Always in the same order, no matter how the labels arrived. Together with deterministic training
 /// this makes weights a pure function of their labels.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct LabelSet(BTreeMap<Vec<i32>, RawSample>);
+pub struct LabelSet(BTreeMap<Vec<i32>, Vec<RawSample>>);
 
 /// What became of a label that was meant to replace another one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,7 +40,9 @@ pub enum LabelsError {
     NotANumber { line: usize, value: String },
     #[error("line {line}: {source}")]
     Invalid { line: usize, source: SampleError },
-    #[error("line {line}: this input has a different label further up")]
+    #[error(
+        "line {line}: this input has a different label further up. If both have happened, they are by `metric`"
+    )]
     Contradiction { line: usize },
     #[error(
         "line {line}: a label is by `person`, `feedback`, `metric` or `judge`, not by `{name}`"
@@ -57,9 +62,14 @@ impl FromIterator<RawSample> for LabelSet {
     }
 }
 
+/// Labels of the same input that came later are only of use if there is a chance that both are right.
+fn are_outcomes(known: &[RawSample], new: &RawSample) -> bool {
+    new.source == Source::Metric && known.iter().all(|one| one.source == Source::Metric)
+}
+
 impl LabelSet {
     pub fn len(&self) -> usize {
-        self.0.len()
+        self.0.values().map(Vec::len).sum()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -73,11 +83,16 @@ impl LabelSet {
 
     /// Who has labelled this input, given in natural units.
     pub fn source_of(&self, input: &[f32]) -> Option<Source> {
-        self.0.get(&sort_key(input)).map(|one| one.source)
+        self.0.get(&sort_key(input)).map(|known| known[0].source)
     }
 
     pub fn samples(&self) -> impl Iterator<Item = &RawSample> {
-        self.0.values()
+        self.0.values().flatten()
+    }
+
+    /// What is known about each input. More than one label if a metric has measured several outcomes.
+    pub fn inputs(&self) -> impl Iterator<Item = &[RawSample]> {
+        self.0.values().map(Vec::as_slice)
     }
 
     /// Keeps the label an input already has, if any, unless the new one is from a source that is
@@ -85,42 +100,60 @@ impl LabelSet {
     pub fn insert(&mut self, sample: RawSample) -> bool {
         match self.0.entry(sort_key(&sample.input)) {
             Entry::Vacant(entry) => {
-                entry.insert(sample);
+                entry.insert(vec![sample]);
                 true
             }
-            Entry::Occupied(mut entry) if entry.get().source < sample.source => {
-                entry.insert(sample);
+            Entry::Occupied(mut entry) if entry.get()[0].source < sample.source => {
+                entry.insert(vec![sample]);
                 true
             }
             Entry::Occupied(_) => false,
         }
     }
 
-    /// Puts the label in place of the one the input already has, unless that is from a source that is
+    /// The same for something that was measured. Next to earlier outcomes for the same input it's one more, even if it
+    /// says the opposite.
+    pub fn observe(&mut self, sample: RawSample) -> bool {
+        match self.0.get_mut(&sort_key(&sample.input)) {
+            Some(known) if are_outcomes(known, &sample) => {
+                let place = |one: &RawSample| (sort_key(&one.target), sort_key(&[one.weight]));
+                let at = known.partition_point(|one| place(one) <= place(&sample));
+                known.insert(at, sample);
+                true
+            }
+            _ => self.insert(sample),
+        }
+    }
+
+    /// Puts the label in place of what is known about the input already, unless that is from a source that is
     /// trusted more. What the language model says doesn't undo what a person has said.
     pub fn correct(&mut self, sample: RawSample) -> Correction {
-        match self.0.entry(sort_key(&sample.input)) {
+        self.correct_with(&[sample])
+    }
+
+    /// The same for all outcomes of one input, as [`inputs`](Self::inputs) returns them.
+    ///
+    /// # Panics
+    /// If there are none.
+    pub fn correct_with(&mut self, new: &[RawSample]) -> Correction {
+        match self.0.entry(sort_key(&new[0].input)) {
             Entry::Vacant(entry) => {
-                entry.insert(sample);
+                entry.insert(new.to_vec());
                 Correction::Added
             }
-            Entry::Occupied(entry) if entry.get().source > sample.source => Correction::Refused,
+            Entry::Occupied(entry) if entry.get()[0].source > new[0].source => Correction::Refused,
             Entry::Occupied(mut entry) => {
-                let old = entry.insert(sample);
-                if old.target == entry.get().target {
+                let old = entry.insert(new.to_vec());
+                let targets = |of: &[RawSample]| -> Vec<_> {
+                    of.iter().map(|one| one.target.clone()).collect()
+                };
+                if targets(&old) == targets(new) {
                     Correction::Confirmed
                 } else {
                     Correction::Changed
                 }
             }
         }
-    }
-
-    /// The same labels, all said by this source.
-    #[must_use]
-    pub fn by(mut self, source: Source) -> Self {
-        self.0.values_mut().for_each(|one| one.source = source);
-        self
     }
 
     /// How many labels each source has given, without those that have none.
@@ -132,9 +165,9 @@ impl LabelSet {
 
     /// Forgets every input that `other` doesn't have. Returns how many that were.
     pub fn keep_inputs_of(&mut self, other: &Self) -> usize {
-        let before = self.len();
+        let before = self.0.len();
         self.0.retain(|input, _| other.0.contains_key(input));
-        before - self.len()
+        before - self.0.len()
     }
 
     pub fn extend(&mut self, dataset: Dataset) {
@@ -143,7 +176,7 @@ impl LabelSet {
         }
     }
 
-    /// One line per input, readable and editable by people. Outputs are marked with `=`. There are
+    /// One line per label, readable and editable by people. Outputs are marked with `=`. There are
     /// columns for the source and the weight if any label has one.
     pub fn to_csv(&self, spec: &FunctionSpec) -> String {
         let has_source = self.samples().any(|one| one.source != Source::Unsaid);
@@ -169,6 +202,11 @@ impl LabelSet {
     }
 
     pub fn from_csv(spec: &FunctionSpec, text: &str) -> Result<Self, LabelsError> {
+        Self::from_csv_by(spec, text, Source::Unsaid)
+    }
+
+    /// The same if somebody says who has labelled all of it, whatever the file says.
+    pub fn from_csv_by(spec: &FunctionSpec, text: &str, by: Source) -> Result<Self, LabelsError> {
         let expected = header(spec);
         let mut lines = text.lines().map(str::trim).enumerate();
         let more = lines
@@ -214,16 +252,20 @@ impl LabelSet {
                 let weight = weight.filter(|weight| *weight > 0.0);
                 sample.weight = weight.ok_or(LabelsError::Weight { line })?;
             }
+            if by != Source::Unsaid {
+                sample.source = by;
+            }
             // Whatever is left has no column.
             sample.target.extend(more.map(|_| f32::NAN));
             if let Err(source) = sample.encode(spec) {
                 return Err(LabelsError::Invalid { line, source });
             }
             let known = labels.0.get(&sort_key(&sample.input));
-            if known.is_some_and(|known| known.target != sample.target) {
+            let known = known.filter(|known| !are_outcomes(known, &sample));
+            if known.is_some_and(|known| known[0].target != sample.target) {
                 return Err(LabelsError::Contradiction { line });
             }
-            labels.insert(sample);
+            labels.observe(sample);
         }
         Ok(labels)
     }
@@ -315,6 +357,45 @@ mod tests {
             labels.correct(label(1.0, Source::Person)),
             Correction::Changed
         );
+    }
+
+    #[test]
+    fn what_was_measured_twice_counts_twice() {
+        let outcome = |target| RawSample::new([1.0, 0.0], [target]).by(Source::Metric);
+        let mut labels = LabelSet::default();
+        for target in [1.0, 0.0, 1.0] {
+            assert!(labels.observe(outcome(target)));
+        }
+        assert_eq!((labels.len(), labels.inputs().count()), (3, 1));
+        let mut other_order = LabelSet::default();
+        for target in [1.0, 1.0, 0.0] {
+            other_order.observe(outcome(target));
+        }
+        assert_eq!(labels, other_order);
+
+        let csv = labels.to_csv(&SPEC);
+        assert_eq!(
+            csv,
+            "load,idle,=result,by\n1,0,0,metric\n1,0,1,metric\n1,0,1,metric\n"
+        );
+        assert_eq!(LabelSet::from_csv(&SPEC, &csv).as_ref(), Ok(&labels));
+        // Without the column, somebody has to say so.
+        let csv = "load,idle,=result\n1,0,1\n1,0,0\n1,0,1\n";
+        assert!(LabelSet::from_csv(&SPEC, csv).is_err());
+        assert_eq!(
+            LabelSet::from_csv_by(&SPEC, csv, Source::Metric).as_ref(),
+            Ok(&labels)
+        );
+
+        // New measurements of the same input take the place of the old ones, all at once.
+        let again = [outcome(0.0), outcome(1.0)];
+        assert_eq!(labels.correct_with(&again), Correction::Changed);
+        assert_eq!(labels.correct_with(&again), Correction::Confirmed);
+        assert_eq!(labels.len(), 2);
+        // Whoever knows better decides alone.
+        assert!(labels.observe(outcome(1.0).by(Source::Person)));
+        assert!(!labels.observe(outcome(0.0)));
+        assert_eq!(labels.len(), 1);
     }
 
     #[test]

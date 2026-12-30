@@ -727,6 +727,7 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
         if !shared.config.record_labels {
             known.attention = self.attention.filter(|_| recall.is_calm);
             known.adapts = false;
+            known.asks_masters = false;
             // With half as much more to go by, other habits may be better, and also after the world has changed.
             let known_facts = count(recall.current);
             let is_settled = |then: usize| (then / 2 + 1..then * 3 / 2).contains(&known_facts);
@@ -867,7 +868,12 @@ impl<T, M: ModelTrainer, E: EvalRunner, P: LawProver, S: ArtifactStore>
             let event = "not frozen: too few new inputs to compare weights on";
             return Ok((None, event.into()));
         }
-        let built = match shared.build(Experience::none(), task, &labels) {
+        let known = Experience {
+            // Only what others have to be able to repeat is worth that much time while a program runs.
+            asks_masters: shared.config.record_labels,
+            ..Experience::none()
+        };
+        let built = match shared.build(known, task, &labels) {
             Ok(built) => built,
             Err(refused @ FreezeError::NotReady { .. }) => {
                 let event = refused.to_string().replacen("not ready", "not frozen", 1);

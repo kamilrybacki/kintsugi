@@ -32,6 +32,11 @@ impl Scale {
         }
     }
 
+    /// How many inputs there are.
+    pub fn width(&self) -> usize {
+        self.inputs.len()
+    }
+
     pub fn apply(&self, samples: &[EncodedSample]) -> Vec<EncodedSample> {
         let scaled = |sample: &EncodedSample| EncodedSample {
             input: (sample.input.iter().zip(&self.inputs))

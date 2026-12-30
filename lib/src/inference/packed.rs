@@ -1,6 +1,6 @@
 use super::math::sigmoid;
-use super::mlp::dot;
-use crate::domain::{Activation, Shape, WeightArtifact};
+use super::mlp::{cut, dot};
+use crate::domain::{Activation, PIECE, Shape, WeightArtifact};
 use crate::encoding::Asked;
 use crate::macro_support::likeliest;
 
@@ -77,7 +77,10 @@ impl<'a> Packed<'a> {
         assert_eq!(hidden.len(), self.shape.hidden, "hidden width");
         assert_eq!(output.len(), self.shape.outputs, "output width");
 
-        let (mut from, mut params, mut ahead) = (input, self.params, hidden);
+        let (pieces, ahead) = hidden.split_at_mut(self.shape.pieces);
+        let params = cut(self.params, input, pieces);
+        let from = if pieces.is_empty() { input } else { pieces };
+        let (mut from, mut params, mut ahead) = (from, params, ahead);
         for &neurons in self.shape.hidden_layers() {
             let (values, rest) = ahead.split_at_mut(neurons);
             params = layer(params, from, values);
@@ -110,11 +113,16 @@ pub const fn pack<const N: usize>(shape: Shape, params: [f32; N]) -> [f32; N] {
 }
 
 /// Every group gets its weights for the first input, then those for the second one, and so on. Neurons
-/// without a group and biases stay where they are.
+/// without a group, biases and pieces stay where they are.
 const fn pack_into(shape: &Shape, params: &[f32], packed: &mut [f32]) {
     assert!(params.len() == shape.param_count(), "parameter count");
     let hidden = shape.hidden_layers();
-    let (mut start, mut inputs) = (0, shape.inputs);
+    let mut start = 0;
+    while start < PIECE * shape.pieces {
+        packed[start] = params[start];
+        start += 1;
+    }
+    let mut inputs = shape.seen();
     let mut layer = 0;
     while layer <= hidden.len() {
         let neurons = if layer < hidden.len() {
@@ -271,15 +279,19 @@ mod tests {
         for inputs in [1, 2, 7, 8, 9, 16, 34] {
             shapes.extend((1..=33).map(|neurons| Shape::new(inputs, neurons, 1)));
             shapes.push(Shape::new(inputs, 16, 21));
+            shapes.push(Shape::deep(inputs, &[16, 9], 2).with_pieces(3 * inputs + 1));
         }
         for shape in shapes {
-            let weights = WeightArtifact {
+            let mut weights = WeightArtifact {
                 spec: crate::SpecHash::from_raw(0),
                 schema: 0,
                 shape,
                 activation: Activation::Sigmoid,
                 params: numbers(7).take(shape.param_count()).collect(),
             };
+            for (piece, which) in weights.params[..shape.pieces].iter_mut().enumerate() {
+                *which = (piece % shape.inputs) as f32;
+            }
             let params = weights.packed();
             let packed = Packed::new(shape, Activation::Sigmoid, &params);
             let mut values = numbers(8);

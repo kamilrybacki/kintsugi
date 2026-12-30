@@ -13,9 +13,7 @@ use super::report::{
 };
 use super::{Answer, Failure, Session};
 use crate::adapters::{BoundProver, LeanProver, LocalEvalRunner, SimpleMlpTrainer};
-use crate::domain::{
-    Correction, EvalFailure, EvalReport, InputSampler, LabelSet, RawSample, Source, Task,
-};
+use crate::domain::{Correction, EvalFailure, EvalReport, InputSampler, LabelSet, RawSample, Task};
 use crate::ports::{ArtifactStore, EvalRunner, LawProver, Provenance, StoreError, Verdict};
 use crate::services::{
     Attention, BuildConfig, BuildError, Builder, Built, Generation, Mistakes, Shortcomings,
@@ -278,12 +276,8 @@ impl Session<'_> {
             std::fs::File::open(path).and_then(|mut file| file.read_to_string(&mut text))
         };
         read.map_err(|error| Failure::Other(format!("{path}: {error}").into()))?;
-        let new = LabelSet::from_csv(&task.spec, &text)
+        let new = LabelSet::from_csv_by(&task.spec, &text, arguments.by)
             .map_err(|error| Failure::Other(format!("{path}: {error}").into()))?;
-        let new = match arguments.by {
-            Source::Unsaid => new,
-            by => new.by(by),
-        };
         self.record(task, new, arguments.replace)
     }
 
@@ -339,10 +333,11 @@ impl Session<'_> {
             0
         };
         let (mut added, mut changed, mut refused, mut overruled) = (0, 0, 0, 0);
-        for sample in new.samples() {
-            overruled += usize::from(task.overrule(sample).target != sample.target);
-            match labels.correct(sample.clone()) {
-                Correction::Added => added += 1,
+        for known in new.inputs() {
+            let is_overruled = |one: &RawSample| task.overrule(one).target != one.target;
+            overruled += usize::from(known.iter().any(is_overruled));
+            match labels.correct_with(known) {
+                Correction::Added => added += known.len(),
                 Correction::Changed => changed += 1,
                 Correction::Confirmed => {}
                 Correction::Refused => refused += 1,

@@ -1,13 +1,14 @@
 use nemalite::WeightArtifact;
-use nemalite::domain::{Activation, FunctionSpec, Hidden, Shape};
+use nemalite::domain::{Activation, FunctionSpec, Hidden, RawGoal, RawLaw, Shape};
 
 use super::balancing::{Balanced, Balancer, Mistakes};
 use super::growing::{Generation, Grower, GrowthConfig, Split};
 use super::learning::{Apprentice, Habits};
+use super::masters::{ENOUGH, EXAM_FOLDS, FOLDS, Lessons};
 use super::weighing::{Attention, Weigher};
 use crate::domain::{
-    EncodedSample, EvalReport, LabelSet, LockedError, Measured, Mutation, RawSample, Region, Rng,
-    SampleError, Task, TrainingSession, losses, measured::size_of,
+    EncodedSample, EvalReport, LabelSet, Layers, LockedError, Measured, Mutation, RawSample,
+    Region, Rng, SampleError, Task, TrainingSession, losses, measured::size_of,
 };
 use crate::ports::{EvalRunner, LawProver, ModelTrainer, TrainError, Verdict};
 
@@ -82,6 +83,8 @@ pub(super) struct Experience<'a> {
     pub habits: Option<Habits>,
     /// Whether to look for better ones, starting from these.
     pub adapts: bool,
+    /// Whether there is time to ask [masters](super::masters), which takes ten times as long as everything else.
+    pub asks_masters: bool,
     pub attention: Option<Attention>,
     /// The network that the new one takes over from.
     pub network: Option<&'a WeightArtifact>,
@@ -92,6 +95,7 @@ impl Experience<'_> {
         Self {
             habits: None,
             adapts: true,
+            asks_masters: true,
             attention: None,
             network: None,
         }
@@ -159,15 +163,33 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             })?,
         };
         let has_facts = weigher.facts() > 0;
-        if has_facts && known.adapts && task.goals().is_empty() {
-            habits = self.adapt(task, &weigher, attention.as_ref(), habits, seed)?;
-        }
         let samples = weigher.weighed(attention.as_ref());
+        let mut masters = None;
+        if has_facts && known.adapts && task.goals().is_empty() {
+            if known.asks_masters && weigher.facts() >= ENOUGH {
+                masters = self.ask_masters(task, &samples, FOLDS, seed)?;
+            }
+            match &masters {
+                Some(lessons) if spec.hidden == Hidden::Grown => {
+                    habits = self.smallest_that_understands(task, lessons, habits, seed)?;
+                }
+                Some(_) => {}
+                None => habits = self.adapt(task, &weigher, attention.as_ref(), habits, seed)?,
+            }
+        }
         let say = weigher.say(attention.as_ref());
+        // Whoever wants to be small has to look for the smallest network that will do.
+        let learns_from_masters = !task.goals().is_empty()
+            && known.asks_masters
+            && weigher.facts() >= 2 * ENOUGH
+            && !task.goals().iter().any(RawGoal::is_about_size);
         let mut best = None;
         for attempt in 0..self.config.attempts.max(1) {
             let seed = seed ^ (attempt << 32);
             let found = match spec.hidden {
+                _ if learns_from_masters => {
+                    self.pursue_like_masters(task, &raw, &samples, &say, seed, &mut best)?
+                }
                 _ if !task.goals().is_empty() => {
                     self.pursue(task, &raw, &samples, &say, seed, &mut best, watch)?
                 }
@@ -177,14 +199,18 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                         Hidden::Neurons(_) => habits,
                         Hidden::Grown => habits.wider(1 << attempt),
                     };
-                    self.attempt(
-                        task,
-                        samples.clone(),
-                        Some((habits, known.network.filter(|_| attempt == 0))),
-                        seed,
-                        &mut best,
-                        &Wishes::NONE,
-                    )?
+                    if let Some(lessons) = &masters {
+                        self.attempt_like_masters(task, lessons, habits, seed, &mut best)?
+                    } else {
+                        self.attempt(
+                            task,
+                            samples.clone(),
+                            Some((habits, known.network.filter(|_| attempt == 0))),
+                            seed,
+                            &mut best,
+                            &Wishes::NONE,
+                        )?
+                    }
                     .map(|weights| Built {
                         habits: Some(habits),
                         ..without_goals(weights)
@@ -243,21 +269,67 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         wishes: &Wishes<'_>,
     ) -> Result<Option<WeightArtifact>, BuildError> {
         let labels = samples.len();
+        let rounds = self.config.law_rounds as u64;
         if let Some((habits, before)) = habits {
             // What really happens is never as tidy as what a teacher says. Whoever wants to get all of it
             // right learns the noise by heart, so this one stops in time.
             let mut apprentice =
                 Apprentice::new(self.trainer, task, &samples, habits, seed).taking_over(before);
             let train = |samples: &[_]| apprentice.practise(samples);
-            return self.teach_laws(task, &mut samples, labels, seed, best, wishes, train);
+            return self.teach_laws(
+                task,
+                &mut samples,
+                labels,
+                seed,
+                rounds,
+                best,
+                wishes,
+                train,
+            );
         }
-        self.teach_laws(task, &mut samples, labels, seed, best, wishes, |samples| {
-            let mut rng = Rng::seeded(seed);
-            let weights = self.trainer.initialize(&task.spec, &mut rng);
-            let mut session = TrainingSession::new(weights, rng);
-            self.trainer.fit(&mut session, samples)?;
-            Ok(session.weights)
-        })
+        self.teach_laws(
+            task,
+            &mut samples,
+            labels,
+            seed,
+            rounds,
+            best,
+            wishes,
+            |samples| {
+                let mut rng = Rng::seeded(seed);
+                let weights = self.trainer.initialize(&task.spec, &mut rng);
+                let mut session = TrainingSession::new(weights, rng);
+                self.trainer.fit(&mut session, samples)?;
+                Ok(session.weights)
+            },
+        )
+    }
+
+    /// The same for a network that learns from what the masters have written down.
+    fn attempt_like_masters(
+        &self,
+        task: &Task,
+        lessons: &Lessons,
+        habits: Habits,
+        seed: u64,
+        best: &mut Option<Shortcomings>,
+    ) -> Result<Option<WeightArtifact>, BuildError> {
+        let mut samples = lessons.samples.clone();
+        let labels = samples.len();
+        let mut pupil = Apprentice::new(self.trainer, task, &samples, habits, seed);
+        let train = |samples: &[_]| pupil.listen(samples, 1);
+        let wishes = &Wishes::NONE;
+        let rounds = self.rounds_for_masters(task);
+        self.teach_laws(
+            task,
+            &mut samples,
+            labels,
+            seed,
+            rounds,
+            best,
+            wishes,
+            train,
+        )
     }
 
     /// Lets the network find its shape first, with the laws hunting for its weak spots from the
@@ -306,6 +378,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                 &mut samples,
                 labels.len(),
                 seed,
+                self.config.law_rounds as u64,
                 best,
                 &Wishes::NONE,
                 |samples| {
@@ -346,7 +419,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         let split = Split::new(labels.len(), &config, &mut Rng::seeded(seed));
         let exams = split.ok_or(TrainError::NoData)?.exams();
         let balancer = Balancer::new(task, raw, labels, say, exams);
-        let balanced = balancer.balance(None, &mut |lessons, _| {
+        let balanced = balancer.balance(None, &mut |_, lessons, _| {
             self.scout(task, lessons, seed, &config)
         })?;
         if task.spec.hidden == Hidden::Grown {
@@ -361,6 +434,69 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         let habits = habits.map(|habits| (habits, None));
         let weights = self.attempt(task, samples, habits, seed, best, &wishes)?;
         Ok(weights.map(|weights| with_goals(weights, balanced.clone())))
+    }
+
+    /// The same for networks that learn from masters. Those of each exam don't know its labels either.
+    fn pursue_like_masters(
+        &self,
+        task: &Task,
+        raw: &[RawSample],
+        labels: &[EncodedSample],
+        say: &[f32],
+        seed: u64,
+        best: &mut Option<Shortcomings>,
+    ) -> Result<Option<Built>, BuildError> {
+        let lessons = self.ask_masters(task, labels, FOLDS, seed)?;
+        let lessons = lessons.ok_or(TrainError::NoData)?;
+        let mut habits = Habits::first(&task.spec);
+        if task.spec.hidden == Hidden::Grown {
+            habits = self.smallest_that_understands(task, &lessons, habits, seed)?;
+        }
+        let config = GrowthConfig {
+            enough_grades: usize::MAX,
+            ..self.config.growth
+        };
+        let split = Split::new(labels.len(), &config, &mut Rng::seeded(seed));
+        let exams = split.ok_or(TrainError::NoData)?.exams();
+        let mut heard: Vec<Option<Lessons>> = exams.iter().map(|_| None).collect();
+        let balancer = Balancer::new(task, raw, labels, say, exams);
+        let balanced = balancer.balance(None, &mut |exam, facts, _| {
+            if heard[exam].is_none() {
+                heard[exam] = self.ask_masters(task, facts, EXAM_FOLDS, seed)?;
+            }
+            let lessons = heard[exam].as_ref().ok_or(TrainError::NoData)?;
+            let samples = lessons.with_stakes_of(facts);
+            Apprentice::new(self.trainer, task, &samples, habits, seed).listen(&samples, 2)
+        })?;
+        let mut samples = lessons.with_stakes_of(&balancer.staked(&balanced.stakes));
+        let count = samples.len();
+        let wishes = Wishes::of(&balancer, &balanced);
+        let mut pupil = Apprentice::new(self.trainer, task, &samples, habits, seed);
+        let train = |samples: &[_]| pupil.listen(samples, 1);
+        let rounds = self.rounds_for_masters(task);
+        let found = self.teach_laws(
+            task,
+            &mut samples,
+            count,
+            seed,
+            rounds,
+            best,
+            &wishes,
+            train,
+        )?;
+        Ok(found.map(|weights| Built {
+            habits: Some(habits),
+            ..with_goals(weights, balanced.clone())
+        }))
+    }
+
+    /// To build a law into a network takes one neuron, and to teach it by examples takes much longer. But only a network that may
+    /// have any form can take one more.
+    fn rounds_for_masters(&self, task: &Task) -> u64 {
+        match task.spec.hidden {
+            Hidden::Grown => 0,
+            Hidden::Neurons(_) => self.config.law_rounds as u64,
+        }
     }
 
     /// Like [`evolve`](Self::evolve), but fitness is what matters for the goals, and a network is only
@@ -413,7 +549,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         for grown in candidates.into_iter().take(CANDIDATES) {
             let balancer = Balancer::new(task, raw, labels, say, growth.exams.clone());
             let start = (grown.networks.clone(), scouted.stakes.clone());
-            let mut balanced = balancer.balance(Some(start), &mut |lessons, weights| {
+            let mut balanced = balancer.balance(Some(start), &mut |_, lessons, weights| {
                 let weights = weights.expect("everybody has learned something already");
                 let mut session = TrainingSession::new(weights.clone(), Rng::seeded(seed));
                 let updates = config.updates(lessons.len()) / 2;
@@ -432,6 +568,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
                 &mut samples,
                 labels.len(),
                 seed,
+                self.config.law_rounds as u64,
                 best,
                 &wishes,
                 |samples| {
@@ -449,7 +586,8 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         Ok(None)
     }
 
-    /// Trains until every law holds. What a law was broken by joins the samples.
+    /// Trains until every law holds. What a law was broken by joins the samples, for this many rounds. If the network may have
+    /// any form, laws that it still hasn't learned are built in after the last one.
     ///
     /// Returns weights only if they pass every eval case and meet every goal too. Otherwise `best` keeps what was missing.
     #[allow(clippy::too_many_arguments)]
@@ -459,6 +597,7 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         samples: &mut Vec<EncodedSample>,
         labels: usize,
         seed: u64,
+        rounds: u64,
         best: &mut Option<Shortcomings>,
         wishes: &Wishes<'_>,
         mut train: impl FnMut(&[EncodedSample]) -> Result<WeightArtifact, TrainError>,
@@ -466,8 +605,14 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
         for round in 0.. {
             let mut weights = train(samples)?;
             wishes.settle(&mut weights);
+            if round >= rounds
+                && task.spec.hidden == Hidden::Grown
+                && let Some(guarded) = self.guarded(task, &weights, &samples[..labels])
+            {
+                weights = guarded;
+            }
             let (unproven_laws, examples) = self.breaks(task, &weights, labels, seed ^ round)?;
-            if examples.is_empty() || round >= self.config.law_rounds as u64 {
+            if examples.is_empty() || round >= rounds {
                 let report = self.evaluator.evaluate(&task.spec, &weights, &task.suite);
                 let unmet_goals = wishes.unmet(&weights);
                 if unproven_laws.is_empty() && unmet_goals.is_empty() && report.is_perfect() {
@@ -490,6 +635,67 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             samples.extend(examples);
         }
         unreachable!("there is a last round")
+    }
+
+    /// The same network with a guard for every law that it doesn't keep by a clear margin.
+    ///
+    /// A guard is a neuron that is 1 if the law applies and 0 otherwise. It speaks louder than all others together can, and
+    /// how loud that is follows from the bounds that are used for a proof. So the proof is certain to succeed. `None` if
+    /// there is nothing to do, or if it can't be done.
+    fn guarded(
+        &self,
+        task: &Task,
+        weights: &WeightArtifact,
+        samples: &[EncodedSample],
+    ) -> Option<WeightArtifact> {
+        /// How sure a guarded answer is at least, as a logit: about 88%.
+        const FIRM: f64 = 2.0;
+        /// Guards can get in each other's way where regions touch. Then they have to raise their voices several times.
+        const ROUNDS: usize = 20;
+
+        let outputs = 0..task.spec.outputs.len();
+        // How far the logit of this output is on the wrong side at most.
+        let excess = |weights: &_, law: &RawLaw, region: &_, output: usize| {
+            let sign = if law.expected[output] > 0.5 {
+                -1.0
+            } else {
+                1.0
+            };
+            let most = self.prover.most(weights, output, sign, region);
+            most.map(|most| (sign, most + FIRM))
+        };
+        let mut layers = Layers::from(weights);
+        let mut guards = Vec::new();
+        for (law, region) in task.laws() {
+            let mut is_kept = true;
+            for output in outputs.clone() {
+                is_kept &= excess(weights, law, region, output)?.1 <= 0.0;
+            }
+            if !is_kept {
+                guards.push((law, region, layers.add_guard(&task.spec, region, samples)?));
+            }
+        }
+        if guards.is_empty() {
+            return None;
+        }
+        for _ in 0..ROUNDS {
+            let mut is_done = true;
+            for (law, region, guard) in &guards {
+                for output in outputs.clone() {
+                    let now = WeightArtifact::from(layers.clone());
+                    let (sign, excess) = excess(&now, law, region, output)?;
+                    if excess > 0.0 {
+                        // A little more, so that rounding doesn't call for another round.
+                        layers.listen_more(output, *guard, -sign * (1.01 * excess + 0.01) as f32);
+                        is_done = false;
+                    }
+                }
+            }
+            if is_done {
+                break;
+            }
+        }
+        Some(layers.into())
     }
 
     /// Laws these weights break or can't be proven to keep, and examples of what they should have

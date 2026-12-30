@@ -32,7 +32,7 @@ pub enum LeanError {
     #[error("found no proof that is simple enough for `{law}`")]
     NoProof { law: String },
     #[error(
-        "Lean's part only knows networks with one hidden layer, and this one has the widths {shape}. \
+        "Lean's part only knows networks with one hidden layer right behind the inputs, and this one is {shape}. \
          The laws are proven without Lean all the same. For a proof in Lean, give `hidden` a number"
     )]
     TooDeep { shape: Shape },
@@ -120,7 +120,7 @@ fn export(
     weights: &WeightArtifact,
     laws: &[(RawLaw, Region)],
 ) -> Result<String, LeanError> {
-    if weights.shape.hidden_layers().len() > 1 {
+    if weights.shape.hidden_layers().len() > 1 || weights.shape.pieces > 0 {
         let shape = weights.shape;
         return Err(LeanError::TooDeep { shape });
     }
