@@ -300,8 +300,11 @@ def main():
 
     # The start page shows the declaration without its imports.
     declaration = snippet("src/lib.rs#declaration").split("\n\n", 1)[1]
+    # Let the browser wrap the behavior string at the width of the code column.
+    declaration = re.sub(r"\\\n[ \t]*", "", declaration)
     values = {
-        "LANDING_CODE": code_block(declaration + "\n\n" + snippet("src/lib.rs#law"), "rust"),
+        "LANDING_CODE": code_block(declaration, "rust"),
+        "LAW": code_block(snippet("src/lib.rs#law"), "rust"),
         "ORDINARY": code_block(snippet("src/bin/ordinary.rs#ordinary"), "rust"),
         "DOTS": dot_chart(),
         "SIDE": menu(pages, articles),
