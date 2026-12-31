@@ -165,7 +165,18 @@ The [quickstart](https://kamilrybacki.github.io/nemalite/md/quickstart.md) does 
 
 # Quickstart
 
-By the end of this page you have a function that was tuned offline and a build that contains no tuning code. It takes one library, two small binaries and a build script.
+Try the complete [ticket classifier](https://github.com/kamilrybacki/nemalite/tree/main/docs/source/example) with Git and a recent stable Rust toolchain. The first run downloads the dependencies. Training uses a local teacher and needs no API key.
+
+```sh
+git clone --depth 1 https://github.com/kamilrybacki/nemalite.git
+cd nemalite/docs/source/example
+cargo run --release --bin tune --features tune
+cargo run --release
+```
+
+The first command with Cargo trains and verifies the network. The second builds the application without the trainer and prints `Wake someone up.` for a simulated outage.
+
+To build it yourself, start in an empty directory and follow the steps below.
 
 > Nemalite is a proof of concept and isn't on crates.io. Depend on the repository instead.
 

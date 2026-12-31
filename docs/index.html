@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nemalite: describe a function, ship it as a tiny network</title>
-<meta name="description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
+<title>Nemalite — Rust functions that learn</title>
+<meta name="description" content="Train a tiny neural network from examples, verify rules across its input range and call it as a Rust function. Inference runs inside your binary.">
 <meta property="og:title" content="Nemalite">
-<meta property="og:description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
+<meta property="og:description" content="Train a tiny neural network from examples, verify rules across its input range and call it as a Rust function. Inference runs inside your binary.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kamilrybacki.github.io/nemalite/">
 <meta property="og:image" content="https://kamilrybacki.github.io/nemalite/images/card.png">
@@ -22,17 +22,17 @@
 @font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken-grotesk-latin-wght-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
 @font-face{font-family:"Geist Mono";src:url(fonts/geist-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* Ink on paper, like a plate in an old book about worms. One colour, for the thread that runs through all of it. */
-:root{--serif:"EB Garamond",Garamond,Georgia,serif;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#666,#a0a0a0);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f6,#141414);--thread:light-dark(#b88a1e,#d8b04a);--threadtext:light-dark(#83610c,#dcb95f)}
+:root{--serif:"EB Garamond",Garamond,Georgia,serif;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#666,#a0a0a0);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f6,#141414);--thread:light-dark(#b88a1e,#d8b04a);--threadtext:light-dark(#76560a,#dcb95f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html{scroll-padding-top:32px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.75 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+html{--bar:70px;scroll-padding-top:calc(var(--bar) + 16px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.012em}h1,h2,h3{text-wrap:balance;margin:0}
 h1{font-size:clamp(39px,4.5vw,57px);line-height:1.1}h2{font-size:clamp(30px,3.1vw,40px);line-height:1.2}h3{font-size:18px;font-weight:600;line-height:1.5}
 p{margin:0;text-wrap:pretty}a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.28em}a:hover{text-decoration-color:var(--thread)}a:active{color:var(--threadtext)}
 :focus-visible{outline:2px solid var(--thread);outline-offset:4px}
 pre,code{font-family:"Geist Mono",ui-monospace,monospace}code{font-size:.87em;overflow-wrap:anywhere}
-pre{margin:0;padding:22px 24px;font-size:13.5px;line-height:1.75;overflow-x:auto}pre code{font-size:inherit;overflow-wrap:normal}
+pre{margin:0;padding:22px 24px;font-size:15px;line-height:1.65;overflow-x:auto}pre code{font-size:inherit;overflow-wrap:normal}
 pre .c{color:var(--soft)}pre .s{color:var(--threadtext)}pre .k{font-weight:600}
 .wrap{max-width:1240px;margin-inline:auto;padding-inline:clamp(20px,5vw,72px)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -55,23 +55,42 @@ pre::-webkit-scrollbar-thumb{background-color:var(--soft)}pre::-webkit-scrollbar
 @supports(animation-timeline:scroll()){pre{mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:more linear both;animation-timeline:scroll(self inline)}}
 </style>
 <style>
-header .wrap{display:flex;align-items:center;gap:8px 28px;padding-block:22px}
+body>header{position:sticky;top:0;background:var(--bg);z-index:10;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:8px 20px;min-height:var(--bar)}
 .mark{display:flex;align-items:center;gap:11px;margin-inline-end:auto;font:500 27px/1 var(--serif);letter-spacing:0;text-decoration:none;min-height:44px}
 .mark svg{width:27px;height:27px;display:block}
-header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:15px}header nav a:hover,header nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--thread)}
-@media(max-width:560px){header nav{gap:4px 16px}header nav a{font-size:14px}header nav .opt{display:none}}
+header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:16px}header nav a:hover,header nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--thread)}
+@media(max-width:740px){html{--bar:58px}header nav{gap:12px}header nav a{font-size:15px}header nav .opt{display:none}.mark{font-size:23px;gap:6px}}
+@media(max-width:440px){header nav .repo{display:none}}
 </style>
 <header><div class="wrap">
 <a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M3.5 17.5C6 8.5 10 7 13 13s7 5 10.5-3.5" stroke="currentColor" stroke-width="6.5"/><path d="M3.5 17.5C6 8.5 10 7 13 13s7 5 10.5-3.5" stroke="var(--thread)" stroke-width="1.6"/></g></svg>nemalite</a>
-<nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#examples" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/nemalite">GitHub</a></nav>
+<nav aria-label="Site">
+<a href="#workflow" class="opt">How it works</a><a href="#playground">Playground</a><a href="#compared" class="opt">Benchmarks</a><a href="#quickstart">Docs</a><a href="https://github.com/kamilrybacki/nemalite" class="repo">GitHub ↗</a>
+</nav>
 </div></header>
 
 <main id="home" data-page="home">
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,80px);align-items:center;padding-block:clamp(16px,3vw,40px) clamp(56px,8vw,110px)}
-.hero h1{margin-bottom:28px}.hero .lead{max-width:31em}
-.go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:36px}.go a{display:flex;align-items:center;min-height:48px}
-.solid{background:var(--ink);color:var(--bg);padding-inline:28px;text-decoration:none}.solid:hover{background:var(--thread);color:#000}
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,5vw,72px);align-items:center;padding-block:clamp(36px,4vw,60px)}
+.hero h1{font-size:clamp(46px,5.3vw,72px);line-height:1.02;max-width:10em;margin:19px 0 24px}
+.hero .lead{max-width:29em}.lead+p{margin-top:12px}
+.eyebrow{font-size:13px;letter-spacing:.11em;text-transform:uppercase;font-weight:600;color:var(--threadtext)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:16px}
+.switch button{font:inherit;color:inherit;background:none;border:none;padding:0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:.28em}
+.switch button:hover{color:var(--threadtext)}
+.preview{display:grid}.preview>div{grid-area:1/1;align-self:center}
+.preview .plate{width:min(100%,450px);justify-self:center}
+.preview:has(#rust-preview:not([hidden])) .plate{visibility:hidden}
+.preview .code pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:46px}
+.preview .code code{overflow-wrap:anywhere}
+.stats{display:flex;align-items:start;flex-wrap:wrap;gap:16px clamp(18px,2.4vw,36px);border-top:1px solid var(--line);margin:32px 0 12px;padding-top:20px}
+.stats div{display:flex;flex-direction:column-reverse}
+.stats dt{font-size:15px;color:var(--soft)}.stats dd{font:400 36px/1.2 var(--serif);margin:0}
+@media(max-width:480px){.stats{justify-content:space-between;gap:8px}.stats dt{font-size:13px}.stats dd{font-size:29px}}
+@media(max-width:380px){.stats div{max-width:32%}.stats dd{font-size:25px}}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:26px}.go a{display:flex;align-items:center;min-height:48px}
+.solid{background:var(--ink);color:var(--bg);padding-inline:22px;text-decoration:none}.solid:hover{background:var(--thread);color:#000}
 .plate{position:relative}.plate svg{display:block;width:100%;aspect-ratio:100/71;overflow:visible;touch-action:manipulation}
 .plate svg{cursor:pointer}
 .thread{transform-box:fill-box;transform-origin:center;transition:transform 1s cubic-bezier(.3,.05,.15,1)}
@@ -89,21 +108,44 @@ input[type=range]{--track:linear-gradient(90deg,var(--thread) calc(11px + (100% 
 input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--track)}input[type=range]::-moz-range-track{height:2px;background:var(--track)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border:0;border-radius:50%;background:var(--thread);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--thread);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}
 input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=range]:hover::-moz-range-thumb{transform:scale(1.18)}
-.score{display:flex;flex-wrap:wrap;gap:0 32px;margin-top:4px}.score b{font-weight:600}
-.note{color:var(--soft);font-size:15px;line-height:1.7;margin-top:14px;min-height:5.1em}
+.score{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;margin-top:4px}.plate{font-size:16px}.score b{font-weight:600}
+.note{color:var(--soft);font-size:15px;line-height:1.7;margin-top:14px;min-height:3.4em}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.plate{max-width:560px;width:100%;margin-inline:auto}}
 </style>
 <section class="wrap hero">
 <div>
-<h1>Describe a function in plain words. Ship it as 436 bytes.</h1>
-<p class="lead">You write what the function should do and add a few test cases. Nemalite trains a tiny neural network to match, proves the rules you set, and compiles the weights into your Rust binary. It runs without a model server, an HTTP client or an ML framework.</p>
-<div class="go"><a class="solid" href="#quickstart">Get started</a><a href="https://github.com/kamilrybacki/nemalite">View on GitHub</a></div>
+<p class="eyebrow">Open source · MIT · Proof of concept</p>
+<h1>Rust functions that learn.</h1>
+<p class="lead">Nemalite trains a tiny neural network from labelled examples, proves the rules you set and embeds the weights in your Rust binary.</p>
+<p>Call it like any other function. Inference runs locally, without a model server or an ML framework.</p>
+<div class="go"><a class="solid" href="#playground">Try the playground</a><a href="#quickstart">Read the quickstart</a></div>
+<dl class="stats">
+<div><dt>Model weights</dt><dd>436 B</dd></div>
+<div><dt>Per call</dt><dd>11 ns</dd></div>
+<div><dt>Runtime dependencies</dt><dd>0</dd></div>
+</dl>
+<p class="aside">Ticket classifier on a 2-core cloud machine. <a href="#how-it-works-why-a-call-is-so-fast">Details</a></p>
 </div>
+<div>
+<div class="switch"><strong>Support ticket classifier</strong><button type="button" id="toggle-code" aria-expanded="false" aria-controls="rust-preview">Show Rust code</button></div>
+<div class="preview">
 <div class="plate">
-<svg id="plate" viewBox="-500 -355 1000 710" role="img" aria-label="302 short threads, one for each neuron of the worm C. elegans. The more tickets the network learns from, the more of them line up, until together they are the worm."></svg>
-<div class="dial"><label for="seen"><span>Tickets the network has learned from</span><output id="count" for="seen">0</output></label><button id="play" type="button">Replay</button><input id="seen" type="range" min="0" max="10" step="1" value="0"></div>
-<div class="score"><span>Eval cases passed <b id="evals"></b></span><span>Random tickets answered right <b id="right"></b></span></div>
+<svg id="plate" viewBox="-500 -355 1000 710" role="img" aria-label="302 short threads, one for each neuron of the worm C. elegans. Each thread represents a ticket and lines up when the network matches its teacher."></svg>
+<div class="dial"><label for="seen"><span>Training examples</span><output id="count" for="seen">0</output></label><button id="play" type="button">Replay</button><input id="seen" type="range" min="0" max="10" step="1" value="0"></div>
+<div class="score"><span>Eval tests passed <b id="evals"></b></span><span>Teacher agreement <b id="right"></b></span></div>
 <p class="note" id="note"></p>
+</div>
+<div id="rust-preview" hidden>
+<p>The trained function returns a boolean. Use it to page someone or split a queue of tickets.</p>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">if</span> is_urgent(ticket) {
+    page_someone(ticket);
+}
+
+<span class="k">let</span> (now, later): (Vec&lt;_&gt;, Vec&lt;_&gt;) =
+    tickets.partition(|&amp;ticket| is_urgent(ticket));</code></pre></div>
+<a href="#workflow">See the declaration</a>
+</div>
+</div>
 </div>
 </section>
 
@@ -133,9 +175,240 @@ article .live{margin:36px 0 44px}article .live:not(.pole){max-width:540px}articl
 @media(max-width:860px){.worms{grid-template:"intro" auto "figure" auto "rest" auto/minmax(0,1fr);gap:36px}.worms .live{max-width:620px}}
 @media(max-width:560px){.live .pick div{width:100%}.live .pick label{flex:1 1 auto;justify-content:center}.live .facts{grid-template-columns:auto auto}.live .facts div:last-child{grid-column:1/-1}}
 </style>
+<style>
+.gallery{padding-top:36px}.gallery nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-top:12px}.gallery a{display:flex;align-items:center;min-height:44px}
+.lab{display:grid;grid-template:"head map" auto "tools map" 1fr/minmax(0,5fr) minmax(0,6fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
+.lab header{grid-area:head}.lab header p{margin-top:16px}.tools{grid-area:tools;display:grid;gap:22px;align-content:start}
+.bench{grid-area:map;align-self:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:14px;color:var(--soft)}
+.bench .axis{display:flex;justify-content:space-between}.bench .axis span{flex:0 0 0;min-width:0;min-height:0;display:flex;justify-content:center;white-space:nowrap}.bench .axis span:first-child{justify-content:flex-start}.bench .axis span:last-child{justify-content:flex-end}
+.bench .axis .what{color:var(--ink)}.bench .up{writing-mode:vertical-rl;transform:rotate(180deg)}.bench .across{grid-column:2}
+.map{--tile:light-dark(#000,#f1f1f1);--mark:light-dark(#fff,#000);--set:light-dark(#c99a2c,#b88a1e);position:relative;aspect-ratio:1;background:var(--tile);color:var(--mark);cursor:crosshair;overflow:hidden}
+.map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%;display:block}.map canvas{pointer-events:none}.map svg{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.map svg:focus-visible{outline-offset:-4px}.map .hair{stroke:var(--mark);stroke-width:1;opacity:0}.map svg:focus-visible .hair{opacity:.5}
+.border{fill:none;stroke:var(--mark);stroke-width:1.6;stroke-linecap:round}.border.set{stroke:var(--set);stroke-width:4}
+.call{grid-column:2;padding:14px 18px;background:var(--panel);color:var(--ink);white-space:pre-wrap;mask:none;animation:none}
+.lean{margin-top:-14px}.lean span{margin-inline-start:8px;font-size:14px;color:var(--soft)}
+@media(max-width:560px){.lean span{display:block;margin:0}}
+.real{fill:none;stroke:var(--mark);stroke-width:2.6;stroke-dasharray:.1 7;stroke-linecap:round}.limit{fill:none;stroke:var(--set);stroke-width:1.4}
+.dot{fill:var(--mark);stroke:var(--mark);stroke-width:2.4;cursor:grab}.dot.gas{fill:var(--tile)}.dot.over{opacity:.45}.halo{fill:var(--tile);stroke:var(--tile);stroke-width:9;stroke-linejoin:round}.miss{fill:none;stroke:var(--mark);stroke-width:1.2}
+.cross{stroke:var(--mark);stroke-width:2.4;stroke-linecap:round}
+.tag{position:absolute;padding:2px 8px;font-size:13px;line-height:1.5;background:var(--tile);pointer-events:none;white-space:nowrap}
+.tag.name{padding:0 10px;font:400 clamp(22px,2.6vw,30px)/1.25 "EB Garamond",serif;transform:translate(-50%,-50%)}.tag.spot{right:0;padding-inline:6px 14px;transform:translateY(-50%)}.tag.spot::after{content:"";position:absolute;right:0;top:50%;width:9px;border-top:1.5px solid}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:0;border:0}.pick>span{margin-inline-end:auto}
+.pick div{display:flex}.pick label{display:flex;align-items:center;gap:8px;min-height:44px;padding-inline:clamp(9px,1.1vw,15px);border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--thread);outline-offset:3px}
+@media(max-width:450px){
+  .pick label{padding-inline:7px;gap:4px;font-size:16px}
+  .lab .facts{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:365px){
+  .lab .pick div{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .lab .pick label{justify-content:center}
+  .lab .pick label:nth-child(3){border-inline-start:1px solid}
+  .lab .pick label:nth-child(n+3){border-top:0}
+}
+.pick svg{width:15px;height:15px;overflow:visible;fill:currentColor;stroke:currentColor;stroke-width:2}.pick .hollow{fill:none}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rule{display:grid;gap:0}.rule label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.rule [type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1px solid var(--ink);background:none;cursor:pointer}.rule [type=checkbox]:checked{border-color:var(--thread);background:linear-gradient(var(--bg),var(--bg)) center/8px 8px no-repeat var(--thread)}
+.say{min-height:5.4em}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:12px 16px;margin:0;padding-block:16px;border-block:1px solid var(--line)}.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.facts .wide{grid-column:1/-1}.facts .wide dd{font:500 14px/1.6 "Geist Mono",ui-monospace,monospace}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.acts button{min-height:44px;padding-inline:18px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.acts button:hover:not(:disabled){background:var(--ink);color:var(--bg)}.acts button:disabled{border-color:var(--line);color:var(--soft);cursor:default}
+.take{grid-column:1/-1}.take summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}.take summary span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}.take summary::-webkit-details-marker{display:none}.take summary:hover span{text-decoration-color:var(--thread)}.take[open]{max-width:860px}.take pre{max-height:520px}
+@media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.bench{width:100%;max-width:660px}}
+</style>
+<style>
+.row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:28px clamp(24px,5vw,80px);padding-block:clamp(46px,5vw,76px)}
+.row>*{grid-column:2}.row>:is(h1,h2){grid-column:1;grid-row:1}
+.row .text{max-width:42em}.row .text p+p{margin-top:1.1em}
+.steps{display:grid;gap:44px;margin:0;padding:0;list-style:none}.steps li{display:grid;gap:12px}.steps p{max-width:40em}
+.steps h3{display:flex;align-items:center;gap:14px}.steps h3::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--thread)}
+@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>:is(h1,h2){grid-column:1;grid-row:auto}}
+</style>
+<style>
+.dark{background:light-dark(#000,#0f0f0f);color:#fff}
+.dots{display:block;width:100%;max-width:760px;height:auto;overflow:visible}
+.ch{display:block;width:100%;max-width:640px;height:auto;margin:30px 0 14px;overflow:visible;font:400 13px "Hanken Grotesk",system-ui,sans-serif}
+.ch text{fill:var(--ink)}.ch .q{fill:var(--soft)}.ch .g{stroke:var(--line);stroke-width:1}.ch .o{stroke:var(--soft);stroke-width:1}.ch .d{fill:var(--soft);fill-opacity:.5}.ch .n{fill:var(--thread)}
+.ch .i{stroke:var(--soft);stroke-width:2;stroke-linecap:round}.ch .l{fill:none;stroke:var(--soft);stroke-width:1.4}.ch .m{fill:none;stroke:var(--thread);stroke-width:3}
+.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;max-width:760px;margin:30px 0 0}.key div{display:grid;gap:2px;align-content:start}.key b{font:400 47px/1.1 var(--serif)}.key span{font-size:15px;line-height:1.6}.key .au{color:#dcb95f}
+@media(max-width:560px){.key{grid-template-columns:minmax(0,1fr);gap:14px}.key div{grid-template-columns:4em minmax(0,1fr);align-items:baseline}.key b{font-size:32px}}
+</style>
+<style>
+.landing{padding-block:clamp(42px,5vw,76px)}
+.landing+.landing,.workflow{border-top:1px solid var(--line)}
+.workflow{display:grid;grid-template-columns:1fr 2fr;align-items:start;gap:32px clamp(28px,4vw,60px)}
+.workflow h2{margin-bottom:28px}.workflow .steps{gap:20px}.workflow .steps li{gap:4px}
+.workflow .code{margin:0 0 16px}.workflow .code pre{white-space:pre-wrap;padding-top:40px}
+.workflow .code code{overflow-wrap:anywhere}
+.dark .code{--panel:#1b1b1b;--soft:#ccc;--threadtext:#dcb95f}
+.dark .code pre{white-space:pre-wrap}.dark .code code{overflow-wrap:anywhere}
+.dark a{color:#dcb95f}
+.dark .rows{display:grid;gap:22px}.dark .code{margin:0 0 22px}
+.cases{display:grid;grid-template-columns:repeat(3,1fr);gap:30px 44px;margin:32px 0}
+.cases h3{font:400 28px/1.2 var(--serif);margin-bottom:12px}
+.cases p{margin-bottom:12px;flex:1}.cases>div{display:flex;flex-direction:column;align-items:start;border-top:2px solid var(--thread);padding-top:20px}
+.finish{background:var(--panel)}.finish .go{margin-top:0}
+@media(max-width:960px){.workflow,.cases{grid-template-columns:minmax(0,1fr)}.workflow .steps{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.workflow .steps{grid-template-columns:minmax(0,1fr)}.hero .go{font-size:16px;gap:6px 12px}.solid{padding-inline:16px}}
+</style>
+<section class="wrap landing workflow" id="workflow">
+<div>
+<h2>How it works</h2>
+<ol class="steps">
+<li><h3>Describe the decision</h3><p>Declare a typed function, test cases and rules that must always hold.</p></li>
+<li><h3>Train on examples</h3><p>Use past decisions, an algorithm or a language model to label inputs. Tests stay separate.</p></li>
+<li><h3>Freeze the weights</h3><p>Once the tests pass and the rules are proven, the next build embeds the weights. Training code stays out.</p></li>
+</ol>
+</div>
+<div>
+<div class="code"><button type="button">Copy</button><pre><code>#[nematic_fn(
+    behavior = <span class="s">"</span><span class="s">Determines whether a support ticket is an urgent outage. Billing tickets are never urgent. Any other ticket is urgent if more than 40% of requests fail, or if it mentions an outage and affects more than 2500 users.</span><span class="s">"</span>,
+    eval_suite = [outages, billing],
+    always = [never_for_billing]
+)]
+<span class="k">pub</span> <span class="k">fn</span> is_urgent(ticket: Ticket) -&gt; bool;</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">if</span> is_urgent(ticket) {
+    page_someone(ticket);
+}
+
+<span class="k">let</span> (now, later): (Vec&lt;_&gt;, Vec&lt;_&gt;) =
+    tickets.partition(|&amp;ticket| is_urgent(ticket));</code></pre></div>
+<a href="#quickstart">Run the complete example →</a>
+</div>
+</section>
+<div class="dark"><section class="wrap row">
+<h2>191 networks passed every test. <span style="color:#dcb95f">19 still broke the rule.</span></h2>
+<div class="rows">
+<p>Each dot represents a network trained on 200 tickets. A billing ticket must never trigger an urgent alert.</p>
+<div><svg class="dots" viewBox="0 0 744 234" role="img" aria-label="200 networks: 172 pass the tests and keep the rule, 19 pass the tests and break it, 9 fail a test"><circle cx="12" cy="12" r="9" fill="#fff"/><circle cx="42" cy="12" r="9" fill="#fff"/><circle cx="72" cy="12" r="9" fill="#fff"/><circle cx="102" cy="12" r="9" fill="#fff"/><circle cx="132" cy="12" r="9" fill="#fff"/><circle cx="162" cy="12" r="9" fill="#fff"/><circle cx="192" cy="12" r="9" fill="#fff"/><circle cx="222" cy="12" r="9" fill="#fff"/><circle cx="252" cy="12" r="9" fill="#fff"/><circle cx="282" cy="12" r="9" fill="#fff"/><circle cx="312" cy="12" r="9" fill="#fff"/><circle cx="342" cy="12" r="9" fill="#fff"/><circle cx="372" cy="12" r="9" fill="#fff"/><circle cx="402" cy="12" r="9" fill="#fff"/><circle cx="432" cy="12" r="9" fill="#fff"/><circle cx="462" cy="12" r="9" fill="#fff"/><circle cx="492" cy="12" r="9" fill="#fff"/><circle cx="522" cy="12" r="9" fill="#fff"/><circle cx="552" cy="12" r="9" fill="#fff"/><circle cx="582" cy="12" r="9" fill="#fff"/><circle cx="612" cy="12" r="9" fill="#fff"/><circle cx="642" cy="12" r="9" fill="#fff"/><circle cx="672" cy="12" r="9" fill="#fff"/><circle cx="702" cy="12" r="9" fill="#fff"/><circle cx="732" cy="12" r="9" fill="#fff"/><circle cx="12" cy="42" r="9" fill="#fff"/><circle cx="42" cy="42" r="9" fill="#fff"/><circle cx="72" cy="42" r="9" fill="#fff"/><circle cx="102" cy="42" r="9" fill="#fff"/><circle cx="132" cy="42" r="9" fill="#fff"/><circle cx="162" cy="42" r="9" fill="#fff"/><circle cx="192" cy="42" r="9" fill="#fff"/><circle cx="222" cy="42" r="9" fill="#fff"/><circle cx="252" cy="42" r="9" fill="#fff"/><circle cx="282" cy="42" r="9" fill="#fff"/><circle cx="312" cy="42" r="9" fill="#fff"/><circle cx="342" cy="42" r="9" fill="#fff"/><circle cx="372" cy="42" r="9" fill="#fff"/><circle cx="402" cy="42" r="9" fill="#fff"/><circle cx="432" cy="42" r="9" fill="#fff"/><circle cx="462" cy="42" r="9" fill="#fff"/><circle cx="492" cy="42" r="9" fill="#fff"/><circle cx="522" cy="42" r="9" fill="#fff"/><circle cx="552" cy="42" r="9" fill="#fff"/><circle cx="582" cy="42" r="9" fill="#fff"/><circle cx="612" cy="42" r="9" fill="#fff"/><circle cx="642" cy="42" r="9" fill="#fff"/><circle cx="672" cy="42" r="9" fill="#fff"/><circle cx="702" cy="42" r="9" fill="#fff"/><circle cx="732" cy="42" r="9" fill="#fff"/><circle cx="12" cy="72" r="9" fill="#fff"/><circle cx="42" cy="72" r="9" fill="#fff"/><circle cx="72" cy="72" r="9" fill="#fff"/><circle cx="102" cy="72" r="9" fill="#fff"/><circle cx="132" cy="72" r="9" fill="#fff"/><circle cx="162" cy="72" r="9" fill="#fff"/><circle cx="192" cy="72" r="9" fill="#fff"/><circle cx="222" cy="72" r="9" fill="#fff"/><circle cx="252" cy="72" r="9" fill="#fff"/><circle cx="282" cy="72" r="9" fill="#fff"/><circle cx="312" cy="72" r="9" fill="#fff"/><circle cx="342" cy="72" r="9" fill="#fff"/><circle cx="372" cy="72" r="9" fill="#fff"/><circle cx="402" cy="72" r="9" fill="#fff"/><circle cx="432" cy="72" r="9" fill="#fff"/><circle cx="462" cy="72" r="9" fill="#fff"/><circle cx="492" cy="72" r="9" fill="#fff"/><circle cx="522" cy="72" r="9" fill="#fff"/><circle cx="552" cy="72" r="9" fill="#fff"/><circle cx="582" cy="72" r="9" fill="#fff"/><circle cx="612" cy="72" r="9" fill="#fff"/><circle cx="642" cy="72" r="9" fill="#fff"/><circle cx="672" cy="72" r="9" fill="#fff"/><circle cx="702" cy="72" r="9" fill="#fff"/><circle cx="732" cy="72" r="9" fill="#fff"/><circle cx="12" cy="102" r="9" fill="#fff"/><circle cx="42" cy="102" r="9" fill="#fff"/><circle cx="72" cy="102" r="9" fill="#fff"/><circle cx="102" cy="102" r="9" fill="#fff"/><circle cx="132" cy="102" r="9" fill="#fff"/><circle cx="162" cy="102" r="9" fill="#fff"/><circle cx="192" cy="102" r="9" fill="#fff"/><circle cx="222" cy="102" r="9" fill="#fff"/><circle cx="252" cy="102" r="9" fill="#fff"/><circle cx="282" cy="102" r="9" fill="#fff"/><circle cx="312" cy="102" r="9" fill="#fff"/><circle cx="342" cy="102" r="9" fill="#fff"/><circle cx="372" cy="102" r="9" fill="#fff"/><circle cx="402" cy="102" r="9" fill="#fff"/><circle cx="432" cy="102" r="9" fill="#fff"/><circle cx="462" cy="102" r="9" fill="#fff"/><circle cx="492" cy="102" r="9" fill="#fff"/><circle cx="522" cy="102" r="9" fill="#fff"/><circle cx="552" cy="102" r="9" fill="#fff"/><circle cx="582" cy="102" r="9" fill="#fff"/><circle cx="612" cy="102" r="9" fill="#fff"/><circle cx="642" cy="102" r="9" fill="#fff"/><circle cx="672" cy="102" r="9" fill="#fff"/><circle cx="702" cy="102" r="9" fill="#fff"/><circle cx="732" cy="102" r="9" fill="#fff"/><circle cx="12" cy="132" r="9" fill="#fff"/><circle cx="42" cy="132" r="9" fill="#fff"/><circle cx="72" cy="132" r="9" fill="#fff"/><circle cx="102" cy="132" r="9" fill="#fff"/><circle cx="132" cy="132" r="9" fill="#fff"/><circle cx="162" cy="132" r="9" fill="#fff"/><circle cx="192" cy="132" r="9" fill="#fff"/><circle cx="222" cy="132" r="9" fill="#fff"/><circle cx="252" cy="132" r="9" fill="#fff"/><circle cx="282" cy="132" r="9" fill="#fff"/><circle cx="312" cy="132" r="9" fill="#fff"/><circle cx="342" cy="132" r="9" fill="#fff"/><circle cx="372" cy="132" r="9" fill="#fff"/><circle cx="402" cy="132" r="9" fill="#fff"/><circle cx="432" cy="132" r="9" fill="#fff"/><circle cx="462" cy="132" r="9" fill="#fff"/><circle cx="492" cy="132" r="9" fill="#fff"/><circle cx="522" cy="132" r="9" fill="#fff"/><circle cx="552" cy="132" r="9" fill="#fff"/><circle cx="582" cy="132" r="9" fill="#fff"/><circle cx="612" cy="132" r="9" fill="#fff"/><circle cx="642" cy="132" r="9" fill="#fff"/><circle cx="672" cy="132" r="9" fill="#fff"/><circle cx="702" cy="132" r="9" fill="#fff"/><circle cx="732" cy="132" r="9" fill="#fff"/><circle cx="12" cy="162" r="9" fill="#fff"/><circle cx="42" cy="162" r="9" fill="#fff"/><circle cx="72" cy="162" r="9" fill="#fff"/><circle cx="102" cy="162" r="9" fill="#fff"/><circle cx="132" cy="162" r="9" fill="#fff"/><circle cx="162" cy="162" r="9" fill="#fff"/><circle cx="192" cy="162" r="9" fill="#fff"/><circle cx="222" cy="162" r="9" fill="#fff"/><circle cx="252" cy="162" r="9" fill="#fff"/><circle cx="282" cy="162" r="9" fill="#fff"/><circle cx="312" cy="162" r="9" fill="#fff"/><circle cx="342" cy="162" r="9" fill="#fff"/><circle cx="372" cy="162" r="9" fill="#fff"/><circle cx="402" cy="162" r="9" fill="#fff"/><circle cx="432" cy="162" r="9" fill="#fff"/><circle cx="462" cy="162" r="9" fill="#fff"/><circle cx="492" cy="162" r="9" fill="#fff"/><circle cx="522" cy="162" r="9" fill="#fff"/><circle cx="552" cy="162" r="9" fill="#fff"/><circle cx="582" cy="162" r="9" fill="#fff"/><circle cx="612" cy="162" r="9" fill="#fff"/><circle cx="642" cy="162" r="9" fill="#fff"/><circle cx="672" cy="162" r="9" fill="#fff"/><circle cx="702" cy="162" r="9" fill="#fff"/><circle cx="732" cy="162" r="9" fill="#fff"/><circle cx="12" cy="192" r="9" fill="#fff"/><circle cx="42" cy="192" r="9" fill="#fff"/><circle cx="72" cy="192" r="9" fill="#fff"/><circle cx="102" cy="192" r="9" fill="#fff"/><circle cx="132" cy="192" r="9" fill="#fff"/><circle cx="162" cy="192" r="9" fill="#fff"/><circle cx="192" cy="192" r="9" fill="#fff"/><circle cx="222" cy="192" r="9" fill="#fff"/><circle cx="252" cy="192" r="9" fill="#fff"/><circle cx="282" cy="192" r="9" fill="#fff"/><circle cx="312" cy="192" r="9" fill="#fff"/><circle cx="342" cy="192" r="9" fill="#fff"/><circle cx="372" cy="192" r="9" fill="#fff"/><circle cx="402" cy="192" r="9" fill="#fff"/><circle cx="432" cy="192" r="9" fill="#fff"/><circle cx="462" cy="192" r="9" fill="#fff"/><circle cx="492" cy="192" r="9" fill="#fff"/><circle cx="522" cy="192" r="9" fill="#fff"/><circle cx="552" cy="192" r="9" fill="#fff"/><circle cx="582" cy="192" r="9" fill="#fff"/><circle cx="612" cy="192" r="9" fill="#fff"/><circle cx="642" cy="192" r="9" fill="#fff"/><circle cx="672" cy="192" r="9" fill="#d8b04a"/><circle cx="702" cy="192" r="9" fill="#d8b04a"/><circle cx="732" cy="192" r="9" fill="#d8b04a"/><circle cx="12" cy="222" r="9" fill="#d8b04a"/><circle cx="42" cy="222" r="9" fill="#d8b04a"/><circle cx="72" cy="222" r="9" fill="#d8b04a"/><circle cx="102" cy="222" r="9" fill="#d8b04a"/><circle cx="132" cy="222" r="9" fill="#d8b04a"/><circle cx="162" cy="222" r="9" fill="#d8b04a"/><circle cx="192" cy="222" r="9" fill="#d8b04a"/><circle cx="222" cy="222" r="9" fill="#d8b04a"/><circle cx="252" cy="222" r="9" fill="#d8b04a"/><circle cx="282" cy="222" r="9" fill="#d8b04a"/><circle cx="312" cy="222" r="9" fill="#d8b04a"/><circle cx="342" cy="222" r="9" fill="#d8b04a"/><circle cx="372" cy="222" r="9" fill="#d8b04a"/><circle cx="402" cy="222" r="9" fill="#d8b04a"/><circle cx="432" cy="222" r="9" fill="#d8b04a"/><circle cx="462" cy="222" r="9" fill="#d8b04a"/><circle cx="492" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="522" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="552" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="582" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="612" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="642" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="672" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="702" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="732" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/></svg>
+<div class="key"><div><b>172</b><span>passed and kept the rule</span></div><div class="au"><b>19</b><span>passed but broke the rule</span></div><div><b>9</b><span>failed a test</span></div></div></div>
+<div>
+<div class="code"><button type="button">Copy</button><pre><code><span class="k">fn</span> never_for_billing() -&gt; Law&lt;bool&gt; {
+    Law::when(is(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>)).returns(<span class="k">false</span>)
+}</code></pre></div>
+<p>Tests cover individual tickets. Before freezing, Nemalite checks the rule across the entire declared input domain. If it finds a counterexample, it trains on it and tries again. <a href="#laws">How proofs work</a></p>
+</div>
+</div>
+</section></div>
+
+<section class="wrap landing" id="use-cases">
+<h2>Where would you use it?</h2>
+<div class="cases">
+<div><h3>Speed up a planner</h3><p>A cart needs to balance a pole. Teach a network to imitate a planner that tries 1,024 sequences of moves at each step.</p><a href="#figures">Try the balancing cart →</a></div>
+<div><h3>Route requests</h3><p>Handle familiar inputs locally. Ask a larger model for help only when the classifier is unsure.</p><a href="#advanced-ask-the-model-only-when-unsure">See the routing code →</a></div>
+<div><h3>Learn new gestures</h3><p>Let people teach an app their own symbols with a few drawings. Training runs on their device.</p><a href="#gestures">Teach it a symbol →</a></div>
+</div>
+<p><a href="#examples">Browse Rust examples</a> · <a href="#playground">Train a network in your browser</a></p>
+</section>
+<section class="wrap row landing" id="performance">
+<h2>Performance</h2>
+<div class="text">
+<p>In the balancing experiment, a decision took 27 µs for the planner and 14 ns for the trained network. With the strongest pushes, the planner kept 84 of 100 poles upright for a minute. The network kept 71 upright.</p>
+<p><a href="#balance-how-well-it-balances">See the experiment</a> · <a href="#compared-how-fast-and-how-small">Compare models</a></p>
+</div>
+</section>
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,5vw,72px)}.two ul{margin:14px 0 0;padding:0;list-style:none}.two li{padding-block:13px;border-top:1px solid var(--line)}.two li:last-child{border-bottom:1px solid var(--line)}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap row" id="fit">
+<h2>When to use Nemalite</h2>
+<div class="two">
+<div><h3>Yes, if</h3><ul><li>You make the same decision so often that a network call would be too slow or cost too much.</li><li>The input is a handful of numbers and flags.</li><li>You know the right answer when you see it, but writing the rule is a pain.</li></ul></div>
+<div><h3>No, if</h3><ul><li>The input is a long text. Short ones <a href="#advanced-read-short-texts">can work</a>.</li><li>Someone is going to ask why it said yes, and you owe them a reason.</li><li>The rule fits in five lines. Then write the five lines.</li></ul></div>
+</div>
+</section>
+<div class="finish"><section class="wrap row">
+<h2>Teach your first function.</h2>
+<div class="go"><a class="solid" href="#playground">Open playground</a><a href="#quickstart">Run locally</a><a href="https://github.com/kamilrybacki/nemalite">GitHub ↗</a></div>
+</section></div>
+</main>
+
+<main id="playground" data-page="playground" hidden>
+<div class="wrap gallery">
+<h1>Playground</h1>
+<nav aria-label="Experiments"><a href="#water">Water</a><a href="#figures">Balancing cart</a><a href="#crystal">Crystal</a><a href="#gestures">Drawing</a><a href="#small-brains">Worms</a></nav>
+</div>
+<section class="wrap lab" id="water">
+<header><h2>Predict the phase of water</h2><p>Tap the map to add a measurement. Nemalite retrains in your browser. The dotted lines show the actual phase boundaries. Switch on the law below to see how a rule changes the prediction.</p></header>
+<div class="bench">
+<div class="axis up"><span>1 mbar</span><span>10</span><span class="what">pressure</span><span>1 bar</span><span>10 bar</span></div>
+<div class="map" id="map"><canvas id="shade"></canvas><span class="tag name">solid</span><span class="tag name">liquid</span><span class="tag name">gas</span>
+<svg id="field" tabindex="0" role="application" aria-label="Map of temperature and pressure. Move with the arrow keys, press Enter to add an example or change one and Delete to remove one."></svg>
+<span class="tag" id="law-tag" hidden>always gas</span><span class="tag" id="cross-tag" hidden></span></div>
+<div class="axis across"><span>−50 °C</span><span>0</span><span class="what">temperature</span><span>100</span><span>150 °C</span></div>
+<pre class="call"><code id="call">phase(Water { temperature: 20.0, pressure: 1000.0 })</code></pre>
+</div>
+<div class="tools">
+<div class="pick" role="radiogroup" aria-label="A new example is"><span>A new example is</span><div><label><input class="vh" type="radio" name="says" value="" checked>measured</label><label><input class="vh" type="radio" name="says" value="0"><svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M7 0 3.5 6.1-3.5 6.1-7 0-3.5-6.1 3.5-6.1Z"/></svg>solid</label><label><input class="vh" type="radio" name="says" value="1"><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6"/></svg>liquid</label><label><input class="vh" type="radio" name="says" value="2"><svg class="hollow" viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6"/></svg>gas</label></div></div>
+<div class="rule"><label><input type="checkbox" id="rule"><span>Law: below 6.1 mbar, water above 0 °C is always gas</span></label></div>
+<p class="say" id="say" aria-live="polite">Loading the program.</p>
+<p class="lean" id="lean" hidden><a id="lean-link" href="https://live.lean-lang.org/" target="_blank" rel="noopener">Check the proof with Lean</a> <span>opens the official editor</span></p>
+<dl class="facts"><div><dt>Like real water</dt><dd id="f-real"></dd></div><div><dt>Trained in</dt><dd id="f-time"></dd></div><div><dt>Weights</dt><dd id="f-size"></dd></div><div><dt>One call</dt><dd id="f-call"></dd></div><div class="wide"><dt>Checksum of the weights</dt><dd id="f-sum"></dd></div></dl>
+<div class="acts"><button type="button" id="undo" disabled>Undo</button><button type="button" id="clear">Clear</button><button type="button" id="again">Start over</button></div>
+<p class="note" style="min-height:0;margin:0">Drag an example to move it, click it to change what it says, drag it off the map to remove it.</p>
+<span class="vh" id="spot" aria-live="polite"></span>
+</div>
+<details class="take"><summary><span>Export this example as Rust code</span></summary>
+<p style="margin-top:14px">It trains on your examples in a terminal and ends up with the same checksum, <code id="same"></code>.</p>
+<div class="code"><button type="button">Copy</button><pre><code>cargo new water && cd water
+cargo add nemalite compiler --git https://github.com/kamilrybacki/nemalite --features compiler/online-tuning
+cargo run --release</code></pre></div>
+<div class="code"><button type="button">Copy</button><pre><code id="handout"></code></pre></div>
+</details>
+</section>
+
+<style>
+.more{padding-block:clamp(48px,6vw,88px)}.more>header{max-width:44em;margin-bottom:clamp(32px,4vw,56px)}.more>header p{margin-top:16px}
+.more h3{font:400 clamp(24px,2.3vw,30px)/1.25 var(--serif);letter-spacing:-.008em;margin-bottom:12px}
+.broad{display:grid;gap:26px}.broad .words{max-width:42em}
+.broad .desk{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px clamp(28px,5vw,72px)}.broad .desk .acts{justify-content:flex-end}.broad .desk .say{min-height:3.5em;max-width:40em}.broad .desk .facts{align-self:start}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(56px,7vw,96px) clamp(28px,6vw,88px);margin-top:clamp(56px,7vw,104px)}
+.pair>div{display:grid;gap:26px;align-content:start;grid-template-rows:subgrid;grid-row:span 2}.pair .words p{min-height:5.3em}
+.words .aside{margin-top:10px;min-height:0!important}
+@media(max-width:860px){.broad .desk{grid-template-columns:minmax(0,1fr)}.broad .desk .acts{justify-content:flex-start}.pair{grid-template-columns:minmax(0,1fr)}.pair>div{max-width:560px}.pair .words p{min-height:0}}
+</style>
+<section class="wrap more" id="figures">
+<header><h2>More experiments</h2><p>The pole and the crystal are examples from the repository, with the weights they come with. The last one starts to learn when you do. All of it runs on your device, and nothing you do here leaves it.</p></header>
+<div class="broad">
+<div class="words"><h3>Learn from a slower algorithm</h3><p>A planner keeps this pole upright by trying out what would happen. It's thorough, and it takes its time. The network has only watched it, and now it does the same in a tiny part of that time. Every stroke below the track is one decision, up for right and down for left. <a href="#balance">A slow algorithm as the teacher</a></p></div>
+<figure class="live pole" data-live="pole">
+<div class="stage"><canvas tabindex="0" role="application" aria-label="A cart that keeps a pole upright. The left and right arrow keys shove the pole."></canvas></div>
+<div class="desk">
+<div class="pick" role="radiogroup" aria-label="Who decides"><span>Who decides</span><div><label><input class="vh" type="radio" name="pole-home" value="0" checked>the network</label><label><input class="vh" type="radio" name="pole-home" value="1">its teacher</label><label><input class="vh" type="radio" name="pole-home" value="2">an <code>if</code></label></div></div>
+<div class="acts"><button type="button" data-is="left">Shove it left</button><button type="button" data-is="right">Shove it right</button><button type="button" data-is="pause">Pause</button></div>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<dl class="facts"><div><dt>Upright for</dt><dd data-is="up"></dd></div><div><dt>Shoves so far</dt><dd data-is="shoves"></dd></div><div><dt>One decision, on your device</dt><dd data-is="cost"></dd></div></dl>
+</div>
+</figure>
+</div>
+<div class="pair">
+<div id="crystal"><div class="words"><h3>Classify atoms in a crystal</h3><p>256 atoms in a box. For each of them, a network of 308 bytes looks at the nearest neighbours and says whether it is still part of the crystal. <a href="#science">Compared with the usual rules</a></p></div>
+<figure class="live crystal" data-live="crystal">
+<div class="stage"><canvas role="img" aria-label="256 atoms, seen from the front of their crystal. Atoms that the network counts as part of the crystal are filled, the others are rings."></canvas></div>
+<div class="desk">
+<div class="curve"><canvas role="img" aria-label="The share of atoms in the crystal at every temperature so far"></canvas><input type="range" data-is="heat" min="0.3" max="2.1" step="0.01" value="0.6" aria-label="Temperature"></div>
+<p class="tally"><span>Temperature <b data-is="now">0.60</b></span><span>In the crystal <b data-is="share"></b></span></p>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<div class="acts"><button type="button" data-is="pause">Pause</button><button type="button" data-is="again">New crystal</button></div>
+</div>
+</figure></div>
+<div id="gestures"><div class="words"><h3>Learn from your drawings</h3><p>A sign that nobody has thought of can't come with the program. So teach it one: draw it twice, say which it is, and the network trains while you lift the pen. <a href="#self-learning">A program that learns</a></p></div>
+<figure class="live signs" data-live="signs">
+<div class="stage"><canvas aria-label="Draw a sign here with a finger or the mouse."></canvas></div>
+<div class="desk">
+<div class="slots" data-is="slots"></div>
+<p class="tally"><span>Drawings <b data-is="count"></b></span><span>Trained in <b data-is="cost"></b></span><span>Weights <b data-is="size"></b></span></p>
+<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
+<div class="acts"><button type="button" data-is="clear" disabled>Wipe the pad</button><button type="button" data-is="undo" disabled>Forget the last one</button><button type="button" data-is="again">Start from nothing</button></div>
+</div>
+</figure></div>
+</div>
+</section>
+
 <section class="wrap worms" id="small-brains">
 <div class="intro">
-<h2>Start with a worm</h2>
+<h2>How a worm learns</h2>
 <p>The worm <i>C. elegans</i> has 302 neurons and no idea where it is. It tastes whether the salt at its nose gets stronger or weaker, and then goes on or turns around. That is enough to find food on a plate. A robot vacuum gets by on the same: dust, a bumper, go on or turn around.</p>
 </div>
 <figure class="live worm" data-live="worm">
@@ -158,212 +431,17 @@ article .live{margin:36px 0 44px}article .live:not(.pole){max-width:540px}articl
 </div>
 </section>
 
-<style>
-.lab{display:grid;grid-template:"head map" auto "tools map" 1fr/minmax(0,5fr) minmax(0,6fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
-.lab header{grid-area:head}.lab header p{margin-top:16px}.tools{grid-area:tools;display:grid;gap:22px;align-content:start}
-.bench{grid-area:map;align-self:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:14px;color:var(--soft)}
-.bench .axis{display:flex;justify-content:space-between}.bench .axis span{flex:0 0 0;min-width:0;min-height:0;display:flex;justify-content:center;white-space:nowrap}.bench .axis span:first-child{justify-content:flex-start}.bench .axis span:last-child{justify-content:flex-end}
-.bench .axis .what{color:var(--ink)}.bench .up{writing-mode:vertical-rl;transform:rotate(180deg)}.bench .across{grid-column:2}
-.map{--tile:light-dark(#000,#f1f1f1);--mark:light-dark(#fff,#000);--set:light-dark(#c99a2c,#b88a1e);position:relative;aspect-ratio:1;background:var(--tile);color:var(--mark);cursor:crosshair;overflow:hidden}
-.map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%;display:block}.map canvas{pointer-events:none}.map svg{touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.map svg:focus-visible{outline-offset:-4px}.map .hair{stroke:var(--mark);stroke-width:1;opacity:0}.map svg:focus-visible .hair{opacity:.5}
-.border{fill:none;stroke:var(--mark);stroke-width:1.6;stroke-linecap:round}.border.set{stroke:var(--set);stroke-width:4}
-.call{grid-column:2;padding:14px 18px;background:var(--panel);color:var(--ink);white-space:pre-wrap;mask:none;animation:none}
-.lean{margin-top:-14px}.lean span{margin-inline-start:8px;font-size:14px;color:var(--soft)}
-@media(max-width:560px){.lean span{display:block;margin:0}}
-.real{fill:none;stroke:var(--mark);stroke-width:2.6;stroke-dasharray:.1 7;stroke-linecap:round}.limit{fill:none;stroke:var(--set);stroke-width:1.4}
-.dot{fill:var(--mark);stroke:var(--mark);stroke-width:2.4;cursor:grab}.dot.gas{fill:var(--tile)}.dot.over{opacity:.45}.halo{fill:var(--tile);stroke:var(--tile);stroke-width:9;stroke-linejoin:round}.miss{fill:none;stroke:var(--mark);stroke-width:1.2}
-.cross{stroke:var(--mark);stroke-width:2.4;stroke-linecap:round}
-.tag{position:absolute;padding:2px 8px;font-size:13px;line-height:1.5;background:var(--tile);pointer-events:none;white-space:nowrap}
-.tag.name{padding:0 10px;font:400 clamp(22px,2.6vw,30px)/1.25 "EB Garamond",serif;transform:translate(-50%,-50%)}.tag.spot{right:0;padding-inline:6px 14px;transform:translateY(-50%)}.tag.spot::after{content:"";position:absolute;right:0;top:50%;width:9px;border-top:1.5px solid}
-.pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:0;border:0}.pick>span{margin-inline-end:auto}
-.pick div{display:flex}.pick label{display:flex;align-items:center;gap:8px;min-height:44px;padding-inline:clamp(9px,1.1vw,15px);border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--thread);outline-offset:3px}
-.pick svg{width:15px;height:15px;overflow:visible;fill:currentColor;stroke:currentColor;stroke-width:2}.pick .hollow{fill:none}
-.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.rule{display:grid;gap:0}.rule label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
-.rule [type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1px solid var(--ink);background:none;cursor:pointer}.rule [type=checkbox]:checked{border-color:var(--thread);background:linear-gradient(var(--bg),var(--bg)) center/8px 8px no-repeat var(--thread)}
-.say{min-height:5.4em}
-.facts{display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:12px 16px;margin:0;padding-block:16px;border-block:1px solid var(--line)}.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.facts .wide{grid-column:1/-1}.facts .wide dd{font:500 14px/1.6 "Geist Mono",ui-monospace,monospace}
-.acts{display:flex;flex-wrap:wrap;gap:10px}.acts button{min-height:44px;padding-inline:18px;font:inherit;font-size:15px;background:none;color:inherit;border:1px solid var(--ink);cursor:pointer}.acts button:hover:not(:disabled){background:var(--ink);color:var(--bg)}.acts button:disabled{border-color:var(--line);color:var(--soft);cursor:default}
-.take{grid-column:1/-1}.take summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}.take summary span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}.take summary::-webkit-details-marker{display:none}.take summary:hover span{text-decoration-color:var(--thread)}.take[open]{max-width:860px}.take pre{max-height:520px}
-@media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.bench{width:100%;max-width:660px}}
-</style>
-<section class="wrap lab" id="playground">
-<header><h2>Be the teacher</h2><p>This is Nemalite itself, running in your browser. At every temperature and pressure, water is solid, liquid or gas. Click or tap the map to measure it. The network trains from scratch on your measurements, usually within a few milliseconds. The dotted lines are the real borders, which it never gets to see.</p></header>
-<div class="bench">
-<div class="axis up"><span>1 mbar</span><span>10</span><span class="what">pressure</span><span>1 bar</span><span>10 bar</span></div>
-<div class="map" id="map"><canvas id="shade"></canvas><span class="tag name">solid</span><span class="tag name">liquid</span><span class="tag name">gas</span>
-<svg id="field" tabindex="0" role="application" aria-label="Map of temperature and pressure. Move with the arrow keys, press Enter to add an example or change one and Delete to remove one."></svg>
-<span class="tag" id="law-tag" hidden>always gas</span><span class="tag" id="cross-tag" hidden></span></div>
-<div class="axis across"><span>−50 °C</span><span>0</span><span class="what">temperature</span><span>100</span><span>150 °C</span></div>
-<pre class="call"><code id="call">phase(Water { temperature: 20.0, pressure: 1000.0 })</code></pre>
-</div>
-<div class="tools">
-<div class="pick" role="radiogroup" aria-label="A new example is"><span>A new example is</span><div><label><input class="vh" type="radio" name="says" value="" checked>measured</label><label><input class="vh" type="radio" name="says" value="0"><svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M7 0 3.5 6.1-3.5 6.1-7 0-3.5-6.1 3.5-6.1Z"/></svg>solid</label><label><input class="vh" type="radio" name="says" value="1"><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6"/></svg>liquid</label><label><input class="vh" type="radio" name="says" value="2"><svg class="hollow" viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6"/></svg>gas</label></div></div>
-<div class="rule"><label><input type="checkbox" id="rule"><span>Law: below 6.1 mbar, water above 0 °C is always gas</span></label></div>
-<p class="say" id="say" aria-live="polite">Loading the program.</p>
-<p class="lean" id="lean" hidden><a id="lean-link" href="https://live.lean-lang.org/" target="_blank" rel="noopener">Check the proof with Lean</a> <span>opens the official editor</span></p>
-<dl class="facts"><div><dt>Like real water</dt><dd id="f-real"></dd></div><div><dt>Trained in</dt><dd id="f-time"></dd></div><div><dt>Weights</dt><dd id="f-size"></dd></div><div><dt>One call</dt><dd id="f-call"></dd></div><div class="wide"><dt>Checksum of the weights</dt><dd id="f-sum"></dd></div></dl>
-<div class="acts"><button type="button" id="undo" disabled>Undo</button><button type="button" id="clear">Clear</button><button type="button" id="again">Start over</button></div>
-<p class="note" style="min-height:0;margin:0">Drag an example to move it, click it to change what it says, drag it off the map to remove it.</p>
-<span class="vh" id="spot" aria-live="polite"></span>
-</div>
-<details class="take"><summary><span>Take this function home as Rust code</span></summary>
-<p style="margin-top:14px">It trains on your examples in a terminal and ends up with the same checksum, <code id="same"></code>.</p>
-<div class="code"><button type="button">Copy</button><pre><code>cargo new water && cd water
-cargo add nemalite compiler --git https://github.com/kamilrybacki/nemalite --features compiler/online-tuning
-cargo run --release</code></pre></div>
-<div class="code"><button type="button">Copy</button><pre><code id="handout"></code></pre></div>
-</details>
-</section>
-
-<style>
-.more{padding-block:clamp(48px,6vw,88px)}.more>header{max-width:44em;margin-bottom:clamp(32px,4vw,56px)}.more>header p{margin-top:16px}
-.more h3{font:400 clamp(24px,2.3vw,30px)/1.25 var(--serif);letter-spacing:-.008em;margin-bottom:12px}
-.broad{display:grid;gap:26px}.broad .words{max-width:42em}
-.broad .desk{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px clamp(28px,5vw,72px)}.broad .desk .acts{justify-content:flex-end}.broad .desk .say{min-height:3.5em;max-width:40em}.broad .desk .facts{align-self:start}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(56px,7vw,96px) clamp(28px,6vw,88px);margin-top:clamp(56px,7vw,104px)}
-.pair>div{display:grid;gap:26px;align-content:start;grid-template-rows:subgrid;grid-row:span 2}.pair .words p{min-height:5.3em}
-.words .aside{margin-top:10px;min-height:0!important}
-@media(max-width:860px){.broad .desk{grid-template-columns:minmax(0,1fr)}.broad .desk .acts{justify-content:flex-start}.pair{grid-template-columns:minmax(0,1fr)}.pair>div{max-width:560px}.pair .words p{min-height:0}}
-</style>
-<section class="wrap more" id="figures">
-<header><h2>Shove it, melt it, draw on it</h2><p>The pole and the crystal are examples from the repository, with the weights they come with. The last one starts to learn when you do. All of it runs on your device, and nothing you do here leaves it.</p></header>
-<div class="broad">
-<div class="words"><h3>It learned from something slower</h3><p>A planner keeps this pole upright by trying out what would happen. It's thorough, and it takes its time. The network has only watched it, and now it does the same in a tiny part of that time. Every stroke below the track is one decision, up for right and down for left. <a href="#balance">A slow algorithm as the teacher</a></p></div>
-<figure class="live pole" data-live="pole">
-<div class="stage"><canvas tabindex="0" role="application" aria-label="A cart that keeps a pole upright. The left and right arrow keys shove the pole."></canvas></div>
-<div class="desk">
-<div class="pick" role="radiogroup" aria-label="Who decides"><span>Who decides</span><div><label><input class="vh" type="radio" name="pole-home" value="0" checked>the network</label><label><input class="vh" type="radio" name="pole-home" value="1">its teacher</label><label><input class="vh" type="radio" name="pole-home" value="2">an <code>if</code></label></div></div>
-<div class="acts"><button type="button" data-is="left">Shove it left</button><button type="button" data-is="right">Shove it right</button><button type="button" data-is="pause">Pause</button></div>
-<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
-<dl class="facts"><div><dt>Upright for</dt><dd data-is="up"></dd></div><div><dt>Shoves so far</dt><dd data-is="shoves"></dd></div><div><dt>One decision, on your device</dt><dd data-is="cost"></dd></div></dl>
-</div>
-</figure>
-</div>
-<div class="pair">
-<div><div class="words"><h3>It sees order in a crowd</h3><p>256 atoms in a box. For each of them, a network of 308 bytes looks at the nearest neighbours and says whether it is still part of the crystal. <a href="#science">Compared with the usual rules</a></p></div>
-<figure class="live crystal" data-live="crystal">
-<div class="stage"><canvas role="img" aria-label="256 atoms, seen from the front of their crystal. Atoms that the network counts as part of the crystal are filled, the others are rings."></canvas></div>
-<div class="desk">
-<div class="curve"><canvas role="img" aria-label="The share of atoms in the crystal at every temperature so far"></canvas><input type="range" data-is="heat" min="0.3" max="2.1" step="0.01" value="0.6" aria-label="Temperature"></div>
-<p class="tally"><span>Temperature <b data-is="now">0.60</b></span><span>In the crystal <b data-is="share"></b></span></p>
-<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
-<div class="acts"><button type="button" data-is="pause">Pause</button><button type="button" data-is="again">New crystal</button></div>
-</div>
-</figure></div>
-<div><div class="words"><h3>It learns from you</h3><p>A sign that nobody has thought of can't come with the program. So teach it one: draw it twice, say which it is, and the network trains while you lift the pen. <a href="#self-learning">A program that learns</a></p></div>
-<figure class="live signs" data-live="signs">
-<div class="stage"><canvas aria-label="Draw a sign here with a finger or the mouse."></canvas></div>
-<div class="desk">
-<div class="slots" data-is="slots"></div>
-<p class="tally"><span>Drawings <b data-is="count"></b></span><span>Trained in <b data-is="cost"></b></span><span>Weights <b data-is="size"></b></span></p>
-<p class="say" data-is="say" aria-live="polite">Loading the program.</p>
-<div class="acts"><button type="button" data-is="clear" disabled>Wipe the pad</button><button type="button" data-is="undo" disabled>Forget the last one</button><button type="button" data-is="again">Start from nothing</button></div>
-</div>
-</figure></div>
-</div>
-</section>
-
-<style>
-.row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:28px clamp(24px,5vw,80px);padding-block:clamp(56px,8vw,112px)}
-.row>*{grid-column:2}.row>h2{grid-column:1;grid-row:1}
-.row .text{max-width:42em}.row .text p+p{margin-top:1.1em}
-.steps{display:grid;gap:44px;margin:0;padding:0;list-style:none}.steps li{display:grid;gap:12px}.steps p{max-width:40em}
-.steps h3{display:flex;align-items:center;gap:14px}.steps h3::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--thread)}
-@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>h2{grid-column:1;grid-row:auto}}
-</style>
+</main>
+<main id="about" data-page="about" hidden>
 <section class="wrap row">
-<h2>From words to weights</h2>
-<ol class="steps">
-<li><h3>Describe it</h3><p>Say what the function should do, list a few cases with the right answer, and add the rules that must never be broken.</p><div class="code"><button type="button">Copy</button><pre><code>#[nematic_fn(
-    behavior = <span class="s">"</span><span class="s">Determines whether a support ticket is an urgent outage. </span><span class="s">\</span><span class="s">
-                Billing tickets are never urgent. Any other ticket is urgent </span><span class="s">\</span><span class="s">
-                if more than 40% of requests fail, or if it mentions an </span><span class="s">\</span><span class="s">
-                outage and affects more than 2500 users.</span><span class="s">"</span>,
-    eval_suite = [outages, billing],
-    always = [never_for_billing]
-)]
-<span class="k">pub</span> <span class="k">fn</span> is_urgent(ticket: Ticket) -&gt; bool;
-
-<span class="k">fn</span> never_for_billing() -&gt; Law&lt;bool&gt; {
-    Law::when(is(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>)).returns(<span class="k">false</span>)
-}</code></pre></div></li>
-<li><h3>Tune it</h3><p>Call it on live traffic. You get an answer from the current network right away. In the background, a teacher labels the same inputs and the network learns from them. The teacher can be a language model, an old rule engine or a table of past decisions.</p></li>
-<li><h3>Freeze it</h3><p><code>freeze()</code> trains the final weights and checks them. If every eval case passes and every rule is proven, they go into <code>.nemalite/</code> and the next build embeds them. The training code stays out.</p></li>
-</ol>
-</section>
-
-<section class="wrap row" style="padding-top:0">
-<h2>It's an ordinary function</h2>
-<div>
-<div class="text"><p>There is no client to set up, nothing to <code>await</code> and no error to handle. You call it like the rest of your code:</p></div>
-<div class="code"><button type="button">Copy</button><pre><code><span class="k">if</span> is_urgent(ticket) {
-    page_someone(ticket);
-}
-
-<span class="k">let</span> (now, later): (Vec&lt;_&gt;, Vec&lt;_&gt;) =
-    tickets.partition(|&amp;ticket| is_urgent(ticket));</code></pre></div>
-<div class="text"><p>The compiler checks the types, your tests can call it, and your editor shows the description when you hover over the name.</p></div>
-</div>
-</section>
-<style>
-.dark{background:light-dark(#000,#0f0f0f);color:#fff}
-.dots{display:block;width:100%;max-width:760px;height:auto;overflow:visible}
-.ch{display:block;width:100%;max-width:640px;height:auto;margin:30px 0 14px;overflow:visible;font:400 13px "Hanken Grotesk",system-ui,sans-serif}
-.ch text{fill:var(--ink)}.ch .q{fill:var(--soft)}.ch .g{stroke:var(--line);stroke-width:1}.ch .o{stroke:var(--soft);stroke-width:1}.ch .d{fill:var(--soft);fill-opacity:.5}.ch .n{fill:var(--thread)}
-.ch .i{stroke:var(--soft);stroke-width:2;stroke-linecap:round}.ch .l{fill:none;stroke:var(--soft);stroke-width:1.4}.ch .m{fill:none;stroke:var(--thread);stroke-width:3}
-.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;max-width:760px;margin:30px 0 0}.key div{display:grid;gap:2px;align-content:start}.key b{font:400 47px/1.1 var(--serif)}.key span{font-size:15px;line-height:1.6}.key .au{color:#dcb95f}
-@media(max-width:560px){.key{grid-template-columns:minmax(0,1fr);gap:14px}.key div{grid-template-columns:4em minmax(0,1fr);align-items:baseline}.key b{font-size:32px}}
-</style>
-<div class="dark"><section class="wrap row">
-<h2>Why tests aren't enough</h2>
-<div>
-<div class="text"><p>Each dot is one network, trained on 200 labelled tickets. The rule: a billing ticket is never urgent. 191 of the 200 networks pass every eval case, and 19 of those still break the rule for some ticket nobody thought of.</p></div>
-<div style="margin-top:36px"><svg class="dots" viewBox="0 0 744 234" role="img" aria-label="200 networks: 172 pass the tests and keep the rule, 19 pass the tests and break it, 9 fail a test"><circle cx="12" cy="12" r="9" fill="#fff"/><circle cx="42" cy="12" r="9" fill="#fff"/><circle cx="72" cy="12" r="9" fill="#fff"/><circle cx="102" cy="12" r="9" fill="#fff"/><circle cx="132" cy="12" r="9" fill="#fff"/><circle cx="162" cy="12" r="9" fill="#fff"/><circle cx="192" cy="12" r="9" fill="#fff"/><circle cx="222" cy="12" r="9" fill="#fff"/><circle cx="252" cy="12" r="9" fill="#fff"/><circle cx="282" cy="12" r="9" fill="#fff"/><circle cx="312" cy="12" r="9" fill="#fff"/><circle cx="342" cy="12" r="9" fill="#fff"/><circle cx="372" cy="12" r="9" fill="#fff"/><circle cx="402" cy="12" r="9" fill="#fff"/><circle cx="432" cy="12" r="9" fill="#fff"/><circle cx="462" cy="12" r="9" fill="#fff"/><circle cx="492" cy="12" r="9" fill="#fff"/><circle cx="522" cy="12" r="9" fill="#fff"/><circle cx="552" cy="12" r="9" fill="#fff"/><circle cx="582" cy="12" r="9" fill="#fff"/><circle cx="612" cy="12" r="9" fill="#fff"/><circle cx="642" cy="12" r="9" fill="#fff"/><circle cx="672" cy="12" r="9" fill="#fff"/><circle cx="702" cy="12" r="9" fill="#fff"/><circle cx="732" cy="12" r="9" fill="#fff"/><circle cx="12" cy="42" r="9" fill="#fff"/><circle cx="42" cy="42" r="9" fill="#fff"/><circle cx="72" cy="42" r="9" fill="#fff"/><circle cx="102" cy="42" r="9" fill="#fff"/><circle cx="132" cy="42" r="9" fill="#fff"/><circle cx="162" cy="42" r="9" fill="#fff"/><circle cx="192" cy="42" r="9" fill="#fff"/><circle cx="222" cy="42" r="9" fill="#fff"/><circle cx="252" cy="42" r="9" fill="#fff"/><circle cx="282" cy="42" r="9" fill="#fff"/><circle cx="312" cy="42" r="9" fill="#fff"/><circle cx="342" cy="42" r="9" fill="#fff"/><circle cx="372" cy="42" r="9" fill="#fff"/><circle cx="402" cy="42" r="9" fill="#fff"/><circle cx="432" cy="42" r="9" fill="#fff"/><circle cx="462" cy="42" r="9" fill="#fff"/><circle cx="492" cy="42" r="9" fill="#fff"/><circle cx="522" cy="42" r="9" fill="#fff"/><circle cx="552" cy="42" r="9" fill="#fff"/><circle cx="582" cy="42" r="9" fill="#fff"/><circle cx="612" cy="42" r="9" fill="#fff"/><circle cx="642" cy="42" r="9" fill="#fff"/><circle cx="672" cy="42" r="9" fill="#fff"/><circle cx="702" cy="42" r="9" fill="#fff"/><circle cx="732" cy="42" r="9" fill="#fff"/><circle cx="12" cy="72" r="9" fill="#fff"/><circle cx="42" cy="72" r="9" fill="#fff"/><circle cx="72" cy="72" r="9" fill="#fff"/><circle cx="102" cy="72" r="9" fill="#fff"/><circle cx="132" cy="72" r="9" fill="#fff"/><circle cx="162" cy="72" r="9" fill="#fff"/><circle cx="192" cy="72" r="9" fill="#fff"/><circle cx="222" cy="72" r="9" fill="#fff"/><circle cx="252" cy="72" r="9" fill="#fff"/><circle cx="282" cy="72" r="9" fill="#fff"/><circle cx="312" cy="72" r="9" fill="#fff"/><circle cx="342" cy="72" r="9" fill="#fff"/><circle cx="372" cy="72" r="9" fill="#fff"/><circle cx="402" cy="72" r="9" fill="#fff"/><circle cx="432" cy="72" r="9" fill="#fff"/><circle cx="462" cy="72" r="9" fill="#fff"/><circle cx="492" cy="72" r="9" fill="#fff"/><circle cx="522" cy="72" r="9" fill="#fff"/><circle cx="552" cy="72" r="9" fill="#fff"/><circle cx="582" cy="72" r="9" fill="#fff"/><circle cx="612" cy="72" r="9" fill="#fff"/><circle cx="642" cy="72" r="9" fill="#fff"/><circle cx="672" cy="72" r="9" fill="#fff"/><circle cx="702" cy="72" r="9" fill="#fff"/><circle cx="732" cy="72" r="9" fill="#fff"/><circle cx="12" cy="102" r="9" fill="#fff"/><circle cx="42" cy="102" r="9" fill="#fff"/><circle cx="72" cy="102" r="9" fill="#fff"/><circle cx="102" cy="102" r="9" fill="#fff"/><circle cx="132" cy="102" r="9" fill="#fff"/><circle cx="162" cy="102" r="9" fill="#fff"/><circle cx="192" cy="102" r="9" fill="#fff"/><circle cx="222" cy="102" r="9" fill="#fff"/><circle cx="252" cy="102" r="9" fill="#fff"/><circle cx="282" cy="102" r="9" fill="#fff"/><circle cx="312" cy="102" r="9" fill="#fff"/><circle cx="342" cy="102" r="9" fill="#fff"/><circle cx="372" cy="102" r="9" fill="#fff"/><circle cx="402" cy="102" r="9" fill="#fff"/><circle cx="432" cy="102" r="9" fill="#fff"/><circle cx="462" cy="102" r="9" fill="#fff"/><circle cx="492" cy="102" r="9" fill="#fff"/><circle cx="522" cy="102" r="9" fill="#fff"/><circle cx="552" cy="102" r="9" fill="#fff"/><circle cx="582" cy="102" r="9" fill="#fff"/><circle cx="612" cy="102" r="9" fill="#fff"/><circle cx="642" cy="102" r="9" fill="#fff"/><circle cx="672" cy="102" r="9" fill="#fff"/><circle cx="702" cy="102" r="9" fill="#fff"/><circle cx="732" cy="102" r="9" fill="#fff"/><circle cx="12" cy="132" r="9" fill="#fff"/><circle cx="42" cy="132" r="9" fill="#fff"/><circle cx="72" cy="132" r="9" fill="#fff"/><circle cx="102" cy="132" r="9" fill="#fff"/><circle cx="132" cy="132" r="9" fill="#fff"/><circle cx="162" cy="132" r="9" fill="#fff"/><circle cx="192" cy="132" r="9" fill="#fff"/><circle cx="222" cy="132" r="9" fill="#fff"/><circle cx="252" cy="132" r="9" fill="#fff"/><circle cx="282" cy="132" r="9" fill="#fff"/><circle cx="312" cy="132" r="9" fill="#fff"/><circle cx="342" cy="132" r="9" fill="#fff"/><circle cx="372" cy="132" r="9" fill="#fff"/><circle cx="402" cy="132" r="9" fill="#fff"/><circle cx="432" cy="132" r="9" fill="#fff"/><circle cx="462" cy="132" r="9" fill="#fff"/><circle cx="492" cy="132" r="9" fill="#fff"/><circle cx="522" cy="132" r="9" fill="#fff"/><circle cx="552" cy="132" r="9" fill="#fff"/><circle cx="582" cy="132" r="9" fill="#fff"/><circle cx="612" cy="132" r="9" fill="#fff"/><circle cx="642" cy="132" r="9" fill="#fff"/><circle cx="672" cy="132" r="9" fill="#fff"/><circle cx="702" cy="132" r="9" fill="#fff"/><circle cx="732" cy="132" r="9" fill="#fff"/><circle cx="12" cy="162" r="9" fill="#fff"/><circle cx="42" cy="162" r="9" fill="#fff"/><circle cx="72" cy="162" r="9" fill="#fff"/><circle cx="102" cy="162" r="9" fill="#fff"/><circle cx="132" cy="162" r="9" fill="#fff"/><circle cx="162" cy="162" r="9" fill="#fff"/><circle cx="192" cy="162" r="9" fill="#fff"/><circle cx="222" cy="162" r="9" fill="#fff"/><circle cx="252" cy="162" r="9" fill="#fff"/><circle cx="282" cy="162" r="9" fill="#fff"/><circle cx="312" cy="162" r="9" fill="#fff"/><circle cx="342" cy="162" r="9" fill="#fff"/><circle cx="372" cy="162" r="9" fill="#fff"/><circle cx="402" cy="162" r="9" fill="#fff"/><circle cx="432" cy="162" r="9" fill="#fff"/><circle cx="462" cy="162" r="9" fill="#fff"/><circle cx="492" cy="162" r="9" fill="#fff"/><circle cx="522" cy="162" r="9" fill="#fff"/><circle cx="552" cy="162" r="9" fill="#fff"/><circle cx="582" cy="162" r="9" fill="#fff"/><circle cx="612" cy="162" r="9" fill="#fff"/><circle cx="642" cy="162" r="9" fill="#fff"/><circle cx="672" cy="162" r="9" fill="#fff"/><circle cx="702" cy="162" r="9" fill="#fff"/><circle cx="732" cy="162" r="9" fill="#fff"/><circle cx="12" cy="192" r="9" fill="#fff"/><circle cx="42" cy="192" r="9" fill="#fff"/><circle cx="72" cy="192" r="9" fill="#fff"/><circle cx="102" cy="192" r="9" fill="#fff"/><circle cx="132" cy="192" r="9" fill="#fff"/><circle cx="162" cy="192" r="9" fill="#fff"/><circle cx="192" cy="192" r="9" fill="#fff"/><circle cx="222" cy="192" r="9" fill="#fff"/><circle cx="252" cy="192" r="9" fill="#fff"/><circle cx="282" cy="192" r="9" fill="#fff"/><circle cx="312" cy="192" r="9" fill="#fff"/><circle cx="342" cy="192" r="9" fill="#fff"/><circle cx="372" cy="192" r="9" fill="#fff"/><circle cx="402" cy="192" r="9" fill="#fff"/><circle cx="432" cy="192" r="9" fill="#fff"/><circle cx="462" cy="192" r="9" fill="#fff"/><circle cx="492" cy="192" r="9" fill="#fff"/><circle cx="522" cy="192" r="9" fill="#fff"/><circle cx="552" cy="192" r="9" fill="#fff"/><circle cx="582" cy="192" r="9" fill="#fff"/><circle cx="612" cy="192" r="9" fill="#fff"/><circle cx="642" cy="192" r="9" fill="#fff"/><circle cx="672" cy="192" r="9" fill="#d8b04a"/><circle cx="702" cy="192" r="9" fill="#d8b04a"/><circle cx="732" cy="192" r="9" fill="#d8b04a"/><circle cx="12" cy="222" r="9" fill="#d8b04a"/><circle cx="42" cy="222" r="9" fill="#d8b04a"/><circle cx="72" cy="222" r="9" fill="#d8b04a"/><circle cx="102" cy="222" r="9" fill="#d8b04a"/><circle cx="132" cy="222" r="9" fill="#d8b04a"/><circle cx="162" cy="222" r="9" fill="#d8b04a"/><circle cx="192" cy="222" r="9" fill="#d8b04a"/><circle cx="222" cy="222" r="9" fill="#d8b04a"/><circle cx="252" cy="222" r="9" fill="#d8b04a"/><circle cx="282" cy="222" r="9" fill="#d8b04a"/><circle cx="312" cy="222" r="9" fill="#d8b04a"/><circle cx="342" cy="222" r="9" fill="#d8b04a"/><circle cx="372" cy="222" r="9" fill="#d8b04a"/><circle cx="402" cy="222" r="9" fill="#d8b04a"/><circle cx="432" cy="222" r="9" fill="#d8b04a"/><circle cx="462" cy="222" r="9" fill="#d8b04a"/><circle cx="492" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="522" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="552" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="582" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="612" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="642" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="672" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="702" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="732" cy="222" r="9" fill="none" stroke="#fff" stroke-width="1.5"/></svg>
-<div class="key"><div><b>172</b><span>pass the tests and keep the rule</span></div><div class="au"><b>19</b><span>pass the tests and break the rule</span></div><div><b>9</b><span>fail a test</span></div></div></div>
-<div class="text" style="margin-top:36px"><p>These networks are small enough to check for every possible input. Nemalite does that before it freezes anything. When it finds an input that breaks a rule, it trains on that input and tries again. <a href="#laws">How laws work</a></p></div>
-</div>
-</section></div>
-
-<style>
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,5vw,72px)}.two ul{margin:14px 0 0;padding:0;list-style:none}.two li{padding-block:13px;border-top:1px solid var(--line)}.two li:last-child{border-bottom:1px solid var(--line)}
-@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="wrap row">
-<h2>It stays as you left it</h2>
-<div class="text"><p>A worm forgets. A nematic doesn't have to. It is a liquid whose molecules line up, and there are displays in which they <a href="https://patents.google.com/patent/HK1069640B/en">stay lined up without power</a>, and so does the picture.</p><p>That is what freezing is for. While a function learns, it's a liquid: every label moves it a little. Once it's frozen, nothing moves it. What ends up in your binary is 436 bytes of weights and a short piece of code. One call takes about 10 nanoseconds on a 2-core cloud machine, and the runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows, and in the browser.</p></div>
-</section>
-<section class="wrap row" style="padding-top:0">
-<h2>A reflex for a large brain</h2>
-<div>
-<div class="text"><p>Your hand is off the hot stove before your brain knows about it. A large model needs such reflexes too. It isn't worse than a small network, it's just the wrong size for a question that comes up a million times a day and has two answers.</p></div>
-<div class="table"><table><thead><tr><th></th><th>Nematic function</th><th>Large model</th></tr></thead><tbody>
-<tr><td>One decision</td><td>10 nanoseconds, in your process</td><td>a request, a queue and a bill</td></tr>
-<tr><td>“It must never …”</td><td>proven for every input</td><td>tested on some inputs</td></tr>
-<tr><td>Teach it one more thing</td><td>a few labels and a few milliseconds, and only this function changes</td><td>training that <a href="https://arxiv.org/abs/2308.08747">can cost it</a> something it knew</td></tr>
-<tr><td>Undo that</td><td>put the old 436 bytes back</td><td>load another model</td></tr>
-<tr><td>Long texts, knowledge, reasoning</td><td>no</td><td>yes</td></tr>
-</tbody></table></div>
-<div class="text" style="margin-top:28px"><p>So they work best together: the small one decides what the large one gets to see, whether it's asked at all, and when to step in. <a href="#large-models">What that looks like in real programs</a></p></div>
-</div>
-</section>
-<section class="wrap row" style="padding-top:0">
-<h2>Is it a fit?</h2>
-<div class="two">
-<div><h3>Yes, if</h3><ul><li>You make the same decision so often that a network call would be too slow or cost too much.</li><li>The input is a handful of numbers and flags.</li><li>You know the right answer when you see it, but writing the rule is a pain.</li></ul></div>
-<div><h3>No, if</h3><ul><li>The input is a long text. Short ones <a href="#advanced-read-short-texts">can work</a>.</li><li>Someone is going to ask why it said yes, and you owe them a reason.</li><li>The rule fits in five lines. Then write the five lines.</li></ul></div>
-</div>
-</section>
-<section class="wrap row" style="padding-top:0">
-<h2>Why the name</h2>
+<h1>Why the name</h1>
 <div class="text"><p><i>Nema</i> is Greek for thread. It is in <i>nematode</i>, the worm that looks like one, and in <i>nematic</i>, the liquid crystal whose molecules line up like threads. Nemalite is a mineral that grows in threads.</p><p>A function here has something of all three. It's as small as the nerves of a worm, it lines up while it learns, and in the end it's solid.</p></div>
 </section>
 </main>
 
 <style>
 .docs{display:grid;grid-template-columns:216px minmax(0,1fr);gap:clamp(32px,6vw,96px);padding-block:clamp(16px,3vw,40px) 96px}
-.side{align-self:start;position:sticky;top:0;max-height:100vh;overflow-y:auto;padding-block:28px 40px;padding-inline-start:6px;margin:-28px 0 0 -6px;scrollbar-width:none}.side::-webkit-scrollbar{display:none}
+.side{align-self:start;position:sticky;top:var(--bar);max-height:calc(100vh - var(--bar));overflow-y:auto;padding-block:28px 40px;padding-inline-start:6px;margin:-28px 0 0 -6px;scrollbar-width:none}.side::-webkit-scrollbar{display:none}
 .side a{display:flex;align-items:baseline;padding-block:6px;text-decoration:none;color:var(--soft);font-size:15.5px;line-height:1.5}.side a:hover{color:var(--ink)}.side a[aria-current]{color:var(--ink);font-weight:600}
 .side a[aria-current]::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--thread);margin-inline-end:10px}
 .side .part{font:400 19px/1.3 var(--serif);letter-spacing:0;margin:26px 0 6px}.side .part:first-child{margin-top:0}
@@ -380,7 +458,7 @@ article strong{font-weight:700}
 blockquote{margin:26px 0;padding:18px 24px;border:1px solid var(--thread)}
 table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;line-height:1.65}th,td{text-align:start;vertical-align:top;padding:11px 20px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:600;border-color:var(--ink)}th:empty{border-color:var(--ink)}
 .turn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin-top:80px;padding-top:22px;border-top:1px solid var(--ink)}.turn a{min-height:44px;display:flex;align-items:center}
-@media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;max-height:none;margin:0;padding:0;border-block:1px solid var(--ink)}.menu{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0;font:inherit;font-weight:600;color:inherit;background:none;border:0;text-align:start;cursor:pointer}.menu::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 4px auto;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.menu[aria-expanded=true]::after{transform:translateY(5px) rotate(225deg)}.menu[aria-expanded=false]+.list{display:none}.list{padding-block:14px 22px}.side a{min-height:44px;align-items:center}.inside a{min-height:40px}pre{padding:20px 18px;font-size:13px}.code pre{padding-top:42px}}
+@media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;max-height:none;margin:0;padding:0;border-block:1px solid var(--ink)}.menu{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0;font:inherit;font-weight:600;color:inherit;background:none;border:0;text-align:start;cursor:pointer}.menu::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 4px auto;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.menu[aria-expanded=true]::after{transform:translateY(5px) rotate(225deg)}.menu[aria-expanded=false]+.list{display:none}.list{padding-block:14px 22px}.side a{min-height:44px;align-items:center}.inside a{min-height:40px}pre{padding:20px 16px;font-size:14px}.code pre{padding-top:42px}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
@@ -583,7 +661,13 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 </article>
 <article id="page-quickstart" data-page="quickstart" hidden>
 <h1>Quickstart</h1>
-<p>By the end of this page you have a function that was tuned offline and a build that contains no tuning code. It takes one library, two small binaries and a build script.</p>
+<p>Try the complete <a href="https://github.com/kamilrybacki/nemalite/tree/main/docs/source/example">ticket classifier</a> with Git and a recent stable Rust toolchain. The first run downloads the dependencies. Training uses a local teacher and needs no API key.</p>
+<div class="code"><button type="button">Copy</button><pre><code>git clone --depth 1 https://github.com/kamilrybacki/nemalite.git
+cd nemalite/docs/source/example
+cargo run --release --bin tune --features tune
+cargo run --release</code></pre></div>
+<p>The first command with Cargo trains and verifies the network. The second builds the application without the trainer and prints <code>Wake someone up.</code> for a simulated outage.</p>
+<p>To build it yourself, start in an empty directory and follow the steps below.</p>
 <blockquote>
 <p>Nemalite is a proof of concept and isn't on crates.io. Depend on the repository instead.</p>
 </blockquote>
@@ -3996,7 +4080,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <style>
 footer{border-top:1px solid var(--line)}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;padding-block:34px;font-size:15px;color:var(--soft)}footer p{margin-inline-end:auto}
 </style>
-<footer><div class="wrap"><p>A proof of concept. MIT license.</p><a href="#limits">Known limits</a><a href="https://github.com/kamilrybacki/nemalite">Source code</a></div></footer>
+<footer><div class="wrap"><p>A proof of concept. MIT license.</p><a href="#about">About</a><a href="#examples">Examples</a><a href="#reference">Reference</a><a href="#limits">Known limits</a><a href="https://github.com/kamilrybacki/nemalite">Source code</a></div></footer>
 
 <script type="application/json" id="weights">{"checkpoints":[{"samples":0,"evalLoss":0.5949,"passRate":0.6667,"agreement":0.5065,"params":[0.0135,-1.1793,-0.9533,-0.3516,0.1368,-0.36,0.785,-0.4693,-0.3334,-0.6355,0.0392,0.597,-0.5561,-1.1704,0.2809,1.2091,0.6968,1.0386,-0.7737,0.1229,0.5278,0.3129,-0.2382,-0.7853,0.5749,1.0593,-0.8397,0.4381,0.8135,-0.8951,-0.9001,0.42,-0.6834,-0.3976,-1.068,-0.7366,-0.2244,-1.0913,-0.768,-1.1249,-0.6128,-0.9005,-1.0134,-0.1067,1.1453,0.3882,0.408,-0.6562,-1.1636,-0.6413,-0.0318,-0.9091,0.4728,-0.4972,0.9915,1.0203,0.364,-0.2146,-0.1539,-0.5609,0.1149,-1.1284,-0.8801,0.1535,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.1093,0.4996,-0.0357,0.1949,0.4441,0.5211,0.6109,0.4214,-0.1015,0.1587,-0.4263,-0.4124,-0.3315,-0.4094,-0.0464,0.4673,0.0]},{"samples":5,"evalLoss":1.0516,"passRate":0.3333,"agreement":0.5264,"params":[0.0135,-1.1793,-0.9533,-0.3516,0.0769,-0.4,1.1379,-0.4693,-0.3384,-0.7215,0.2251,0.4429,-0.4851,-1.3186,0.629,1.0479,0.5577,0.8995,-0.7737,-0.0162,0.5278,0.3129,-0.2382,-0.7853,0.4169,0.9014,-0.8397,0.2802,1.042,-1.1337,-0.6667,0.2595,-0.6834,-0.3976,-1.068,-0.7366,-0.2244,-1.0913,-0.768,-1.1249,-0.6128,-0.9005,-1.0134,-0.1067,0.9418,0.5917,0.2045,-0.6562,-0.9556,-0.8457,-0.2428,-0.9091,0.4218,-0.3779,0.7196,1.1808,0.2576,-0.1082,-0.2603,-0.5609,-0.003,-1.2463,-0.8801,0.0356,0.0,0.3528,0.016,0.2697,-0.1391,0.0,-0.1579,0.1499,0.0,0.0,0.0,-0.2035,-0.211,-0.2402,-0.1064,-0.1179,0.1093,0.8145,0.0624,0.3785,0.3244,0.5211,0.4605,0.5839,-0.1015,0.1587,-0.4263,-0.2267,-0.1489,-0.223,0.0724,0.3643,0.2836]},{"samples":10,"evalLoss":0.9148,"passRate":0.5,"agreement":0.6984,"params":[0.3764,-1.0453,-0.6783,-0.3516,0.0963,-0.2095,1.3207,-0.5581,-0.4895,-0.8193,0.2761,0.3963,-0.5219,-1.1902,0.8198,0.7409,0.833,1.1218,-0.7737,-0.0769,1.093,0.1794,0.1978,-0.7853,0.5693,0.9827,-0.8397,0.1166,1.1117,-1.1878,-0.631,-0.0397,-1.1085,-0.8277,-1.1924,-0.6347,0.1476,-0.9538,-0.4835,-1.1249,-1.1082,-1.1654,-1.1028,0.0184,0.8961,0.6064,0.1863,-0.6562,-0.9984,-0.93,-0.3032,-0.8075,0.445,-0.3679,0.6471,1.5484,0.381,-0.1155,-0.2625,-0.5609,0.3483,-1.059,-0.8801,-0.0067,-0.1607,0.4729,0.055,0.1711,-0.1515,0.5992,-0.2901,0.006,0.4217,-0.1664,0.3079,-0.2412,-0.1682,-0.2144,-0.038,-0.2813,-0.0117,0.9672,-0.1704,0.2119,0.4917,1.109,0.3874,0.5499,-0.4967,-0.0195,-0.7418,-0.1909,-0.3502,-0.3237,0.115,0.2025,0.2359]},{"samples":20,"evalLoss":0.3103,"passRate":0.8333,"agreement":0.9336,"params":[0.4203,-1.1025,-0.4758,-0.3516,-0.0251,-0.3123,1.3211,-1.3284,0.1148,-0.3636,0.2722,1.265,-0.5774,-1.2019,0.8269,0.5314,1.3301,1.0863,-1.0458,-0.2906,0.6152,0.0503,0.4322,-1.319,0.9561,0.9909,-1.0197,0.0375,1.1444,-1.2283,-0.6524,-0.1797,-1.5546,-0.4364,-1.9558,0.1833,0.1563,-0.9141,-0.5145,-1.1249,-1.358,-0.7141,-1.9724,0.7312,0.8567,0.5997,0.1857,-0.6562,-0.9331,-0.9262,-0.527,-0.521,0.6154,-0.1453,0.6891,2.272,0.9577,-0.2601,-0.0775,-0.7542,0.4291,-1.1259,-0.8801,-0.0076,-0.1389,0.4345,0.6204,0.0803,-0.2236,0.8041,-0.3011,-0.0153,0.8959,-0.1954,0.8923,-0.2742,-0.2855,-0.08,0.4056,-0.2725,0.1443,1.0841,-0.6012,0.0953,0.8298,1.6117,0.4777,0.7035,-0.9023,0.0199,-1.2295,-0.1503,-0.3957,-0.7038,0.4109,0.3804,0.1118]},{"samples":40,"evalLoss":0.1036,"passRate":1.0,"agreement":0.9481,"params":[0.6835,-1.1349,-0.5593,-0.9686,-0.017,-0.0452,1.3258,-1.5312,0.1382,-1.0793,0.2221,1.5923,-0.5884,-1.1628,0.8173,0.5005,1.6118,1.1892,-1.1517,-0.3725,0.641,0.6837,0.4829,-1.5711,1.0353,1.1254,-1.1217,0.0054,1.1982,-1.3172,-0.6238,-0.2085,-1.881,-0.1525,-2.6755,0.3947,0.2008,-0.9594,-0.568,-1.1249,-1.6804,-0.3563,-2.4807,0.8034,0.8538,0.5909,0.189,0.6915,-1.0636,-1.2551,-0.3644,-0.5195,0.608,-0.4396,0.769,2.5011,2.2089,-0.5258,-0.0538,-2.1114,0.5861,-1.3541,-0.4946,-0.0166,-0.1373,0.4096,0.7285,0.0624,-0.0624,0.7589,-0.255,0.0479,0.8601,-0.1699,0.9143,-0.2852,-0.1379,-0.0734,0.9947,-0.1992,0.3026,1.1265,-0.9236,-0.0241,1.1985,2.0458,0.5986,0.8667,-1.2562,0.1279,-1.5141,-0.1457,-0.6246,-0.8359,1.3755,0.6987,0.0921]},{"samples":80,"evalLoss":0.0093,"passRate":1.0,"agreement":0.9687,"params":[1.0054,-1.214,-0.5372,-1.6904,-0.0515,0.0927,1.3708,-1.7025,0.3919,-1.5137,0.1379,1.965,-0.5695,-1.1885,0.8076,0.5086,1.6152,0.9735,-1.4667,-0.5536,0.5432,0.9914,0.627,-1.8583,1.0686,0.9245,-1.3639,-0.0469,1.3108,-1.3633,-0.5934,-0.2161,-2.618,0.1969,-3.15,0.4475,0.3101,-0.9983,-0.5922,-1.1249,-2.1887,-0.0574,-2.8093,0.8241,0.8995,0.6035,0.2248,3.7981,-0.9796,-1.7949,-0.5107,-0.4883,0.7876,-0.6452,0.7636,2.701,3.1795,-0.4494,-0.0588,-3.9002,0.9254,-1.3973,-0.5618,-0.0244,-0.0161,0.399,0.7801,0.0571,0.1159,0.7365,-0.2902,0.097,1.0896,-0.166,1.0779,-0.2768,-0.2903,-0.104,1.4714,-0.203,0.563,1.2122,-1.2591,-0.0695,1.4646,2.5501,0.6498,1.0036,-1.7402,0.2055,-1.8895,-0.4255,-1.0062,-0.9591,2.7334,1.0231,0.0851]},{"samples":160,"evalLoss":0.0021,"passRate":1.0,"agreement":0.9846,"params":[1.5283,-1.4629,-0.8101,-2.8063,-0.1371,0.2707,1.4265,-1.7772,0.7213,-2.0722,0.0088,2.186,-0.538,-1.2384,0.7917,0.5147,1.8073,0.8372,-1.5865,-0.6442,0.3109,1.3969,0.798,-1.9972,1.1376,0.8759,-1.4442,-0.0683,1.3475,-1.3258,-0.6672,-0.2263,-3.3155,0.9959,-3.7715,0.4662,0.3506,-0.9982,-0.5244,-1.1249,-2.644,0.6026,-3.3007,0.839,0.9076,0.6324,0.2569,5.8506,-0.5949,-2.7819,-0.6703,-0.2535,1.0913,-1.0373,0.7369,2.8047,4.3896,-0.6792,-0.0157,-5.2113,0.9891,-1.3887,-0.4676,-0.047,0.5026,0.4391,0.8055,0.0466,0.3209,0.8495,-0.2349,0.3876,0.9411,-0.1867,0.9837,-0.2914,-0.5517,-0.1253,1.967,-0.2257,1.1309,1.2915,-1.6009,-0.1117,1.6919,3.0692,0.6601,1.1557,-2.2356,0.2157,-2.2412,-0.673,-1.6692,-1.0906,4.3286,1.0533,0.1049]},{"samples":320,"evalLoss":0.0001,"passRate":1.0,"agreement":0.9927,"params":[2.9969,-1.5002,-1.2442,-4.1828,0.0284,0.4934,1.5506,-1.8489,0.4989,-2.3933,-0.2596,2.5068,-0.5415,-1.2772,0.7102,0.5252,2.4247,0.6714,-1.6523,-0.7806,0.3581,2.082,1.073,-2.2258,1.2016,0.9225,-1.4733,-0.0993,1.7026,-1.3664,-0.6918,-0.2738,-4.1734,1.5585,-4.5258,0.4835,0.634,-1.0694,-0.8137,-1.4219,-3.239,1.0548,-3.834,0.8493,0.9779,0.5466,0.3045,9.321,-0.8401,-3.4588,-0.9388,0.1661,0.9307,-1.3583,0.6702,2.944,6.1752,-0.4153,-0.27,-7.2072,1.3901,-1.2709,-0.9485,-0.105,0.7298,0.51,0.7919,-0.0032,0.2867,0.8645,-0.255,0.5224,0.9681,-0.0216,1.0313,-0.3612,-0.8214,-0.2486,2.1134,-0.3656,2.1454,1.4169,-1.7937,-0.1609,1.9953,4.0177,0.7198,1.4741,-2.8513,0.2212,-2.7094,-1.1059,-2.5473,-1.1576,5.7976,1.2294,0.1399]},{"samples":640,"evalLoss":0.0,"passRate":1.0,"agreement":0.9945,"params":[4.1629,-1.5891,-0.8841,-5.1741,-0.1694,0.8724,1.6164,-1.898,1.0132,-3.0023,-0.4651,2.7244,-0.0623,-1.3879,0.3885,0.5256,3.0367,0.2367,-1.8062,-0.933,-0.0183,2.8812,0.9909,-2.4046,1.7476,1.4728,-1.5924,-0.1433,2.5291,-1.3571,-0.5909,-0.323,-5.3778,1.713,-5.438,0.4946,1.0186,-0.9953,-0.7842,-1.5446,-4.2798,1.2099,-4.5537,0.8599,1.098,0.5377,0.3496,11.9782,-0.5232,-4.2415,-1.0439,0.2054,1.2319,-1.9252,0.6296,3.0339,7.7344,-0.4944,-0.0499,-8.9139,1.5825,-1.1661,-1.0208,-0.1435,1.3007,0.6091,0.535,-0.2767,0.7139,0.7702,-0.3402,0.4803,0.8362,-0.0875,0.9053,-0.3562,-0.7255,-0.3213,2.4033,-0.2777,3.1303,1.4856,-2.2388,-0.2165,2.9724,4.506,1.2768,1.5369,-3.3855,0.2399,-3.1584,-1.482,-3.4699,-1.4138,7.9363,1.1081,0.2183]},{"samples":1280,"evalLoss":0.0,"passRate":1.0,"agreement":0.9969,"params":[5.2478,-1.3243,-1.1191,-6.1583,0.2655,1.1695,1.8158,-1.9472,0.8243,-3.4159,-0.8425,3.2502,-0.0009,-1.0992,-0.1352,0.5256,4.2588,-0.0261,-1.8482,-1.7288,-0.0574,3.7074,1.1099,-2.8582,2.5354,1.2559,-1.6271,-0.3518,3.7684,-1.6057,-0.3325,-0.5151,-6.8467,2.2523,-6.7453,0.4973,0.7988,-1.1693,-1.3731,-1.1731,-5.6938,1.7503,-5.845,0.8698,1.5688,0.5743,0.3585,15.6904,-0.8617,-4.7342,-1.3548,0.2101,0.8629,-2.262,0.358,3.2275,9.3187,-0.3747,-0.2774,-11.1815,1.6228,-0.9604,-1.0208,-0.2529,1.809,0.8375,0.1237,-0.7874,1.0459,0.9431,-0.6255,0.4199,0.7422,0.1594,0.8031,-0.3073,-0.7691,-0.5811,2.5557,-0.5345,4.3087,1.6164,-2.4349,-0.0058,6.0634,5.6673,1.4897,2.0704,-4.1656,-0.969,-3.8558,-2.4886,-4.3513,-1.1577,10.5715,0.9572,0.5327]},{"samples":2560,"evalLoss":0.0,"passRate":1.0,"agreement":0.9975,"params":[6.5693,-1.5555,-1.3919,-7.4584,0.7236,1.5012,1.8701,-2.047,0.6276,-4.0369,-1.1486,3.626,0.0607,-0.9194,-0.1847,0.5256,5.4942,0.0273,-1.8522,-2.5301,-0.1361,4.6583,1.4795,-3.2158,2.5603,1.1162,-1.6286,-0.4634,5.0783,-1.9506,-0.4101,-0.6686,-8.0559,2.9849,-7.7156,0.4973,0.9892,-1.6492,-1.4874,-1.1425,-7.2502,2.0007,-7.4824,0.8698,2.0077,0.5485,0.359,18.163,-0.9494,-5.3625,-1.7005,0.2268,2.9139,-2.8289,0.9318,3.3726,10.9364,-0.4864,-0.198,-12.7178,1.6255,-0.9524,-1.0208,-0.2564,2.2433,0.9006,-0.0279,-0.9325,1.2037,1.0034,-0.7432,0.5527,0.4914,-0.4818,0.8995,-0.3033,-0.9061,-0.4984,2.7393,-0.5416,6.2918,1.4298,-2.7958,-0.0305,8.1096,6.9578,1.2422,2.7622,-4.8195,-0.9258,-4.4325,-3.2396,-5.316,-2.5404,14.219,0.9545,0.6793]}]}</script>
 <script>
@@ -4093,7 +4177,7 @@ function describe(thread) {
 function farewell() {
   const left = threads.filter(thread => !thread.home), [{ticket} = {}] = left;
   if (slider.value !== slider.max || left.length !== 1 || !ticket.outage || Math.abs(ticket.users - 2500) > 100) return '';
-  return `${threads.length - 1} of ${threads.length} threads have lined up. The one that still swims is a close call: an outage that affects ${Math.round(ticket.users).toLocaleString('en')} users. The teacher calls that urgent from 2,500, the network doesn't yet. Every thread is a random support ticket. Tap one to see it.`;
+  return `${threads.length - 1} of ${threads.length} threads have lined up. One outage near the 2,500-user threshold still fools the network. Tap a thread to inspect a ticket.`;
 }
 function show() {
   const c = checkpoints[slider.value];
@@ -4111,7 +4195,7 @@ function show() {
   $('evals').textContent = Math.round(c.passRate * 6) + ' of 6';
   $('right').textContent = percent(c.agreement);
   $('note').textContent = chosen < 0
-    ? farewell() || 'Each thread is a random support ticket. It swims about until the network answers it the way its teacher does, then it lines up. There are 302 of them, as many as the worm C. elegans has neurons. The weights are real and run in your browser. Tap a thread to see its ticket.'
+    ? farewell() || 'Drag the slider to replay training. Each thread lines up when the network agrees with its teacher. Tap one to inspect a ticket.'
     : describe(threads[chosen]);
 }
 function pick(i) {
@@ -4138,8 +4222,14 @@ function play() {
 }
 slider.addEventListener('input', () => { stop(); show(); });
 $('play').addEventListener('click', play);
-show();
-setTimeout(play, 500);
+$('toggle-code').addEventListener('click', event => {
+  const panel = $('rust-preview'), button = event.currentTarget;
+  panel.hidden = !panel.hidden;
+  button.setAttribute('aria-expanded', String(!panel.hidden));
+  button.textContent = panel.hidden ? 'Show Rust code' : 'Show training';
+  if (!panel.hidden) stop();
+});
+play();
 
 // ---- pages
 const pages = [...document.querySelectorAll('[data-page]')];
@@ -4148,7 +4238,12 @@ function route() {
   const target = $(id);
   const page = pages.find(p => p.dataset.page === id) || target?.closest('[data-page]') || pages[0];
   for (const p of pages) p.hidden = p !== page;
-  $('docs').hidden = page.id === 'home';
+  $('docs').hidden = !page.closest('#docs');
+  for (const link of document.querySelectorAll('header nav a[href^="#"]')) {
+    const current = link.hash === '#' + id || link.hash === '#' + page.dataset.page;
+    if (current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
   document.querySelectorAll('.side a').forEach(a => {
     const here = a.hash === '#' + page.dataset.page;
     if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -4158,7 +4253,7 @@ function route() {
   if (target && target !== page) target.scrollIntoView(); else scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
-if (location.hash) route();
+route();
 
 // ---- the menu of the docs: opens on phones, follows the reader, and searches
 $('menu').addEventListener('click', event => {
