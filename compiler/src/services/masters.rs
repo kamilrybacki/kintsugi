@@ -110,20 +110,9 @@ impl<M: ModelTrainer, E, P> Builder<'_, M, E, P> {
         }
         let spec = &task.spec;
         let mut rng = Rng::seeded(seed);
-        // Facts, each with the part that it belongs to. Whoever knows some facts of an origin would seem to
-        // know too much about the others.
-        let mut dealt: Vec<(usize, usize)> = Vec::with_capacity(facts.len());
-        if let Some(hands) = Origins::of(facts).deal(folds, &mut rng) {
-            for (fold, hand) in hands.into_iter().enumerate() {
-                dealt.extend(hand.into_iter().map(|fact| (fact, fold)));
-            }
-            rng.shuffle(&mut dealt);
-        } else {
-            let mut order: Vec<_> = (0..facts.len()).collect();
-            rng.shuffle(&mut order);
-            let order = order.into_iter().enumerate();
-            dealt.extend(order.map(|(at, fact)| (fact, at % folds)));
-        }
+        let Some((folds, dealt)) = share_out(facts, folds, &mut rng) else {
+            return Ok(None);
+        };
         let part = |fold: usize, is_exam: bool| -> Vec<usize> {
             let part = (dealt.iter()).filter(|(_, own)| (*own == fold) == is_exam);
             part.map(|(fact, _)| *fact).collect()
@@ -259,6 +248,38 @@ impl<M: ModelTrainer, E, P> Builder<'_, M, E, P> {
 }
 
 type Answer = Box<dyn Fn(&[f32]) -> Vec<f32>>;
+
+/// How many parts there are, and which one each fact belongs to. `None` if so few are left without one of them that
+/// nobody becomes a master by those.
+///
+/// Whoever knows some facts of an origin would seem to know too much about the others. So an origin is never split,
+/// and there are fewer parts if there aren't enough of them.
+fn share_out(
+    facts: &[EncodedSample],
+    folds: usize,
+    rng: &mut Rng,
+) -> Option<(usize, Vec<(usize, usize)>)> {
+    let origins = Origins::of(facts);
+    let mut dealt: Vec<(usize, usize)> = Vec::with_capacity(facts.len());
+    let hands = origins.deal(folds.min(origins.count()), rng);
+    let folds = hands.as_ref().map_or(folds, Vec::len);
+    if let Some(hands) = hands {
+        let largest = hands.iter().map(Vec::len).max().unwrap_or_default();
+        if facts.len() - largest < ENOUGH / 2 {
+            return None;
+        }
+        for (fold, hand) in hands.into_iter().enumerate() {
+            dealt.extend(hand.into_iter().map(|fact| (fact, fold)));
+        }
+        rng.shuffle(&mut dealt);
+    } else {
+        let mut order: Vec<_> = (0..facts.len()).collect();
+        rng.shuffle(&mut order);
+        let order = order.into_iter().enumerate();
+        dealt.extend(order.map(|(at, fact)| (fact, at % folds)));
+    }
+    Some((folds, dealt))
+}
 
 fn answer(weights: &WeightArtifact, input: &[f32]) -> Vec<f32> {
     let mut hidden = vec![0.0; weights.shape.hidden];
@@ -548,6 +569,53 @@ mod tests {
 
     fn breaks_down(load: f32) -> bool {
         (2.0..3.5).contains(&load) || load > 8.0
+    }
+
+    /// Facts from origins of these sizes. As many as the first number says are from nowhere.
+    fn from_origins(sizes: &[usize]) -> Vec<EncodedSample> {
+        let sizes = sizes.iter().enumerate();
+        let origins = sizes.flat_map(|(origin, &size)| std::iter::repeat_n(origin as u64, size));
+        let fact = |origin| EncodedSample {
+            input: vec![0.0, 0.0],
+            target: vec![1.0],
+            stakes: Vec::new(),
+            origin,
+        };
+        origins.map(fact).collect()
+    }
+
+    #[test]
+    fn no_master_is_asked_about_an_origin_that_it_knows() {
+        // As many parts as there are origins, if that's fewer than usual.
+        for (sizes, folds) in [
+            (&[0, 60, 50, 40][..], 3),
+            (&[0, 30, 30], 2),
+            (&[1, 40, 40, 1, 1, 1, 1, 1, 1, 1], 8),
+        ] {
+            let facts = from_origins(sizes);
+            let (parts, dealt) = share_out(&facts, FOLDS, &mut Rng::seeded(3)).unwrap();
+            assert_eq!(parts, folds, "{sizes:?}");
+            let mut seen: Vec<_> = dealt.iter().map(|(fact, _)| *fact).collect();
+            seen.sort_unstable();
+            assert_eq!(seen, (0..facts.len()).collect::<Vec<_>>());
+            for (fact, part) in &dealt {
+                assert!(*part < parts);
+                let origin = facts[*fact].origin;
+                let same = dealt
+                    .iter()
+                    .filter(|(other, _)| facts[*other].origin == origin);
+                assert!(origin == 0 || same.into_iter().all(|(_, other)| other == part));
+            }
+        }
+        // One origin can't be kept apart from itself, and without any it's as if nobody had asked.
+        for sizes in [&[0, 100][..], &[100]] {
+            let (parts, dealt) =
+                share_out(&from_origins(sizes), FOLDS, &mut Rng::seeded(3)).unwrap();
+            assert_eq!((parts, dealt.len()), (FOLDS, 100));
+        }
+        // And nobody learns enough from 19 facts to be a master.
+        assert!(share_out(&from_origins(&[0, 500, 10, 9]), FOLDS, &mut Rng::seeded(3)).is_none());
+        assert!(share_out(&from_origins(&[0, 500, 10, 10]), FOLDS, &mut Rng::seeded(3)).is_some());
     }
 
     fn build(

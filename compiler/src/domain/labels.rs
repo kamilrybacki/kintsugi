@@ -239,7 +239,8 @@ impl LabelSet {
         let mut lines = text.lines().map(str::trim).enumerate();
         let more = lines
             .next()
-            .and_then(|(_, line)| line.strip_prefix(&expected));
+            .and_then(|(_, line)| line.strip_prefix(&expected))
+            .filter(|more| more.is_empty() || more.starts_with(','));
         let mut more = more.map(|more| more.split(',').skip(1).peekable());
         let mut has = |name: &str| -> bool {
             let found = more
@@ -483,8 +484,16 @@ mod tests {
         );
         assert_eq!(LabelSet::from_csv(&SPEC, &csv), Ok(labels));
         assert_eq!(RawSample::new([1.0], [1.0]).of(" ").origin, None);
-        for wrong in ["from,by", "weight,from", "from,from", "origin"] {
-            let csv = format!("load,idle,=result,{wrong}\n");
+        for wrong in [
+            ",from,by",
+            ",weight,from",
+            ",from,from",
+            ",origin",
+            "_other",
+            "s,from",
+            ",from,",
+        ] {
+            let csv = format!("load,idle,=result{wrong}\n");
             let refused = LabelSet::from_csv(&SPEC, &csv).unwrap_err();
             assert!(matches!(refused, LabelsError::Header { .. }), "{wrong}");
         }

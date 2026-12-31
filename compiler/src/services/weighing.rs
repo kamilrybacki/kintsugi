@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fmt;
 
 use nemalite::WeightArtifact;
@@ -164,11 +165,7 @@ impl<'a> Weigher<'a> {
         let Some(exams) = self.exams(config, seed) else {
             return Ok(None);
         };
-        let is_lesson: Vec<_> = self.raw.iter().map(|one| !one.source.is_fact()).collect();
-        let before = {
-            let network = train(&self.lessons(Choice::EQUAL, &is_lesson))?;
-            self.share(&self.grades(&[network], &[exams.concat()]), |one| one.fault)
-        };
+        let before = self.grade_opinions(&exams, train)?;
         let (choice, grades) = self.best(&exams, train)?;
         let judged = self.raw.iter().filter(|one| one.source == Source::Judge);
         Ok(Some(Attention {
@@ -248,23 +245,34 @@ impl<'a> Weigher<'a> {
         rival: Option<&[Grade]>,
         train: &mut Train<'_>,
     ) -> Result<Option<Vec<Grade>>, TrainError> {
-        let halves = in_halves(self.facts.len());
-        let half = |which: bool| {
-            let all = self.facts.iter().zip(&halves);
-            all.filter(|(_, half)| **half == which)
-                .map(|(&fact, _)| fact)
-                .collect()
-        };
+        let [first, second] = self.half_and_half();
         let choice = attention.map_or(Choice::EQUAL, Attention::choice);
-        let mut grades = self.grade(choice, &[half(false)], train)?;
+        let mut grades = self.grade(choice, &[first], train)?;
         if let Some(rival) = rival {
             let (gain, error) = self.gap(&rival[..grades.len()], &grades);
             if gain < -HOPELESS * error {
                 return Ok(None);
             }
         }
-        grades.extend(self.grade(choice, &[half(true)], train)?);
+        grades.extend(self.grade(choice, &[second], train)?);
         Ok(Some(grades))
+    }
+
+    /// The facts in two halves. No origin is in both of them, if there is more than one.
+    fn half_and_half(&self) -> [Vec<usize>; 2] {
+        let count = self.facts.len();
+        let origins = Origins::from_ids(self.facts.iter().map(|&i| self.encoded[i].origin));
+        let mut halves = in_halves(count);
+        if let Some(hands) = origins.deal(2, &mut Rng::seeded(count as u64)) {
+            hands[0].iter().for_each(|&fact| halves[fact] = false);
+            hands[1].iter().for_each(|&fact| halves[fact] = true);
+        }
+        [false, true].map(|which| {
+            let own = self.facts.iter().zip(&halves);
+            own.filter(|(_, half)| **half == which)
+                .map(|(&fact, _)| fact)
+                .collect()
+        })
     }
 
     /// Groups of facts to grade networks on that haven't seen them, as positions among all labels. `None`
@@ -342,14 +350,56 @@ impl<'a> Weigher<'a> {
         exams: &[Vec<usize>],
         train: &mut Train<'_>,
     ) -> Result<Vec<Grade>, TrainError> {
-        let mut is_lesson = vec![true; self.raw.len()];
         let mut networks = Vec::new();
         for exam in exams {
-            exam.iter().for_each(|&i| is_lesson[i] = false);
-            networks.push(train(&self.lessons(choice, &is_lesson))?);
-            exam.iter().for_each(|&i| is_lesson[i] = true);
+            networks.push(train(&self.lessons(choice, &self.is_lesson(exam)))?);
         }
         Ok(self.grades(&networks, exams))
+    }
+
+    /// The share of the facts in all exams that networks get wrong which have only learned the opinions.
+    fn grade_opinions(
+        &self,
+        exams: &[Vec<usize>],
+        train: &mut Train<'_>,
+    ) -> Result<f32, TrainError> {
+        let opinions = |exam: &[usize]| -> Vec<bool> {
+            let is_lesson = self.is_lesson(exam).into_iter().zip(self.raw);
+            is_lesson
+                .map(|(is_lesson, one)| is_lesson && !one.source.is_fact())
+                .collect()
+        };
+        let all: Vec<_> = self.raw.iter().map(|one| !one.source.is_fact()).collect();
+        let grades = if exams.iter().all(|exam| opinions(exam) == all) {
+            // Then one network can sit all of them.
+            let network = train(&self.lessons(Choice::EQUAL, &all))?;
+            self.grades(&[network], &[exams.concat()])
+        } else {
+            let mut networks = Vec::new();
+            for exam in exams {
+                let own = opinions(exam);
+                let own = if own.contains(&true) { &own } else { &all };
+                networks.push(train(&self.lessons(Choice::EQUAL, own))?);
+            }
+            self.grades(&networks, exams)
+        };
+        Ok(self.share(&grades, |one| one.fault))
+    }
+
+    /// What somebody may learn from who sits this exam: nothing that is in it, and no opinion from an origin that is
+    /// in it.
+    fn is_lesson(&self, exam: &[usize]) -> Vec<bool> {
+        let mut is_lesson = vec![true; self.raw.len()];
+        exam.iter().for_each(|&i| is_lesson[i] = false);
+        let origin = |i: usize| Some(self.encoded[i].origin).filter(|&origin| origin != 0);
+        let own: BTreeSet<_> = exam.iter().filter_map(|&i| origin(i)).collect();
+        let is_own = |i: usize| origin(i).is_some_and(|origin| own.contains(&origin));
+        // If all facts are from one origin, nobody can be kept apart from it.
+        let is_apart = !(self.facts.iter()).any(|&i| is_lesson[i] && is_own(i));
+        if is_apart {
+            (0..is_lesson.len()).for_each(|i| is_lesson[i] &= !is_own(i));
+        }
+        is_lesson
     }
 
     /// How much each label has to say in a goal. Nothing if it's the same for all.
@@ -513,6 +563,81 @@ mod tests {
             (logits(weights, &sample)[0] > 0.0) != (load > limit)
         });
         wrong.count() as f32 / 1000.0
+    }
+
+    /// What everybody may learn from who sits an exam: the origins, and those of the exam. Nobody learns anything here.
+    #[test]
+    fn nobody_is_graded_on_an_origin_that_they_have_heard_of() {
+        let sample = |i: usize, source: Source, origin: &str| {
+            RawSample::new([i as f32 / 100.0, 0.0], [f32::from(u8::from(i > 50))])
+                .by(source)
+                .of(origin)
+        };
+        // Ten customers have facts, five of them have opinions as well, and some opinions are from nowhere.
+        let facts = (0..60).map(|i| sample(i, Source::Metric, &format!("customer {}", i % 10)));
+        let opinions = (60..90).map(|i| sample(i, Source::Judge, &format!("customer {}", i % 5)));
+        let others = (90..100).map(|i| sample(i, Source::Judge, ""));
+        let raw: Vec<_> = facts.chain(opinions).chain(others).collect();
+        let encoded: Vec<_> = raw.iter().map(|one| one.encode(&SPEC).unwrap()).collect();
+        let task = task();
+        let weigher = Weigher::new(&task, &raw, &encoded);
+        let exams = weigher.exams(&GrowthConfig::default(), 1).unwrap();
+        assert!(exams.len() > 1);
+        let origins = |labels: &[usize]| -> BTreeSet<u64> {
+            labels.iter().map(|&i| encoded[i].origin).collect()
+        };
+
+        let network = || WeightArtifact::zeroed(&SPEC);
+        let mut lessons: Vec<Vec<EncodedSample>> = Vec::new();
+        let mut watch = |own: &[EncodedSample]| {
+            lessons.push(own.to_vec());
+            Ok(network())
+        };
+        weigher.grade(Choice::EQUAL, &exams, &mut watch).unwrap();
+        weigher.grade_opinions(&exams, &mut watch).unwrap();
+        let halves = weigher.half_and_half();
+        assert_eq!(halves[0].len() + halves[1].len(), 60);
+        assert!(origins(&halves[0]).is_disjoint(&origins(&halves[1])));
+        weigher.halves(None, None, &mut watch).unwrap();
+        let asked = exams.iter().chain(&exams).chain(&halves);
+        assert_eq!(lessons.len(), 2 * exams.len() + 2);
+        for (own, exam) in lessons.iter().zip(asked) {
+            assert!(own.len() >= 10);
+            let heard: BTreeSet<_> = own.iter().map(|one| one.origin).collect();
+            assert!(heard.contains(&0) && heard.is_disjoint(&origins(exam)));
+        }
+    }
+
+    /// Without any other origin, exams are as they would be if nobody had said where the labels are from.
+    #[test]
+    fn a_single_origin_is_kept_apart_from_nobody() {
+        let raw: Vec<_> = (0..60)
+            .map(|i| {
+                let source = if i < 40 {
+                    Source::Metric
+                } else {
+                    Source::Judge
+                };
+                let label = RawSample::new([i as f32 / 10.0, 0.0], [f32::from(u8::from(i > 30))]);
+                label.by(source).of("shop")
+            })
+            .collect();
+        let encoded: Vec<_> = raw.iter().map(|one| one.encode(&SPEC).unwrap()).collect();
+        let task = task();
+        let weigher = Weigher::new(&task, &raw, &encoded);
+        let exams = weigher.exams(&GrowthConfig::default(), 1).unwrap();
+        for exam in &exams {
+            let lessons = weigher.is_lesson(exam);
+            assert_eq!(lessons.iter().filter(|is| **is).count(), 60 - exam.len());
+        }
+        let mut networks = 0;
+        let mut count = |own: &[EncodedSample]| {
+            assert_eq!(own.len(), 20);
+            networks += 1;
+            Ok(WeightArtifact::zeroed(&SPEC))
+        };
+        weigher.grade_opinions(&exams, &mut count).unwrap();
+        assert_eq!(networks, 1);
     }
 
     #[test]
