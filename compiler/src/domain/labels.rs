@@ -1,6 +1,7 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
+use std::sync::Arc;
 
 use nemalite::FunctionSpec;
 
@@ -68,6 +69,17 @@ fn are_outcomes(known: &[RawSample], new: &RawSample) -> bool {
     new.source == Source::Metric && known.iter().all(|one| one.source == Source::Metric)
 }
 
+/// What puts several outcomes for the same input in order.
+fn place(outcome: &RawSample) -> (Vec<i32>, Vec<i32>, Option<Arc<str>>) {
+    let RawSample {
+        target,
+        weight,
+        origin,
+        ..
+    } = outcome;
+    (sort_key(target), sort_key(&[*weight]), origin.clone())
+}
+
 impl LabelSet {
     pub fn len(&self) -> usize {
         self.0.values().map(Vec::len).sum()
@@ -117,7 +129,6 @@ impl LabelSet {
     pub fn observe(&mut self, sample: RawSample) -> bool {
         match self.0.get_mut(&sort_key(&sample.input)) {
             Some(known) if are_outcomes(known, &sample) => {
-                let place = |one: &RawSample| (sort_key(&one.target), sort_key(&[one.weight]));
                 let at = known.partition_point(|one| place(one) <= place(&sample));
                 known.insert(at, sample);
                 true
@@ -160,10 +171,11 @@ impl LabelSet {
     /// Says of all labels that don't name an origin that they are from this one.
     #[must_use]
     pub fn all_of(mut self, origin: &str) -> Self {
-        for sample in self.0.values_mut().flatten() {
-            if sample.origin.is_none() {
+        for known in self.0.values_mut() {
+            for sample in known.iter_mut().filter(|one| one.origin.is_none()) {
                 *sample = sample.clone().of(origin);
             }
+            known.sort_by_key(place);
         }
         self
     }
@@ -411,6 +423,22 @@ mod tests {
             other_order.observe(outcome(target));
         }
         assert_eq!(labels, other_order);
+
+        // Not even where they are from may depend on who came first.
+        let from = |origins: [&str; 3]| {
+            let mut labels = LabelSet::default();
+            for origin in origins {
+                let outcome = outcome(1.0);
+                labels.observe(match origin {
+                    "" => outcome,
+                    origin => outcome.of(origin),
+                });
+            }
+            labels
+        };
+        assert_eq!(from(["b", "", "a"]), from(["", "a", "b"]));
+        let all = |origins| from(origins).all_of("c");
+        assert_eq!(all(["b", "", "a"]), from(["a", "b", "c"]));
 
         let csv = labels.to_csv(&SPEC);
         assert_eq!(

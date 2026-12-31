@@ -200,7 +200,12 @@ impl Measured {
             Subject::Answers(_) => f64::from(term.factor.abs()) * total.spread(),
             Subject::Bytes => 0.0,
         });
-        let deviations = totals.iter().map(Total::deviations);
+        // How many origins there are says nothing about the size of the file.
+        let about_labels: Vec<_> = (goal.terms.iter().zip(totals))
+            .filter(|(term, _)| matches!(term.subject, Subject::Answers(_)))
+            .map(|(_, total)| total)
+            .collect();
+        let deviations = about_labels.iter().map(|total| total.deviations());
         let is_share = goal.is_share();
         let is_counted = is_share && goal.terms[0].weighted_by.is_none();
         Self {
@@ -208,11 +213,13 @@ impl Measured {
             aim: goal.aim,
             value: value.sum(),
             counts: is_counted.then(|| (totals[0].amount as u64, totals[0].whole as u64)),
-            origins: totals.first().and_then(|total| Some(total.origins?.0)),
+            origins: about_labels
+                .first()
+                .and_then(|total| Some(total.origins?.0)),
             is_share,
             on_average: goal.on_average,
             is_luck: !goal.is_about_size(),
-            labels: totals.first().map_or(0.0, Total::labels),
+            labels: about_labels.first().map_or(0.0, |total| total.labels()),
             spread: spread.sum(),
             deviations: deviations.fold(DEVIATIONS, f64::max),
             allowed: 1.0,
@@ -496,6 +503,13 @@ mod tests {
             problem.contains("labels from more origins would tell"),
             "{problem}"
         );
+        // The size of the network has nothing to do with origins, so it doesn't make anybody less sure.
+        for goal in [misses() + bytes() * 0.0001, bytes() * 0.0001 + misses()] {
+            let measured = from_origins(&goal.at_most(0.15).named("goal"), &even, true);
+            assert_eq!(measured.origins, Some(40));
+            assert!(measured.is_met(), "{measured}");
+            assert!(measured.at_worst().unwrap() < 0.11, "{measured}");
+        }
         // Nothing went wrong, but nobody knows how different others are. So 30 origins are too few for 10%.
         let none = |origins: usize| from_origins(&goal, &vec![(50, 0); origins], true);
         assert!(!none(28).is_met() && none(29).is_met());
