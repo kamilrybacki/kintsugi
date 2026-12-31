@@ -37,6 +37,7 @@ Usage: nemalite <command> [function] [options]
       --near-failures       Close to the eval cases that fail
   label <function> <csv>  Records labels. `-` reads from stdin. Newer labels replace older ones
       --by <source>         Who says so: `person`, `feedback`, `metric` or `judge`
+      --from <origin>       Which customer, server or machine they are from, if the list doesn't say
       --replace             Forgets all others, for a list that you have edited
   labels <function>       The recorded labels, as CSV. The only way to read those of a sealed function
   ask <function>          Has a language model label inputs, see OpenAiConfig::from_env

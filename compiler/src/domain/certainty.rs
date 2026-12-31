@@ -12,6 +12,25 @@ pub const SURE: f64 = 0.95;
 /// The same, in standard deviations of a sum of many things.
 pub(crate) const DEVIATIONS: f64 = 1.645;
 
+/// How many standard deviations it takes to be [`SURE`] if the deviation itself is only known from this many
+/// cases: the one-sided quantile of Student's t distribution.
+pub(crate) fn deviations(cases: u64) -> f64 {
+    /// For 2 to 11 cases.
+    const FEW: [f64; 10] = [
+        6.314, 2.920, 2.353, 2.132, 2.015, 1.943, 1.895, 1.860, 1.833, 1.812,
+    ];
+    match cases {
+        0 | 1 => f64::INFINITY,
+        2..=11 => FEW[cases as usize - 2],
+        _ => {
+            // Fisher and Cornish, "The percentile points of distributions having known cumulants" (1960).
+            let (z, free) = (DEVIATIONS, (cases - 1) as f64);
+            let (z3, z5) = (z * z * z, z * z * z * z * z);
+            z + (z3 + z) / (4.0 * free) + (5.0 * z5 + 16.0 * z3 + 3.0 * z) / (96.0 * free * free)
+        }
+    }
+}
+
 /// Chances smaller than this, next to the largest one, don't count.
 const NEGLIGIBLE: f64 = 1e-20;
 
@@ -133,6 +152,22 @@ mod tests {
             let found = share_at_worst(hits, labels);
             assert!((found - worst).abs() < 6e-5, "{hits} of {labels}: {found}");
         }
+    }
+
+    #[test]
+    fn with_few_cases_nobody_is_sure_how_much_they_differ() {
+        for (cases, expected) in [
+            (2, 6.314),
+            (11, 1.812),
+            (12, 1.796),
+            (31, 1.697),
+            (121, 1.658),
+        ] {
+            let found = deviations(cases);
+            assert!((found - expected).abs() < 1e-3, "{cases}: {found}");
+        }
+        assert_eq!(deviations(1), f64::INFINITY);
+        assert!(deviations(1_000_000) - DEVIATIONS < 1e-5);
     }
 
     #[test]

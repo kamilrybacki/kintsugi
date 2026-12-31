@@ -184,6 +184,7 @@ mod tests {
                 input: vec![rng.between(-1.0, 1.0), rng.between(-1.0, 1.0)],
                 target: vec![1.0],
                 stakes: vec![],
+                origin: 0,
             })
             .collect();
         let mut seen = [false; 5];

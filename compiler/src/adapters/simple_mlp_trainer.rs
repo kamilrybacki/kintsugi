@@ -220,6 +220,7 @@ fn behind_pieces<T>(
         input: pieces.cut(&sample.input),
         target: sample.target.clone(),
         stakes: sample.stakes.clone(),
+        origin: sample.origin,
     };
     let samples: Vec<_> = samples.iter().map(cut).collect();
     session.weights = network;
@@ -587,6 +588,7 @@ mod tests {
             input: vec![1.0; 3],
             target: vec![f32::INFINITY],
             stakes: vec![],
+            origin: 0,
         }];
         let trainer = SimpleMlpTrainer::default();
         assert_eq!(
@@ -628,6 +630,7 @@ mod tests {
                         ],
                         _ => Vec::new(),
                     },
+                    origin: 0,
                 })
                 .collect();
             let shape = Shape::deep(3, neurons, outputs.len());

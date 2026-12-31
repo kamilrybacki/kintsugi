@@ -278,6 +278,10 @@ impl Session<'_> {
         read.map_err(|error| Failure::Other(format!("{path}: {error}").into()))?;
         let new = LabelSet::from_csv_by(&task.spec, &text, arguments.by)
             .map_err(|error| Failure::Other(format!("{path}: {error}").into()))?;
+        let new = match &arguments.from {
+            Some(origin) => new.all_of(origin),
+            None => new,
+        };
         self.record(task, new, arguments.replace)
     }
 
@@ -455,7 +459,7 @@ impl Session<'_> {
     fn inspect(&self, task: &Task) -> Result<Report, Failure> {
         let spec = &task.spec;
         let labels = self.labels(task)?;
-        let sources = sources(&labels);
+        let (sources, origins) = (sources(&labels), labels.origins());
         let labels = labels.len();
         let (cases, laws) = (task.suite.cases().len(), task.laws().len());
         let Some(weights) = self.weights(task)? else {
@@ -502,6 +506,12 @@ impl Session<'_> {
         if let Some((text, json)) = sources {
             report.facts.push(format!("of the labels, {text}"));
             (report.details).insert("labels_by".into(), json);
+        }
+        if origins > 0 {
+            report
+                .facts
+                .push(format!("they are from {}", plural(origins, "origin")));
+            (report.details).insert("origins".into(), json!(origins));
         }
         report.goals(&noted);
         if spec.hidden == Hidden::Grown {

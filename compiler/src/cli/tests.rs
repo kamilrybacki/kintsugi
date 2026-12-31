@@ -715,6 +715,24 @@ mod feedback {
     }
 
     #[test]
+    fn labels_can_say_where_they_are_from() {
+        let lab = Lab::new();
+        let own = "load,idle,=result,from\n1,0,0,mail\n9,0,1,mail\n8,1,0,\n";
+        assert_eq!(lab.run("label overloaded - --from web", own).code, 0);
+        let recorded = lab.run("labels overloaded", "").out;
+        assert_eq!(
+            recorded,
+            "load,idle,=result,from\n1,0,0,mail\n8,1,0,web\n9,0,1,mail\n"
+        );
+        lab.label(300);
+        assert_eq!(lab.run("freeze", "").code, 0);
+        let (code, status) = lab.json("status");
+        assert_eq!((code, &status["functions"][0]["origins"]), (0, &json!(2)));
+        assert!(lab.run("status", "").out.contains("from 2 origins"));
+        assert_eq!(lab.run("check", "").code, 0);
+    }
+
+    #[test]
     fn a_judge_needs_to_pass_an_exam() {
         let lab = Lab::new();
         log(&lab, 100, |_, _| Verdict::Unknown);
@@ -761,6 +779,7 @@ mod feedback {
             ("learn overloaded", 2, "needs the log of a `FileLog`"),
             ("review overloaded nowhere.csv", 1, "nowhere.csv: "),
             ("label overloaded - --by me", 2, "`--by` needs `person`"),
+            ("label overloaded - --from", 2, "`--from` needs the name"),
             ("judge overloaded x --pass 200", 2, "`--pass` needs"),
         ] {
             let printed = lab.run(line, "");

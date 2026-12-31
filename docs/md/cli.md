@@ -78,7 +78,7 @@ my_package::health::needs_attention: frozen
 |---|---|
 | `status` | shows the state of every function and the next step |
 | `sample <function>` | prints inputs to label, `--near-failures` picks them close to failing cases |
-| `label <function> <csv>` | records labels, newer ones replace older ones. With `--replace`, all others are forgotten. `--by person` says who has labelled |
+| `label <function> <csv>` | records labels, newer ones replace older ones. With `--replace`, all others are forgotten. `--by person` says who has labelled, and `--from mail` [where they are from](goals.md#labels-that-belong-together) |
 | `labels <function>` | prints the recorded labels |
 | `learn <function> <log>` | turns what became of [decisions](feedback.md) into labels |
 | `review <function> <log>` | prints decisions that a person should look at |

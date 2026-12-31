@@ -75,6 +75,7 @@ mod tests {
             input: vec![input as f32],
             target: vec![target],
             stakes: vec![],
+            origin: 0,
         }
     }
 

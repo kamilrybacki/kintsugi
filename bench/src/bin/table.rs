@@ -15,6 +15,8 @@
 //! | `MISSES=0.05` | a goal: at most this share of misses. `ON_AVERAGE=1` makes it less strict |
 //! | `LAW="x3>=0.5,x7<=12,yes"` | a law, for tables with two classes |
 //! | `SAVE=weights.bin` | keeps the weights |
+//!
+//! If the first column is called `from`, it has the origins of the rows.
 
 use std::time::Instant;
 
@@ -85,10 +87,14 @@ fn main() -> Result<(), Failure> {
         Err(_) => Source::Unsaid,
     };
     let mut labels = LabelSet::default();
-    for row in &table.rows {
+    for (i, row) in table.rows.iter().enumerate() {
         let input = &row[..table.inputs.len()];
         let right = one_hot(table.class_of(row), spec.outputs.len());
-        labels.observe(RawSample::new(input, right).by(source));
+        let label = RawSample::new(input, right).by(source);
+        labels.observe(match table.origins.get(i) {
+            Some(origin) => label.of(origin),
+            None => label,
+        });
     }
 
     let builder = Builder {

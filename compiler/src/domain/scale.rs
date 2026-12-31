@@ -121,6 +121,7 @@ mod tests {
             input: vec![0.3],
             target: vec![1.0],
             stakes: vec![],
+            origin: 0,
         }];
         let scaled = Scale::of(&samples).apply(&samples);
         assert_eq!(scaled[0].input, [0.0]);

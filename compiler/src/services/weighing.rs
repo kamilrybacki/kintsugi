@@ -5,7 +5,7 @@ use nemalite::domain::Activation;
 
 use super::balancing::{answer, is_choice, is_wrong, logits};
 use super::growing::{GrowthConfig, Split};
-use crate::domain::{EncodedSample, RawSample, Rng, Source, Stake, Task, losses};
+use crate::domain::{EncodedSample, Origins, RawSample, Rng, Source, Stake, Task, losses};
 use crate::ports::TrainError;
 
 /// How many times as much as any other label a fact may count.
@@ -270,7 +270,8 @@ impl<'a> Weigher<'a> {
     /// Groups of facts to grade networks on that haven't seen them, as positions among all labels. `None`
     /// if there are too few, or nothing else.
     fn exams(&self, config: &GrowthConfig, seed: u64) -> Option<Vec<Vec<usize>>> {
-        let split = Split::new(self.facts.len(), config, &mut Rng::seeded(seed));
+        let origins = Origins::from_ids(self.facts.iter().map(|&i| self.encoded[i].origin));
+        let split = Split::new(self.facts.len(), &origins, config, &mut Rng::seeded(seed));
         let split = split.filter(|_| self.facts.len() < self.raw.len())?;
         let exams = split.exams().into_iter();
         Some(

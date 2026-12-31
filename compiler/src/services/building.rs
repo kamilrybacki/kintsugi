@@ -7,8 +7,8 @@ use super::learning::{Apprentice, Habits};
 use super::masters::{ENOUGH, EXAM_FOLDS, FOLDS, Lessons};
 use super::weighing::{Attention, Weigher};
 use crate::domain::{
-    EncodedSample, EvalReport, LabelSet, Layers, LockedError, Measured, Mutation, RawSample,
-    Region, Rng, SampleError, Task, TrainingSession, losses, measured::size_of,
+    EncodedSample, EvalReport, LabelSet, Layers, LockedError, Measured, Mutation, Origins,
+    RawSample, Region, Rng, SampleError, Task, TrainingSession, losses, measured::size_of,
 };
 use crate::ports::{EvalRunner, LawProver, ModelTrainer, TrainError, Verdict};
 
@@ -422,7 +422,8 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             enough_grades: usize::MAX,
             ..self.config.growth
         };
-        let split = Split::new(labels.len(), &config, &mut Rng::seeded(seed));
+        let origins = Origins::of(labels);
+        let split = Split::new(labels.len(), &origins, &config, &mut Rng::seeded(seed));
         let exams = split.ok_or(TrainError::NoData)?.exams();
         let balancer = Balancer::new(task, raw, labels, say, exams);
         let balanced = balancer.balance(None, &mut |_, lessons, _| {
@@ -462,7 +463,8 @@ impl<M: ModelTrainer, E: EvalRunner, P: LawProver> Builder<'_, M, E, P> {
             enough_grades: usize::MAX,
             ..self.config.growth
         };
-        let split = Split::new(labels.len(), &config, &mut Rng::seeded(seed));
+        let origins = Origins::of(labels);
+        let split = Split::new(labels.len(), &origins, &config, &mut Rng::seeded(seed));
         let exams = split.ok_or(TrainError::NoData)?.exams();
         let mut heard: Vec<Option<Lessons>> = exams.iter().map(|_| None).collect();
         let balancer = Balancer::new(task, raw, labels, say, exams);

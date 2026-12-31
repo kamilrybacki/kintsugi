@@ -1,5 +1,5 @@
-use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 use nemalite::FunctionSpec;
@@ -157,6 +157,26 @@ impl LabelSet {
         }
     }
 
+    /// Says of all labels that don't name an origin that they are from this one.
+    #[must_use]
+    pub fn all_of(mut self, origin: &str) -> Self {
+        for sample in self.0.values_mut().flatten() {
+            if sample.origin.is_none() {
+                *sample = sample.clone().of(origin);
+            }
+        }
+        self
+    }
+
+    /// How many different origins the labels name.
+    pub fn origins(&self) -> usize {
+        let names: BTreeSet<_> = self
+            .samples()
+            .filter_map(|one| one.origin.as_deref())
+            .collect();
+        names.len()
+    }
+
     /// How many labels each source has given, without those that have none.
     pub fn sources(&self) -> Vec<(Source, usize)> {
         let count = |source| self.samples().filter(|one| one.source == source).count();
@@ -178,13 +198,17 @@ impl LabelSet {
     }
 
     /// One line per label, readable and editable by people. Outputs are marked with `=`. There are
-    /// columns for the source and the weight if any label has one.
+    /// columns for the source, the origin and the weight if any label has one.
     pub fn to_csv(&self, spec: &FunctionSpec) -> String {
         let has_source = self.samples().any(|one| one.source != Source::Unsaid);
+        let has_origin = self.samples().any(|one| one.origin.is_some());
         let has_weight = self.samples().any(|one| one.weight != 1.0);
         let mut text = header(spec);
-        text.push_str(if has_source { ",by" } else { "" });
-        text.push_str(if has_weight { ",weight" } else { "" });
+        for (has_it, name) in [has_source, has_origin, has_weight].iter().zip(MORE) {
+            if *has_it {
+                let _ = write!(text, ",{name}");
+            }
+        }
         text.push('\n');
         for sample in self.samples() {
             for (index, value) in sample.input.iter().chain(&sample.target).enumerate() {
@@ -193,6 +217,9 @@ impl LabelSet {
             }
             if has_source {
                 let _ = write!(text, ",{}", sample.source.name());
+            }
+            if has_origin {
+                let _ = write!(text, ",{}", sample.origin.as_deref().unwrap_or_default());
             }
             if has_weight {
                 let _ = write!(text, ",{}", sample.weight);
@@ -213,13 +240,17 @@ impl LabelSet {
         let more = lines
             .next()
             .and_then(|(_, line)| line.strip_prefix(&expected));
-        let (has_source, has_weight) = match more {
-            Some("") => (false, false),
-            Some(",by") => (true, false),
-            Some(",weight") => (false, true),
-            Some(",by,weight") => (true, true),
-            _ => return Err(LabelsError::Header { expected }),
+        let mut more = more.map(|more| more.split(',').skip(1).peekable());
+        let mut has = |name: &str| -> bool {
+            let found = more
+                .as_mut()
+                .and_then(|more| more.next_if(|next| next.trim() == name));
+            found.is_some()
         };
+        let [has_source, has_origin, has_weight] = MORE.map(&mut has);
+        if more.is_none_or(|mut more| more.next().is_some()) {
+            return Err(LabelsError::Header { expected });
+        }
         let mut labels = Self::default();
         for (index, text) in lines.filter(|(_, text)| !text.is_empty()) {
             let line = index + 1;
@@ -247,6 +278,9 @@ impl LabelSet {
                 };
                 sample.source = Source::from_name(name).ok_or_else(unknown)?;
             }
+            if has_origin {
+                sample = sample.of(more.next().unwrap_or_default());
+            }
             if has_weight {
                 let weight = more.next().unwrap_or_default().parse();
                 let weight = weight.ok().filter(|weight: &f32| weight.is_finite());
@@ -271,6 +305,9 @@ impl LabelSet {
         Ok(labels)
     }
 }
+
+/// Columns that a label file only has if there is something to say, in this order.
+const MORE: [&str; 3] = ["by", "from", "weight"];
 
 /// What somebody has written into a table.
 pub(crate) fn number(cell: &str) -> Option<f32> {
@@ -416,6 +453,41 @@ mod tests {
         assert!(csv.starts_with("load,idle,=result,by,weight\n1,0,1,,1\n"));
         assert!(csv.ends_with("3,0,1,metric,7.5\n"));
         assert_eq!(LabelSet::from_csv(&SPEC, &csv), Ok(labels));
+    }
+
+    #[test]
+    fn an_origin_has_a_column_of_its_own() {
+        let mut labels = labels(&[([1.0, 0.0], 1.0)]);
+        labels.insert(RawSample::new([2.0, 0.0], [0.0]).of("mail, the new one\n"));
+        assert_eq!(labels.origins(), 1);
+        let csv = labels.to_csv(&SPEC);
+        assert_eq!(
+            csv,
+            "load,idle,=result,from\n1,0,1,\n2,0,0,mail  the new one\n"
+        );
+        assert_eq!(LabelSet::from_csv(&SPEC, &csv).as_ref(), Ok(&labels));
+        // Whoever knows it keeps it.
+        let all = labels.all_of("notes");
+        let origins: Vec<_> = all.samples().map(|one| one.origin.as_deref()).collect();
+        assert_eq!(origins, [Some("notes"), Some("mail  the new one")]);
+
+        let mut costly = RawSample::new([3.0, 0.0], [1.0])
+            .by(Source::Metric)
+            .of("web");
+        costly.weight = 2.0;
+        let labels = LabelSet::from_iter([costly]);
+        let csv = labels.to_csv(&SPEC);
+        assert_eq!(
+            csv,
+            "load,idle,=result,by,from,weight\n3,0,1,metric,web,2\n"
+        );
+        assert_eq!(LabelSet::from_csv(&SPEC, &csv), Ok(labels));
+        assert_eq!(RawSample::new([1.0], [1.0]).of(" ").origin, None);
+        for wrong in ["from,by", "weight,from", "from,from", "origin"] {
+            let csv = format!("load,idle,=result,{wrong}\n");
+            let refused = LabelSet::from_csv(&SPEC, &csv).unwrap_err();
+            assert!(matches!(refused, LabelsError::Header { .. }), "{wrong}");
+        }
     }
 
     #[test]

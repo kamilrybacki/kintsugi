@@ -522,6 +522,7 @@ mod tests {
             input: input.into(),
             target: target.into(),
             stakes: Vec::new(),
+            origin: 0,
         }
     }
 

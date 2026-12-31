@@ -5,7 +5,7 @@ use nemalite::{FunctionSpec, WeightArtifact};
 use super::building::Builder;
 use super::learning::{Apprentice, Habits};
 use crate::domain::{
-    Cut, EncodedSample, Gains, HOLDS, Lines, Manner, Orchard, Rng, Straightened, Task,
+    Cut, EncodedSample, Gains, HOLDS, Lines, Manner, Orchard, Origins, Rng, Straightened, Task,
 };
 use crate::ports::{ModelTrainer, TrainError};
 
@@ -110,12 +110,23 @@ impl<M: ModelTrainer, E, P> Builder<'_, M, E, P> {
         }
         let spec = &task.spec;
         let mut rng = Rng::seeded(seed);
-        let mut order: Vec<_> = (0..facts.len()).collect();
-        rng.shuffle(&mut order);
+        // Facts, each with the part that it belongs to. Whoever knows some facts of an origin would seem to
+        // know too much about the others.
+        let mut dealt: Vec<(usize, usize)> = Vec::with_capacity(facts.len());
+        if let Some(hands) = Origins::of(facts).deal(folds, &mut rng) {
+            for (fold, hand) in hands.into_iter().enumerate() {
+                dealt.extend(hand.into_iter().map(|fact| (fact, fold)));
+            }
+            rng.shuffle(&mut dealt);
+        } else {
+            let mut order: Vec<_> = (0..facts.len()).collect();
+            rng.shuffle(&mut order);
+            let order = order.into_iter().enumerate();
+            dealt.extend(order.map(|(at, fact)| (fact, at % folds)));
+        }
         let part = |fold: usize, is_exam: bool| -> Vec<usize> {
-            let all = order.iter().enumerate();
-            let part = all.filter(|(at, _)| (at % folds == fold) == is_exam);
-            part.map(|(_, &fact)| fact).collect()
+            let part = (dealt.iter()).filter(|(_, own)| (*own == fold) == is_exam);
+            part.map(|(fact, _)| *fact).collect()
         };
         let invented = invent(spec, facts, &mut rng);
         let ask = |answers: &mut dyn FnMut(usize) -> Result<Answer, TrainError>| {
@@ -296,6 +307,7 @@ fn least_loss(activation: Activation, target: &[f32]) -> f32 {
         input: Vec::new(),
         target: target.to_vec(),
         stakes: Vec::new(),
+        origin: 0,
     };
     loss_of(activation, target, &fact) / target.len() as f32
 }
@@ -472,6 +484,7 @@ fn write_down(
             input: one.input.clone(),
             target,
             stakes: facts[one.parent].stakes.clone(),
+            origin: facts[one.parent].origin,
         };
         if at % 16 == 15 {
             exam.push(sample);
@@ -822,6 +835,7 @@ mod tests {
                 input: vec![],
                 target: vec![f32::from(u8::from(at % 2 == 0))],
                 stakes: vec![],
+                origin: 0,
             })
             .collect();
         let voice = |sure: f32| Voice {

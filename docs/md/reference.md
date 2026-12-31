@@ -78,7 +78,7 @@ Enums also work as outputs, and so do structs with nothing but `bool`s or nothin
 | Path | Contents |
 |---|---|
 | `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
-| `.seams/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](feedback.md) |
+| `.seams/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](feedback.md), and `from` once a label [says where it's from](goals.md#labels-that-belong-together) |
 | `.seams/*/<hash>.sealed` | the same two for a [sealed](sealed.md) function, encrypted |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](lean.md), if you save them |
 | `.seams/decisions/` | what a [learning program](self-learning.md) was told, ignored by Git |

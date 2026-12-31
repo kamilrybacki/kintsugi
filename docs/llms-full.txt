@@ -607,7 +607,7 @@ my_package::health::needs_attention: frozen
 |---|---|
 | `status` | shows the state of every function and the next step |
 | `sample <function>` | prints inputs to label, `--near-failures` picks them close to failing cases |
-| `label <function> <csv>` | records labels, newer ones replace older ones. With `--replace`, all others are forgotten. `--by person` says who has labelled |
+| `label <function> <csv>` | records labels, newer ones replace older ones. With `--replace`, all others are forgotten. `--by person` says who has labelled, and `--from mail` [where they are from](https://kamilrybacki.github.io/nemalite/md/goals.md#labels-that-belong-together) |
 | `labels <function>` | prints the recorded labels |
 | `learn <function> <log>` | turns what became of [decisions](https://kamilrybacki.github.io/nemalite/md/feedback.md) into labels |
 | `review <function> <log>` | prints decisions that a person should look at |
@@ -1037,6 +1037,43 @@ few_misses: 0.45% (5 of 1117, at worst 0.94%), at most 1%
 ```
 
 The test behind it is the one by [Clopper and Pearson](https://doi.org/10.1093/biomet/26.4.404), and [Tong, Feng and Li](https://doi.org/10.1126/sciadv.aao1659) show why a classifier needs it. For a share the test is exact. With `.weighted_by(..)`, a few heavy labels count as few labels. For a `mean(..)` or a sum it's an estimate from how much the labels differ, so something that costs a lot and isn't in any label stays unknown. Of several limits, each one is 95% sure by itself.
+
+## Labels that belong together
+
+The tools of one server are described by the same person. A customer calls more than once, and a machine that is about to break fills the log of a whole night. Labels of the same origin resemble each other, and that makes an exam too easy. A network that has learned from nine tools of a server knows more about the tenth than about any tool of the next server.
+
+So a label can say where it's from, in a column called `from`:
+
+```text
+error_rate,affected_users,mentions_outage,is_billing,=value,from
+62.5,340,0,0,1,shop
+5,9000,1,1,0,shop
+0.2,12,0,0,0,mail
+```
+
+If the whole list is from one place, `cargo nemalite label is_urgent mail.csv --from mail` does the same. Then two things are different:
+
+- **Nobody is graded on an origin that they have learned from**, neither the networks in the exams nor their masters.
+- **A limit is about origins that nobody has seen.** How much there has to be to spare depends on how much the known ones differ. If something only went wrong with two of 40 customers, the next one can be like those two, so 1,000 labels say no more than 40 would.
+
+`freeze` says how many there are:
+
+```text
+few_misses: 3.76% (151 of 4018 from 311 origins, at worst 4.96%), at most 5%
+```
+
+Here is what it's worth for 12,999 tools of 630 servers. The question is whether a tool changes something, and at most 5% of those that do may be missed. Five times, networks learned from four fifths of the servers and answered for the others:
+
+| Labels | Missed | Harmless tools that were held |
+|---|---|---|
+| don't say where they're from | 6.5% | 12.1% |
+| say which server they're from | 4.9% | 15.3% |
+
+One group of 126 servers can still be harder than the others. In both rows, one of the five missed more than 11%. A limit is about all that will ever come, and not about the next few.
+
+In a simulation with 40 customers, a quarter of whom are trouble, the limit was broken for later customers in 42 of 1,000 cases with `from`, which is what "95% sure" means, and in 151 without.
+
+This takes many origins, and not only many labels. For "at most 5%", 59 origins are the least, even if nothing goes wrong in any of them. With a single one, nobody can be kept apart from it, and no limit can be promised for others. Names stay in the label file and never get into the weights. If they shouldn't be in your repository, use numbers.
 
 ## What a goal changes
 
@@ -2922,7 +2959,7 @@ Enums also work as outputs, and so do structs with nothing but `bool`s or nothin
 | Path | Contents |
 |---|---|
 | `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
-| `.seams/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](https://kamilrybacki.github.io/nemalite/md/feedback.md) |
+| `.seams/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](https://kamilrybacki.github.io/nemalite/md/feedback.md), and `from` once a label [says where it's from](https://kamilrybacki.github.io/nemalite/md/goals.md#labels-that-belong-together) |
 | `.seams/*/<hash>.sealed` | the same two for a [sealed](https://kamilrybacki.github.io/nemalite/md/sealed.md) function, encrypted |
 | `.seams/proofs/<hash>.lean` | [Lean proofs](https://kamilrybacki.github.io/nemalite/md/lean.md), if you save them |
 | `.seams/decisions/` | what a [learning program](https://kamilrybacki.github.io/nemalite/md/self-learning.md) was told, ignored by Git |

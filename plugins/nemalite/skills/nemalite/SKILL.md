@@ -48,7 +48,7 @@ Start from `assets/health.rs`. Its rule is simpler than one you would need a net
 3. **A language model**: `cargo nemalite ask <function>`, if the package enables `compiler/openai` and the user agrees that the inputs go to that server. It costs tokens.
 4. **You**, going by the behavior, row by row. Tell the user that these labels are your judgement. If you catch yourself applying a fixed formula, stop and suggest writing that formula as code.
 
-Record them with `cargo nemalite label <function> sample.csv`. Say so if they are facts and not opinions: `--by metric` for outcomes that were recorded or measured, `--by person` for what people have said about real inputs. Nemalite trusts facts more, and it learns a lot more from them. Then `hidden = auto` in the declaration is usually the best choice. The same input may come up several times with different outcomes, but only with `--by metric`. Labels from production can contain private data and end up in the repository, so ask before you use them.
+Record them with `cargo nemalite label <function> sample.csv`. Say so if they are facts and not opinions: `--by metric` for outcomes that were recorded or measured, `--by person` for what people have said about real inputs. Nemalite trusts facts more, and it learns a lot more from them. Then `hidden = auto` in the declaration is usually the best choice. The same input may come up several times with different outcomes, but only with `--by metric`. Labels from production can contain private data and end up in the repository, so ask before you use them. If several labels are about the same customer, server or machine, name it in a column `from`. Otherwise limits look better than they are, see [goals](references/goals.md).
 
 ## 4. Freeze
 
