@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nemalite: describe a function, ship it as a tiny network</title>
-<meta name="description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
+<title>Nemalite — Rust functions that learn</title>
+<meta name="description" content="Train a tiny neural network from examples, verify rules across its input range and call it as a Rust function. Inference runs inside your binary.">
 <meta property="og:title" content="Nemalite">
-<meta property="og:description" content="Nemalite turns a description and a few test cases into a tiny neural network, proves the rules you set and compiles it into your Rust binary.">
+<meta property="og:description" content="Train a tiny neural network from examples, verify rules across its input range and call it as a Rust function. Inference runs inside your binary.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kamilrybacki.github.io/nemalite/">
 <meta property="og:image" content="https://kamilrybacki.github.io/nemalite/images/card.png">
@@ -22,17 +22,17 @@
 @font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken-grotesk-latin-wght-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
 @font-face{font-family:"Geist Mono";src:url(fonts/geist-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* Ink on paper, like a plate in an old book about worms. One colour, for the thread that runs through all of it. */
-:root{--serif:"EB Garamond",Garamond,Georgia,serif;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#666,#a0a0a0);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f6,#141414);--thread:light-dark(#b88a1e,#d8b04a);--threadtext:light-dark(#83610c,#dcb95f)}
+:root{--serif:"EB Garamond",Garamond,Georgia,serif;color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#666,#a0a0a0);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f6,#141414);--thread:light-dark(#b88a1e,#d8b04a);--threadtext:light-dark(#76560a,#dcb95f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html{scroll-padding-top:32px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.75 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+html{--bar:70px;scroll-padding-top:calc(var(--bar) + 16px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.012em}h1,h2,h3{text-wrap:balance;margin:0}
 h1{font-size:clamp(39px,4.5vw,57px);line-height:1.1}h2{font-size:clamp(30px,3.1vw,40px);line-height:1.2}h3{font-size:18px;font-weight:600;line-height:1.5}
 p{margin:0;text-wrap:pretty}a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.28em}a:hover{text-decoration-color:var(--thread)}a:active{color:var(--threadtext)}
 :focus-visible{outline:2px solid var(--thread);outline-offset:4px}
 pre,code{font-family:"Geist Mono",ui-monospace,monospace}code{font-size:.87em;overflow-wrap:anywhere}
-pre{margin:0;padding:22px 24px;font-size:13.5px;line-height:1.75;overflow-x:auto}pre code{font-size:inherit;overflow-wrap:normal}
+pre{margin:0;padding:22px 24px;font-size:15px;line-height:1.65;overflow-x:auto}pre code{font-size:inherit;overflow-wrap:normal}
 pre .c{color:var(--soft)}pre .s{color:var(--threadtext)}pre .k{font-weight:600}
 .wrap{max-width:1240px;margin-inline:auto;padding-inline:clamp(20px,5vw,72px)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -55,23 +55,42 @@ pre::-webkit-scrollbar-thumb{background-color:var(--soft)}pre::-webkit-scrollbar
 @supports(animation-timeline:scroll()){pre{mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);animation:more linear both;animation-timeline:scroll(self inline)}}
 </style>
 <style>
-header .wrap{display:flex;align-items:center;gap:8px 28px;padding-block:22px}
+body>header{position:sticky;top:0;background:var(--bg);z-index:10;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:8px 20px;min-height:var(--bar)}
 .mark{display:flex;align-items:center;gap:11px;margin-inline-end:auto;font:500 27px/1 var(--serif);letter-spacing:0;text-decoration:none;min-height:44px}
 .mark svg{width:27px;height:27px;display:block}
-header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:15px}header nav a:hover,header nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--thread)}
-@media(max-width:560px){header nav{gap:4px 16px}header nav a{font-size:14px}header nav .opt{display:none}}
+header nav{display:flex;gap:4px 26px}header nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:16px}header nav a:hover,header nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--thread)}
+@media(max-width:740px){html{--bar:58px}header nav{gap:12px}header nav a{font-size:15px}header nav .opt{display:none}.mark{font-size:23px;gap:6px}}
+@media(max-width:440px){header nav .repo{display:none}}
 </style>
 <header><div class="wrap">
 <a class="mark" href="#home"><svg viewBox="0 0 27 27" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M3.5 17.5C6 8.5 10 7 13 13s7 5 10.5-3.5" stroke="currentColor" stroke-width="6.5"/><path d="M3.5 17.5C6 8.5 10 7 13 13s7 5 10.5-3.5" stroke="var(--thread)" stroke-width="1.6"/></g></svg>nemalite</a>
-<nav aria-label="Site"><a href="#playground">Playground</a><a href="#quickstart">Docs</a><a href="#examples" class="opt">Examples</a><a href="#reference" class="opt">Reference</a><a href="https://github.com/kamilrybacki/nemalite">GitHub</a></nav>
+<nav aria-label="Site">
+<a href="#workflow" class="opt">How it works</a><a href="#playground">Playground</a><a href="#compared" class="opt">Benchmarks</a><a href="#quickstart">Docs</a><a href="https://github.com/kamilrybacki/nemalite" class="repo">GitHub ↗</a>
+</nav>
 </div></header>
 
 <main id="home" data-page="home">
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,80px);align-items:center;padding-block:clamp(16px,3vw,40px) clamp(56px,8vw,110px)}
-.hero h1{margin-bottom:28px}.hero .lead{max-width:31em}
-.go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:36px}.go a{display:flex;align-items:center;min-height:48px}
-.solid{background:var(--ink);color:var(--bg);padding-inline:28px;text-decoration:none}.solid:hover{background:var(--thread);color:#000}
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,5vw,72px);align-items:center;padding-block:clamp(36px,4vw,60px)}
+.hero h1{font-size:clamp(46px,5.3vw,72px);line-height:1.02;max-width:10em;margin:19px 0 24px}
+.hero .lead{max-width:29em}.lead+p{margin-top:12px}
+.eyebrow{font-size:13px;letter-spacing:.11em;text-transform:uppercase;font-weight:600;color:var(--threadtext)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:16px}
+.switch button{font:inherit;color:inherit;background:none;border:none;padding:0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:.28em}
+.switch button:hover{color:var(--threadtext)}
+.preview{display:grid}.preview>div{grid-area:1/1;align-self:center}
+.preview .plate{width:min(100%,450px);justify-self:center}
+.preview:has(#rust-preview:not([hidden])) .plate{visibility:hidden}
+.preview .code pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:46px}
+.preview .code code{overflow-wrap:anywhere}
+.stats{display:flex;align-items:start;flex-wrap:wrap;gap:16px clamp(18px,2.4vw,36px);border-top:1px solid var(--line);margin:32px 0 12px;padding-top:20px}
+.stats div{display:flex;flex-direction:column-reverse}
+.stats dt{font-size:15px;color:var(--soft)}.stats dd{font:400 36px/1.2 var(--serif);margin:0}
+@media(max-width:480px){.stats{justify-content:space-between;gap:8px}.stats dt{font-size:13px}.stats dd{font-size:29px}}
+@media(max-width:380px){.stats div{max-width:32%}.stats dd{font-size:25px}}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:26px}.go a{display:flex;align-items:center;min-height:48px}
+.solid{background:var(--ink);color:var(--bg);padding-inline:22px;text-decoration:none}.solid:hover{background:var(--thread);color:#000}
 .plate{position:relative}.plate svg{display:block;width:100%;aspect-ratio:100/71;overflow:visible;touch-action:manipulation}
 .plate svg{cursor:pointer}
 .thread{transform-box:fill-box;transform-origin:center;transition:transform 1s cubic-bezier(.3,.05,.15,1)}
@@ -89,21 +108,39 @@ input[type=range]{--track:linear-gradient(90deg,var(--thread) calc(11px + (100% 
 input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--track)}input[type=range]::-moz-range-track{height:2px;background:var(--track)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border:0;border-radius:50%;background:var(--thread);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--thread);box-shadow:0 0 0 5px var(--bg);transition:transform .2s}
 input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}input[type=range]:hover::-moz-range-thumb{transform:scale(1.18)}
-.score{display:flex;flex-wrap:wrap;gap:0 32px;margin-top:4px}.score b{font-weight:600}
-.note{color:var(--soft);font-size:15px;line-height:1.7;margin-top:14px;min-height:5.1em}
+.score{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;margin-top:4px}.plate{font-size:16px}.score b{font-weight:600}
+.note{color:var(--soft);font-size:15px;line-height:1.7;margin-top:14px;min-height:3.4em}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.plate{max-width:560px;width:100%;margin-inline:auto}}
 </style>
 <section class="wrap hero">
 <div>
-<h1>Describe a function in plain words. Ship it as 436 bytes.</h1>
-<p class="lead">You write what the function should do and add a few test cases. Nemalite trains a tiny neural network to match, proves the rules you set, and compiles the weights into your Rust binary. It runs without a model server, an HTTP client or an ML framework.</p>
-<div class="go"><a class="solid" href="#quickstart">Get started</a><a href="https://github.com/kamilrybacki/nemalite">View on GitHub</a></div>
+<p class="eyebrow">Open source · MIT · Proof of concept</p>
+<h1>Rust functions that learn.</h1>
+<p class="lead">Nemalite trains a tiny neural network from labelled examples, proves the rules you set and embeds the weights in your Rust binary.</p>
+<p>Call it like any other function. Inference runs locally, without a model server or an ML framework.</p>
+<div class="go"><a class="solid" href="#playground">Try the playground</a><a href="#quickstart">Read the quickstart</a></div>
+<dl class="stats">
+<div><dt>Model weights</dt><dd>436 B</dd></div>
+<div><dt>Per call</dt><dd>11 ns</dd></div>
+<div><dt>Runtime dependencies</dt><dd>0</dd></div>
+</dl>
+<p class="aside">Ticket classifier on a 2-core cloud machine. <a href="#how-it-works-why-a-call-is-so-fast">Details</a></p>
 </div>
+<div>
+<div class="switch"><strong>Support ticket classifier</strong><button type="button" id="toggle-code" aria-expanded="false" aria-controls="rust-preview">Show Rust code</button></div>
+<div class="preview">
 <div class="plate">
-<svg id="plate" viewBox="-500 -355 1000 710" role="img" aria-label="302 short threads, one for each neuron of the worm C. elegans. The more tickets the network learns from, the more of them line up, until together they are the worm."></svg>
-<div class="dial"><label for="seen"><span>Tickets the network has learned from</span><output id="count" for="seen">0</output></label><button id="play" type="button">Replay</button><input id="seen" type="range" min="0" max="10" step="1" value="0"></div>
-<div class="score"><span>Eval cases passed <b id="evals"></b></span><span>Random tickets answered right <b id="right"></b></span></div>
+<svg id="plate" viewBox="-500 -355 1000 710" role="img" aria-label="302 short threads, one for each neuron of the worm C. elegans. Each thread represents a ticket and lines up when the network matches its teacher."></svg>
+<div class="dial"><label for="seen"><span>Training examples</span><output id="count" for="seen">0</output></label><button id="play" type="button">Replay</button><input id="seen" type="range" min="0" max="10" step="1" value="0"></div>
+<div class="score"><span>Eval tests passed <b id="evals"></b></span><span>Teacher agreement <b id="right"></b></span></div>
 <p class="note" id="note"></p>
+</div>
+<div id="rust-preview" hidden>
+<p>The trained function returns a boolean. Use it to page someone or split a queue of tickets.</p>
+{{ORDINARY}}
+<a href="#workflow">See the declaration</a>
+</div>
+</div>
 </div>
 </section>
 
@@ -133,23 +170,8 @@ article .live{margin:36px 0 44px}article .live:not(.pole){max-width:540px}articl
 @media(max-width:860px){.worms{grid-template:"intro" auto "figure" auto "rest" auto/minmax(0,1fr);gap:36px}.worms .live{max-width:620px}}
 @media(max-width:560px){.live .pick div{width:100%}.live .pick label{flex:1 1 auto;justify-content:center}.live .facts{grid-template-columns:auto auto}.live .facts div:last-child{grid-column:1/-1}}
 </style>
-<section class="wrap worms" id="small-brains">
-<div class="intro">
-<h2>Start with a worm</h2>
-<p>The worm <i>C. elegans</i> has 302 neurons and no idea where it is. It tastes whether the salt at its nose gets stronger or weaker, and then goes on or turns around. That is enough to find food on a plate. A robot vacuum gets by on the same: dust, a bumper, go on or turn around.</p>
-</div>
-{{LIVE:worm}}
-<div class="rest">
-<ol class="steps">
-<li><h3>It steers</h3><p>A few senses go in, one decision comes out. This is all that a nematic function does. Drag the salt somewhere else and watch them follow.</p></li>
-<li><h3>It learns</h3><p>Worms that have found food near salt look for salt. Those that have starved there stay away from it. The worms are the same, only their experience is different. Here, experience is a list of labels.</p></li>
-<li><h3>It has reflexes</h3><p>When something touches its nose, a worm turns around, whatever it has learned. Here, that is a law, and it is proven for every input there can be. Tap the plate to put something in the way.</p></li>
-</ol>
-<p class="aside">A simulation, with 372 bytes of weights for each kind of worm. They are drawn nine times too long, and an hour passes in a minute. <a href="#worm">See how it's made</a></p>
-</div>
-</section>
-
 <style>
+.gallery{padding-top:36px}.gallery nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-top:12px}.gallery a{display:flex;align-items:center;min-height:44px}
 .lab{display:grid;grid-template:"head map" auto "tools map" 1fr/minmax(0,5fr) minmax(0,6fr);gap:26px clamp(28px,5vw,72px);padding-block:clamp(40px,6vw,88px)}
 .lab header{grid-area:head}.lab header p{margin-top:16px}.tools{grid-area:tools;display:grid;gap:22px;align-content:start}
 .bench{grid-area:map;align-self:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:14px;color:var(--soft)}
@@ -169,6 +191,16 @@ article .live{margin:36px 0 44px}article .live:not(.pole){max-width:540px}articl
 .tag.name{padding:0 10px;font:400 clamp(22px,2.6vw,30px)/1.25 "EB Garamond",serif;transform:translate(-50%,-50%)}.tag.spot{right:0;padding-inline:6px 14px;transform:translateY(-50%)}.tag.spot::after{content:"";position:absolute;right:0;top:50%;width:9px;border-top:1.5px solid}
 .pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:0;border:0}.pick>span{margin-inline-end:auto}
 .pick div{display:flex}.pick label{display:flex;align-items:center;gap:8px;min-height:44px;padding-inline:clamp(9px,1.1vw,15px);border:1px solid var(--ink);cursor:pointer}.pick label+label{border-inline-start:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:2px solid var(--thread);outline-offset:3px}
+@media(max-width:450px){
+  .pick label{padding-inline:7px;gap:4px;font-size:16px}
+  .lab .facts{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:365px){
+  .lab .pick div{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .lab .pick label{justify-content:center}
+  .lab .pick label:nth-child(3){border-inline-start:1px solid}
+  .lab .pick label:nth-child(n+3){border-top:0}
+}
 .pick svg{width:15px;height:15px;overflow:visible;fill:currentColor;stroke:currentColor;stroke-width:2}.pick .hollow{fill:none}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .rule{display:grid;gap:0}.rule label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
@@ -179,8 +211,109 @@ article .live{margin:36px 0 44px}article .live:not(.pole){max-width:540px}articl
 .take{grid-column:1/-1}.take summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}.take summary span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}.take summary::-webkit-details-marker{display:none}.take summary:hover span{text-decoration-color:var(--thread)}.take[open]{max-width:860px}.take pre{max-height:520px}
 @media(max-width:860px){.lab{grid-template:"head" auto "map" auto "tools" auto/minmax(0,1fr)}.bench{width:100%;max-width:660px}}
 </style>
-<section class="wrap lab" id="playground">
-<header><h2>Be the teacher</h2><p>This is Nemalite itself, running in your browser. At every temperature and pressure, water is solid, liquid or gas. Click or tap the map to measure it. The network trains from scratch on your measurements, usually within a few milliseconds. The dotted lines are the real borders, which it never gets to see.</p></header>
+<style>
+.row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:28px clamp(24px,5vw,80px);padding-block:clamp(46px,5vw,76px)}
+.row>*{grid-column:2}.row>:is(h1,h2){grid-column:1;grid-row:1}
+.row .text{max-width:42em}.row .text p+p{margin-top:1.1em}
+.steps{display:grid;gap:44px;margin:0;padding:0;list-style:none}.steps li{display:grid;gap:12px}.steps p{max-width:40em}
+.steps h3{display:flex;align-items:center;gap:14px}.steps h3::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--thread)}
+@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>:is(h1,h2){grid-column:1;grid-row:auto}}
+</style>
+<style>
+.dark{background:light-dark(#000,#0f0f0f);color:#fff}
+.dots{display:block;width:100%;max-width:760px;height:auto;overflow:visible}
+.ch{display:block;width:100%;max-width:640px;height:auto;margin:30px 0 14px;overflow:visible;font:400 13px "Hanken Grotesk",system-ui,sans-serif}
+.ch text{fill:var(--ink)}.ch .q{fill:var(--soft)}.ch .g{stroke:var(--line);stroke-width:1}.ch .o{stroke:var(--soft);stroke-width:1}.ch .d{fill:var(--soft);fill-opacity:.5}.ch .n{fill:var(--thread)}
+.ch .i{stroke:var(--soft);stroke-width:2;stroke-linecap:round}.ch .l{fill:none;stroke:var(--soft);stroke-width:1.4}.ch .m{fill:none;stroke:var(--thread);stroke-width:3}
+.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;max-width:760px;margin:30px 0 0}.key div{display:grid;gap:2px;align-content:start}.key b{font:400 47px/1.1 var(--serif)}.key span{font-size:15px;line-height:1.6}.key .au{color:#dcb95f}
+@media(max-width:560px){.key{grid-template-columns:minmax(0,1fr);gap:14px}.key div{grid-template-columns:4em minmax(0,1fr);align-items:baseline}.key b{font-size:32px}}
+</style>
+<style>
+.landing{padding-block:clamp(42px,5vw,76px)}
+.landing+.landing,.workflow{border-top:1px solid var(--line)}
+.workflow{display:grid;grid-template-columns:1fr 2fr;align-items:start;gap:32px clamp(28px,4vw,60px)}
+.workflow h2{margin-bottom:28px}.workflow .steps{gap:20px}.workflow .steps li{gap:4px}
+.workflow .code{margin:0 0 16px}.workflow .code pre{white-space:pre-wrap;padding-top:40px}
+.workflow .code code{overflow-wrap:anywhere}
+.dark .code{--panel:#1b1b1b;--soft:#ccc;--threadtext:#dcb95f}
+.dark .code pre{white-space:pre-wrap}.dark .code code{overflow-wrap:anywhere}
+.dark a{color:#dcb95f}
+.dark .rows{display:grid;gap:22px}.dark .code{margin:0 0 22px}
+.cases{display:grid;grid-template-columns:repeat(3,1fr);gap:30px 44px;margin:32px 0}
+.cases h3{font:400 28px/1.2 var(--serif);margin-bottom:12px}
+.cases p{margin-bottom:12px;flex:1}.cases>div{display:flex;flex-direction:column;align-items:start;border-top:2px solid var(--thread);padding-top:20px}
+.finish{background:var(--panel)}.finish .go{margin-top:0}
+@media(max-width:960px){.workflow,.cases{grid-template-columns:minmax(0,1fr)}.workflow .steps{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.workflow .steps{grid-template-columns:minmax(0,1fr)}.hero .go{font-size:16px;gap:6px 12px}.solid{padding-inline:16px}}
+</style>
+<section class="wrap landing workflow" id="workflow">
+<div>
+<h2>How it works</h2>
+<ol class="steps">
+<li><h3>Describe the decision</h3><p>Declare a typed function, test cases and rules that must always hold.</p></li>
+<li><h3>Train on examples</h3><p>Use past decisions, an algorithm or a language model to label inputs. Tests stay separate.</p></li>
+<li><h3>Freeze the weights</h3><p>Once the tests pass and the rules are proven, the next build embeds the weights. Training code stays out.</p></li>
+</ol>
+</div>
+<div>
+{{LANDING_CODE}}
+{{ORDINARY}}
+<a href="#quickstart">Run the complete example →</a>
+</div>
+</section>
+<div class="dark"><section class="wrap row">
+<h2>191 networks passed every test. <span style="color:#dcb95f">19 still broke the rule.</span></h2>
+<div class="rows">
+<p>Each dot represents a network trained on 200 tickets. A billing ticket must never trigger an urgent alert.</p>
+<div>{{DOTS}}
+<div class="key"><div><b>172</b><span>passed and kept the rule</span></div><div class="au"><b>19</b><span>passed but broke the rule</span></div><div><b>9</b><span>failed a test</span></div></div></div>
+<div>
+{{LAW}}
+<p>Tests cover individual tickets. Before freezing, Nemalite checks the rule across the entire declared input domain. If it finds a counterexample, it trains on it and tries again. <a href="#laws">How proofs work</a></p>
+</div>
+</div>
+</section></div>
+
+<section class="wrap landing" id="use-cases">
+<h2>Where would you use it?</h2>
+<div class="cases">
+<div><h3>Speed up a planner</h3><p>A cart needs to balance a pole. Teach a network to imitate a planner that tries 1,024 sequences of moves at each step.</p><a href="#figures">Try the balancing cart →</a></div>
+<div><h3>Route requests</h3><p>Handle familiar inputs locally. Ask a larger model for help only when the classifier is unsure.</p><a href="#advanced-ask-the-model-only-when-unsure">See the routing code →</a></div>
+<div><h3>Learn new gestures</h3><p>Let people teach an app their own symbols with a few drawings. Training runs on their device.</p><a href="#gestures">Teach it a symbol →</a></div>
+</div>
+<p><a href="#examples">Browse Rust examples</a> · <a href="#playground">Train a network in your browser</a></p>
+</section>
+<section class="wrap row landing" id="performance">
+<h2>Performance</h2>
+<div class="text">
+<p>In the balancing experiment, a decision took 27 µs for the planner and 14 ns for the trained network. With the strongest pushes, the planner kept 84 of 100 poles upright for a minute. The network kept 71 upright.</p>
+<p><a href="#balance-how-well-it-balances">See the experiment</a> · <a href="#compared-how-fast-and-how-small">Compare models</a></p>
+</div>
+</section>
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,5vw,72px)}.two ul{margin:14px 0 0;padding:0;list-style:none}.two li{padding-block:13px;border-top:1px solid var(--line)}.two li:last-child{border-bottom:1px solid var(--line)}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap row" id="fit">
+<h2>When to use Nemalite</h2>
+<div class="two">
+<div><h3>Yes, if</h3><ul><li>You make the same decision so often that a network call would be too slow or cost too much.</li><li>The input is a handful of numbers and flags.</li><li>You know the right answer when you see it, but writing the rule is a pain.</li></ul></div>
+<div><h3>No, if</h3><ul><li>The input is a long text. Short ones <a href="#advanced-read-short-texts">can work</a>.</li><li>Someone is going to ask why it said yes, and you owe them a reason.</li><li>The rule fits in five lines. Then write the five lines.</li></ul></div>
+</div>
+</section>
+<div class="finish"><section class="wrap row">
+<h2>Teach your first function.</h2>
+<div class="go"><a class="solid" href="#playground">Open playground</a><a href="#quickstart">Run locally</a><a href="https://github.com/kamilrybacki/nemalite">GitHub ↗</a></div>
+</section></div>
+</main>
+
+<main id="playground" data-page="playground" hidden>
+<div class="wrap gallery">
+<h1>Playground</h1>
+<nav aria-label="Experiments"><a href="#water">Water</a><a href="#figures">Balancing cart</a><a href="#crystal">Crystal</a><a href="#gestures">Drawing</a><a href="#small-brains">Worms</a></nav>
+</div>
+<section class="wrap lab" id="water">
+<header><h2>Predict the phase of water</h2><p>Tap the map to add a measurement. Nemalite retrains in your browser. The dotted lines show the actual phase boundaries. Switch on the law below to see how a rule changes the prediction.</p></header>
 <div class="bench">
 <div class="axis up"><span>1 mbar</span><span>10</span><span class="what">pressure</span><span>1 bar</span><span>10 bar</span></div>
 <div class="map" id="map"><canvas id="shade"></canvas><span class="tag name">solid</span><span class="tag name">liquid</span><span class="tag name">gas</span>
@@ -199,7 +332,7 @@ article .live{margin:36px 0 44px}article .live:not(.pole){max-width:540px}articl
 <p class="note" style="min-height:0;margin:0">Drag an example to move it, click it to change what it says, drag it off the map to remove it.</p>
 <span class="vh" id="spot" aria-live="polite"></span>
 </div>
-<details class="take"><summary><span>Take this function home as Rust code</span></summary>
+<details class="take"><summary><span>Export this example as Rust code</span></summary>
 <p style="margin-top:14px">It trains on your examples in a terminal and ends up with the same checksum, <code id="same"></code>.</p>
 <div class="code"><button type="button">Copy</button><pre><code>cargo new water && cd water
 cargo add nemalite compiler --git https://github.com/kamilrybacki/nemalite --features compiler/online-tuning
@@ -219,101 +352,46 @@ cargo run --release</code></pre></div>
 @media(max-width:860px){.broad .desk{grid-template-columns:minmax(0,1fr)}.broad .desk .acts{justify-content:flex-start}.pair{grid-template-columns:minmax(0,1fr)}.pair>div{max-width:560px}.pair .words p{min-height:0}}
 </style>
 <section class="wrap more" id="figures">
-<header><h2>Shove it, melt it, draw on it</h2><p>The pole and the crystal are examples from the repository, with the weights they come with. The last one starts to learn when you do. All of it runs on your device, and nothing you do here leaves it.</p></header>
+<header><h2>More experiments</h2><p>The pole and the crystal are examples from the repository, with the weights they come with. The last one starts to learn when you do. All of it runs on your device, and nothing you do here leaves it.</p></header>
 <div class="broad">
-<div class="words"><h3>It learned from something slower</h3><p>A planner keeps this pole upright by trying out what would happen. It's thorough, and it takes its time. The network has only watched it, and now it does the same in a tiny part of that time. Every stroke below the track is one decision, up for right and down for left. <a href="#balance">A slow algorithm as the teacher</a></p></div>
+<div class="words"><h3>Learn from a slower algorithm</h3><p>A planner keeps this pole upright by trying out what would happen. It's thorough, and it takes its time. The network has only watched it, and now it does the same in a tiny part of that time. Every stroke below the track is one decision, up for right and down for left. <a href="#balance">A slow algorithm as the teacher</a></p></div>
 {{LIVE:pole}}
 </div>
 <div class="pair">
-<div><div class="words"><h3>It sees order in a crowd</h3><p>256 atoms in a box. For each of them, a network of 308 bytes looks at the nearest neighbours and says whether it is still part of the crystal. <a href="#science">Compared with the usual rules</a></p></div>
+<div id="crystal"><div class="words"><h3>Classify atoms in a crystal</h3><p>256 atoms in a box. For each of them, a network of 308 bytes looks at the nearest neighbours and says whether it is still part of the crystal. <a href="#science">Compared with the usual rules</a></p></div>
 {{LIVE:crystal}}</div>
-<div><div class="words"><h3>It learns from you</h3><p>A sign that nobody has thought of can't come with the program. So teach it one: draw it twice, say which it is, and the network trains while you lift the pen. <a href="#self-learning">A program that learns</a></p></div>
+<div id="gestures"><div class="words"><h3>Learn from your drawings</h3><p>A sign that nobody has thought of can't come with the program. So teach it one: draw it twice, say which it is, and the network trains while you lift the pen. <a href="#self-learning">A program that learns</a></p></div>
 {{LIVE:signs}}</div>
 </div>
 </section>
 
-<style>
-.row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:28px clamp(24px,5vw,80px);padding-block:clamp(56px,8vw,112px)}
-.row>*{grid-column:2}.row>h2{grid-column:1;grid-row:1}
-.row .text{max-width:42em}.row .text p+p{margin-top:1.1em}
-.steps{display:grid;gap:44px;margin:0;padding:0;list-style:none}.steps li{display:grid;gap:12px}.steps p{max-width:40em}
-.steps h3{display:flex;align-items:center;gap:14px}.steps h3::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--thread)}
-@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row>*,.row>h2{grid-column:1;grid-row:auto}}
-</style>
-<section class="wrap row">
-<h2>From words to weights</h2>
+<section class="wrap worms" id="small-brains">
+<div class="intro">
+<h2>How a worm learns</h2>
+<p>The worm <i>C. elegans</i> has 302 neurons and no idea where it is. It tastes whether the salt at its nose gets stronger or weaker, and then goes on or turns around. That is enough to find food on a plate. A robot vacuum gets by on the same: dust, a bumper, go on or turn around.</p>
+</div>
+{{LIVE:worm}}
+<div class="rest">
 <ol class="steps">
-<li><h3>Describe it</h3><p>Say what the function should do, list a few cases with the right answer, and add the rules that must never be broken.</p>{{LANDING_CODE}}</li>
-<li><h3>Tune it</h3><p>Call it on live traffic. You get an answer from the current network right away. In the background, a teacher labels the same inputs and the network learns from them. The teacher can be a language model, an old rule engine or a table of past decisions.</p></li>
-<li><h3>Freeze it</h3><p><code>freeze()</code> trains the final weights and checks them. If every eval case passes and every rule is proven, they go into <code>.seams/</code> and the next build embeds them. The training code stays out.</p></li>
+<li><h3>It steers</h3><p>A few senses go in, one decision comes out. This is all that a nematic function does. Drag the salt somewhere else and watch them follow.</p></li>
+<li><h3>It learns</h3><p>Worms that have found food near salt look for salt. Those that have starved there stay away from it. The worms are the same, only their experience is different. Here, experience is a list of labels.</p></li>
+<li><h3>It has reflexes</h3><p>When something touches its nose, a worm turns around, whatever it has learned. Here, that is a law, and it is proven for every input there can be. Tap the plate to put something in the way.</p></li>
 </ol>
-</section>
-
-<section class="wrap row" style="padding-top:0">
-<h2>It's an ordinary function</h2>
-<div>
-<div class="text"><p>There is no client to set up, nothing to <code>await</code> and no error to handle. You call it like the rest of your code:</p></div>
-{{ORDINARY}}
-<div class="text"><p>The compiler checks the types, your tests can call it, and your editor shows the description when you hover over the name.</p></div>
+<p class="aside">A simulation, with 372 bytes of weights for each kind of worm. They are drawn nine times too long, and an hour passes in a minute. <a href="#worm">See how it's made</a></p>
 </div>
 </section>
-<style>
-.dark{background:light-dark(#000,#0f0f0f);color:#fff}
-.dots{display:block;width:100%;max-width:760px;height:auto;overflow:visible}
-.ch{display:block;width:100%;max-width:640px;height:auto;margin:30px 0 14px;overflow:visible;font:400 13px "Hanken Grotesk",system-ui,sans-serif}
-.ch text{fill:var(--ink)}.ch .q{fill:var(--soft)}.ch .g{stroke:var(--line);stroke-width:1}.ch .o{stroke:var(--soft);stroke-width:1}.ch .d{fill:var(--soft);fill-opacity:.5}.ch .n{fill:var(--thread)}
-.ch .i{stroke:var(--soft);stroke-width:2;stroke-linecap:round}.ch .l{fill:none;stroke:var(--soft);stroke-width:1.4}.ch .m{fill:none;stroke:var(--thread);stroke-width:3}
-.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;max-width:760px;margin:30px 0 0}.key div{display:grid;gap:2px;align-content:start}.key b{font:400 47px/1.1 var(--serif)}.key span{font-size:15px;line-height:1.6}.key .au{color:#dcb95f}
-@media(max-width:560px){.key{grid-template-columns:minmax(0,1fr);gap:14px}.key div{grid-template-columns:4em minmax(0,1fr);align-items:baseline}.key b{font-size:32px}}
-</style>
-<div class="dark"><section class="wrap row">
-<h2>Why tests aren't enough</h2>
-<div>
-<div class="text"><p>Each dot is one network, trained on 200 labelled tickets. The rule: a billing ticket is never urgent. 191 of the 200 networks pass every eval case, and 19 of those still break the rule for some ticket nobody thought of.</p></div>
-<div style="margin-top:36px">{{DOTS}}
-<div class="key"><div><b>172</b><span>pass the tests and keep the rule</span></div><div class="au"><b>19</b><span>pass the tests and break the rule</span></div><div><b>9</b><span>fail a test</span></div></div></div>
-<div class="text" style="margin-top:36px"><p>These networks are small enough to check for every possible input. Nemalite does that before it freezes anything. When it finds an input that breaks a rule, it trains on that input and tries again. <a href="#laws">How laws work</a></p></div>
-</div>
-</section></div>
 
-<style>
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,5vw,72px)}.two ul{margin:14px 0 0;padding:0;list-style:none}.two li{padding-block:13px;border-top:1px solid var(--line)}.two li:last-child{border-bottom:1px solid var(--line)}
-@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
-</style>
+</main>
+<main id="about" data-page="about" hidden>
 <section class="wrap row">
-<h2>It stays as you left it</h2>
-<div class="text"><p>A worm forgets. A nematic doesn't have to. It is a liquid whose molecules line up, and there are displays in which they <a href="https://patents.google.com/patent/HK1069640B/en">stay lined up without power</a>, and so does the picture.</p><p>That is what freezing is for. While a function learns, it's a liquid: every label moves it a little. Once it's frozen, nothing moves it. What ends up in your binary is 436 bytes of weights and a short piece of code. One call takes about 10 nanoseconds on a 2-core cloud machine, and the runtime crate has no dependencies of its own.</p><p>The same labels give the same weights, byte for byte, on Linux, macOS and Windows, and in the browser.</p></div>
-</section>
-<section class="wrap row" style="padding-top:0">
-<h2>A reflex for a large brain</h2>
-<div>
-<div class="text"><p>Your hand is off the hot stove before your brain knows about it. A large model needs such reflexes too. It isn't worse than a small network, it's just the wrong size for a question that comes up a million times a day and has two answers.</p></div>
-<div class="table"><table><thead><tr><th></th><th>Nematic function</th><th>Large model</th></tr></thead><tbody>
-<tr><td>One decision</td><td>10 nanoseconds, in your process</td><td>a request, a queue and a bill</td></tr>
-<tr><td>“It must never …”</td><td>proven for every input</td><td>tested on some inputs</td></tr>
-<tr><td>Teach it one more thing</td><td>a few labels and a few milliseconds, and only this function changes</td><td>training that <a href="https://arxiv.org/abs/2308.08747">can cost it</a> something it knew</td></tr>
-<tr><td>Undo that</td><td>put the old 436 bytes back</td><td>load another model</td></tr>
-<tr><td>Long texts, knowledge, reasoning</td><td>no</td><td>yes</td></tr>
-</tbody></table></div>
-<div class="text" style="margin-top:28px"><p>So they work best together: the small one decides what the large one gets to see, whether it's asked at all, and when to step in. <a href="#large-models">What that looks like in real programs</a></p></div>
-</div>
-</section>
-<section class="wrap row" style="padding-top:0">
-<h2>Is it a fit?</h2>
-<div class="two">
-<div><h3>Yes, if</h3><ul><li>You make the same decision so often that a network call would be too slow or cost too much.</li><li>The input is a handful of numbers and flags.</li><li>You know the right answer when you see it, but writing the rule is a pain.</li></ul></div>
-<div><h3>No, if</h3><ul><li>The input is a long text. Short ones <a href="#advanced-read-short-texts">can work</a>.</li><li>Someone is going to ask why it said yes, and you owe them a reason.</li><li>The rule fits in five lines. Then write the five lines.</li></ul></div>
-</div>
-</section>
-<section class="wrap row" style="padding-top:0">
-<h2>Why the name</h2>
+<h1>Why the name</h1>
 <div class="text"><p><i>Nema</i> is Greek for thread. It is in <i>nematode</i>, the worm that looks like one, and in <i>nematic</i>, the liquid crystal whose molecules line up like threads. Nemalite is a mineral that grows in threads.</p><p>A function here has something of all three. It's as small as the nerves of a worm, it lines up while it learns, and in the end it's solid. The finished weights go into a folder called <code>.seams</code>, because a seam is what a thread leaves behind.</p></div>
 </section>
 </main>
 
 <style>
 .docs{display:grid;grid-template-columns:216px minmax(0,1fr);gap:clamp(32px,6vw,96px);padding-block:clamp(16px,3vw,40px) 96px}
-.side{align-self:start;position:sticky;top:0;max-height:100vh;overflow-y:auto;padding-block:28px 40px;padding-inline-start:6px;margin:-28px 0 0 -6px;scrollbar-width:none}.side::-webkit-scrollbar{display:none}
+.side{align-self:start;position:sticky;top:var(--bar);max-height:calc(100vh - var(--bar));overflow-y:auto;padding-block:28px 40px;padding-inline-start:6px;margin:-28px 0 0 -6px;scrollbar-width:none}.side::-webkit-scrollbar{display:none}
 .side a{display:flex;align-items:baseline;padding-block:6px;text-decoration:none;color:var(--soft);font-size:15.5px;line-height:1.5}.side a:hover{color:var(--ink)}.side a[aria-current]{color:var(--ink);font-weight:600}
 .side a[aria-current]::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--thread);margin-inline-end:10px}
 .side .part{font:400 19px/1.3 var(--serif);letter-spacing:0;margin:26px 0 6px}.side .part:first-child{margin-top:0}
@@ -330,7 +408,7 @@ article strong{font-weight:700}
 blockquote{margin:26px 0;padding:18px 24px;border:1px solid var(--thread)}
 table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;line-height:1.65}th,td{text-align:start;vertical-align:top;padding:11px 20px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:600;border-color:var(--ink)}th:empty{border-color:var(--ink)}
 .turn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin-top:80px;padding-top:22px;border-top:1px solid var(--ink)}.turn a{min-height:44px;display:flex;align-items:center}
-@media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;max-height:none;margin:0;padding:0;border-block:1px solid var(--ink)}.menu{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0;font:inherit;font-weight:600;color:inherit;background:none;border:0;text-align:start;cursor:pointer}.menu::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 4px auto;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.menu[aria-expanded=true]::after{transform:translateY(5px) rotate(225deg)}.menu[aria-expanded=false]+.list{display:none}.list{padding-block:14px 22px}.side a{min-height:44px;align-items:center}.inside a{min-height:40px}pre{padding:20px 18px;font-size:13px}.code pre{padding-top:42px}}
+@media(max-width:860px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.side{position:static;max-height:none;margin:0;padding:0;border-block:1px solid var(--ink)}.menu{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0;font:inherit;font-weight:600;color:inherit;background:none;border:0;text-align:start;cursor:pointer}.menu::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 4px auto;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.menu[aria-expanded=true]::after{transform:translateY(5px) rotate(225deg)}.menu[aria-expanded=false]+.list{display:none}.list{padding-block:14px 22px}.side a{min-height:44px;align-items:center}.inside a{min-height:40px}pre{padding:20px 16px;font-size:14px}.code pre{padding-top:42px}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 </style>
 <div class="wrap docs" id="docs" hidden>
@@ -343,7 +421,7 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 <style>
 footer{border-top:1px solid var(--line)}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;padding-block:34px;font-size:15px;color:var(--soft)}footer p{margin-inline-end:auto}
 </style>
-<footer><div class="wrap"><p>A proof of concept. MIT license.</p><a href="#limits">Known limits</a><a href="https://github.com/kamilrybacki/nemalite">Source code</a></div></footer>
+<footer><div class="wrap"><p>A proof of concept. MIT license.</p><a href="#about">About</a><a href="#examples">Examples</a><a href="#reference">Reference</a><a href="#limits">Known limits</a><a href="https://github.com/kamilrybacki/nemalite">Source code</a></div></footer>
 
 <script type="application/json" id="weights">{{DATA}}</script>
 <script>
@@ -440,7 +518,7 @@ function describe(thread) {
 function farewell() {
   const left = threads.filter(thread => !thread.home), [{ticket} = {}] = left;
   if (slider.value !== slider.max || left.length !== 1 || !ticket.outage || Math.abs(ticket.users - 2500) > 100) return '';
-  return `${threads.length - 1} of ${threads.length} threads have lined up. The one that still swims is a close call: an outage that affects ${Math.round(ticket.users).toLocaleString('en')} users. The teacher calls that urgent from 2,500, the network doesn't yet. Every thread is a random support ticket. Tap one to see it.`;
+  return `${threads.length - 1} of ${threads.length} threads have lined up. One outage near the 2,500-user threshold still fools the network. Tap a thread to inspect a ticket.`;
 }
 function show() {
   const c = checkpoints[slider.value];
@@ -458,7 +536,7 @@ function show() {
   $('evals').textContent = Math.round(c.passRate * 6) + ' of 6';
   $('right').textContent = percent(c.agreement);
   $('note').textContent = chosen < 0
-    ? farewell() || 'Each thread is a random support ticket. It swims about until the network answers it the way its teacher does, then it lines up. There are 302 of them, as many as the worm C. elegans has neurons. The weights are real and run in your browser. Tap a thread to see its ticket.'
+    ? farewell() || 'Drag the slider to replay training. Each thread lines up when the network agrees with its teacher. Tap one to inspect a ticket.'
     : describe(threads[chosen]);
 }
 function pick(i) {
@@ -485,8 +563,14 @@ function play() {
 }
 slider.addEventListener('input', () => { stop(); show(); });
 $('play').addEventListener('click', play);
-show();
-setTimeout(play, 500);
+$('toggle-code').addEventListener('click', event => {
+  const panel = $('rust-preview'), button = event.currentTarget;
+  panel.hidden = !panel.hidden;
+  button.setAttribute('aria-expanded', String(!panel.hidden));
+  button.textContent = panel.hidden ? 'Show Rust code' : 'Show training';
+  if (!panel.hidden) stop();
+});
+play();
 
 // ---- pages
 const pages = [...document.querySelectorAll('[data-page]')];
@@ -495,7 +579,12 @@ function route() {
   const target = $(id);
   const page = pages.find(p => p.dataset.page === id) || target?.closest('[data-page]') || pages[0];
   for (const p of pages) p.hidden = p !== page;
-  $('docs').hidden = page.id === 'home';
+  $('docs').hidden = !page.closest('#docs');
+  for (const link of document.querySelectorAll('header nav a[href^="#"]')) {
+    const current = link.hash === '#' + id || link.hash === '#' + page.dataset.page;
+    if (current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
   document.querySelectorAll('.side a').forEach(a => {
     const here = a.hash === '#' + page.dataset.page;
     if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -505,7 +594,7 @@ function route() {
   if (target && target !== page) target.scrollIntoView(); else scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
-if (location.hash) route();
+route();
 
 // ---- the menu of the docs: opens on phones, follows the reader, and searches
 $('menu').addEventListener('click', event => {
