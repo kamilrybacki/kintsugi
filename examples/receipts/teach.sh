@@ -15,7 +15,7 @@ sroie() { cargo run --quiet --release --features tune --bin sroie -- "$@"; }
 
 # Trains the first three functions, without one group of shops if there is an argument.
 teach_readers() {
-    rm -rf .seams nemalite.lock
+    rm -rf .nemalite nemalite.lock
     for function in names_the_shop part_of_address looks_like_total; do
         sroie labels "$data" "$function" "$@" | cargo nemalite label "$function" - 2>/dev/null
         cargo nemalite freeze "$function"

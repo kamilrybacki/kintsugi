@@ -109,7 +109,7 @@ def nemalite(tables, work, writer):
     rust(tables, work)
     crate = {"cwd": f"{work}/crate"}
     names = [f"{table.name}{more}" for table, _, _ in tables for more in ("", "+16")]
-    # Their weights end up in `.seams/`, where the macro looks for them in the next build.
+    # Their weights end up in `.nemalite/`, where the macro looks for them in the next build.
     learned = run("cargo", "run", "--release", "--features", "learn", "--", work, *names, **crate)
     weights = {name: int(size) for name, size in map(str.split, learned.splitlines())}
     for machine in MACHINES:

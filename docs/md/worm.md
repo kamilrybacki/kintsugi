@@ -134,7 +134,7 @@ A nematic function has the same two states:
 | In code | `turn_when_fed::unfreeze()` | `turn_when_fed(sensed)` |
 | Labels | move it | can't reach it |
 | Training code | in the build | not in the build |
-| Where it is | in memory | in `.seams/`, 372 bytes |
+| Where it is | in memory | in `.nemalite/`, 372 bytes |
 
 `freeze` turns one into the other, if every law is proven and every eval case passes. The same labels always give the same bytes. So you can look at what a function has learned, go back to what it knew last week, and be sure that nothing changes while nobody is looking.
 

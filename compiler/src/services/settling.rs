@@ -80,6 +80,7 @@ pub fn settle(
             input: seen(row, row.answer[0]),
             target: vec![(score - mean) / spread],
             stakes: Vec::new(),
+            origin: 0,
         })
         .collect();
     let guessers = (0..FOLDS)

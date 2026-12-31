@@ -4,8 +4,8 @@ use nemalite::inference::{exp, ln, sigmoid};
 use nemalite::macro_support::likeliest;
 use nemalite::{FunctionSpec, WeightArtifact};
 
-use crate::domain::measured::{Total, size_of};
-use crate::domain::{EncodedSample, Measured, RawSample, Stake, Task};
+use crate::domain::measured::{Tally, Total, size_of};
+use crate::domain::{EncodedSample, Measured, Origins, RawSample, Stake, Task};
 use crate::ports::TrainError;
 
 /// Rounds of changing the stakes and teaching everybody again.
@@ -48,6 +48,7 @@ pub(super) struct Balancer<'a> {
     say: &'a [f32],
     /// Positions of the labels in each exam.
     exams: Vec<Vec<usize>>,
+    origins: Origins,
     /// Exactly one of several flags is set, so an answer is the likeliest of them.
     is_choice: bool,
     /// What mistakes do to the terms of all goals: per label, output and term.
@@ -112,6 +113,7 @@ impl<'a> Balancer<'a> {
             encoded,
             say,
             exams,
+            origins: Origins::of(encoded),
             is_choice: is_choice(&task.spec, samples),
             swings: Vec::new(),
         };
@@ -300,21 +302,23 @@ impl<'a> Balancer<'a> {
         bytes: usize,
     ) -> (Vec<Measured>, Vec<Vec<Total>>) {
         let inputs = self.task.spec.inputs;
-        let mut totals: Vec<_> = (self.goals().iter())
-            .map(|goal| vec![Total::default(); goal.terms.len()])
+        let mut tallies: Vec<_> = (self.goals().iter())
+            .map(|goal| Tally::new(goal, &self.origins))
             .collect();
         for (i, logits) in logits.iter().enumerate() {
             let Some(logits) = logits else { continue };
             let answer = self.answer(logits, leaning.get(i));
             let RawSample { input, target, .. } = &self.samples[i];
-            for (goal, totals) in self.goals().iter().zip(&mut totals) {
-                for (term, total) in goal.terms.iter().zip(totals) {
+            let origin = self.origins.number_of(i);
+            for (goal, tally) in self.goals().iter().zip(&mut tallies) {
+                for (k, term) in goal.terms.iter().enumerate() {
                     let (amount, whole) = term.judge(inputs, input, target, &answer);
                     let say = self.say.get(i).copied().unwrap_or(1.0);
-                    total.add((say * amount, say * whole));
+                    tally.add(k, origin, (say * amount, say * whole));
                 }
             }
         }
+        let totals: Vec<_> = tallies.into_iter().map(Tally::totals).collect();
         let measured = (self.goals().iter().zip(&totals))
             .map(|(goal, totals)| {
                 let mut measured = Measured::from_totals(goal, bytes, totals);

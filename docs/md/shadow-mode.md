@@ -80,7 +80,7 @@ Weights are still written next to your `Cargo.toml`, so use this where the sourc
 
 ## Watch it learn
 
-`record_progress` makes the program write its scores, but no inputs, to `.seams/live/`. Git ignores that folder. With the [command line](cli.md) set up, this draws them live in a second terminal:
+`record_progress` makes the program write its scores, but no inputs, to `.nemalite/live/`. Git ignores that folder. With the [command line](cli.md) set up, this draws them live in a second terminal:
 
 ```sh
 cargo nemalite watch
@@ -116,7 +116,7 @@ Around ticket 9,000 the learning network starts to forget the ordinary tickets, 
 
 ## Limit the memory
 
-`label_capacity` sets how many live labels a function remembers, 20,000 by default. The oldest go first. Labels from `.seams/labels/` always stay. `replay_capacity` is the number the learning network practises on.
+`label_capacity` sets how many live labels a function remembers, 20,000 by default. The oldest go first. Labels from `.nemalite/labels/` always stay. `replay_capacity` is the number the learning network practises on.
 
 If your teacher changes its mind, old labels hold new weights back until they're forgotten. A lower `label_capacity` gets you there sooner.
 
@@ -134,7 +134,7 @@ compiler::install_with(
 )?;
 ```
 
-This writes live inputs to `.seams/labels/` when you freeze. It's off by default, because real inputs may not belong in your repository.
+This writes live inputs to `.nemalite/labels/` when you freeze. It's off by default, because real inputs may not belong in your repository.
 
 ## Before you point it at production traffic
 

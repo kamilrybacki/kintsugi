@@ -98,7 +98,7 @@ awk -F, 'NR == 1 { print; next } { print $1 "," $2 "," $3 "," ($2 > 120 ? "true"
 cargo nemalite learn needs_attention decisions
 cargo nemalite freeze
 cargo nemalite check
-grep -q ",person" .seams/labels/*.csv
+grep -q ",person" .nemalite/labels/*.csv
 git -c init.defaultBranch=main init --quiet . && test -z "$(git status --porcelain decisions)" && rm -rf .git
 rm -r decisions src/main.rs
 
@@ -112,7 +112,7 @@ NEMALITE_KEY=$(cargo nemalite key)
 export NEMALITE_KEY
 cargo nemalite freeze
 cargo nemalite check
-if ls .seams/*/*.csv .seams/*/*.bin 2> /dev/null; then echo "still readable"; exit 1; fi
+if ls .nemalite/*/*.csv .nemalite/*/*.bin 2> /dev/null; then echo "still readable"; exit 1; fi
 
 echo "== a sealed program needs its key"
 cat > src/main.rs <<END

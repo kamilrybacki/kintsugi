@@ -186,7 +186,7 @@ It takes at least 20 decisions that tried the other answer. With fewer, chance d
 
 ## What to watch out for
 
-- **Logs contain live inputs.** `FileLog` puts a `.gitignore` next to them, and nothing deletes them. The labels that `learn` makes end up in `.seams/labels/`, so look at them before you commit. For a [sealed](sealed.md) function, log and labels are encrypted.
+- **Logs contain live inputs.** `FileLog` puts a `.gitignore` next to them, and nothing deletes them. The labels that `learn` makes end up in `.nemalite/labels/`, so look at them before you commit. For a [sealed](sealed.md) function, log and labels are encrypted.
 - **Whoever gives feedback can change the function.** If that's your customers, a few of them can teach it nonsense, and it counts for more than other labels. Laws and eval cases hold whatever anybody says, so put the limits there, and look at what `learn` adds. The text of a kept decision isn't signed, so don't hand it out either.
 - **What people look at is what it learns.** If they only check the alarms, nobody ever finds a missed outage. `review` helps, because half of its rows are random.
 - **Feedback can be wrong, too.** A click isn't always a judgement. If it's one person's opinion, use `label --by judge`.

@@ -1,4 +1,4 @@
-diff --git a/.seams/artifacts/01151fef84fd751c.bin b/.seams/artifacts/01151fef84fd751c.bin
+diff --git a/.nemalite/artifacts/01151fef84fd751c.bin b/.nemalite/artifacts/01151fef84fd751c.bin
 deleted file mode 100644
 index 8fc148fe3579e357fd0d03d12bd5622e26cb0eaf..0000000000000000000000000000000000000000
 GIT binary patch
@@ -15,7 +15,7 @@ zlI=bhW_Lf;m)$?Dx1K*#>@YyxR!qL7wqw5Mi}k(LsxCkCwjRBB(QiLzjh#Pvy^Ot)
 zOrgJE=x#s`{@6bi$@#yRy92<U90EW?Zv{YhPH#Z0D1<#laUni%^VL5D&N{z42lT!W
 SIt9SZ(NMqy82G($P<p<#_^3bt
 
-diff --git a/.seams/artifacts/8797de8ee5f52da8.bin b/.seams/artifacts/8797de8ee5f52da8.bin
+diff --git a/.nemalite/artifacts/8797de8ee5f52da8.bin b/.nemalite/artifacts/8797de8ee5f52da8.bin
 new file mode 100644
 index 0000000000000000000000000000000000000000..846d26eb1f6238e203b2218ffcfeade77ce25b71
 GIT binary patch
@@ -32,13 +32,13 @@ SXM{f%>p?(2W(__ox%oWAKCPhu
 literal 0
 HcmV?d00001
 
-diff --git a/.seams/labels/01151fef84fd751c.csv b/.seams/labels/8797de8ee5f52da8.csv
+diff --git a/.nemalite/labels/01151fef84fd751c.csv b/.nemalite/labels/8797de8ee5f52da8.csv
 similarity index 73%
-rename from .seams/labels/01151fef84fd751c.csv
-rename to .seams/labels/8797de8ee5f52da8.csv
+rename from .nemalite/labels/01151fef84fd751c.csv
+rename to .nemalite/labels/8797de8ee5f52da8.csv
 index 45e313d..c446ab9 100644
---- a/.seams/labels/01151fef84fd751c.csv
-+++ b/.seams/labels/8797de8ee5f52da8.csv
+--- a/.nemalite/labels/01151fef84fd751c.csv
++++ b/.nemalite/labels/8797de8ee5f52da8.csv
 @@ -135,77 +135,17 @@ cpu,errors_per_minute,in_maintenance,=value
  90.2,466.8,0,1
  91.3,154.1,0,1
@@ -126,9 +126,9 @@ index beebb45..7e9ab9f 100644
  [[function]]
  function = "alerting::health::needs_attention"
 -spec_hash = "01151fef84fd751c"
--artifact = ".seams/artifacts/01151fef84fd751c.bin"
+-artifact = ".nemalite/artifacts/01151fef84fd751c.bin"
 +spec_hash = "8797de8ee5f52da8"
-+artifact = ".seams/artifacts/8797de8ee5f52da8.bin"
++artifact = ".nemalite/artifacts/8797de8ee5f52da8.bin"
  shape = [3, 16, 1]
 -labels = 210
 +labels = 150

@@ -2,7 +2,7 @@ use std::fmt::Write;
 
 const VERSION: u32 = 2;
 const PREAMBLE: &str = "# Records which weights each nematic function is frozen to.\n\
-                        # Generated; commit it together with `.seams/`.\n\n";
+                        # Generated; commit it together with `.nemalite/`.\n\n";
 
 /// Contents of `nemalite.lock`.
 ///
@@ -232,7 +232,7 @@ mod tests {
         LockEntry {
             function: function.into(),
             spec_hash: spec_hash.into(),
-            artifact: format!(".seams/artifacts/{spec_hash}.bin"),
+            artifact: format!(".nemalite/artifacts/{spec_hash}.bin"),
             shape: vec![2, 8, 1],
             labels: 100,
             eval_cases: 14,

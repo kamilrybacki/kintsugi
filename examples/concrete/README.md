@@ -45,5 +45,5 @@ examples/concrete/teach.sh
 The 1030 tests were published by I-Cheng Yeh in "Modeling of strength of high-performance concrete using artificial
 neural networks" (1998) and come from the
 [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/165/concrete+compressive+strength), licensed
-under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `.seams/labels/` contains 70% of the mixes and whether
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `.nemalite/labels/` contains 70% of the mixes and whether
 they reached 30 MPa.

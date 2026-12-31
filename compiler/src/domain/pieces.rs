@@ -173,6 +173,7 @@ impl Pieces {
             input: self.cut(&sample.input),
             target: sample.target.clone(),
             stakes: sample.stakes.clone(),
+            origin: sample.origin,
         };
         samples.iter().map(cut).collect()
     }

@@ -1,3 +1,3 @@
 fn main() {
-    println!("cargo::rerun-if-changed=.seams");
+    println!("cargo::rerun-if-changed=.nemalite");
 }

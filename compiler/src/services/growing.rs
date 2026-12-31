@@ -3,7 +3,7 @@ use std::ops::Range;
 use nemalite::domain::{Activation, Shape};
 use nemalite::{FunctionSpec, WeightArtifact};
 
-use crate::domain::{EncodedSample, Layers, Mutation, Rng, TrainingSession, losses};
+use crate::domain::{EncodedSample, Layers, Mutation, Origins, Rng, TrainingSession, losses};
 use crate::ports::{ModelTrainer, TrainError};
 
 /// How many standard errors a network may be worse than the best without that being held against it.
@@ -111,7 +111,8 @@ pub struct Grower<'a, M> {
     pub config: GrowthConfig,
 }
 
-/// A shuffled deck of labels, cut into exams.
+/// A shuffled deck of labels, cut into exams. Labels of the same origin are never in two of them, so nobody
+/// is graded on an origin that they have learned from.
 #[derive(Debug)]
 pub(super) struct Split {
     order: Vec<usize>,
@@ -121,22 +122,48 @@ pub(super) struct Split {
 
 impl Split {
     /// `None` without labels.
-    pub(super) fn new(labels: usize, config: &GrowthConfig, rng: &mut Rng) -> Option<Self> {
+    pub(super) fn new(
+        labels: usize,
+        origins: &Origins,
+        config: &GrowthConfig,
+        rng: &mut Rng,
+    ) -> Option<Self> {
+        let folds = config.folds.max(1);
+        let is_everybody = config.enough_grades == usize::MAX;
+        let enough = config.enough_grades.max(1);
+        let exam = (labels / 5).clamp(1, enough);
+        let some = enough.div_ceil(exam).min(folds);
+        if origins.is_known() {
+            // The hands that aren't in an exam are for everybody to learn from.
+            let (hands, exams) = match is_everybody {
+                true => (folds.min(origins.count()), folds),
+                false => (labels.div_ceil(exam).min(origins.count()), some),
+            };
+            if let Some(hands) = origins.deal(hands, rng) {
+                let mut order = Vec::with_capacity(labels);
+                let mut parts = Vec::with_capacity(hands.len());
+                for hand in hands {
+                    parts.push(order.len()..order.len() + hand.len());
+                    order.extend(hand);
+                }
+                parts.truncate(exams);
+                return Some(Self {
+                    order,
+                    exams: parts,
+                });
+            }
+        }
         let mut order: Vec<usize> = (0..labels).collect();
         if labels > 1 {
             rng.shuffle(&mut order);
         }
-        let folds = config.folds.max(1);
-        let exams = if config.enough_grades == usize::MAX {
+        let exams = if is_everybody {
             // Nobody is spared, so some exams have one label more than others.
             let exams = folds.min(labels);
             let part = |i: usize| i * labels / exams..(i + 1) * labels / exams;
             (0..exams).map(part).collect()
         } else {
-            let enough = config.enough_grades.max(1);
-            let exam = (labels / 5).clamp(1, enough);
-            let exams = enough.div_ceil(exam).min(folds);
-            let parts = (0..exams).map(|i| i * exam..(i + 1) * exam);
+            let parts = (0..some).map(|i| i * exam..(i + 1) * exam);
             parts.filter(|part| part.end <= labels).collect()
         };
         (labels > 0).then_some(Self { order, exams })
@@ -356,7 +383,8 @@ impl<M: ModelTrainer> Grower<'_, M> {
     /// Every label is in one exam at most. With few labels all of them are, or luck would decide
     /// which network looks best.
     fn split(&self, samples: &[EncodedSample], rng: &mut Rng) -> Result<Split, TrainError> {
-        Split::new(samples.len(), &self.config, rng).ok_or(TrainError::NoData)
+        let origins = Origins::of(samples);
+        Split::new(samples.len(), &origins, &self.config, rng).ok_or(TrainError::NoData)
     }
 
     /// Trains and grades one network per fold, for one `part`th of the usual time. `None` if any of
@@ -518,6 +546,7 @@ mod tests {
                 input: vec![x, y],
                 target: vec![f32::from(u8::from(rule(x, y)))],
                 stakes: vec![],
+                origin: 0,
             }
         };
         (0..count).map(|_| sample()).collect()
@@ -555,7 +584,8 @@ mod tests {
         };
         for count in [1, 2, 4, 5, 9, 23, 100] {
             let samples = samples(count, 1, line);
-            let split = Split::new(count, &config, &mut Rng::seeded(1)).unwrap();
+            let origins = Origins::of(&samples);
+            let split = Split::new(count, &origins, &config, &mut Rng::seeded(1)).unwrap();
             let exams = split.exams();
             assert_eq!(exams.len(), count.min(5));
             let sizes = exams.iter().map(Vec::len);
@@ -568,6 +598,38 @@ mod tests {
                 assert!(fold.exam.iter().all(|one| !fold.lessons.contains(one)));
             }
         }
+    }
+
+    #[test]
+    fn nobody_is_graded_on_an_origin_that_they_know() {
+        let mut samples = samples(3000, 1, line);
+        for (i, sample) in samples.iter_mut().enumerate() {
+            // 60 origins of very different sizes, and 200 labels without one.
+            sample.origin = if i < 2800 { 1 + (i * i % 60) as u64 } else { 0 };
+        }
+        let origins = Origins::of(&samples);
+        let everybody = GrowthConfig {
+            enough_grades: usize::MAX,
+            ..GrowthConfig::default()
+        };
+        for (config, exams, graded) in [(everybody, 5, 3000), (GrowthConfig::default(), 2, 1200)] {
+            let split = Split::new(3000, &origins, &config, &mut Rng::seeded(1)).unwrap();
+            let folds = split.folds(&samples);
+            assert_eq!(folds.len(), exams);
+            let sizes = split.exams().iter().map(Vec::len).sum::<usize>();
+            assert!(sizes.abs_diff(graded) < 100, "{sizes}");
+            for fold in &folds {
+                assert_eq!(fold.lessons.len() + fold.exam.len(), 3000);
+                let known: Vec<_> = fold.lessons.iter().map(|one| one.origin).collect();
+                let is_known = |one: &EncodedSample| one.origin > 0 && known.contains(&one.origin);
+                assert!(!fold.exam.iter().any(is_known));
+            }
+        }
+        // A single origin can't be kept apart from itself.
+        samples.iter_mut().for_each(|one| one.origin = 7);
+        let origins = Origins::of(&samples);
+        let split = Split::new(3000, &origins, &everybody, &mut Rng::seeded(1)).unwrap();
+        assert_eq!(split.exams().len(), 5);
     }
 
     #[test]
@@ -619,6 +681,7 @@ mod tests {
             input: vec![x, 0.9],
             target: vec![0.0],
             stakes: vec![],
+            origin: 0,
         };
         let mut hunts = 0;
         let mut critic = |weights: &WeightArtifact| {

@@ -12,6 +12,8 @@ pub(super) struct Arguments {
     pub(super) pass: Option<usize>,
     /// Who has labelled.
     pub(super) by: Source,
+    /// Where labels are from that don't say so themselves.
+    pub(super) from: Option<String>,
     pub(super) near_failures: bool,
     pub(super) without_labels: bool,
     pub(super) replace: bool,
@@ -46,6 +48,11 @@ impl Arguments {
                     let source = source.filter(|source| *source != Source::Unsaid);
                     let hint = "`--by` needs `person`, `feedback`, `metric` or `judge`";
                     parsed.by = source.ok_or_else(|| Failure::Usage(hint.into()))?;
+                }
+                "--from" => {
+                    let origin = arguments.next().filter(|name| !name.starts_with("--"));
+                    let hint = "`--from` needs the name of a customer, a server or whatever it is";
+                    parsed.from = Some(origin.ok_or(Failure::Usage(hint.into()))?.clone());
                 }
                 "-h" | "--help" => words.insert(0, "help".to_owned()),
                 // Negative numbers and `-` for stdin are values.

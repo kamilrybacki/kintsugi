@@ -1,6 +1,6 @@
 # Sealed weights
 
-Everything in `.seams/` can be read by anybody who has your repository, and the weights by anybody who has your program. If they shouldn't, seal the function. Its weights and labels are then only stored encrypted.
+Everything in `.nemalite/` can be read by anybody who has your repository, and the weights by anybody who has your program. If they shouldn't, seal the function. Its weights and labels are then only stored encrypted.
 
 ## Seal a function
 
@@ -28,7 +28,7 @@ export NEMALITE_KEY=$(cargo nemalite key)
 cargo nemalite freeze
 ```
 
-`.seams/` now has `.sealed` files in place of the readable ones. What you committed before stays in the history of your repository. If that matters, take it out of there, or start with new labels.
+`.nemalite/` now has `.sealed` files in place of the readable ones. What you committed before stays in the history of your repository. If that matters, take it out of there, or start with new labels.
 
 **If you lose the key, the weights and labels are gone.** Nobody can bring them back.
 

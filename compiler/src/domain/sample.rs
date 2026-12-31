@@ -1,4 +1,6 @@
-use nemalite::domain::{Feature, FeatureKind, FunctionSpec, RawCase};
+use std::sync::Arc;
+
+use nemalite::domain::{Feature, FeatureKind, FunctionSpec, RawCase, SpecHash};
 
 /// A labelled example in natural units, as a teacher produces it. Untrusted until encoded.
 #[derive(Clone, Debug, PartialEq)]
@@ -7,6 +9,9 @@ pub struct RawSample {
     pub target: Vec<f32>,
     /// Who says so.
     pub source: Source,
+    /// Where it's from, if anybody has said: a customer, a server, a machine. Labels of the same origin
+    /// resemble each other, so nobody is graded on an origin that they have learned from.
+    pub origin: Option<Arc<str>>,
     /// How much it matters, 1 unless a metric says otherwise: then it's the difference between what
     /// the wrong and the right answer would have cost.
     pub weight: f32,
@@ -66,6 +71,8 @@ pub struct EncodedSample {
     pub target: Vec<f32>,
     /// What is at stake with each output, or nothing if no goal has a say. See [`Stake`].
     pub stakes: Vec<Stake>,
+    /// A number that all labels of the same origin have, or 0 if nobody has said where it's from.
+    pub origin: u64,
 }
 
 /// How much an answer matters, and to which side it should lean if in doubt.
@@ -106,6 +113,7 @@ impl RawSample {
             input: input.into(),
             target: target.into(),
             source: Source::Unsaid,
+            origin: None,
             weight: 1.0,
         }
     }
@@ -117,12 +125,30 @@ impl RawSample {
         self
     }
 
+    /// The same label, from this customer, server or machine. Label files split their columns at commas, so
+    /// a name doesn't keep any.
+    #[must_use]
+    pub fn of(mut self, origin: &str) -> Self {
+        let name = origin.replace([',', '\n', '\r'], " ");
+        self.origin = Some(name.trim())
+            .filter(|name| !name.is_empty())
+            .map(Arc::from);
+        self
+    }
+
+    /// See [`EncodedSample::origin`].
+    pub(crate) fn origin_id(&self) -> u64 {
+        let id = |name: &Arc<str>| SpecHash::of(&[name]).as_raw().max(1);
+        self.origin.as_ref().map_or(0, id)
+    }
+
     /// Checks the sample against the schema of `spec` and scales it to network units.
     pub fn encode(&self, spec: &FunctionSpec) -> Result<EncodedSample, SampleError> {
         Ok(EncodedSample {
             input: encode_side("input", spec.inputs, &self.input)?,
             target: encode_side("output", spec.outputs, &self.target)?,
             stakes: Vec::new(),
+            origin: self.origin_id(),
         })
     }
 }

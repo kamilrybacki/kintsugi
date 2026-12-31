@@ -1,12 +1,12 @@
 # Records which weights each nematic function is frozen to.
-# Generated; commit it together with `.seams/`.
+# Generated; commit it together with `.nemalite/`.
 
 version = 2
 
 [[function]]
 function = "concrete::mix::strong_enough"
 spec_hash = "63ed73026f897709"
-artifact = ".seams/artifacts/63ed73026f897709.bin"
+artifact = ".nemalite/artifacts/63ed73026f897709.bin"
 shape = [8, 4, 1]
 labels = 685
 eval_cases = 2

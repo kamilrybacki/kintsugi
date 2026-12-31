@@ -5,8 +5,8 @@ use nemalite::goal::{Aim, Subject};
 use nemalite::inference::HEADER_LEN;
 use nemalite::{FunctionSpec, WeightArtifact};
 
-use super::RawSample;
-use super::certainty::{DEVIATIONS, labels_needed, most_hits, share_at_worst};
+use super::certainty::{DEVIATIONS, deviations, labels_needed, most_hits, share_at_worst};
+use super::{Origins, RawSample};
 
 /// What a network has made of a goal.
 #[derive(Clone, Debug, PartialEq)]
@@ -18,15 +18,19 @@ pub struct Measured {
     pub value: f64,
     /// For a plain share: how many labels it counts, and of how many.
     pub counts: Option<(u64, u64)>,
+    /// How many origins these labels are from, if anybody has said.
+    pub origins: Option<u64>,
     is_share: bool,
     /// Whether a limit only has to be kept on these labels.
     on_average: bool,
     /// Whether it depends on labels at all.
     is_luck: bool,
-    /// How many labels say as much as these if all of them count the same.
+    /// How many labels say as much as these if all of them count the same and none resembles another.
     labels: f64,
     /// Standard deviation of the metric among other labels of the same kind.
     spread: f64,
+    /// So many of them are too many to be bad luck.
+    deviations: f64,
     /// How much of the limit may be used up.
     allowed: f64,
 }
@@ -36,8 +40,47 @@ pub struct Measured {
 pub(crate) struct Total {
     pub(crate) amount: f64,
     pub(crate) whole: f64,
-    /// Sums of the squares of both, and of their products.
+    /// Sums of the squares of both, and of their products, over all cases. A case is a label, or all labels
+    /// of the same origin.
     squares: [f64; 3],
+    /// How many origins it is about, and the sum of the squares of `whole` for each single label. `None` if
+    /// nobody knows about origins.
+    origins: Option<(u64, f64)>,
+}
+
+/// The totals of one goal, one per term.
+#[derive(Clone, Debug)]
+pub(crate) struct Tally {
+    totals: Vec<Total>,
+    /// One after the other for each origin. Empty if nobody knows about origins.
+    by_origin: Vec<Total>,
+}
+
+impl Tally {
+    pub(crate) fn new(goal: &RawGoal, origins: &Origins) -> Self {
+        let terms = goal.terms.len();
+        let origins = usize::from(origins.is_known()) * origins.count();
+        Self {
+            totals: vec![Total::default(); terms],
+            by_origin: vec![Total::default(); terms * origins],
+        }
+    }
+
+    /// Adds what one term makes of a label from the origin with this number.
+    pub(crate) fn add(&mut self, term: usize, origin: usize, values: (f32, f32)) {
+        let terms = self.totals.len();
+        match self.by_origin.get_mut(origin * terms + term) {
+            Some(own) => own.add(values),
+            None => self.totals[term].add(values),
+        }
+    }
+
+    pub(crate) fn totals(mut self) -> Vec<Total> {
+        for own in self.by_origin.chunks_exact(self.totals.len().max(1)) {
+            (self.totals.iter_mut().zip(own)).for_each(|(total, own)| total.add_origin(own));
+        }
+        self.totals
+    }
 }
 
 impl Total {
@@ -52,28 +95,70 @@ impl Total {
         }
     }
 
+    /// Adds all labels of one origin as a single case. How they differ from each other says nothing about how the
+    /// next origin will differ from this one.
+    fn add_origin(&mut self, own: &Self) {
+        self.amount += own.amount;
+        self.whole += own.whole;
+        let squares = [
+            own.amount * own.amount,
+            own.whole * own.whole,
+            own.amount * own.whole,
+        ];
+        (self.squares.iter_mut().zip(squares)).for_each(|(sum, square)| *sum += square);
+        let (count, wholes) = self.origins.unwrap_or_default();
+        self.origins = Some((count + u64::from(own.whole > 0.0), wholes + own.squares[1]));
+    }
+
     pub(crate) fn ratio(&self) -> f64 {
         self.amount / self.whole
     }
 
-    /// If some labels count more than others, they say less than as many equal ones would. This is how many
-    /// equal ones say the same (Kish, 1965).
-    fn labels(&self) -> f64 {
+    /// If some cases count more than others, they say less than as many equal ones would. This is how many
+    /// equal ones say the same (Kish, 1965), from the sum of the squares of what they count.
+    fn equal(&self, squares: f64) -> f64 {
         if self.whole == 0.0 {
             return 0.0;
         }
-        self.whole * self.whole / self.squares[1]
+        self.whole * self.whole / squares
     }
 
-    /// How much the ratio usually differs from one set of labels to the next.
+    /// How many labels say as much about a share if all of them count the same and none resembles another.
+    ///
+    /// Labels of the same origin say less, and how much less shows in how much the origins differ. This is how Korn
+    /// and Graubard count them in "Confidence intervals for proportions with small expected number of positive
+    /// counts estimated from survey data" (1998).
+    fn labels(&self) -> f64 {
+        let cases = self.equal(self.squares[1]);
+        let Some((origins, squares)) = self.origins else {
+            return cases;
+        };
+        let labels = self.equal(squares);
+        let least = cases.min(labels);
+        let (share, spread) = (self.ratio(), self.spread());
+        let once = DEVIATIONS / deviations(origins) / spread;
+        let alike = share * (1.0 - share) * once * once;
+        // If everything came out the same, nobody can tell. Then each origin counts once.
+        if alike.is_finite() && alike > 0.0 {
+            alike.clamp(least, labels)
+        } else {
+            least
+        }
+    }
+
+    /// How much the ratio usually differs from one set of cases to the next.
     fn spread(&self) -> f64 {
-        let (ratio, labels) = (self.ratio(), self.labels());
-        if labels <= 1.0 {
+        let (ratio, cases) = (self.ratio(), self.equal(self.squares[1]));
+        if cases <= 1.0 {
             return f64::INFINITY;
         }
         let [amounts, wholes, products] = self.squares;
         let sum = amounts - 2.0 * ratio * products + ratio * ratio * wholes;
-        (sum.max(0.0) * labels / (labels - 1.0)).sqrt() / self.whole
+        (sum.max(0.0) * cases / (cases - 1.0)).sqrt() / self.whole
+    }
+
+    fn deviations(&self) -> f64 {
+        (self.origins).map_or(DEVIATIONS, |(origins, _)| deviations(origins))
     }
 }
 
@@ -90,13 +175,16 @@ impl Measured {
         bytes: usize,
         answered: impl IntoIterator<Item = (&'a RawSample, &'a [f32])>,
     ) -> Self {
-        let mut totals = vec![Total::default(); goal.terms.len()];
-        for (sample, answer) in answered {
-            for (total, term) in totals.iter_mut().zip(&goal.terms) {
-                total.add(term.judge(spec.inputs, &sample.input, &sample.target, answer));
+        let answered: Vec<_> = answered.into_iter().collect();
+        let origins = Origins::from_ids(answered.iter().map(|(sample, _)| sample.origin_id()));
+        let mut tally = Tally::new(goal, &origins);
+        for (i, (sample, answer)) in answered.into_iter().enumerate() {
+            for (k, term) in goal.terms.iter().enumerate() {
+                let values = term.judge(spec.inputs, &sample.input, &sample.target, answer);
+                tally.add(k, origins.number_of(i), values);
             }
         }
-        Self::from_totals(goal, bytes, &totals)
+        Self::from_totals(goal, bytes, &tally.totals())
     }
 
     pub(crate) fn from_totals(goal: &RawGoal, bytes: usize, totals: &[Total]) -> Self {
@@ -112,6 +200,12 @@ impl Measured {
             Subject::Answers(_) => f64::from(term.factor.abs()) * total.spread(),
             Subject::Bytes => 0.0,
         });
+        // How many origins there are says nothing about the size of the file.
+        let about_labels: Vec<_> = (goal.terms.iter().zip(totals))
+            .filter(|(term, _)| matches!(term.subject, Subject::Answers(_)))
+            .map(|(_, total)| total)
+            .collect();
+        let deviations = about_labels.iter().map(|total| total.deviations());
         let is_share = goal.is_share();
         let is_counted = is_share && goal.terms[0].weighted_by.is_none();
         Self {
@@ -119,11 +213,15 @@ impl Measured {
             aim: goal.aim,
             value: value.sum(),
             counts: is_counted.then(|| (totals[0].amount as u64, totals[0].whole as u64)),
+            origins: about_labels
+                .first()
+                .and_then(|total| Some(total.origins?.0)),
             is_share,
             on_average: goal.on_average,
             is_luck: !goal.is_about_size(),
-            labels: totals.first().map_or(0.0, Total::labels),
+            labels: about_labels.first().map_or(0.0, |total| total.labels()),
             spread: spread.sum(),
+            deviations: deviations.fold(DEVIATIONS, f64::max),
             allowed: 1.0,
         }
     }
@@ -166,8 +264,8 @@ impl Measured {
         Some(match (self.is_share, is_least) {
             (true, false) => share_at_worst(self.hits(self.value), self.whole_labels()),
             (true, true) => 1.0 - share_at_worst(self.hits(1.0 - self.value), self.whole_labels()),
-            (false, false) => self.value + DEVIATIONS * self.spread,
-            (false, true) => self.value - DEVIATIONS * self.spread,
+            (false, false) => self.value + self.deviations * self.spread,
+            (false, true) => self.value - self.deviations * self.spread,
         })
     }
 
@@ -205,7 +303,7 @@ impl Measured {
             let most = most_hits(self.whole_labels(), share)? as f64 / self.labels;
             return Some(if is_least { 1.0 - most } else { most });
         }
-        let margin = Some(DEVIATIONS * self.spread).filter(|margin| margin.is_finite())?;
+        let margin = Some(self.deviations * self.spread).filter(|margin| margin.is_finite())?;
         Some(if is_least {
             limit + margin
         } else {
@@ -264,12 +362,16 @@ impl Measured {
             _ => self.limit().map(|limit| 1.0 - limit),
         };
         let needed = share.filter(|_| self.is_share).and_then(labels_needed);
-        let more = match needed {
-            Some(needed) if self.has_too_few_labels() => {
+        let more = match (needed, self.origins) {
+            (Some(needed), None) if self.has_too_few_labels() => {
                 format!("it takes at least {needed} labels that it looks at to be sure")
             }
-            None if self.is_share => "no number of labels is enough to be sure of that".into(),
-            _ => "that could be luck, and more labels would tell".into(),
+            (Some(needed), Some(_)) if self.has_too_few_labels() => {
+                format!("it takes labels from at least {needed} origins to be sure")
+            }
+            (None, _) if self.is_share => "no number of labels is enough to be sure of that".into(),
+            (_, None) => "that could be luck, and more labels would tell".into(),
+            (_, Some(_)) => "that could be luck, and labels from more origins would tell".into(),
         };
         format!("{self}: {more}. If it's enough to keep it on these labels, write `.on_average()`")
     }
@@ -295,7 +397,7 @@ impl Measured {
     }
 }
 
-/// `few_missed: 0.36% (4 of 1117, at worst 0.82%), at most 1%`
+/// `few_missed: 0.36% (4 of 1117 from 38 origins, at worst 0.82%), at most 1%`
 impl fmt::Display for Measured {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}: ", self.name)?;
@@ -303,7 +405,13 @@ impl fmt::Display for Measured {
             return f.write_str("there is no label that it looks at");
         }
         self.write(f, self.value)?;
-        let counts = (self.counts).map(|(amount, whole)| format!("{amount} of {whole}"));
+        let counts = match (self.counts, self.origins) {
+            (Some((amount, whole)), None) => Some(format!("{amount} of {whole}")),
+            (Some((amount, whole)), Some(origins)) => {
+                Some(format!("{amount} of {whole} from {origins} origins"))
+            }
+            (None, origins) => origins.map(|origins| format!("{origins} origins")),
+        };
         let worst = self.at_worst().map(|worst| Worst(self, worst).to_string());
         let details: Vec<_> = counts.into_iter().chain(worst).collect();
         if !details.is_empty() {
@@ -340,7 +448,7 @@ impl fmt::Display for Worst<'_> {
 mod tests {
     use nemalite::goal::{Goal, bytes, false_alarms, mean, misses};
 
-    use super::super::SAMPLE_SPEC as SPEC;
+    use super::super::{Rng, SAMPLE_SPEC as SPEC};
     use super::*;
 
     /// 200 machines that need help and 100 that don't. The network overlooks three and is wrong
@@ -355,6 +463,90 @@ mod tests {
         let answers: Vec<_> = answers.collect();
         let pairs = answers.iter().map(|(sample, answer)| (sample, &answer[..]));
         Measured::of(&goal.named("goal"), &SPEC, 372, pairs)
+    }
+
+    /// Labels of several origins. For each of them: how many should be a yes, and how many of these got a no.
+    fn from_origins(goal: &RawGoal, origins: &[(u64, u64)], says_so: bool) -> Measured {
+        let mut answers = Vec::new();
+        for (origin, &(labels, missed)) in origins.iter().enumerate() {
+            for label in 0..labels {
+                let sample = RawSample::new([5.0, 0.0], [1.0]);
+                let sample = match says_so {
+                    true => sample.of(&format!("customer {origin}")),
+                    false => sample,
+                };
+                answers.push((sample, [if label < missed { 0.1 } else { 0.9 }]));
+            }
+        }
+        let pairs = answers.iter().map(|(sample, answer)| (sample, &answer[..]));
+        Measured::of(goal, &SPEC, 372, pairs)
+    }
+
+    #[test]
+    fn labels_that_resemble_each_other_say_less() {
+        let goal = misses().at_most(0.1).named("goal");
+        // The same 1,000 labels with 50 misses: evenly spread, or all of them with two of 40 customers.
+        let even: Vec<_> = (0..40)
+            .map(|i| (25, 1 + i % 2 * u64::from(i < 20)))
+            .collect();
+        let few: Vec<_> = (0..40).map(|i| (25, 25 * u64::from(i < 2))).collect();
+        let text = |origins, says_so| from_origins(&goal, origins, says_so).to_string();
+        let alone = "goal: 5% (50 of 1000, at worst 6.29%), at most 10%";
+        assert_eq!(text(&even, false), alone);
+        assert_eq!(text(&few, false), alone);
+        let spread = "goal: 5% (50 of 1000 from 40 origins, at worst 6.29%), at most 10%";
+        assert_eq!(text(&even, true), spread);
+        let same = "goal: 5% (50 of 1000 from 40 origins, at worst 14.92%), at most 10%";
+        assert_eq!(text(&few, true), same);
+        let problem = from_origins(&goal, &few, true).problem();
+        assert!(
+            problem.contains("labels from more origins would tell"),
+            "{problem}"
+        );
+        // The size of the network has nothing to do with origins, so it doesn't make anybody less sure.
+        for goal in [misses() + bytes() * 0.0001, bytes() * 0.0001 + misses()] {
+            let measured = from_origins(&goal.at_most(0.15).named("goal"), &even, true);
+            assert_eq!(measured.origins, Some(40));
+            assert!(measured.is_met(), "{measured}");
+            assert!(measured.at_worst().unwrap() < 0.11, "{measured}");
+        }
+        // Nothing went wrong, but nobody knows how different others are. So 30 origins are too few for 10%.
+        let none = |origins: usize| from_origins(&goal, &vec![(50, 0); origins], true);
+        assert!(!none(28).is_met() && none(29).is_met());
+        assert!(none(28).problem().contains("from at least 29 origins"));
+        // And what isn't a share is off by more.
+        let mean = mean(|_, right: bool, answer: bool| f32::from(right != answer));
+        let mean = mean.at_most(0.1).named("goal");
+        let text = |origins, says_so| from_origins(&mean, origins, says_so).to_string();
+        assert_eq!(
+            text(&few, false),
+            "goal: 0.05 (at worst 0.06134), at most 0.1"
+        );
+        let same = "goal: 0.05 (40 origins, at worst 0.1088), at most 0.1";
+        assert_eq!(text(&few, true), same);
+    }
+
+    /// Whoever counts origins breaks a limit in about one of 20 cases for those that come later, and whoever
+    /// doesn't breaks it much more often.
+    #[test]
+    fn a_limit_holds_for_origins_that_nobody_has_seen() {
+        let goal = misses().at_most(0.1).named("goal");
+        let mut rng = Rng::seeded(1);
+        let mut fooled = [0; 2];
+        for _ in 0..1000 {
+            // A quarter of the customers have four times as many misses as the others. Together it's a
+            // little more than allowed.
+            let origins: Vec<_> = (0..40)
+                .map(|_| {
+                    let often = 0.1001 / 1.75 * if rng.unit() < 0.25 { 4.0 } else { 1.0 };
+                    (25, (0..25).filter(|_| rng.unit() < often).count() as u64)
+                })
+                .collect();
+            for (fooled, says_so) in fooled.iter_mut().zip([true, false]) {
+                *fooled += u32::from(from_origins(&goal, &origins, says_so).is_met());
+            }
+        }
+        assert!(fooled[0] < 70 && fooled[1] > 120, "{fooled:?} of 1000");
     }
 
     #[test]

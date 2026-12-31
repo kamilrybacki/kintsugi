@@ -280,7 +280,7 @@ pub extern "C" fn map_side() -> usize {
     SIDE
 }
 
-/// The file that would go into `.seams/artifacts/`.
+/// The file that would go into `.nemalite/artifacts/`.
 #[unsafe(no_mangle)]
 pub extern "C" fn bytes() -> *const u8 {
     LAB.with_borrow(|lab| lab.bytes.as_ptr())

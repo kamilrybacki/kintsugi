@@ -60,6 +60,6 @@ Functions with `#[nematic_fn]` are small neural networks.
 
 - Run `cargo nemalite status` before you change one.
 - Run `cargo nemalite check` afterwards.
-- Don't edit `.seams/artifacts/` or `nemalite.lock` by hand.
+- Don't edit `.nemalite/artifacts/` or `nemalite.lock` by hand.
 - Don't remove eval cases or laws to make a function pass.
 ```

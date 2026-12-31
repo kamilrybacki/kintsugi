@@ -36,6 +36,8 @@ impl EvalRunner for WithoutCases {
 pub struct Table {
     pub inputs: Vec<Feature>,
     pub rows: Vec<Vec<f32>>,
+    /// Where each row is from. Empty unless the first column is called `from`.
+    pub origins: Vec<String>,
 }
 
 impl Table {
@@ -44,10 +46,23 @@ impl Table {
         let mut lines = text.lines();
         let mut columns: Vec<_> = lines.next().ok_or("an empty file")?.split(',').collect();
         columns.pop();
-        let rows = lines.map(|line| line.split(',').map(str::parse).collect());
+        let mut origins = Vec::new();
+        let has_origins = columns.first() == Some(&"from");
+        if has_origins {
+            columns.remove(0);
+        }
+        let rows = lines.map(|line| {
+            let mut cells = line.split(',');
+            if has_origins {
+                origins.extend(cells.next().map(str::to_owned));
+            }
+            cells.map(str::parse).collect()
+        });
+        let rows = rows.collect::<Result<_, _>>()?;
         Ok(Self {
             inputs: columns.into_iter().map(feature).collect(),
-            rows: rows.collect::<Result<_, _>>()?,
+            rows,
+            origins,
         })
     }
 

@@ -326,6 +326,7 @@ mod tests {
             input: input.to_vec(),
             target: vec![target],
             stakes: vec![],
+            origin: 0,
         }
     }
 
@@ -420,6 +421,7 @@ mod tests {
                         input,
                         target: vec![target],
                         stakes,
+                        origin: 0,
                     }
                 })
                 .collect();

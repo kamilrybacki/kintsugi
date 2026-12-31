@@ -70,7 +70,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     match result {
         Ok(outcome) => {
             println!(
-                "Ready after {} round(s) with {} labels. Everything is in .seams/.",
+                "Ready after {} round(s) with {} labels. Everything is in .nemalite/.",
                 outcome.rounds, outcome.labels
             );
             Ok(())

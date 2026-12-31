@@ -80,7 +80,7 @@ A nematic function has the same two states:
 | In code | `turn_when_fed::unfreeze()` | `turn_when_fed(sensed)` |
 | Labels | move it | can't reach it |
 | Training code | in the build | not in the build |
-| Where it is | in memory | in `.seams/`, 372 bytes |
+| Where it is | in memory | in `.nemalite/`, 372 bytes |
 
 `freeze` turns one into the other, if every law is proven and every eval case passes. The same labels always give the same bytes. So you can look at what a function has learned, go back to what it knew last week, and be sure that nothing changes while nobody is looking.
 
@@ -180,7 +180,7 @@ cargo run --release --bin tune --features tune
 # learned from 175 tickets
 ```
 
-You now have a weight file in `.seams/artifacts/` and an entry in `nemalite.lock`. Commit both.
+You now have a weight file in `.nemalite/artifacts/` and an entry in `nemalite.lock`. Commit both.
 
 ## Use it
 
@@ -356,7 +356,7 @@ Here, 60 more labels close to the failing case were enough:
 ```text
 my_package::health::needs_attention: frozen
   372 bytes, 210 labels, 7 of 7 eval cases pass, 1 of 1 law proven
-  next: commit `.seams/` and `nemalite.lock`
+  next: commit `.nemalite/` and `nemalite.lock`
 ```
 
 ## Commands
@@ -365,7 +365,7 @@ my_package::health::needs_attention: frozen
 |---|---|
 | `status` | shows the state of every function and the next step |
 | `sample <function>` | prints inputs to label, `--near-failures` picks them close to failing cases |
-| `label <function> <csv>` | records labels, newer ones replace older ones. With `--replace`, all others are forgotten. `--by person` says who has labelled |
+| `label <function> <csv>` | records labels, newer ones replace older ones. With `--replace`, all others are forgotten. `--by person` says who has labelled, and `--from mail` [where they are from](#goals-labels-that-belong-together) |
 | `labels <function>` | prints the recorded labels |
 | `learn <function> <log>` | turns what became of [decisions](#feedback) into labels |
 | `review <function> <log>` | prints decisions that a person should look at |
@@ -424,7 +424,7 @@ The network you've been talking to is not the one that ships. It depends on timi
 
 1. Every law is proven. If the proof finds an input that breaks one, that input becomes training data and training starts again.
 2. Every eval case passes.
-3. The weights go to `.seams/artifacts/`.
+3. The weights go to `.nemalite/artifacts/`.
 
 If that doesn't work out after three fresh starts, `freeze()` returns an error and writes nothing. With 200 labels it usually takes about 3 ms.
 
@@ -449,7 +449,7 @@ The numbers you put in are up to you. If your `FeatureEncode` calls `log10`, `si
 
 ## Labels you can read
 
-Labels can be kept in `.seams/labels/`, one line for each:
+Labels can be kept in `.nemalite/labels/`, one line for each:
 
 ```text
 error_rate,affected_users,mentions_outage,is_billing,=value
@@ -773,6 +773,43 @@ few_misses: 0.45% (5 of 1117, at worst 0.94%), at most 1%
 
 The test behind it is the one by [Clopper and Pearson](https://doi.org/10.1093/biomet/26.4.404), and [Tong, Feng and Li](https://doi.org/10.1126/sciadv.aao1659) show why a classifier needs it. For a share the test is exact. With `.weighted_by(..)`, a few heavy labels count as few labels. For a `mean(..)` or a sum it's an estimate from how much the labels differ, so something that costs a lot and isn't in any label stays unknown. Of several limits, each one is 95% sure by itself.
 
+## Labels that belong together
+
+The tools of one server are described by the same person. A customer calls more than once, and a machine that is about to break fills the log of a whole night. Labels of the same origin resemble each other, and that makes an exam too easy. A network that has learned from nine tools of a server knows more about the tenth than about any tool of the next server.
+
+So a label can say where it's from, in a column called `from`:
+
+```text
+error_rate,affected_users,mentions_outage,is_billing,=value,from
+62.5,340,0,0,1,shop
+5,9000,1,1,0,shop
+0.2,12,0,0,0,mail
+```
+
+If the whole list is from one place, `cargo nemalite label is_urgent mail.csv --from mail` does the same. Then two things are different:
+
+- **Nobody is graded on an origin that they have learned from**, neither the networks in the exams nor their masters.
+- **A limit is about origins that nobody has seen.** How much there has to be to spare depends on how much the known ones differ. If something only went wrong with two of 40 customers, the next one can be like those two, so 1,000 labels say no more than 40 would.
+
+`freeze` says how many there are:
+
+```text
+few_misses: 3.76% (151 of 4018 from 311 origins, at worst 4.96%), at most 5%
+```
+
+Here is what it's worth for 12,999 tools of 630 servers. The question is whether a tool changes something, and at most 5% of those that do may be missed. Five times, networks learned from four fifths of the servers and answered for the others:
+
+| Labels | Missed | Harmless tools that were held |
+|---|---|---|
+| don't say where they're from | 6.5% | 12.1% |
+| say which server they're from | 4.9% | 15.3% |
+
+One group of 126 servers can still be harder than the others. In both rows, one of the five missed more than 11%. A limit is about all that will ever come, and not about the next few.
+
+In a simulation with 40 customers, a quarter of whom are trouble, the limit was broken for later customers in 42 of 1,000 cases with `from`, which is what "95% sure" means, and in 151 without.
+
+This takes many origins, and not only many labels. For "at most 5%", 59 origins are the least, even if nothing goes wrong in any of them. With a single one, nobody can be kept apart from it, and no limit can be promised for others. Names stay in the label file and never get into the weights. If they shouldn't be in your repository, use numbers.
+
 ## What a goal changes
 
 [`examples/goals.rs`](https://github.com/kamilrybacki/nemalite/blob/main/examples/goals.rs) trains the same function with different goals. The labels come from operators who agree on clear tickets, but not on those close to the line. These are the results on 100,000 tickets that nobody had seen:
@@ -832,10 +869,10 @@ With the [command line](#cli) set up, `cargo nemalite prove` does the same. Both
 For the ticket function, the file contains this theorem:
 
 ```lean
-{{.seams/proofs/644e7519765e0631.lean#theorem}}
+{{.nemalite/proofs/644e7519765e0631.lean#theorem}}
 ```
 
-If the billing flag is set, the answer is no, whatever the other three inputs are. You can [open the whole file in the Lean editor](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/kamilrybacki/nemalite/main/docs/source/example/.seams/proofs/644e7519765e0631.lean) and watch it being checked. `Rat` stands for all fractions, so that covers every finite number an `f32` can hold.
+If the billing flag is set, the answer is no, whatever the other three inputs are. You can [open the whole file in the Lean editor](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/kamilrybacki/nemalite/main/docs/source/example/.nemalite/proofs/644e7519765e0631.lean) and watch it being checked. `Rat` stands for all fractions, so that covers every finite number an `f32` can hold.
 
 ## How it works
 
@@ -864,10 +901,10 @@ Expect about two seconds per law instead of microseconds.
 
 ## Check it in CI
 
-`save_proof` puts the file into `.seams/proofs/`. Commit it, and anyone can check it without Rust or Nemalite:
+`save_proof` puts the file into `.nemalite/proofs/`. Commit it, and anyone can check it without Rust or Nemalite:
 
 ```sh
-lean .seams/proofs/*.lean
+lean .nemalite/proofs/*.lean
 ```
 
 ## What Lean doesn't check
@@ -880,7 +917,7 @@ lean .seams/proofs/*.lean
 
 # Sealed weights
 
-Everything in `.seams/` can be read by anybody who has your repository, and the weights by anybody who has your program. If they shouldn't, seal the function. Its weights and labels are then only stored encrypted.
+Everything in `.nemalite/` can be read by anybody who has your repository, and the weights by anybody who has your program. If they shouldn't, seal the function. Its weights and labels are then only stored encrypted.
 
 ## Seal a function
 
@@ -908,7 +945,7 @@ export NEMALITE_KEY=$(cargo nemalite key)
 cargo nemalite freeze
 ```
 
-`.seams/` now has `.sealed` files in place of the readable ones. What you committed before stays in the history of your repository. If that matters, take it out of there, or start with new labels.
+`.nemalite/` now has `.sealed` files in place of the readable ones. What you committed before stays in the history of your repository. If that matters, take it out of there, or start with new labels.
 
 **If you lose the key, the weights and labels are gone.** Nobody can bring them back.
 
@@ -1025,7 +1062,7 @@ Weights are still written next to your `Cargo.toml`, so use this where the sourc
 
 ## Watch it learn
 
-`record_progress` makes the program write its scores, but no inputs, to `.seams/live/`. Git ignores that folder. With the [command line](#cli) set up, this draws them live in a second terminal:
+`record_progress` makes the program write its scores, but no inputs, to `.nemalite/live/`. Git ignores that folder. With the [command line](#cli) set up, this draws them live in a second terminal:
 
 ```sh
 cargo nemalite watch
@@ -1061,7 +1098,7 @@ Around ticket 9,000 the learning network starts to forget the ordinary tickets, 
 
 ## Limit the memory
 
-`label_capacity` sets how many live labels a function remembers, 20,000 by default. The oldest go first. Labels from `.seams/labels/` always stay. `replay_capacity` is the number the learning network practises on.
+`label_capacity` sets how many live labels a function remembers, 20,000 by default. The oldest go first. Labels from `.nemalite/labels/` always stay. `replay_capacity` is the number the learning network practises on.
 
 If your teacher changes its mind, old labels hold new weights back until they're forgotten. A lower `label_capacity` gets you there sooner.
 
@@ -1071,7 +1108,7 @@ If your teacher changes its mind, old labels hold new weights back until they're
 {{src/bin/llm.rs#record}}
 ```
 
-This writes live inputs to `.seams/labels/` when you freeze. It's off by default, because real inputs may not belong in your repository.
+This writes live inputs to `.nemalite/labels/` when you freeze. It's off by default, because real inputs may not belong in your repository.
 
 ## Before you point it at production traffic
 
@@ -1261,7 +1298,7 @@ It takes at least 20 decisions that tried the other answer. With fewer, chance d
 
 ## What to watch out for
 
-- **Logs contain live inputs.** `FileLog` puts a `.gitignore` next to them, and nothing deletes them. The labels that `learn` makes end up in `.seams/labels/`, so look at them before you commit. For a [sealed](#sealed) function, log and labels are encrypted.
+- **Logs contain live inputs.** `FileLog` puts a `.gitignore` next to them, and nothing deletes them. The labels that `learn` makes end up in `.nemalite/labels/`, so look at them before you commit. For a [sealed](#sealed) function, log and labels are encrypted.
 - **Whoever gives feedback can change the function.** If that's your customers, a few of them can teach it nonsense, and it counts for more than other labels. Laws and eval cases hold whatever anybody says, so put the limits there, and look at what `learn` adds. The text of a kept decision isn't signed, so don't hand it out either.
 - **What people look at is what it learns.** If they only check the alarms, nobody ever finds a missed outage. `review` helps, because half of its rows are random.
 - **Feedback can be wrong, too.** A click isn't always a judgement. If it's one person's opinion, use `label --by judge`.
@@ -1551,7 +1588,7 @@ The service is async. This example waits for it with a small crate: `cargo add p
 {{src/bin/ahead.rs}}
 ```
 
-The labels end up in `.seams/labels/`. Run it again and it uses those instead of asking the teacher.
+The labels end up in `.nemalite/labels/`. Run it again and it uses those instead of asking the teacher.
 
 ## More in the repository
 
@@ -2047,7 +2084,7 @@ Functions with `#[nematic_fn]` are small neural networks.
 
 - Run `cargo nemalite status` before you change one.
 - Run `cargo nemalite check` afterwards.
-- Don't edit `.seams/artifacts/` or `nemalite.lock` by hand.
+- Don't edit `.nemalite/artifacts/` or `nemalite.lock` by hand.
 - Don't remove eval cases or laws to make a function pass.
 ```
 
@@ -2132,13 +2169,13 @@ Enums also work as outputs, and so do structs with nothing but `bool`s or nothin
 
 | Path | Contents |
 |---|---|
-| `.seams/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
-| `.seams/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](#feedback) |
-| `.seams/*/<hash>.sealed` | the same two for a [sealed](#sealed) function, encrypted |
-| `.seams/proofs/<hash>.lean` | [Lean proofs](#lean), if you save them |
-| `.seams/decisions/` | what a [learning program](#self-learning) was told, ignored by Git |
+| `.nemalite/artifacts/<hash>.bin` | weights: a 48-byte header plus 4 bytes per parameter |
+| `.nemalite/labels/<hash>.csv` | labels, if you record them. The columns `by` and `weight` appear once there is [feedback](#feedback), and `from` once a label [says where it's from](#goals-labels-that-belong-together) |
+| `.nemalite/*/<hash>.sealed` | the same two for a [sealed](#sealed) function, encrypted |
+| `.nemalite/proofs/<hash>.lean` | [Lean proofs](#lean), if you save them |
+| `.nemalite/decisions/` | what a [learning program](#self-learning) was told, ignored by Git |
 | `nemalite.lock` | which weights each function uses, and what became of its goals |
-| `.seams/live/<hash>.csv` | scores for `watch`, ignored by Git |
+| `.nemalite/live/<hash>.csv` | scores for `watch`, ignored by Git |
 
 Commit all of them but those that Git ignores. They live next to the `Cargo.toml` of the crate that declares the function.
 

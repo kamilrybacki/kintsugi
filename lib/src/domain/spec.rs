@@ -47,7 +47,7 @@ pub struct FunctionSpec {
     /// Whether its weights and labels are only stored encrypted, see the module
     /// `sealed`.
     pub sealed: bool,
-    /// Directory of the declaring crate; `.seams/` and `nemalite.lock` live next to its manifest.
+    /// Directory of the declaring crate; `.nemalite/` and `nemalite.lock` live next to its manifest.
     pub crate_root: &'static str,
 }
 
