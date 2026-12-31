@@ -26,7 +26,7 @@ The network you've been talking to is not the one that ships. It depends on timi
 
 1. Every law is proven. If the proof finds an input that breaks one, that input becomes training data and training starts again.
 2. Every eval case passes.
-3. The weights go to `.seams/artifacts/`.
+3. The weights go to `.nemalite/artifacts/`.
 
 If that doesn't work out after three fresh starts, `freeze()` returns an error and writes nothing. With 200 labels it usually takes about 3 ms.
 
@@ -51,7 +51,7 @@ The numbers you put in are up to you. If your `FeatureEncode` calls `log10`, `si
 
 ## Labels you can read
 
-Labels can be kept in `.seams/labels/`, one line for each:
+Labels can be kept in `.nemalite/labels/`, one line for each:
 
 ```text
 error_rate,affected_users,mentions_outage,is_billing,=value

@@ -66,7 +66,7 @@ fn main() -> Result<(), Failure> {
         }
     }
     if has_events {
-        for file in std::fs::read_dir(folder.join(".seams/live"))? {
+        for file in std::fs::read_dir(folder.join(".nemalite/live"))? {
             eprintln!("{}", std::fs::read_to_string(file?.path())?);
         }
     }

@@ -107,7 +107,7 @@ whether a language model is asked, what it gets to read and when to step in.
   message says what to do.
 
 > [!NOTE]
-> This is a proof of concept, and it isn't on crates.io. It was called Kintsugi until December 2026.
+> This is a proof of concept, and it isn't on crates.io.
 
 ## Try it
 
@@ -175,10 +175,10 @@ flowchart LR
     label --> train["Train"]
     train --> gate{"Every case passes?<br>Every law proven?"}
     gate -- "no, label more" --> label
-    gate -- yes --> seams["Weights<br>in .seams/"]
-    seams --> binary["Function<br>in your binary"]
+    gate -- yes --> weights["Weights<br>in .nemalite/"]
+    weights --> binary["Function<br>in your binary"]
     classDef kept stroke:#b88a1e,stroke-width:3px
-    class seams kept
+    class weights kept
 ```
 
 Eval cases only score the network, it's never trained on them. If one fails or a law can't be proven, nothing is
@@ -228,8 +228,7 @@ Agents can also read the documentation [as Markdown](https://kamilrybacki.github
 
 *Nema* is Greek for thread. It is in *nematode*, the worm that looks like one, and in *nematic*, the liquid crystal whose
 molecules line up like threads. Nemalite is a mineral that grows in threads. A function here has something of all three: it's
-as small as the nerves of a worm, it lines up while it learns, and in the end it's solid. The weights live in `.seams/`,
-because a seam is what a thread leaves behind.
+as small as the nerves of a worm, it lines up while it learns, and in the end it's solid.
 
 ## License
 

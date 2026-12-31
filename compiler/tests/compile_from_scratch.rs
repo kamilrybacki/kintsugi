@@ -251,7 +251,7 @@ fn compiling_again_needs_no_teacher() {
     let dir = tempfile::tempdir().unwrap();
     let task = xor_task(XOR);
     let first = block_on(service(1, dir.path()).compile(&task)).unwrap();
-    std::fs::remove_dir_all(dir.path().join(".seams/artifacts")).unwrap();
+    std::fs::remove_dir_all(dir.path().join(".nemalite/artifacts")).unwrap();
 
     let mut without_teacher = service(1, dir.path());
     without_teacher.teacher = MockTeacher::new(0);

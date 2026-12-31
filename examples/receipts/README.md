@@ -85,7 +85,7 @@ This downloads the data, labels, trains, proves and measures, which takes about 
 same, byte for byte. `needs_a_look` has to learn from mistakes on new shops, so the other three are trained five times
 without a fifth of the shops first.
 
-The receipts themselves aren't in this repository, because real people's names are on them. `.seams/labels/` only
+The receipts themselves aren't in this repository, because real people's names are on them. `.nemalite/labels/` only
 contains the numbers and flags that the networks see. They are derived from SROIE by Huang et al.
 ([paper](https://arxiv.org/abs/2103.10213)), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), in the version

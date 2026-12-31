@@ -14,22 +14,22 @@ use crate::domain::{
 use crate::ports::{ArtifactStore, Provenance, StoreError};
 
 /// Relative to the crate root. `#[nematic_fn]` looks for weights in the same place.
-const ARTIFACT_DIR: &str = ".seams/artifacts";
+const ARTIFACT_DIR: &str = ".nemalite/artifacts";
 /// Relative to the crate root.
-const LABEL_DIR: &str = ".seams/labels";
+const LABEL_DIR: &str = ".nemalite/labels";
 /// Relative to the crate root.
-const PROOF_DIR: &str = ".seams/proofs";
+const PROOF_DIR: &str = ".nemalite/proofs";
 /// Relative to the crate root. Not for the repository.
-const PROGRESS_DIR: &str = ".seams/live";
+const PROGRESS_DIR: &str = ".nemalite/live";
 /// Relative to the crate root. Not for the repository either.
 #[cfg(feature = "online-tuning")]
-const DECISION_DIR: &str = ".seams/decisions";
+const DECISION_DIR: &str = ".nemalite/decisions";
 const LOCKFILE: &str = "nemalite.lock";
 
 /// Serializes the read-modify-write of lockfiles within this process.
 static LOCKFILE_ACCESS: Mutex<()> = Mutex::new(());
 
-/// Stores weights as `.seams/artifacts/<spec hash>.bin`, labels as `.seams/labels/<spec hash>.csv`,
+/// Stores weights as `.nemalite/artifacts/<spec hash>.bin`, labels as `.nemalite/labels/<spec hash>.csv`,
 /// and records what is frozen in `nemalite.lock`.
 ///
 /// Those of a sealed function end in `.sealed` and are encrypted. Whatever was stored before the
@@ -53,7 +53,7 @@ impl FsArtifactStore {
     }
 
     /// Keeps a file made by [`LeanProver::export`](super::LeanProver::export) as
-    /// `.seams/proofs/<spec hash>.lean`, so that anyone can check it without building anything.
+    /// `.nemalite/proofs/<spec hash>.lean`, so that anyone can check it without building anything.
     ///
     /// A proof contains the weights, so there is none of a sealed function.
     pub fn save_proof(&self, spec: &FunctionSpec, file: &str) -> Result<PathBuf, StoreError> {
@@ -413,7 +413,7 @@ mod tests {
         assert_eq!(note(1, false), [1]);
         assert_eq!(note(2, false), [1, 2]);
         assert_eq!(note(3, true), [3]);
-        let ignored = fs::read_to_string(dir.path().join(".seams/live/.gitignore"));
+        let ignored = fs::read_to_string(dir.path().join(".nemalite/live/.gitignore"));
         assert_eq!(ignored.unwrap(), "*\n");
     }
 
@@ -454,7 +454,7 @@ mod tests {
         store.save_labels(&spec, &labels).unwrap();
         assert_eq!(store.load_labels(&spec).unwrap(), labels);
 
-        let path = dir.path().join(".seams/labels/0000000000000001.csv");
+        let path = dir.path().join(".nemalite/labels/0000000000000001.csv");
         fs::write(path, "load,idle,=result\n1,2,3\n").unwrap();
         let error = store.load_labels(&spec).unwrap_err().to_string();
         assert!(error.contains("0000000000000001.csv: line 2"), "{error}");

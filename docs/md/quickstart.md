@@ -33,7 +33,7 @@ Cargo won't notice on its own when the first weights show up. This build script 
 ```rust
 // build.rs
 fn main() {
-    println!("cargo::rerun-if-changed=.seams");
+    println!("cargo::rerun-if-changed=.nemalite");
 }
 ```
 
@@ -175,7 +175,7 @@ cargo run --release --bin tune --features tune
 # learned from 175 tickets
 ```
 
-You now have a weight file in `.seams/artifacts/` and an entry in `nemalite.lock`. Commit both.
+You now have a weight file in `.nemalite/artifacts/` and an entry in `nemalite.lock`. Commit both.
 
 ## Use it
 

@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-`cargo nemalite freeze` succeeded and `.seams/artifacts/` contains weights
+`cargo nemalite freeze` succeeded and `.nemalite/artifacts/` contains weights

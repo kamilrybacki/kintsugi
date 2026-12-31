@@ -112,10 +112,10 @@ fn production_builds_are_checked_and_free_of_tuning_code() {
     // Without weights there is no build, and the error says what to do about it.
     let error = app.build_error();
     assert!(error.contains("`is_high` has no frozen weights"), "{error}");
-    let (_, rest) = error.split_once(".seams/artifacts/").unwrap();
+    let (_, rest) = error.split_once(".nemalite/artifacts/").unwrap();
     let (hash, _) = rest.split_once(".bin").unwrap();
     let spec = SpecHash::from_raw(u64::from_str_radix(hash, 16).unwrap());
-    let artifact = format!(".seams/artifacts/{hash}.bin");
+    let artifact = format!(".nemalite/artifacts/{hash}.bin");
 
     // With weights it works. Touching the source stands in for the build script of a real crate.
     app.write(&artifact, weights(spec).to_bytes());

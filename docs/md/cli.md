@@ -69,7 +69,7 @@ Here, 60 more labels close to the failing case were enough:
 ```text
 my_package::health::needs_attention: frozen
   372 bytes, 210 labels, 7 of 7 eval cases pass, 1 of 1 law proven
-  next: commit `.seams/` and `nemalite.lock`
+  next: commit `.nemalite/` and `nemalite.lock`
 ```
 
 ## Commands

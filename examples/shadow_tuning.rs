@@ -64,7 +64,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 
     is_urgent::freeze()?;
-    println!("\nAll eval cases pass and `never_for_billing` is proven. Frozen to .seams/.");
+    println!("\nAll eval cases pass and `never_for_billing` is proven. Frozen to .nemalite/.");
 
     println!("Calling is_urgent(ticket) with the frozen weights:\n");
     for case in test_outages().into_iter().chain(test_billing()) {

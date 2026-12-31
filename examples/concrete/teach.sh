@@ -9,7 +9,7 @@ if [ ! -d "$data" ]; then
     git -C "$data" sparse-checkout set --no-cone /concrete.csv
 fi
 
-rm -rf .seams nemalite.lock
+rm -rf .nemalite nemalite.lock
 cargo run --quiet --release --features tune --bin strength -- labels "$data/concrete.csv" |
     cargo nemalite label strong_enough -
 cargo nemalite freeze strong_enough

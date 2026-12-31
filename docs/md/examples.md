@@ -127,7 +127,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-The labels end up in `.seams/labels/`. Run it again and it uses those instead of asking the teacher.
+The labels end up in `.nemalite/labels/`. Run it again and it uses those instead of asking the teacher.
 
 ## More in the repository
 

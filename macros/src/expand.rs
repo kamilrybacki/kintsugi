@@ -9,7 +9,7 @@ use crate::hash::hash;
 
 pub(crate) fn expand(args: &Args, declaration: &Declaration) -> TokenStream {
     let artifact = format!(
-        "/.seams/artifacts/{:016x}.{}",
+        "/.nemalite/artifacts/{:016x}.{}",
         spec_hash(args, declaration),
         if args.sealed { "sealed" } else { "bin" },
     );
@@ -376,7 +376,7 @@ mod tests {
         let expand = |is_frozen| {
             let args = parse_str(ARGS).unwrap();
             let declaration = parse_str(DECLARATION).unwrap();
-            generate(&args, &declaration, "/.seams/artifacts/x.bin", is_frozen).to_string()
+            generate(&args, &declaration, "/.nemalite/artifacts/x.bin", is_frozen).to_string()
         };
         assert!(expand(false).contains("compile_error"));
         assert!(!expand(false).contains("include_bytes"));

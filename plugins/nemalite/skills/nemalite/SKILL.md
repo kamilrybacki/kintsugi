@@ -1,6 +1,6 @@
 ---
 name: nemalite
-description: Add or change a nematic function in a Rust project with Nemalite (`#[nematic_fn]`), a tiny network trained from a description, eval cases and laws and compiled into the binary. Use it when someone wants a fast local classifier, score or routing decision over a handful of numbers and flags, wants to replace an LLM call on structured data or a pile of thresholds, mentions nemalite, `nematic_fn`, `.seams/` or `nemalite.lock`, or when a build fails with "has no frozen weights".
+description: Add or change a nematic function in a Rust project with Nemalite (`#[nematic_fn]`), a tiny network trained from a description, eval cases and laws and compiled into the binary. Use it when someone wants a fast local classifier, score or routing decision over a handful of numbers and flags, wants to replace an LLM call on structured data or a pile of thresholds, mentions nemalite, `nematic_fn`, `.nemalite/` or `nemalite.lock`, or when a build fails with "has no frozen weights".
 ---
 
 Nemalite turns a declared function into a network of a few hundred bytes. In a normal build it is an ordinary function: no client, no `await`, no error to handle. Training only happens in builds with the `tune` feature, through `cargo nemalite`.
@@ -66,7 +66,7 @@ Never delete a case, move a threshold or drop a law to get past this step. They 
 1. Call the function where the old decision was made. Keep the old code path until the user has seen the comparison.
 2. Compare with whatever decided before, on inputs that were not labelled, and report how often they differ. Passing the eval cases alone says little.
 3. Run `cargo nemalite check`, `cargo test` and a normal `cargo build`. Suggest `cargo nemalite check` for CI.
-4. Commit `.seams/`, `nemalite.lock` and the declaration together. Never edit files in `.seams/artifacts/` or the lock file by hand.
+4. Commit `.nemalite/`, `nemalite.lock` and the declaration together. Never edit files in `.nemalite/artifacts/` or the lock file by hand.
 
 Tell the user where the labels came from, how many there are, which laws are proven and what the comparison showed. If Lean is installed, `cargo nemalite prove` adds a proof that doesn't rely on Nemalite.
 
@@ -84,7 +84,7 @@ If the program should learn where it runs, without anybody training it, use `com
 
 | Change | What to do |
 |---|---|
-| Behavior, types, name, `hidden`, or the list of suites, laws or goals | The build asks for new weights. Label again, or pass the old `.seams/labels/<hash>.csv` to `label` if its answers still apply. Then remove the files of the old hash |
+| Behavior, types, name, `hidden`, or the list of suites, laws or goals | The build asks for new weights. Label again, or pass the old `.nemalite/labels/<hash>.csv` to `label` if its answers still apply. Then remove the files of the old hash |
 | Cases inside a suite, or the content of a law or goal | The build doesn't notice. Run `cargo nemalite check`, then `freeze` if it fails |
 | The world: the behavior no longer describes what is right | Change the behavior if you can say how. If all you have are decisions that went wrong, use step 6 |
 | A wrong label | Put the row with the right answer into a CSV, `label` it, `freeze` |

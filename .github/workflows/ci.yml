@@ -90,7 +90,7 @@ jobs:
           echo "$RUNNER_TEMP/lean-4.37.1-linux/bin" >> "$GITHUB_PATH"
       - run: cargo test --locked -p compiler -- --ignored lean
       # The proof on the documentation website, exactly as committed.
-      - run: lean docs/source/example/.seams/proofs/*.lean
+      - run: lean docs/source/example/.nemalite/proofs/*.lean
 
   skill:
     runs-on: ubuntu-latest

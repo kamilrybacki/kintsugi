@@ -40,13 +40,13 @@ const FEWEST_SURPRISES: f32 = 5.0;
 pub struct OnlineTuningConfig {
     /// Labelled live inputs the network keeps training on between freezes.
     pub replay_capacity: usize,
-    /// Write live inputs and their labels to `.seams/labels/` when freezing, so that anyone can
+    /// Write live inputs and their labels to `.nemalite/labels/` when freezing, so that anyone can
     /// review them and reproduce the weights.
     ///
     /// Off by default: live inputs may contain things that do not belong into a repository.
     pub record_labels: bool,
     /// Live labels to remember for freezing. The oldest ones are forgotten first. Labels from
-    /// `.seams/labels/` don't count and are never forgotten.
+    /// `.nemalite/labels/` don't count and are never forgotten.
     ///
     /// More labels take more memory and make freezing slower.
     pub label_capacity: usize,
@@ -65,7 +65,7 @@ pub struct OnlineTuningConfig {
     /// that knows little learns fast that way, and one that knows a lot doesn't keep the machine busy.
     pub freeze_after_growth: usize,
     /// Write down what becomes of decisions, and go on from there after a restart. As many as
-    /// `label_capacity` are kept, in `.seams/decisions/`, which Git ignores. They contain live inputs. Older
+    /// `label_capacity` are kept, in `.nemalite/decisions/`, which Git ignores. They contain live inputs. Older
     /// ones are thrown away now and then, before there are three times as many.
     pub remember_decisions: bool,
     /// Percent of the questions that the teacher has to answer like people do before anybody listens to
@@ -73,7 +73,7 @@ pub struct OnlineTuningConfig {
     ///
     /// The questions are the eval cases, and later also what the program was told about decisions.
     pub judge_passes_at: usize,
-    /// Write scores to `.seams/live/` for `cargo nemalite watch`. They don't contain any inputs.
+    /// Write scores to `.nemalite/live/` for `cargo nemalite watch`. They don't contain any inputs.
     pub record_progress: bool,
     pub build: BuildConfig,
 }
@@ -1215,7 +1215,7 @@ mod tests {
             for inputs in inputs.chunks(batch) {
                 learner.learn(inputs).unwrap();
             }
-            assert!(!dir.path().join(".seams/labels").exists());
+            assert!(!dir.path().join(".nemalite/labels").exists());
             service.freeze(&task()).unwrap()
         };
         let mut backwards = live_inputs(150);
@@ -1511,7 +1511,7 @@ mod tests {
             let right = Outcome::Right(flag(input[0] > 5.0 && input[1] == 0.0));
             learner.hear(&[report(input, true, 1.0, right)]).unwrap();
         }
-        let logs = std::fs::read_dir(dir.path().join(".seams/decisions")).unwrap();
+        let logs = std::fs::read_dir(dir.path().join(".nemalite/decisions")).unwrap();
         let mut logs = logs.map(|file| file.unwrap().path());
         let log = logs.find(|path| path.extension().is_some()).unwrap();
         let lines = std::fs::read_to_string(log).unwrap().lines().count();
@@ -1625,7 +1625,7 @@ mod tests {
         assert_eq!(store.recall(&SAMPLE_SPEC, 1_000).unwrap().len(), 200);
 
         // Killed while it was writing the last line.
-        let logs = std::fs::read_dir(dir.path().join(".seams/decisions")).unwrap();
+        let logs = std::fs::read_dir(dir.path().join(".nemalite/decisions")).unwrap();
         let log = logs.map(|file| file.unwrap().path());
         let log = log
             .into_iter()
@@ -1834,7 +1834,7 @@ mod tests {
         assert!(latest.agreement.unwrap() > 0.93, "{latest:?}");
 
         // Anybody can read up on how it went.
-        let progress = std::fs::read_dir(dir.path().join(".seams/live")).unwrap();
+        let progress = std::fs::read_dir(dir.path().join(".nemalite/live")).unwrap();
         let progress = progress.map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap());
         assert!(
             progress

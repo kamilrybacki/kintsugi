@@ -32,7 +32,7 @@ theorem law_1 (error_rate affected_users mentions_outage is_billing : Rat)
     network.Answers [error_rate, affected_users, mentions_outage, is_billing] [false]
 ```
 
-If the billing flag is set, the answer is no, whatever the other three inputs are. You can [open the whole file in the Lean editor](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/kamilrybacki/nemalite/main/docs/source/example/.seams/proofs/644e7519765e0631.lean) and watch it being checked. `Rat` stands for all fractions, so that covers every finite number an `f32` can hold.
+If the billing flag is set, the answer is no, whatever the other three inputs are. You can [open the whole file in the Lean editor](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/kamilrybacki/nemalite/main/docs/source/example/.nemalite/proofs/644e7519765e0631.lean) and watch it being checked. `Rat` stands for all fractions, so that covers every finite number an `f32` can hold.
 
 ## How it works
 
@@ -61,10 +61,10 @@ Expect about two seconds per law instead of microseconds.
 
 ## Check it in CI
 
-`save_proof` puts the file into `.seams/proofs/`. Commit it, and anyone can check it without Rust or Nemalite:
+`save_proof` puts the file into `.nemalite/proofs/`. Commit it, and anyone can check it without Rust or Nemalite:
 
 ```sh
-lean .seams/proofs/*.lean
+lean .nemalite/proofs/*.lean
 ```
 
 ## What Lean doesn't check

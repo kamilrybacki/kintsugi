@@ -208,7 +208,7 @@ fn check_wants_to_know_where_weights_come_from() {
     assert_eq!(lab.run("freeze", "").code, 0);
 
     // Somebody commits the weights and forgets the labels.
-    std::fs::remove_dir_all(lab.folder.path().join(".seams/labels")).unwrap();
+    std::fs::remove_dir_all(lab.folder.path().join(".nemalite/labels")).unwrap();
     let printed = lab.run("check", "");
     assert_eq!(printed.code, 1, "{}", printed.out);
     assert!(
@@ -445,7 +445,7 @@ mod sealed {
         fn files(&self) -> Vec<String> {
             let mut files = Vec::new();
             for folder in ["artifacts", "labels", "proofs"] {
-                let path = self.folder.path().join(".seams").join(folder);
+                let path = self.folder.path().join(".nemalite").join(folder);
                 for file in std::fs::read_dir(path).into_iter().flatten().flatten() {
                     files.push(format!("{folder}/{}", file.file_name().to_string_lossy()));
                 }
@@ -558,7 +558,7 @@ mod sealed {
         let csv = "load,idle,=result\n1,0,0\n";
         lab.task.spec.sealed = true;
         lab.run("label overloaded -", csv);
-        let path = format!(".seams/labels/{}.csv", SPEC.hash);
+        let path = format!(".nemalite/labels/{}.csv", SPEC.hash);
         std::fs::write(lab.folder.path().join(path), csv).unwrap();
         let printed = lab.run("labels overloaded", "");
         assert_eq!(printed.code, 1);

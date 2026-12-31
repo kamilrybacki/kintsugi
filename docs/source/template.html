@@ -245,7 +245,7 @@ cargo run --release</code></pre></div>
 <ol class="steps">
 <li><h3>Describe it</h3><p>Say what the function should do, list a few cases with the right answer, and add the rules that must never be broken.</p>{{LANDING_CODE}}</li>
 <li><h3>Tune it</h3><p>Call it on live traffic. You get an answer from the current network right away. In the background, a teacher labels the same inputs and the network learns from them. The teacher can be a language model, an old rule engine or a table of past decisions.</p></li>
-<li><h3>Freeze it</h3><p><code>freeze()</code> trains the final weights and checks them. If every eval case passes and every rule is proven, they go into <code>.seams/</code> and the next build embeds them. The training code stays out.</p></li>
+<li><h3>Freeze it</h3><p><code>freeze()</code> trains the final weights and checks them. If every eval case passes and every rule is proven, they go into <code>.nemalite/</code> and the next build embeds them. The training code stays out.</p></li>
 </ol>
 </section>
 
@@ -307,7 +307,7 @@ cargo run --release</code></pre></div>
 </section>
 <section class="wrap row" style="padding-top:0">
 <h2>Why the name</h2>
-<div class="text"><p><i>Nema</i> is Greek for thread. It is in <i>nematode</i>, the worm that looks like one, and in <i>nematic</i>, the liquid crystal whose molecules line up like threads. Nemalite is a mineral that grows in threads.</p><p>A function here has something of all three. It's as small as the nerves of a worm, it lines up while it learns, and in the end it's solid. The finished weights go into a folder called <code>.seams</code>, because a seam is what a thread leaves behind.</p></div>
+<div class="text"><p><i>Nema</i> is Greek for thread. It is in <i>nematode</i>, the worm that looks like one, and in <i>nematic</i>, the liquid crystal whose molecules line up like threads. Nemalite is a mineral that grows in threads.</p><p>A function here has something of all three. It's as small as the nerves of a worm, it lines up while it learns, and in the end it's solid.</p></div>
 </section>
 </main>
 

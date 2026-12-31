@@ -16,7 +16,7 @@ pub struct CompilationConfig {
     pub refinement_samples: usize,
     /// Rounds of asking the teacher before giving up.
     pub max_rounds: usize,
-    /// Keep the labels in `.seams/labels/`, so that compiling again neither costs anything nor
+    /// Keep the labels in `.nemalite/labels/`, so that compiling again neither costs anything nor
     /// changes the result. The inputs are made up, so this gives nothing away.
     pub record_labels: bool,
     pub build: BuildConfig,

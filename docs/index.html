@@ -290,7 +290,7 @@ cargo run --release</code></pre></div>
     Law::when(is(<span class="s">"</span><span class="s">is_billing</span><span class="s">"</span>)).returns(<span class="k">false</span>)
 }</code></pre></div></li>
 <li><h3>Tune it</h3><p>Call it on live traffic. You get an answer from the current network right away. In the background, a teacher labels the same inputs and the network learns from them. The teacher can be a language model, an old rule engine or a table of past decisions.</p></li>
-<li><h3>Freeze it</h3><p><code>freeze()</code> trains the final weights and checks them. If every eval case passes and every rule is proven, they go into <code>.seams/</code> and the next build embeds them. The training code stays out.</p></li>
+<li><h3>Freeze it</h3><p><code>freeze()</code> trains the final weights and checks them. If every eval case passes and every rule is proven, they go into <code>.nemalite/</code> and the next build embeds them. The training code stays out.</p></li>
 </ol>
 </section>
 
@@ -357,7 +357,7 @@ cargo run --release</code></pre></div>
 </section>
 <section class="wrap row" style="padding-top:0">
 <h2>Why the name</h2>
-<div class="text"><p><i>Nema</i> is Greek for thread. It is in <i>nematode</i>, the worm that looks like one, and in <i>nematic</i>, the liquid crystal whose molecules line up like threads. Nemalite is a mineral that grows in threads.</p><p>A function here has something of all three. It's as small as the nerves of a worm, it lines up while it learns, and in the end it's solid. The finished weights go into a folder called <code>.seams</code>, because a seam is what a thread leaves behind.</p></div>
+<div class="text"><p><i>Nema</i> is Greek for thread. It is in <i>nematode</i>, the worm that looks like one, and in <i>nematic</i>, the liquid crystal whose molecules line up like threads. Nemalite is a mineral that grows in threads.</p><p>A function here has something of all three. It's as small as the nerves of a worm, it lines up while it learns, and in the end it's solid.</p></div>
 </section>
 </main>
 
@@ -539,7 +539,7 @@ table{border-collapse:collapse;width:100%;margin:18px 0 26px;font-size:15.5px;li
 <tr>
 <td>Where it is</td>
 <td data-l="Liquid">in memory</td>
-<td data-l="Solid">in <code>.seams/</code>, 372 bytes</td>
+<td data-l="Solid">in <code>.nemalite/</code>, 372 bytes</td>
 </tr>
 </tbody>
 </table>
@@ -609,7 +609,7 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
 <p>Cargo won't notice on its own when the first weights show up. This build script fixes that:</p>
 <div class="code"><button type="button">Copy</button><pre><code><span class="c">// build.rs
 </span><span class="k">fn</span> main() {
-    println!(<span class="s">"</span><span class="s">cargo::rerun-if-changed=.seams</span><span class="s">"</span>);
+    println!(<span class="s">"</span><span class="s">cargo::rerun-if-changed=.nemalite</span><span class="s">"</span>);
 }</code></pre></div>
 <h2 id="quickstart-describe-the-input">Describe the input</h2>
 <p>The teacher sees these names and ranges, so pick names a colleague would understand. Write the values as they are, in percent or users. The library does the scaling.</p>
@@ -722,7 +722,7 @@ required-features = [<span class="s">"</span><span class="s">tune</span><span cl
 <div class="code"><button type="button">Copy</button><pre><code>cargo run --release --bin tune --features tune
 <span class="c"># learned from 175 tickets
 </span></code></pre></div>
-<p>You now have a weight file in <code>.seams/artifacts/</code> and an entry in <code>nemalite.lock</code>. Commit both.</p>
+<p>You now have a weight file in <code>.nemalite/artifacts/</code> and an entry in <code>nemalite.lock</code>. Commit both.</p>
 <h2 id="quickstart-use-it">Use it</h2>
 <div class="code"><button type="button">Copy</button><pre><code><span class="c">// src/main.rs
 </span><span class="k">use</span> triage::{Ticket, is_urgent};
@@ -941,7 +941,7 @@ cargo nemalite freeze needs_attention</code></pre></div>
 <p>Here, 60 more labels close to the failing case were enough:</p>
 <div class="code"><button type="button">Copy</button><pre><code>my_package::health::needs_attention: frozen
   372 bytes, 210 labels, 7 of 7 eval cases pass, 1 of 1 law proven
-  next: commit `.seams/` and `nemalite.lock`</code></pre></div>
+  next: commit `.nemalite/` and `nemalite.lock`</code></pre></div>
 <h2 id="cli-commands">Commands</h2>
 <table class="stack">
 <thead>
@@ -1066,7 +1066,7 @@ cargo nemalite freeze needs_attention</code></pre></div>
 <ol>
 <li>Every law is proven. If the proof finds an input that breaks one, that input becomes training data and training starts again.</li>
 <li>Every eval case passes.</li>
-<li>The weights go to <code>.seams/artifacts/</code>.</li>
+<li>The weights go to <code>.nemalite/artifacts/</code>.</li>
 </ol>
 <p>If that doesn't work out after three fresh starts, <code>freeze()</code> returns an error and writes nothing. With 200 labels it usually takes about 3 ms.</p>
 <h2 id="how-it-works-when-the-labels-are-facts">When the labels are facts</h2>
@@ -1083,7 +1083,7 @@ cargo nemalite freeze needs_attention</code></pre></div>
 <p>Weights are a pure function of their labels. The order in which the labels arrived doesn't matter. Neither does the machine: training avoids the system's math library, because those disagree in the last digits. CI trains the same network on Linux, macOS and Windows and compares the bytes. The WebAssembly build behind the <a href="#playground">playground</a> gets the same check.</p>
 <p>The numbers you put in are up to you. If your <code>FeatureEncode</code> calls <code>log10</code>, <code>sin</code> or anything like it, round the result, because its last digit can differ between machines too. The code from the playground does that.</p>
 <h2 id="how-it-works-labels-you-can-read">Labels you can read</h2>
-<p>Labels can be kept in <code>.seams/labels/</code>, one line for each:</p>
+<p>Labels can be kept in <code>.nemalite/labels/</code>, one line for each:</p>
 <div class="code"><button type="button">Copy</button><pre><code>error_rate,affected_users,mentions_outage,is_billing,=value
 62.5,340,0,0,1
 5,9000,1,1,0</code></pre></div>
@@ -1659,7 +1659,7 @@ winter                                  summer
 <div class="code"><button type="button">Copy</button><pre><code><span class="k">theorem</span> law_1 (error_rate affected_users mentions_outage is_billing : Rat)
     (h₁ : 1 / 2 &lt; is_billing) :
     network.Answers [error_rate, affected_users, mentions_outage, is_billing] [false]</code></pre></div>
-<p>If the billing flag is set, the answer is no, whatever the other three inputs are. You can <a href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/kamilrybacki/nemalite/main/docs/source/example/.seams/proofs/644e7519765e0631.lean">open the whole file in the Lean editor</a> and watch it being checked. <code>Rat</code> stands for all fractions, so that covers every finite number an <code>f32</code> can hold.</p>
+<p>If the billing flag is set, the answer is no, whatever the other three inputs are. You can <a href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/kamilrybacki/nemalite/main/docs/source/example/.nemalite/proofs/644e7519765e0631.lean">open the whole file in the Lean editor</a> and watch it being checked. <code>Rat</code> stands for all fractions, so that covers every finite number an <code>f32</code> can hold.</p>
 <h2 id="lean-how-it-works">How it works</h2>
 <p>Nemalite looks for the proof, and Lean only has to check it. The file brings everything along: the weights as exact fractions, a checker written in Lean, and a proof that the checker is right. It doesn't need Mathlib.</p>
 <p>For the ticket function that makes 25 KB, and Lean is done in 3 seconds. The last line of the output lists what the theorem rests on. These are the three standard axioms of Lean:</p>
@@ -1673,8 +1673,8 @@ winter                                  summer
 </span>};</code></pre></div>
 <p>Expect about two seconds per law instead of microseconds.</p>
 <h2 id="lean-check-it-in-ci">Check it in CI</h2>
-<p><code>save_proof</code> puts the file into <code>.seams/proofs/</code>. Commit it, and anyone can check it without Rust or Nemalite:</p>
-<div class="code"><button type="button">Copy</button><pre><code>lean .seams/proofs/*.lean</code></pre></div>
+<p><code>save_proof</code> puts the file into <code>.nemalite/proofs/</code>. Commit it, and anyone can check it without Rust or Nemalite:</p>
+<div class="code"><button type="button">Copy</button><pre><code>lean .nemalite/proofs/*.lean</code></pre></div>
 <h2 id="lean-what-lean-doesn-t-check">What Lean doesn't check</h2>
 <ul>
 <li><strong>Rounding.</strong> The theorem still holds if every neuron is a little off, and the file says by how much. That the 32-bit code stays within this tolerance is calculated by Nemalite and compared with real results in a test.</li>
@@ -1685,7 +1685,7 @@ winter                                  summer
 </article>
 <article id="page-sealed" data-page="sealed" hidden>
 <h1>Sealed weights</h1>
-<p>Everything in <code>.seams/</code> can be read by anybody who has your repository, and the weights by anybody who has your program. If they shouldn't, seal the function. Its weights and labels are then only stored encrypted.</p>
+<p>Everything in <code>.nemalite/</code> can be read by anybody who has your repository, and the weights by anybody who has your program. If they shouldn't, seal the function. Its weights and labels are then only stored encrypted.</p>
 <h2 id="sealed-seal-a-function">Seal a function</h2>
 <p>Add the feature <code>sealed</code> to both crates, and the word to the declaration:</p>
 <div class="code"><button type="button">Copy</button><pre><code>[<span class="k">dependencies</span>]
@@ -1700,7 +1700,7 @@ compiler = { git = <span class="s">"</span><span class="s">https://github.com/ka
 <p>Make a key, keep it where you keep other secrets, and freeze again:</p>
 <div class="code"><button type="button">Copy</button><pre><code>export NEMALITE_KEY=$(cargo nemalite key)
 cargo nemalite freeze</code></pre></div>
-<p><code>.seams/</code> now has <code>.sealed</code> files in place of the readable ones. What you committed before stays in the history of your repository. If that matters, take it out of there, or start with new labels.</p>
+<p><code>.nemalite/</code> now has <code>.sealed</code> files in place of the readable ones. What you committed before stays in the history of your repository. If that matters, take it out of there, or start with new labels.</p>
 <p><strong>If you lose the key, the weights and labels are gone.</strong> Nobody can bring them back.</p>
 <h2 id="sealed-give-your-program-the-key">Give your program the key</h2>
 <p>Unlock the function when your program starts. Then a missing or wrong key is an error that you can handle:</p>
@@ -1865,7 +1865,7 @@ compiler::install_with(
 <p>This happens on the function's worker thread. Your calls don't wait, but learning does, and new inputs queue up meanwhile.</p>
 <p>Weights are still written next to your <code>Cargo.toml</code>, so use this where the source code is. A program that restarts there picks up the last frozen weights without a rebuild.</p>
 <h2 id="shadow-mode-watch-it-learn">Watch it learn</h2>
-<p><code>record_progress</code> makes the program write its scores, but no inputs, to <code>.seams/live/</code>. Git ignores that folder. With the <a href="#cli">command line</a> set up, this draws them live in a second terminal:</p>
+<p><code>record_progress</code> makes the program write its scores, but no inputs, to <code>.nemalite/live/</code>. Git ignores that folder. With the <a href="#cli">command line</a> set up, this draws them live in a second terminal:</p>
 <div class="code"><button type="button">Copy</button><pre><code>cargo nemalite watch</code></pre></div>
 <p>This is <a href="https://github.com/kamilrybacki/nemalite/blob/main/examples/live_learning.rs"><code>examples/live_learning.rs</code></a> at the end of a run. It gets 5,000 tickets of all kinds and then 10,000 that are borderline:</p>
 <div class="code"><button type="button">Copy</button><pre><code>is_urgent: 14965 live inputs, 85.7% of eval cases pass
@@ -1891,7 +1891,7 @@ compiler::install_with(
   after 14000: kept the frozen weights: 99.6% right on the newest 500, new ones 99.4%</code></pre></div>
 <p>Around ticket 9,000 the learning network starts to forget the ordinary tickets, because it only practises on the latest 4,096. Agreement stays at 99% since no ordinary tickets come in, but the loss shoots up. The frozen weights are fine: they're trained on all remembered labels and have to pass every eval case.</p>
 <h2 id="shadow-mode-limit-the-memory">Limit the memory</h2>
-<p><code>label_capacity</code> sets how many live labels a function remembers, 20,000 by default. The oldest go first. Labels from <code>.seams/labels/</code> always stay. <code>replay_capacity</code> is the number the learning network practises on.</p>
+<p><code>label_capacity</code> sets how many live labels a function remembers, 20,000 by default. The oldest go first. Labels from <code>.nemalite/labels/</code> always stay. <code>replay_capacity</code> is the number the learning network practises on.</p>
 <p>If your teacher changes its mind, old labels hold new weights back until they're forgotten. A lower <code>label_capacity</code> gets you there sooner.</p>
 <h2 id="shadow-mode-record-the-labels">Record the labels</h2>
 <div class="code"><button type="button">Copy</button><pre><code><span class="k">use</span> compiler::services::OnlineTuningConfig;
@@ -1903,7 +1903,7 @@ compiler::install_with(
         ..OnlineTuningConfig::default()
     },
 )?;</code></pre></div>
-<p>This writes live inputs to <code>.seams/labels/</code> when you freeze. It's off by default, because real inputs may not belong in your repository.</p>
+<p>This writes live inputs to <code>.nemalite/labels/</code> when you freeze. It's off by default, because real inputs may not belong in your repository.</p>
 <h2 id="shadow-mode-before-you-point-it-at-production-traffic">Before you point it at production traffic</h2>
 <ul>
 <li>Live inputs go to the teacher. If that's a hosted model, check what's in them first.</li>
@@ -2092,7 +2092,7 @@ compiler::install_with(teacher, config)?;</code></pre></div>
 <p>It takes at least 20 decisions that tried the other answer. With fewer, chance decides, and in our tests that made functions much worse. <code>learn</code> refuses then. If you can say what both answers would have cost, use <code>cost</code>, which doesn't need any of this.</p>
 <h2 id="feedback-what-to-watch-out-for">What to watch out for</h2>
 <ul>
-<li><strong>Logs contain live inputs.</strong> <code>FileLog</code> puts a <code>.gitignore</code> next to them, and nothing deletes them. The labels that <code>learn</code> makes end up in <code>.seams/labels/</code>, so look at them before you commit. For a <a href="#sealed">sealed</a> function, log and labels are encrypted.</li>
+<li><strong>Logs contain live inputs.</strong> <code>FileLog</code> puts a <code>.gitignore</code> next to them, and nothing deletes them. The labels that <code>learn</code> makes end up in <code>.nemalite/labels/</code>, so look at them before you commit. For a <a href="#sealed">sealed</a> function, log and labels are encrypted.</li>
 <li><strong>Whoever gives feedback can change the function.</strong> If that's your customers, a few of them can teach it nonsense, and it counts for more than other labels. Laws and eval cases hold whatever anybody says, so put the limits there, and look at what <code>learn</code> adds. The text of a kept decision isn't signed, so don't hand it out either.</li>
 <li><strong>What people look at is what it learns.</strong> If they only check the alarms, nobody ever finds a missed outage. <code>review</code> helps, because half of its rows are random.</li>
 <li><strong>Feedback can be wrong, too.</strong> A click isn't always a judgement. If it's one person's opinion, use <code>label --by judge</code>.</li>
@@ -2894,7 +2894,7 @@ compiler::install(OpenAiTeacher::new(config))?;</code></pre></div>
     println!(<span class="s">"</span><span class="s">ready with {} labels</span><span class="s">"</span>, outcome.labels);
     Ok(())
 }</code></pre></div>
-<p>The labels end up in <code>.seams/labels/</code>. Run it again and it uses those instead of asking the teacher.</p>
+<p>The labels end up in <code>.nemalite/labels/</code>. Run it again and it uses those instead of asking the teacher.</p>
 <h2 id="examples-more-in-the-repository">More in the repository</h2>
 <p>The <a href="#advanced">advanced examples</a> are a bit longer.</p>
 <ul>
@@ -3693,7 +3693,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 
 - Run <span class="s">`cargo nemalite status`</span> before you change one.
 - Run <span class="s">`cargo nemalite check`</span> afterwards.
-- Don't edit <span class="s">`.seams/artifacts/`</span> or <span class="s">`nemalite.lock`</span> by hand.
+- Don't edit <span class="s">`.nemalite/artifacts/`</span> or <span class="s">`nemalite.lock`</span> by hand.
 - Don't remove eval cases or laws to make a function pass.</code></pre></div>
 <div class="turn"><a href="#science">Back: Atoms and concrete</a><a href="#reference">Next: Reference</a></div>
 </article>
@@ -3942,23 +3942,23 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 </thead>
 <tbody>
 <tr>
-<td><code>.seams/artifacts/&lt;hash&gt;.bin</code></td>
+<td><code>.nemalite/artifacts/&lt;hash&gt;.bin</code></td>
 <td data-l="Contents">weights: a 48-byte header plus 4 bytes per parameter</td>
 </tr>
 <tr>
-<td><code>.seams/labels/&lt;hash&gt;.csv</code></td>
+<td><code>.nemalite/labels/&lt;hash&gt;.csv</code></td>
 <td data-l="Contents">labels, if you record them. The columns <code>by</code> and <code>weight</code> appear once there is <a href="#feedback">feedback</a>, and <code>from</code> once a label <a href="#goals-labels-that-belong-together">says where it's from</a></td>
 </tr>
 <tr>
-<td><code>.seams/*/&lt;hash&gt;.sealed</code></td>
+<td><code>.nemalite/*/&lt;hash&gt;.sealed</code></td>
 <td data-l="Contents">the same two for a <a href="#sealed">sealed</a> function, encrypted</td>
 </tr>
 <tr>
-<td><code>.seams/proofs/&lt;hash&gt;.lean</code></td>
+<td><code>.nemalite/proofs/&lt;hash&gt;.lean</code></td>
 <td data-l="Contents"><a href="#lean">Lean proofs</a>, if you save them</td>
 </tr>
 <tr>
-<td><code>.seams/decisions/</code></td>
+<td><code>.nemalite/decisions/</code></td>
 <td data-l="Contents">what a <a href="#self-learning">learning program</a> was told, ignored by Git</td>
 </tr>
 <tr>
@@ -3966,7 +3966,7 @@ cargo run --release -p receipts -- examples/receipts/samples/*.csv</code></pre><
 <td data-l="Contents">which weights each function uses, and what became of its goals</td>
 </tr>
 <tr>
-<td><code>.seams/live/&lt;hash&gt;.csv</code></td>
+<td><code>.nemalite/live/&lt;hash&gt;.csv</code></td>
 <td data-l="Contents">scores for <code>watch</code>, ignored by Git</td>
 </tr>
 </tbody>

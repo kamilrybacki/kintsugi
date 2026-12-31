@@ -1,5 +1,5 @@
 /target
 # Written by the examples.
-/.seams/
+/.nemalite/
 /nemalite.lock
 __pycache__/

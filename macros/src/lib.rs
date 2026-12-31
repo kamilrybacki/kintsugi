@@ -25,7 +25,7 @@ use syn::parse_macro_input;
 /// - A law is a function `fn() -> nemalite::law::Law<Output>`.
 /// - The declaration has to be at module level.
 ///
-/// `is_urgent(ticket)` runs the frozen weights from `.seams/artifacts/`, embedded at compile time.
+/// `is_urgent(ticket)` runs the frozen weights from `.nemalite/artifacts/`, embedded at compile time.
 /// Missing, corrupt or outdated weights are compile errors.
 ///
 /// With nemalite's `online-tuning` feature there is also a module of the same name with
@@ -36,7 +36,7 @@ use syn::parse_macro_input;
 ///
 /// ```ignore
 /// fn main() {
-///     println!("cargo::rerun-if-changed=.seams");
+///     println!("cargo::rerun-if-changed=.nemalite");
 /// }
 /// ```
 #[proc_macro_attribute]
